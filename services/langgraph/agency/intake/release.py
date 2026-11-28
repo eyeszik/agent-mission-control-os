@@ -34,12 +34,15 @@ def _run_reusable_by(run: dict, principal: Principal, tenant_id: str, project_id
     return same_scope and run.get("status") == "needs_approval" and run_initiator(run) == principal.user_id
 
 
-def _approval_run_for(principal: Principal, mission_id: str, tenant_id: str, project_id: str) -> str:
+def _claim_approval_run(principal: Principal, mission_id: str, tenant_id: str, project_id: str,
+                        run_pipeline: str, metadata: dict) -> str:
     """The mission's first run, or the first later slot that is free or still this requester's open run.
 
     A rejected run cannot take another decision, and ``initiated_by`` is the separation-of-duties anchor, so a
     request after a rejection, or by a different requester, gets a run of its own. The slot is deterministic,
-    so concurrent identical requests converge on one run.
+    so concurrent identical requests converge on one run. The run's primary key arbitrates a race between
+    workers: a free slot is only this request's once its insert (or a concurrent one) lands and the stored
+    run is reusable by this requester; a slot won by someone else is skipped, never shared.
     """
     from services.langgraph.core.errors import AMCError
     from services.langgraph.persistence.runs import get_run_record
@@ -47,7 +50,10 @@ def _approval_run_for(principal: Principal, mission_id: str, tenant_id: str, pro
     for generation in range(MAX_APPROVAL_RUNS_PER_MISSION):
         run_id = approval_run_id(mission_id if generation == 0 else f"{mission_id}#{generation}")
         run = get_run_record(run_id)
-        if run is None or _run_reusable_by(run, principal, tenant_id, project_id):
+        if run is None:
+            _ensure_approval_run(run_id, tenant_id, project_id, run_pipeline, metadata)
+            run = get_run_record(run_id)
+        if run is not None and _run_reusable_by(run, principal, tenant_id, project_id):
             return run_id
     raise AMCError("This mission has no approval run left for another request", code="APPROVAL_CONFLICT", status=409)
 
@@ -134,8 +140,7 @@ def open_artifact_approval(
     existing = _matching_pending(project_id, artifact_id, expected)
     if existing is not None and _same_mission(existing, mission_id):
         return existing
-    run_id = _approval_run_for(principal, mission_id, tenant_id, project_id)
-    _ensure_approval_run(run_id, tenant_id, project_id, run_pipeline, {
+    run_id = _claim_approval_run(principal, mission_id, tenant_id, project_id, run_pipeline, {
         "initiated_by": principal.user_id, "mission_id": mission_id, "contract_hash": contract_hash,
         "artifact_id": artifact_id, "artifact_version": version, "artifact_hash": content_hash, **(metadata or {}),
     })

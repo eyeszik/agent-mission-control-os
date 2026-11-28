@@ -668,7 +668,7 @@
     },
     {
       "path": "services/langgraph/agency/intake/release.py",
-      "git_blob_sha": "ae2c1878eb445216f6a04018dba434e57a5237d6"
+      "git_blob_sha": "a8ab27bd00719a57efcbc06d7c13de4fc7dc61cf"
     },
     {
       "path": "services/langgraph/agency/intake/resolver.py",
