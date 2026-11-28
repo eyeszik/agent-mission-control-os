@@ -1,0 +1,1216 @@
+{
+  "audit_version": "1.0",
+  "commit": "eb53be177132abe9e4e77535827edd2943ad464e",
+  "findings": [
+    {
+      "id": "F-005",
+      "revision": "eb53be177132abe9e4e77535827edd2943ad464e",
+      "location": {
+        "file": "services/langgraph/graph/agency/nodes.py",
+        "line": 8,
+        "symbol": "render_*_svg imports; _build_asset_execution locals"
+      },
+      "type": "orphaned",
+      "evidence_class": "STATIC_ONLY",
+      "evidence": {
+        "static_tool": "ruff F401/F841",
+        "tool_output": "nodes.py:8,9,10 F401; :542,543,546,547,548 F841",
+        "runtime_executed": null,
+        "manual_trace": null,
+        "observed_effect": null,
+        "limitations": "no coverage instrumentation; runtime_executed unknown"
+      },
+      "callers": [],
+      "dependencies": [],
+      "intent": {
+        "statement": "SVGs are rendered by the exporter",
+        "citation": "services/langgraph/agency/exporter.py:61-99",
+        "status": "CITED"
+      },
+      "disposition": "DELETE",
+      "proposed_connection_point": null,
+      "approved_scope_proposal": {
+        "files": [
+          "services/langgraph/graph/agency/nodes.py",
+          "manifest.json"
+        ],
+        "acceptance_test": "pytest services/langgraph/tests -k 'agency or export' + verify_manifest.py",
+        "dependency_ids": [],
+        "rollback": "git revert"
+      },
+      "side_effect_class": "REVERSIBLE",
+      "effort": "S",
+      "risk": "LOW",
+      "risk_reason": "locals/imports only; file manifest-pinned",
+      "questions": [],
+      "protected_manifest_pinned": true
+    },
+    {
+      "id": "F-007",
+      "revision": "eb53be177132abe9e4e77535827edd2943ad464e",
+      "location": {
+        "file": "apps/web/components/mission-control/vnexus/GenomeAreas.tsx",
+        "line": 35,
+        "symbol": "Field"
+      },
+      "type": "orphaned",
+      "evidence_class": "STATIC_ONLY",
+      "evidence": {
+        "static_tool": "tsc --noUnusedLocals",
+        "tool_output": "TS6133",
+        "runtime_executed": null,
+        "manual_trace": null,
+        "observed_effect": null,
+        "limitations": "no coverage instrumentation; runtime_executed unknown"
+      },
+      "callers": [],
+      "dependencies": [],
+      "intent": {
+        "statement": null,
+        "citation": null,
+        "status": "UNKNOWN"
+      },
+      "disposition": "DELETE",
+      "proposed_connection_point": null,
+      "approved_scope_proposal": {
+        "files": [
+          "apps/web/components/mission-control/vnexus/GenomeAreas.tsx"
+        ],
+        "acceptance_test": "pnpm --filter @amc/web typecheck && test",
+        "dependency_ids": [],
+        "rollback": "git revert"
+      },
+      "side_effect_class": "REVERSIBLE",
+      "effort": "S",
+      "risk": "LOW",
+      "risk_reason": "unused import",
+      "questions": [],
+      "protected_manifest_pinned": false
+    },
+    {
+      "id": "F-008",
+      "revision": "eb53be177132abe9e4e77535827edd2943ad464e",
+      "location": {
+        "file": "(24 files)",
+        "line": 0,
+        "symbol": "unused imports/locals"
+      },
+      "type": "orphaned",
+      "evidence_class": "STATIC_ONLY",
+      "evidence": {
+        "static_tool": "ruff F401/F841",
+        "tool_output": null,
+        "runtime_executed": null,
+        "manual_trace": null,
+        "observed_effect": null,
+        "limitations": "no coverage instrumentation; runtime_executed unknown"
+      },
+      "callers": [],
+      "dependencies": [],
+      "intent": {
+        "statement": null,
+        "citation": null,
+        "status": "UNKNOWN"
+      },
+      "disposition": "DELETE",
+      "proposed_connection_point": null,
+      "approved_scope_proposal": null,
+      "side_effect_class": "REVERSIBLE",
+      "effort": "M",
+      "risk": "LOW",
+      "risk_reason": "13 of 24 files are manifest-pinned",
+      "questions": [],
+      "protected_manifest_pinned": false,
+      "items": [
+        {
+          "file": "scripts/verify_ontology_parity.py",
+          "line": 16,
+          "code": "F401",
+          "message": "`json` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/brand_lineage.py",
+          "line": 99,
+          "code": "F841",
+          "message": "Local variable `node` is assigned to but never used"
+        },
+        {
+          "file": "services/langgraph/agency/capability_assurance.py",
+          "line": 34,
+          "code": "F401",
+          "message": "`sys` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/capability_assurance.py",
+          "line": 35,
+          "code": "F401",
+          "message": "`dataclasses.field` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/capability_assurance.py",
+          "line": 156,
+          "code": "F401",
+          "message": "`services.freevideoforge.freevideoforge.ffmpeg.find_ffprobe` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/capability_assurance.py",
+          "line": 231,
+          "code": "F401",
+          "message": "`services.langgraph.agency.visual.browser.chromium_path` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/capability_assurance.py",
+          "line": 264,
+          "code": "F401",
+          "message": "`services.freevideoforge.freevideoforge.ffmpeg.find_ffprobe` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/heuristics_evaluation.py",
+          "line": 15,
+          "code": "F401",
+          "message": "`json` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/heuristics_evaluation.py",
+          "line": 17,
+          "code": "F401",
+          "message": "`pathlib.Path` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/heuristics_evaluation.py",
+          "line": 18,
+          "code": "F401",
+          "message": "`typing.Optional` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/innovation/compiler.py",
+          "line": 10,
+          "code": "F401",
+          "message": "`.contracts.PROMPT_VERSION` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/innovation/generation_service.py",
+          "line": 21,
+          "code": "F401",
+          "message": "`services.langgraph.api.routes._project_common.authorize_project_access` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/innovation/generation_service.py",
+          "line": 23,
+          "code": "F401",
+          "message": "`services.langgraph.persistence.agency_kernel.StaleArtifactVersionError` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/reliability/api.py",
+          "line": 8,
+          "code": "F401",
+          "message": "`.models.OutboxStatus` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/reliability/api.py",
+          "line": 8,
+          "code": "F401",
+          "message": "`.models.RecoveryStatus` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/reliability/store.py",
+          "line": 4,
+          "code": "F401",
+          "message": "`json` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/rendering/licenses.py",
+          "line": 5,
+          "code": "F401",
+          "message": "`.contracts.RenderEngineId` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/rendering/media.py",
+          "line": 134,
+          "code": "F401",
+          "message": "`services.langgraph.agency.visual.verify.verify_media` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/rendering/runtime.py",
+          "line": 11,
+          "code": "F401",
+          "message": "`os` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/role_os/next_action.py",
+          "line": 78,
+          "code": "F841",
+          "message": "Local variable `max_desc` is assigned to but never used"
+        },
+        {
+          "file": "services/langgraph/agency/role_os/resolver.py",
+          "line": 7,
+          "code": "F401",
+          "message": "`.registry.RuntimeRole` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/role_os/work_order.py",
+          "line": 5,
+          "code": "F401",
+          "message": "`re` imported but unused"
+        },
+        {
+          "file": "services/langgraph/agency/skills/dispatcher.py",
+          "line": 51,
+          "code": "F401",
+          "message": "`services.langgraph.agency.kernel.roles.RoleContractError` imported but unused"
+        },
+        {
+          "file": "services/langgraph/api/routes/agency.py",
+          "line": 51,
+          "code": "F401",
+          "message": "`services.langgraph.agency.kernel.lifecycle.TransitionContext` imported but unused"
+        },
+        {
+          "file": "services/langgraph/api/routes/browser.py",
+          "line": 8,
+          "code": "F401",
+          "message": "`pydantic.ConfigDict` imported but unused"
+        },
+        {
+          "file": "services/langgraph/api/routes/browser.py",
+          "line": 8,
+          "code": "F401",
+          "message": "`pydantic.Field` imported but unused"
+        },
+        {
+          "file": "services/langgraph/api/routes/missions.py",
+          "line": 15,
+          "code": "F401",
+          "message": "`typing.Optional` imported but unused"
+        },
+        {
+          "file": "services/langgraph/api/routes/runtime.py",
+          "line": 22,
+          "code": "F401",
+          "message": "`services.langgraph.persistence.invalidation.run_compile_gate` imported but unused"
+        },
+        {
+          "file": "services/langgraph/app/main.py",
+          "line": 40,
+          "code": "F401",
+          "message": "`services.langgraph.app.config.artifact_backend` imported but unused"
+        },
+        {
+          "file": "services/langgraph/app/observability.py",
+          "line": 20,
+          "code": "F401",
+          "message": "`fastapi.Request` imported but unused"
+        },
+        {
+          "file": "services/langgraph/app/observability.py",
+          "line": 20,
+          "code": "F401",
+          "message": "`fastapi.Response` imported but unused"
+        },
+        {
+          "file": "services/langgraph/graph/models.py",
+          "line": 1,
+          "code": "F401",
+          "message": "`pydantic.Field` imported but unused"
+        },
+        {
+          "file": "services/langgraph/graph/models.py",
+          "line": 2,
+          "code": "F401",
+          "message": "`typing.List` imported but unused"
+        },
+        {
+          "file": "services/langgraph/runtime/worker.py",
+          "line": 35,
+          "code": "F401",
+          "message": "`services.langgraph.runtime.execution.now_iso` imported but unused"
+        },
+        {
+          "file": "services/langgraph/security/distributed.py",
+          "line": 30,
+          "code": "F401",
+          "message": "`services.langgraph.persistence.sqlite_db.DB_PATH` imported but unused"
+        },
+        {
+          "file": "services/langgraph/security/distributed.py",
+          "line": 135,
+          "code": "F401",
+          "message": "`time` imported but unused"
+        }
+      ]
+    },
+    {
+      "id": "F-001",
+      "revision": "eb53be177132abe9e4e77535827edd2943ad464e",
+      "location": {
+        "file": "services/langgraph/security/distributed.py",
+        "line": 162,
+        "symbol": "ToolExecutionPolicy; check_any_halt; check_and_record_jti"
+      },
+      "type": "dormant",
+      "evidence_class": "TEST_ONLY",
+      "evidence": {
+        "static_tool": null,
+        "tool_output": null,
+        "runtime_executed": null,
+        "manual_trace": null,
+        "observed_effect": null,
+        "limitations": "no coverage instrumentation; runtime_executed unknown"
+      },
+      "callers": [
+        "services/langgraph/tests/test_distributed_security.py"
+      ],
+      "dependencies": [],
+      "intent": {
+        "statement": "Both MCP and local gateway must pass through ToolExecutionPolicy",
+        "citation": "docs/cars.md:95-96; docs/frre/FRRE-v15-spec.md:77",
+        "status": "CITED"
+      },
+      "disposition": "ESCALATE",
+      "proposed_connection_point": "services/langgraph/agency/council/gateway.py (before dispatch)",
+      "approved_scope_proposal": null,
+      "side_effect_class": "REVERSIBLE",
+      "effort": "L",
+      "risk": "HIGH",
+      "risk_reason": "activates a security control on every gateway tool call",
+      "questions": [
+        "Enforce DB-backed shared halt/JTI in the gateway?",
+        "Fail closed when DB unavailable?"
+      ],
+      "protected_manifest_pinned": false
+    },
+    {
+      "id": "F-002",
+      "revision": "eb53be177132abe9e4e77535827edd2943ad464e",
+      "location": {
+        "file": "services/langgraph/security/distributed.py",
+        "line": 167,
+        "symbol": "ToolExecutionPolicy.authorize/acquire_execution_ownership/validate_result/write_audit_event"
+      },
+      "type": "stub",
+      "evidence_class": "TEST_ONLY",
+      "evidence": {
+        "static_tool": null,
+        "tool_output": null,
+        "runtime_executed": null,
+        "manual_trace": null,
+        "observed_effect": null,
+        "limitations": "no coverage instrumentation; runtime_executed unknown"
+      },
+      "callers": [],
+      "dependencies": [
+        "F-001"
+      ],
+      "intent": {
+        "statement": null,
+        "citation": null,
+        "status": "UNKNOWN"
+      },
+      "disposition": "ESCALATE",
+      "proposed_connection_point": null,
+      "approved_scope_proposal": null,
+      "side_effect_class": "REVERSIBLE",
+      "effort": "M",
+      "risk": "HIGH",
+      "risk_reason": "authorize() always returns True",
+      "questions": [
+        "Replace with SEAT_SCOPES check or delete?"
+      ],
+      "protected_manifest_pinned": false
+    },
+    {
+      "id": "F-003",
+      "revision": "eb53be177132abe9e4e77535827edd2943ad464e",
+      "location": {
+        "file": "services/langgraph/agency/reliability/api.py",
+        "line": 12,
+        "symbol": "create_reliability_router"
+      },
+      "type": "disconnected",
+      "evidence_class": "STATIC_ONLY",
+      "evidence": {
+        "static_tool": null,
+        "tool_output": null,
+        "runtime_executed": null,
+        "manual_trace": null,
+        "observed_effect": null,
+        "limitations": "no coverage instrumentation; runtime_executed unknown"
+      },
+      "callers": [],
+      "dependencies": [],
+      "intent": {
+        "statement": "Read-only trust projection router",
+        "citation": "services/langgraph/agency/reliability/api.py:18 docstring; docs/system_audit.md:140",
+        "status": "CITED"
+      },
+      "disposition": "ESCALATE",
+      "proposed_connection_point": null,
+      "approved_scope_proposal": null,
+      "side_effect_class": "REVERSIBLE",
+      "effort": "M",
+      "risk": "MED",
+      "risk_reason": "needs auth injection at an authorization boundary",
+      "questions": [
+        "Mount or delete?"
+      ],
+      "protected_manifest_pinned": false
+    },
+    {
+      "id": "F-004",
+      "revision": "eb53be177132abe9e4e77535827edd2943ad464e",
+      "location": {
+        "file": "services/langgraph/runtime/worker.py",
+        "line": 338,
+        "symbol": "cancel_job -> persistence/jobs.py:215 request_job_cancellation"
+      },
+      "type": "dormant",
+      "evidence_class": "STATIC_ONLY",
+      "evidence": {
+        "static_tool": null,
+        "tool_output": null,
+        "runtime_executed": null,
+        "manual_trace": null,
+        "observed_effect": null,
+        "limitations": "no coverage instrumentation; runtime_executed unknown"
+      },
+      "callers": [],
+      "dependencies": [],
+      "intent": {
+        "statement": null,
+        "citation": null,
+        "status": "UNKNOWN"
+      },
+      "disposition": "ESCALATE",
+      "proposed_connection_point": null,
+      "approved_scope_proposal": null,
+      "side_effect_class": "COMPENSATABLE",
+      "effort": "M",
+      "risk": "MED",
+      "risk_reason": "marks running jobs cancelled without stopping the worker; files pinned",
+      "questions": [
+        "Expose cancellation via API, worker CLI, or neither?"
+      ],
+      "protected_manifest_pinned": true
+    },
+    {
+      "id": "F-009",
+      "revision": "eb53be177132abe9e4e77535827edd2943ad464e",
+      "location": {
+        "file": "(28 callables)",
+        "line": 0,
+        "symbol": "zero references anywhere"
+      },
+      "type": "orphaned",
+      "evidence_class": "STATIC_ONLY",
+      "evidence": {
+        "static_tool": "vulture 60 + repo-wide grep -w",
+        "tool_output": null,
+        "runtime_executed": null,
+        "manual_trace": null,
+        "observed_effect": null,
+        "limitations": "no coverage instrumentation; runtime_executed unknown"
+      },
+      "callers": [],
+      "dependencies": [],
+      "intent": {
+        "statement": null,
+        "citation": null,
+        "status": "UNKNOWN"
+      },
+      "disposition": "ESCALATE",
+      "proposed_connection_point": null,
+      "approved_scope_proposal": null,
+      "side_effect_class": "REVERSIBLE",
+      "effort": "M",
+      "risk": "MED",
+      "risk_reason": "zero references is not proof of obsolescence",
+      "questions": [],
+      "protected_manifest_pinned": false,
+      "items": [
+        {
+          "file": "services/langgraph/agency/avic/contracts.py",
+          "line": 490,
+          "symbol": "VerificationFinding",
+          "kind": "class"
+        },
+        {
+          "file": "services/langgraph/agency/capability_assurance.py",
+          "line": 72,
+          "symbol": "register_probe",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/cinematic/camera.py",
+          "line": 61,
+          "symbol": "attention_alignment",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/cinematic/continuity.py",
+          "line": 94,
+          "symbol": "validate_sequence",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/cinematic/evaluation.py",
+          "line": 56,
+          "symbol": "repair_targets",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/cinematic/motion.py",
+          "line": 36,
+          "symbol": "apply_brand_motion",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/cinematic/motion.py",
+          "line": 45,
+          "symbol": "edit_plan",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/cinematic/story.py",
+          "line": 68,
+          "symbol": "portrait_candidates",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/cinematic/story.py",
+          "line": 74,
+          "symbol": "used_backstory",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/cinematic/story.py",
+          "line": 84,
+          "symbol": "beats_present",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/compiled/method_catalog.py",
+          "line": 54,
+          "symbol": "methods_covering",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/compiled/method_catalog.py",
+          "line": 57,
+          "symbol": "family_of",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/compiled/method_router.py",
+          "line": 83,
+          "symbol": "RouterError",
+          "kind": "class"
+        },
+        {
+          "file": "services/langgraph/agency/compiled/twin.py",
+          "line": 357,
+          "symbol": "conformance_example",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/durable/ticks.py",
+          "line": 288,
+          "symbol": "format_exception",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/execution/canonical.py",
+          "line": 74,
+          "symbol": "hash_binary",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/kernel/lifecycle.py",
+          "line": 386,
+          "symbol": "iter_entities",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/project_os/content.py",
+          "line": 116,
+          "symbol": "derive_variants",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/project_os/models.py",
+          "line": 255,
+          "symbol": "ArtifactComment",
+          "kind": "class"
+        },
+        {
+          "file": "services/langgraph/agency/project_os/models.py",
+          "line": 266,
+          "symbol": "ArtifactEditRequest",
+          "kind": "class"
+        },
+        {
+          "file": "services/langgraph/agency/prompt_compiler.py",
+          "line": 1738,
+          "symbol": "runtime_receipt",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/reliability/outbox.py",
+          "line": 71,
+          "symbol": "dispatch_pending",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/reliability/service.py",
+          "line": 119,
+          "symbol": "require_policy",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/reliability/service.py",
+          "line": 294,
+          "symbol": "reconcile_receipt_pairs",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/graph/build.py",
+          "line": 12,
+          "symbol": "build_workflow",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/persistence/agency_kernel.py",
+          "line": 146,
+          "symbol": "list_engagements",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/persistence/project_knowledge.py",
+          "line": 196,
+          "symbol": "invalidate_memory",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/security/hmac_ingress.py",
+          "line": 121,
+          "symbol": "verify_hmac_sha256",
+          "kind": "function"
+        }
+      ]
+    },
+    {
+      "id": "F-010",
+      "revision": "eb53be177132abe9e4e77535827edd2943ad464e",
+      "location": {
+        "file": "(50 callables)",
+        "line": 0,
+        "symbol": "referenced only from tests"
+      },
+      "type": "dormant",
+      "evidence_class": "TEST_ONLY",
+      "evidence": {
+        "static_tool": "vulture 60 + repo-wide grep -w",
+        "tool_output": null,
+        "runtime_executed": null,
+        "manual_trace": null,
+        "observed_effect": null,
+        "limitations": "no coverage instrumentation; runtime_executed unknown"
+      },
+      "callers": [],
+      "dependencies": [],
+      "intent": {
+        "statement": null,
+        "citation": "docs/system_audit.md:140",
+        "status": "CITED"
+      },
+      "disposition": "ESCALATE",
+      "proposed_connection_point": null,
+      "approved_scope_proposal": null,
+      "side_effect_class": "REVERSIBLE",
+      "effort": "L",
+      "risk": "MED",
+      "risk_reason": "capabilities no runtime path reaches",
+      "questions": [],
+      "protected_manifest_pinned": false,
+      "items": [
+        {
+          "file": "scripts/db_migrations.py",
+          "line": 164,
+          "symbol": "migration_signatures",
+          "kind": "function"
+        },
+        {
+          "file": "scripts/render_directions_demo.py",
+          "line": 29,
+          "symbol": "setenv",
+          "kind": "method"
+        },
+        {
+          "file": "scripts/render_directions_demo.py",
+          "line": 32,
+          "symbol": "delenv",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/ace_controls.py",
+          "line": 99,
+          "symbol": "effect_operation_key",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/ace_controls.py",
+          "line": 187,
+          "symbol": "confidence_gate_and_record",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/ace_release.py",
+          "line": 142,
+          "symbol": "sign_evidence",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/brand_lineage.py",
+          "line": 30,
+          "symbol": "BrandLineage",
+          "kind": "class"
+        },
+        {
+          "file": "services/langgraph/agency/brand_lineage.py",
+          "line": 97,
+          "symbol": "effective_properties",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/brand_lineage.py",
+          "line": 110,
+          "symbol": "is_stale",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/brand_lineage.py",
+          "line": 114,
+          "symbol": "lineage_graph",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/cinematic/authority.py",
+          "line": 15,
+          "symbol": "resolve_facts",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/cinematic/authority.py",
+          "line": 69,
+          "symbol": "promote_to_canon",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/cinematic/authority.py",
+          "line": 102,
+          "symbol": "requires_human_review",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/compiled/adaptive.py",
+          "line": 184,
+          "symbol": "compile_adaptive_plan",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/compiled/decisions.py",
+          "line": 94,
+          "symbol": "effective_status",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/compiled/evidence.py",
+          "line": 124,
+          "symbol": "triangulation_deficits",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/council/capability.py",
+          "line": 85,
+          "symbol": "public_key_pem",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/council/capability.py",
+          "line": 188,
+          "symbol": "reset_default_issuer",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/creative/brand_production.py",
+          "line": 28,
+          "symbol": "BrandProfile",
+          "kind": "class"
+        },
+        {
+          "file": "services/langgraph/agency/creative/brand_production.py",
+          "line": 112,
+          "symbol": "compile_page_prompt",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/creative/brand_production.py",
+          "line": 124,
+          "symbol": "weighted_coverage",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/creative/site_bundle.py",
+          "line": 147,
+          "symbol": "verify_site_bundle",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/heuristics_evaluation.py",
+          "line": 54,
+          "symbol": "evaluate_framing",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/heuristics_evaluation.py",
+          "line": 109,
+          "symbol": "ShadowEvaluation",
+          "kind": "class"
+        },
+        {
+          "file": "services/langgraph/agency/heuristics_evaluation.py",
+          "line": 131,
+          "symbol": "should_promote_threshold",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/project_os/calendar.py",
+          "line": 147,
+          "symbol": "adaptive_reschedule",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/project_os/memory.py",
+          "line": 106,
+          "symbol": "portfolio_visible",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/project_os/paid_media.py",
+          "line": 112,
+          "symbol": "analyze_delivery",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/project_os/vocabulary.py",
+          "line": 424,
+          "symbol": "enum_values",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/reliability/execution_bounds.py",
+          "line": 159,
+          "symbol": "breaker_state",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/reliability/execution_bounds.py",
+          "line": 162,
+          "symbol": "anomaly_state",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/rendering/remote_worker.py",
+          "line": 15,
+          "symbol": "redirect_request",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/state_contract/__init__.py",
+          "line": 207,
+          "symbol": "verify_head",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/persistence/ace_provenance.py",
+          "line": 113,
+          "symbol": "verify_project_provenance",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/persistence/agency_kernel.py",
+          "line": 159,
+          "symbol": "create_workstream",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/persistence/agency_kernel.py",
+          "line": 481,
+          "symbol": "artifact_dependency_graph",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/persistence/database.py",
+          "line": 70,
+          "symbol": "current_tenant_scope",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/persistence/database.py",
+          "line": 90,
+          "symbol": "rls_enforcement_problems",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/persistence/idempotency.py",
+          "line": 23,
+          "symbol": "generate_idempotency_key",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/persistence/idempotency.py",
+          "line": 122,
+          "symbol": "get_idempotency_record",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/persistence/invalidation.py",
+          "line": 545,
+          "symbol": "project_snapshot_fold",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/persistence/sqlite_db.py",
+          "line": 1674,
+          "symbol": "current_schema_version",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/quality/grounded_evaluator.py",
+          "line": 19,
+          "symbol": "evaluate_grounded_faithfulness",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/quality/request_accut.py",
+          "line": 31,
+          "symbol": "from_mapping",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/quality/request_accut.py",
+          "line": 154,
+          "symbol": "validate_and_record_accut",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/quality/request_accut.py",
+          "line": 179,
+          "symbol": "compare_shadow_and_record",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/security/distributed.py",
+          "line": 52,
+          "symbol": "set_halt",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/security/distributed.py",
+          "line": 181,
+          "symbol": "validate_tenant_scope",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/security/mtls.py",
+          "line": 63,
+          "symbol": "uvicorn_tls_kwargs",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/security/replay_store.py",
+          "line": 104,
+          "symbol": "live_count",
+          "kind": "method"
+        }
+      ]
+    },
+    {
+      "id": "F-006",
+      "revision": "eb53be177132abe9e4e77535827edd2943ad464e",
+      "location": {
+        "file": "apps/web/lib/design/composer.ts",
+        "line": 94,
+        "symbol": "nameOf"
+      },
+      "type": "orphaned",
+      "evidence_class": "STATIC_ONLY",
+      "evidence": {
+        "static_tool": "tsc --noUnusedLocals",
+        "tool_output": "TS6133",
+        "runtime_executed": null,
+        "manual_trace": null,
+        "observed_effect": null,
+        "limitations": "no coverage instrumentation; runtime_executed unknown"
+      },
+      "callers": [],
+      "dependencies": [],
+      "intent": {
+        "statement": null,
+        "citation": null,
+        "status": "UNKNOWN"
+      },
+      "disposition": "ESCALATE",
+      "proposed_connection_point": null,
+      "approved_scope_proposal": null,
+      "side_effect_class": "REVERSIBLE",
+      "effort": "S",
+      "risk": "LOW",
+      "risk_reason": "intent unrecoverable (squashed history)",
+      "questions": [
+        "Should conflict messages name styles?"
+      ],
+      "protected_manifest_pinned": false
+    }
+  ],
+  "post_merge_defects": [
+    {
+      "id": "D-01",
+      "file": "services/langgraph/agency/intake/release.py",
+      "line": 49,
+      "summary": "two requesters racing for one free approval slot: the loser is anchored to the winner's run and can self-approve",
+      "evidence": "deterministic interleaving repro: 200 instead of 403 on SQLite and PG16.15",
+      "disposition": "ESCALATE (protected edit)"
+    }
+  ],
+  "false_positives": [
+    {
+      "bucket": "framework overrides (unreferenced by name)",
+      "items": [
+        {
+          "file": "services/langgraph/agency/cinematic/__init__.py",
+          "line": 83,
+          "symbol": "__dir__",
+          "kind": "function"
+        },
+        {
+          "file": "services/langgraph/agency/council/engines/autogen_engine.py",
+          "line": 77,
+          "symbol": "create_stream",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/council/engines/autogen_engine.py",
+          "line": 83,
+          "symbol": "actual_usage",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/council/engines/autogen_engine.py",
+          "line": 86,
+          "symbol": "total_usage",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/council/engines/autogen_engine.py",
+          "line": 89,
+          "symbol": "count_tokens",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/council/engines/autogen_engine.py",
+          "line": 92,
+          "symbol": "remaining_tokens",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/council/engines/crewai_engine.py",
+          "line": 72,
+          "symbol": "supports_function_calling",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/execution_fabric/verifiers.py",
+          "line": 145,
+          "symbol": "handle_starttag",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/execution_fabric/verifiers.py",
+          "line": 152,
+          "symbol": "handle_endtag",
+          "kind": "method"
+        },
+        {
+          "file": "services/langgraph/agency/execution_fabric/verifiers.py",
+          "line": 159,
+          "symbol": "handle_data",
+          "kind": "method"
+        }
+      ]
+    }
+  ],
+  "baseline": {
+    "tests_total": {
+      "sqlite": 2972,
+      "postgres16": 2972
+    },
+    "passed": {
+      "sqlite": 2757,
+      "postgres16": 2806
+    },
+    "failed": {
+      "sqlite": 38,
+      "postgres16": 39
+    },
+    "skipped": {
+      "sqlite": 177,
+      "postgres16": 127
+    },
+    "baseline_failures": [
+      "services/langgraph/tests/test_abc_v6.py::test_t11_browser_executes_shaders_handles_context_loss_and_renders_svg_sizes",
+      "services/langgraph/tests/test_agency_framework_slice.py::test_connected_slice_from_discovery_to_an_unapproved_review_candidate",
+      "services/langgraph/tests/test_avic.py::test_a_crash_between_stage_writes_fails_closed_and_recompile_recovers",
+      "services/langgraph/tests/test_avic.py::test_a_normal_slice_has_clean_margins",
+      "services/langgraph/tests/test_avic.py::test_a_writer_that_slips_in_between_read_and_write_is_detected",
+      "services/langgraph/tests/test_avic.py::test_an_edit_against_a_stale_base_conflicts_and_stores_nothing",
+      "services/langgraph/tests/test_avic.py::test_cache_divergence_is_rejected",
+      "services/langgraph/tests/test_avic.py::test_evaluator_reads_the_bytes_not_the_scene",
+      "services/langgraph/tests/test_avic.py::test_h1_measured_fidelity_with_real_render",
+      "services/langgraph/tests/test_avic.py::test_h3_repairs_a_contrast_defect_with_an_isolated_render_and_independent_evaluation",
+      "services/langgraph/tests/test_avic.py::test_h4_branches_keep_immutable_constraints_and_never_carry_approval",
+      "services/langgraph/tests/test_avic.py::test_pixels_catch_an_overflow_that_the_glyph_estimate_misses",
+      "services/langgraph/tests/test_avic.py::test_project_os_lineage_approval_release_and_no_approval_inheritance",
+      "services/langgraph/tests/test_avic.py::test_slice_renders_and_passes_independent_evaluation",
+      "services/langgraph/tests/test_avic_api.py::test_operator_path_edit_conflict_recovery_approval_release",
+      "services/langgraph/tests/test_avic_contracts.py::test_recorded_fixture_matches_live_responses",
+      "services/langgraph/tests/test_ffprobe_provisioning.py::test_ffprobe_binary_resolution_is_deterministic",
+      "services/langgraph/tests/test_ffprobe_provisioning.py::test_missing_ffprobe_fails_explicitly",
+      "services/langgraph/tests/test_foundry.py::test_a05_a06_a07_svg_renders_and_raster_has_real_pixels_at_the_specified_size",
+      "services/langgraph/tests/test_foundry.py::test_a11_functional_interface_survives_visual_restyling",
+      "services/langgraph/tests/test_foundry.py::test_a12_a13_a14_keyboard_reduced_motion_and_font_fallback",
+      "services/langgraph/tests/test_foundry.py::test_a16_motion_file_has_decodable_frames",
+      "services/langgraph/tests/test_foundry.py::test_a21_generated_pages_cannot_contact_remote_hosts",
+      "services/langgraph/tests/test_ucpo_build.py::test_browser_qa_catches_a_defective_generator",
+      "services/langgraph/tests/test_ucpo_build.py::test_sandboxed_build_browser_qa_release_and_stale_after_change",
+      "services/langgraph/tests/test_unified_security.py::test_visual_browser_isolates_client_output_and_blocks_network",
+      "services/langgraph/tests/test_visual_layout_partial_failure.py::test_a_clean_run_is_unchanged",
+      "services/langgraph/tests/test_visual_layout_partial_failure.py::test_a_failed_capture_keeps_every_page_already_measured",
+      "services/langgraph/tests/test_vnexus_brandbook.py::test_build_is_incremental_cached_and_rebinds_provenance",
+      "services/langgraph/tests/test_vnexus_brandbook.py::test_interrupted_build_resumes_from_stored_pages",
+      "services/langgraph/tests/test_vnexus_brandbook.py::test_preview_pages_pass_measured_checks_and_serve_inert_html",
+      "services/langgraph/tests/test_vnexus_brandbook.py::test_production_book_approval_release_and_freshness",
+      "services/langgraph/tests/test_vnexus_directions.py::test_end_to_end_brief_to_version_pinned_brand_book",
+      "services/langgraph/tests/test_vnexus_directions_contracts.py::test_recorded_fixture_matches_live_responses",
+      "services/langgraph/tests/test_vnexus_production.py::test_experience_production_and_spec_only_targets",
+      "services/langgraph/tests/test_vnexus_production.py::test_identity_production_end_to_end",
+      "services/langgraph/tests/test_vnexus_production.py::test_video_audio_requires_licence_and_muxes_real_audio",
+      "services/langgraph/tests/test_vnexus_production.py::test_video_production_procedural_master_captions_and_blocked_ai_shot"
+    ],
+    "baseline_failure_classification": "environmental: identical 38 IDs fail on pre-#315 b7ca331 (Chromium headless_shell-1255 absent; PIL absent; ffprobe provisioning). PG-only test_migration_roundtrip failure = shallow clone; 14/14 pass after unshallow.",
+    "commands": [
+      "python -m pytest services/langgraph/tests -q -rf (SQLite)",
+      "AMC_DATABASE_BACKEND=postgres AMC_EPHEMERAL_POSTGRES_DSN=... python -m pytest services/langgraph/tests -q -rf"
+    ]
+  }
+}

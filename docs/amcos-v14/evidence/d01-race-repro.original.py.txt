@@ -1,0 +1,31 @@
+"""SCRATCH reproduction (not for commit): two different requesters race for one free approval slot."""
+
+from __future__ import annotations
+
+from uuid import uuid4
+
+from services.langgraph.agency.intake import release
+from services.langgraph.persistence.runs import get_run_record
+from services.langgraph.tests.test_approval_run_per_request import _open, project  # noqa: F401
+from services.langgraph.tests.test_brand_os_api import _decide
+
+
+def test_loser_of_a_slot_race_is_not_anchored_to_the_winners_identity(project, monkeypatch):  # noqa: F811
+    mission = "m-" + uuid4().hex[:10]
+    real_ensure = release._ensure_approval_run
+    fired = {"done": False}
+
+    def interleaved(run_id, tenant_id, project_id, run_pipeline, metadata):
+        # bob already chose the free slot; alice's concurrent request inserts the run first.
+        if not fired["done"] and metadata["initiated_by"] == "bob":
+            fired["done"] = True
+            real_ensure(run_id, tenant_id, project_id, run_pipeline, {**metadata, "initiated_by": "alice"})
+        return real_ensure(run_id, tenant_id, project_id, run_pipeline, metadata)
+
+    monkeypatch.setattr(release, "_ensure_approval_run", interleaved)
+    bobs = _open(project, "bob", mission, 1, "b" * 64)
+    anchor = get_run_record(bobs["run_id"])["metadata"]["initiated_by"]
+    print("anchor initiator of bob's approval run:", anchor)
+    self_decision = _decide(monkeypatch, project, bobs["approval_id"], "approve", user="bob")
+    print("bob approving his own request ->", self_decision.status_code)
+    assert self_decision.status_code == 403, "the requester approved their own request"
