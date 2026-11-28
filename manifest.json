@@ -1212,7 +1212,7 @@
     },
     {
       "path": "services/langgraph/runtime/worker.py",
-      "git_blob_sha": "b4d93535d6c7c53d20b07c8fc66a252ab3fdfbb4"
+      "git_blob_sha": "320a067732ebb25ba3bf60b4a2d861ca694aeaab"
     },
     {
       "path": "services/langgraph/security/approval_authority.py",
