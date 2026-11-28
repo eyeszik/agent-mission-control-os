@@ -48,17 +48,33 @@ def _imageio_ffmpeg() -> Optional[str]:
     return path if path and Path(path).exists() else None
 
 
+def _configured(override: str | None, env_var: str) -> tuple[bool, Optional[str]]:
+    """An explicitly configured binary (argument, then environment) is authoritative.
+
+    Returns (configured, path). A configured path that does not exist resolves to None, so the caller
+    reports the dependency as missing instead of silently running a different binary from PATH.
+    """
+    configured = override or os.environ.get(env_var) or None
+    if configured is None:
+        return False, None
+    return True, (str(configured) if Path(configured).exists() else None)
+
+
 def find_ffmpeg(override: str | None = None) -> Optional[str]:
-    for candidate in (override, os.environ.get("FVF_FFMPEG"), shutil.which("ffmpeg")):
-        if candidate and Path(candidate).exists():
-            return str(candidate)
-    return _imageio_ffmpeg()
+    configured, path = _configured(override, "FVF_FFMPEG")
+    if configured:
+        return path
+    found = shutil.which("ffmpeg")
+    return found if found else _imageio_ffmpeg()
 
 
 def find_ffprobe(override: str | None = None) -> Optional[str]:
-    for candidate in (override, os.environ.get("FVF_FFPROBE"), shutil.which("ffprobe")):
-        if candidate and Path(candidate).exists():
-            return str(candidate)
+    configured, path = _configured(override, "FVF_FFPROBE")
+    if configured:
+        return path
+    found = shutil.which("ffprobe")
+    if found:
+        return found
     # imageio-ffmpeg does not bundle ffprobe; a sibling of a real ffmpeg often is.
     ffmpeg = find_ffmpeg()
     if ffmpeg:
