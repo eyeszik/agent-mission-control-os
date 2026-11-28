@@ -27,7 +27,6 @@ from typing import Optional
 
 def _ensure_halt_table() -> None:
     from services.langgraph.persistence.database import table, transaction
-    from services.langgraph.persistence.sqlite_db import DB_PATH
 
     # SQLite path: create if not exists; Postgres uses supabase migration but we ensure idempotently
     try:
@@ -132,7 +131,6 @@ def check_and_record_jti(*, jti: str, issuer: str, tenant_id: Optional[str], exp
     """Atomically record JTI; raises ValueError on replay, RuntimeError on saturation."""
     _ensure_jti_table()
     from services.langgraph.persistence.database import is_postgres, table, transaction
-    import time as _time
 
     MAX_JTIS = 10000
     with transaction(write=True) as db:

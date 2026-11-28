@@ -48,7 +48,7 @@ from services.langgraph.agency.execution.models import (
     ObservationReceipt,
     proof_coverage_from,
 )
-from services.langgraph.agency.kernel.lifecycle import TransitionContext, release_guard_failures
+from services.langgraph.agency.kernel.lifecycle import release_guard_failures
 from services.langgraph.agency.model_profiles import pin_metadata as pin_model_profile
 from services.langgraph.agency.reliability import IdempotencyStatus, PolicyEffect
 from services.langgraph.app.config import execution_mode

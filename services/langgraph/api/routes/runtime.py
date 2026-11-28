@@ -19,7 +19,6 @@ from services.langgraph.persistence.invalidation import (
     discharge_run_obligations,
     list_project_invalidation_obligations,
     record_run_invalidation_bindings,
-    run_compile_gate,
 )
 from services.langgraph.persistence.lineage import list_project_lineage_remediations, resolve_lineage_remediation_for_run
 from services.langgraph.persistence.runs import get_run_record, update_run_status

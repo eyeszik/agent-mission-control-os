@@ -12,10 +12,8 @@ This module provides:
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 DATASET_VERSION = "heuristics-eval/v1"
 DETECTOR_VERSION = "approval_framing/v1"

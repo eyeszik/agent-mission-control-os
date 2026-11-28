@@ -37,7 +37,6 @@ from services.langgraph.api.routes import (
     vnexus,
 )
 from services.langgraph.app.config import (
-    artifact_backend,
     assert_runtime_configuration,
     execution_mode,
     hmac_ingress_enabled,

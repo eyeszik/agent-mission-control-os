@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from .contracts import (
     CommercialFields, Concept, Evaluation, Experiment, InnovationBrief, LineageEdge,
-    PROMPT_VERSION, RunResult, Wildcard,
+    RunResult, Wildcard,
 )
 from services.langgraph.agency.execution.canonical import canonical_hash
 

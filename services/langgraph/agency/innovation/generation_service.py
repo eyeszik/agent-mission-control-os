@@ -18,9 +18,8 @@ from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.agency.intake.release import artifact_release_verdict, open_artifact_approval
 from services.langgraph.agency.kernel.roles import assert_role_may_produce
 from services.langgraph.agency.project_os.storage import StorageAdapter, StorageIntegrityError
-from services.langgraph.api.routes._project_common import authorize_project_access
 from services.langgraph.persistence import durable_runs
-from services.langgraph.persistence.agency_kernel import get_artifact, StaleArtifactVersionError
+from services.langgraph.persistence.agency_kernel import get_artifact
 from services.langgraph.persistence.approvals import list_approvals_for_subject_refs
 from services.langgraph.persistence.database import atomic_transaction
 from services.langgraph.persistence.projects import create_project_artifact, project_artifact_id
