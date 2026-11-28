@@ -424,7 +424,7 @@
     },
     {
       "path": "services/langgraph/agency/council/gateway.py",
-      "git_blob_sha": "b78fb7d9bd54bece25c587aed26586af45bd19f6"
+      "git_blob_sha": "db29fa38344bdc5af52db0a8e970df99a5d6c5e5"
     },
     {
       "path": "services/langgraph/agency/council/mcp_client.py",

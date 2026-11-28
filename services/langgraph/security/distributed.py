@@ -163,9 +163,12 @@ class ToolExecutionPolicy:
     def authenticate(self, principal) -> bool:
         return principal is not None
 
-    def authorize(self, principal, tool_id: str, scopes: set[str]) -> bool:
-        # Seat scopes must cover tool scopes - delegated to gateway's SEAT_SCOPES
-        return True
+    def authorize(self, principal, tool_id: str, scopes: set[str] | frozenset[str],
+                  granted_scopes: set[str] | frozenset[str] | None = None) -> bool:
+        """The caller's granted scopes must cover every scope the tool needs. No grant, no call (fail closed)."""
+        if principal is None or granted_scopes is None:
+            return False
+        return set(scopes) <= set(granted_scopes)
 
     def check_halt(self, tenant_id: str, agent_id: Optional[str] = None, job_id: Optional[str] = None, tool: Optional[str] = None) -> None:
         hit = check_any_halt(tenant_id=tenant_id, agent_id=agent_id, job_id=job_id, tool=tool)
@@ -180,15 +183,17 @@ class ToolExecutionPolicy:
         if principal_tenant != resource_tenant:
             raise PermissionError("TENANT_ISOLATION_VIOLATION")
 
+    # These boundaries are enforced elsewhere. They used to return success without doing anything, which would
+    # let a caller believe a check had passed; they now refuse and name the owner instead.
     def acquire_execution_ownership(self, job_id: str, worker_id: str, fencing_token: int) -> None:
-        # Ownership is enforced by durable_runs.lease_token fencing; this delegates there.
-        pass
+        raise NotImplementedError("execution ownership is enforced by claim-token/lease fencing in persistence.jobs "
+                                  "and persistence.durable_runs, not by this policy")
 
     def execute(self, tool, args: dict) -> dict:
-        return {"tool": tool, "args": args}
+        raise NotImplementedError("tools execute only through agency.council.gateway.invoke")
 
     def validate_result(self, result: dict) -> None:
-        pass
+        raise NotImplementedError("tool results are redacted and audited by agency.council.gateway.invoke")
 
     def write_audit_event(self, event: dict) -> None:
-        pass
+        raise NotImplementedError("tool audits are written by persistence.council.record_tool_audit")
