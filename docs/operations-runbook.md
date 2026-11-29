@@ -45,6 +45,16 @@ python -m services.langgraph.runtime.worker --poll-interval 2
 (Add `--once` to drain and exit; use a supervisor/restart policy. Workers
 recover correctness after abrupt termination via lease expiry — see §5.)
 
+**Cancel one job (operator, same database credentials as the worker):**
+```bash
+python -m services.langgraph.runtime.worker --cancel job_<id>
+```
+It prints one JSON line and exits 0 only on `"outcome": "CANCELLED"`.
+- **From `queued`:** no worker ever runs the job.
+- **From `running`:** the lease holder's result is refused by the claim-token fence. Work it already did is **not** rolled back (`completed_effects_rolled_back: false`).
+- **Already terminal:** `NOT_CANCELLABLE`, and the job is unchanged.
+- **Unknown id:** `NOT_FOUND`.
+
 **Frontend:** `next start` behind TLS; `NEXT_PUBLIC_API_BASE_URL` must point at the
 API host, `NEXT_PUBLIC_*_SUPABASE_*` at the same Supabase project as the backend.
 

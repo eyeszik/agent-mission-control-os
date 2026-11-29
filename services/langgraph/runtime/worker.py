@@ -32,7 +32,6 @@ from services.langgraph.runtime.execution import (
     contract_from_metadata,
     delivery_context,
     initial_extracted_data,
-    now_iso,
     run_and_record_events,
     run_config,
     run_pin,
@@ -339,15 +338,43 @@ def cancel_job(job_id: str) -> bool:
     return request_job_cancellation(job_id)
 
 
-if __name__ == "__main__":
+def cancel_job_report(job_id: str) -> dict:
+    """Request cancellation and say exactly what happened.
+
+    ``cancelled`` from ``queued`` means no worker ever ran it. From ``running`` it means the record is cancelled
+    and the lease holder's result is refused by the claim-token fence (``complete_job`` only updates a running
+    job); work it already did is not undone. A terminal or unknown job is not changed.
+    """
+    before = get_job(job_id)
+    if before is None:
+        return {"job_id": job_id, "outcome": "NOT_FOUND"}
+    changed = request_job_cancellation(job_id)
+    after = get_job(job_id) or {}
+    outcome = "CANCELLED" if changed else "NOT_CANCELLABLE"
+    return {"job_id": job_id, "outcome": outcome, "status_before": before["status"],
+            "status_after": after.get("status"), "completed_effects_rolled_back": False}
+
+
+def _main(argv: list[str] | None = None) -> int:
     import argparse
+    import json
 
     parser = argparse.ArgumentParser(description="AMC durable execution worker")
     parser.add_argument("--once", action="store_true", help="drain the queue then exit")
     parser.add_argument("--max-jobs", type=int, default=None)
     parser.add_argument("--poll-interval", type=float, default=2.0)
-    args = parser.parse_args()
+    parser.add_argument("--cancel", metavar="JOB_ID", help="cancel one queued or running job, print the outcome and exit")
+    args = parser.parse_args(argv)
+    if args.cancel:
+        report = cancel_job_report(args.cancel)
+        print(json.dumps(report, sort_keys=True))
+        return 0 if report["outcome"] == "CANCELLED" else 1
     if args.once:
         print(f"drained {poll_once()} jobs")
     else:
         run_worker_loop(poll_interval=args.poll_interval, max_jobs=args.max_jobs)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(_main())

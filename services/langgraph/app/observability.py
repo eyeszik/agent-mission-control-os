@@ -17,7 +17,6 @@ import json
 import logging
 import time
 
-from fastapi import Request, Response
 
 _custom_log_format: str = ""
 

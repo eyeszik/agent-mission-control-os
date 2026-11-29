@@ -1,0 +1,811 @@
+{
+ "revision": "candidate",
+ "total": 78,
+ "counts": {
+  "CONFIRMED_FINDING": 72,
+  "EVIDENCED_FALSE_POSITIVE": 1,
+  "INTENTIONAL_BEHAVIOR": 5
+ },
+ "actions": {
+  "DEFER": 69,
+  "PROPOSE_DELETE_SEPARATELY": 1,
+  "KEEP": 6,
+  "ESCALATE": 2
+ },
+ "items": [
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/avic/contracts.py",
+   "line": 490,
+   "symbol": "VerificationFinding",
+   "kind": "class",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/capability_assurance.py",
+   "line": 72,
+   "symbol": "register_probe",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/cinematic/camera.py",
+   "line": 61,
+   "symbol": "attention_alignment",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/cinematic/continuity.py",
+   "line": 94,
+   "symbol": "validate_sequence",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/cinematic/evaluation.py",
+   "line": 56,
+   "symbol": "repair_targets",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/cinematic/motion.py",
+   "line": 36,
+   "symbol": "apply_brand_motion",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/cinematic/motion.py",
+   "line": 45,
+   "symbol": "edit_plan",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/cinematic/story.py",
+   "line": 68,
+   "symbol": "portrait_candidates",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/cinematic/story.py",
+   "line": 74,
+   "symbol": "used_backstory",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/cinematic/story.py",
+   "line": 84,
+   "symbol": "beats_present",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/compiled/method_catalog.py",
+   "line": 54,
+   "symbol": "methods_covering",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/compiled/method_catalog.py",
+   "line": 57,
+   "symbol": "family_of",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/compiled/method_router.py",
+   "line": 83,
+   "symbol": "RouterError",
+   "kind": "class",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/compiled/twin.py",
+   "line": 357,
+   "symbol": "conformance_example",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/durable/ticks.py",
+   "line": 288,
+   "symbol": "format_exception",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/execution/canonical.py",
+   "line": 74,
+   "symbol": "hash_binary",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/kernel/lifecycle.py",
+   "line": 386,
+   "symbol": "iter_entities",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/project_os/content.py",
+   "line": 116,
+   "symbol": "derive_variants",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/project_os/models.py",
+   "line": 255,
+   "symbol": "ArtifactComment",
+   "kind": "class",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/project_os/models.py",
+   "line": 266,
+   "symbol": "ArtifactEditRequest",
+   "kind": "class",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/prompt_compiler.py",
+   "line": 1738,
+   "symbol": "runtime_receipt",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/reliability/outbox.py",
+   "line": 71,
+   "symbol": "dispatch_pending",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/reliability/service.py",
+   "line": 119,
+   "symbol": "require_policy",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/agency/reliability/service.py",
+   "line": 294,
+   "symbol": "reconcile_receipt_pairs",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/graph/build.py",
+   "line": 12,
+   "symbol": "build_workflow",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "legacy generic workflow superseded by graph/agency/build.py:build_agency_workflow (worker.py:135,250); deletion would pull graph/nodes/* - separate approval with chain analysis",
+   "action": "PROPOSE_DELETE_SEPARATELY"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/persistence/agency_kernel.py",
+   "line": 146,
+   "symbol": "list_engagements",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/persistence/project_knowledge.py",
+   "line": 196,
+   "symbol": "invalidate_memory",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-009",
+   "file": "services/langgraph/security/hmac_ingress.py",
+   "line": 121,
+   "symbol": "verify_hmac_sha256",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "security helper with zero references; HMAC v2 ingress uses its own verifier; protected area - no change",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "scripts/db_migrations.py",
+   "line": 164,
+   "symbol": "migration_signatures",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "scripts/render_directions_demo.py",
+   "line": 29,
+   "symbol": "setenv",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "scripts/render_directions_demo.py",
+   "line": 32,
+   "symbol": "delenv",
+   "kind": "method",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "monkeypatch stand-in method in a demo script",
+   "action": "KEEP"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/ace_controls.py",
+   "line": 99,
+   "symbol": "effect_operation_key",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/ace_controls.py",
+   "line": 187,
+   "symbol": "confidence_gate_and_record",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/ace_release.py",
+   "line": 142,
+   "symbol": "sign_evidence",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/brand_lineage.py",
+   "line": 30,
+   "symbol": "BrandLineage",
+   "kind": "class",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/brand_lineage.py",
+   "line": 97,
+   "symbol": "effective_properties",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/brand_lineage.py",
+   "line": 110,
+   "symbol": "is_stale",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/brand_lineage.py",
+   "line": 114,
+   "symbol": "lineage_graph",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/cinematic/authority.py",
+   "line": 15,
+   "symbol": "resolve_facts",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/cinematic/authority.py",
+   "line": 69,
+   "symbol": "promote_to_canon",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/cinematic/authority.py",
+   "line": 102,
+   "symbol": "requires_human_review",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "documented helper (docs/cinematic-capability.md:102) with only test callers; no live cinematic route consumes it",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/compiled/adaptive.py",
+   "line": 184,
+   "symbol": "compile_adaptive_plan",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/compiled/decisions.py",
+   "line": 94,
+   "symbol": "effective_status",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/compiled/evidence.py",
+   "line": 124,
+   "symbol": "triangulation_deficits",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/council/capability.py",
+   "line": 85,
+   "symbol": "public_key_pem",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/council/capability.py",
+   "line": 188,
+   "symbol": "reset_default_issuer",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/creative/brand_production.py",
+   "line": 28,
+   "symbol": "BrandProfile",
+   "kind": "class",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/creative/brand_production.py",
+   "line": 112,
+   "symbol": "compile_page_prompt",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/creative/brand_production.py",
+   "line": 124,
+   "symbol": "weighted_coverage",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/creative/site_bundle.py",
+   "line": 147,
+   "symbol": "verify_site_bundle",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/heuristics_evaluation.py",
+   "line": 54,
+   "symbol": "evaluate_framing",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/heuristics_evaluation.py",
+   "line": 109,
+   "symbol": "ShadowEvaluation",
+   "kind": "class",
+   "disposition": "INTENTIONAL_BEHAVIOR",
+   "evidence": "offline heuristic-calibration tooling (docs/cars.md); records predictions without affecting live decisions by design",
+   "action": "KEEP"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/heuristics_evaluation.py",
+   "line": 131,
+   "symbol": "should_promote_threshold",
+   "kind": "function",
+   "disposition": "INTENTIONAL_BEHAVIOR",
+   "evidence": "offline promotion gate (docs/cars.md); unmeasured detectors stay UNVALIDATED",
+   "action": "KEEP"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/project_os/calendar.py",
+   "line": 147,
+   "symbol": "adaptive_reschedule",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "disconnected documented capability (docs/content-calendar.md:41); no scheduler caller; doc corrected; wiring needs owner decision on 'blocked' semantics",
+   "action": "ESCALATE"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/project_os/memory.py",
+   "line": 106,
+   "symbol": "portfolio_visible",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/project_os/paid_media.py",
+   "line": 112,
+   "symbol": "analyze_delivery",
+   "kind": "function",
+   "disposition": "INTENTIONAL_BEHAVIOR",
+   "evidence": "paid-media analysis stays NOT_AVAILABLE after PLAN (docs/publishing-providers.md:78); spend/send fail closed",
+   "action": "KEEP"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/project_os/vocabulary.py",
+   "line": 424,
+   "symbol": "enum_values",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/reliability/execution_bounds.py",
+   "line": 159,
+   "symbol": "breaker_state",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/reliability/execution_bounds.py",
+   "line": 162,
+   "symbol": "anomaly_state",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/rendering/remote_worker.py",
+   "line": 15,
+   "symbol": "redirect_request",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/agency/state_contract/__init__.py",
+   "line": 207,
+   "symbol": "verify_head",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/persistence/ace_provenance.py",
+   "line": 113,
+   "symbol": "verify_project_provenance",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/persistence/agency_kernel.py",
+   "line": 159,
+   "symbol": "create_workstream",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/persistence/agency_kernel.py",
+   "line": 481,
+   "symbol": "artifact_dependency_graph",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/persistence/database.py",
+   "line": 70,
+   "symbol": "current_tenant_scope",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/persistence/database.py",
+   "line": 90,
+   "symbol": "rls_enforcement_problems",
+   "kind": "function",
+   "disposition": "INTENTIONAL_BEHAVIOR",
+   "evidence": "operator diagnostic in the RLS rollout procedure (docs/migrations/tenant-rls.md:48); wiring it into startup belongs to AMC_DB_RLS_MODE=scoped, which stays off",
+   "action": "KEEP"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/persistence/idempotency.py",
+   "line": 23,
+   "symbol": "generate_idempotency_key",
+   "kind": "function",
+   "disposition": "INTENTIONAL_BEHAVIOR",
+   "evidence": "kept with documented attempt-dependent semantics (docs/ACE_V100_INCREMENT_01.md:49)",
+   "action": "KEEP"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/persistence/idempotency.py",
+   "line": 122,
+   "symbol": "get_idempotency_record",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/persistence/invalidation.py",
+   "line": 545,
+   "symbol": "project_snapshot_fold",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/persistence/sqlite_db.py",
+   "line": 1674,
+   "symbol": "current_schema_version",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/quality/grounded_evaluator.py",
+   "line": 19,
+   "symbol": "evaluate_grounded_faithfulness",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/quality/request_accut.py",
+   "line": 31,
+   "symbol": "from_mapping",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "TEST_ONLY constructor of RequestIntent (quality/request_accut.py, a TEST_ONLY module per docs/system_audit.md F-04)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/quality/request_accut.py",
+   "line": 154,
+   "symbol": "validate_and_record_accut",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/quality/request_accut.py",
+   "line": 179,
+   "symbol": "compare_shadow_and_record",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/security/distributed.py",
+   "line": 52,
+   "symbol": "set_halt",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "part of F-001; DB-backed wiring escalated (needs reviewed migration + RLS)",
+   "action": "ESCALATE"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/security/distributed.py",
+   "line": 181,
+   "symbol": "validate_tenant_scope",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/security/mtls.py",
+   "line": 63,
+   "symbol": "uvicorn_tls_kwargs",
+   "kind": "function",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  },
+  {
+   "finding": "F-010",
+   "file": "services/langgraph/security/replay_store.py",
+   "line": 104,
+   "symbol": "live_count",
+   "kind": "method",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "no evidenced consumer or documented intent; zero references (F-009) or test-only (F-010); not connected (would be speculative) and not deleted (needs separate approval)",
+   "action": "DEFER"
+  }
+ ],
+ "deletion_proposals": [
+  {
+   "target": "services/langgraph/agency/reliability/api.py",
+   "evidence": "superseded: /runtime/projects/{id}/trust,/trust/outbox,/trust/recovery serve the same reads natively; /trust/audit added natively (ba599d3); zero importers",
+   "consumer_preservation": "apps/web/lib/api/runtime.ts consumes only the native routes",
+   "needs": "owner approval"
+  },
+  {
+   "target": "services/langgraph/graph/build.py (and only what becomes orphaned after it)",
+   "evidence": "no importer; live workflow is graph/agency/build.py",
+   "consumer_preservation": "chain analysis of graph/nodes/*, quality/evaluator.py required first",
+   "needs": "owner approval"
+  }
+ ]
+}

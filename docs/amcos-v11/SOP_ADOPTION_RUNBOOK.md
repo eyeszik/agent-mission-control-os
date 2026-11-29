@@ -116,10 +116,14 @@ select approval_id, status, decision, reviewer, decided_at, subject_ref, subject
 -- expect status = 'resolved', decision = 'approve', reviewer = '‹APPROVER_UUID›',
 --   subject_hash = '‹digest›', policy_version = 'amc-brand-os-sop-adoption/v1'
 
--- the anchor run. One run is shared by every request for this artifact and keeps the FIRST request's metadata,
--- so initiated_by is the requester only when this is the artifact's first approval; the event below is per request.
-select r.run_id, r.status, r.metadata->>'initiated_by' as first_requester, r.metadata->>'artifact_hash' as first_hash
+-- the anchor run. A run belongs to one requester and one open decision: a request after a rejection, or by a
+-- different requester (including one who raced another requester for the same slot), gets a run of its own, and
+-- only the same requester's still-open run is reused (test_approval_run_per_request.py). So initiated_by is the
+-- separation-of-duties anchor for this approval. A reused open run keeps the metadata of the request that opened it,
+-- so artifact_hash on the run can describe an earlier version; the approval row above is the binding for this one.
+select r.run_id, r.status, r.metadata->>'initiated_by' as requester, r.metadata->>'artifact_hash' as run_opened_for_hash
   from amc.runs r join amc.approvals a on a.run_id = r.run_id where a.approval_id = '‹APPROVAL_ID›';
+-- expect requester = '‹REQUESTER_UUID›'
 
 -- who asked, and the activity trail: the APPROVAL_REQUIRED event for this approval names its requester as actor
 select sequence, event_type, actor, subject_ref, created_at from amc.project_events

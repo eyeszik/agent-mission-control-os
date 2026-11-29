@@ -19,7 +19,6 @@ from services.langgraph.persistence.invalidation import (
     discharge_run_obligations,
     list_project_invalidation_obligations,
     record_run_invalidation_bindings,
-    run_compile_gate,
 )
 from services.langgraph.persistence.lineage import list_project_lineage_remediations, resolve_lineage_remediation_for_run
 from services.langgraph.persistence.runs import get_run_record, update_run_status
@@ -288,6 +287,28 @@ def get_project_recovery(project_id: str, principal: Principal = Depends(get_pri
         raise
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"trust recovery unavailable: {type(exc).__name__}") from exc
+
+
+def _project_audit_chain(project_id: str, tenant_id: str) -> dict:
+    kernel = trust_kernel()
+    kernel.bind_project(tenant_id=tenant_id, project_id=project_id)
+    checkpoints = [a.model_dump(mode="json") for a in kernel.store.state.audits
+                   if a.tenant_id == tenant_id and a.project_id == project_id]
+    checkpoints.sort(key=lambda item: item["seq"])
+    # Validity is of the one hash chain every project appends to; it is proof of integrity, never authority.
+    return {"tenant_id": tenant_id, "project_id": project_id, "chain_valid": kernel.verify_audit_chain(),
+            "checkpoints": checkpoints}
+
+
+@router.get("/projects/{project_id}/trust/audit")
+def get_project_audit_chain(project_id: str, principal: Principal = Depends(get_principal)):
+    authorize_project(principal, project_id)
+    try:
+        return _project_audit_chain(project_id, principal.tenant_id)
+    except ProjectOwnershipError:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"trust audit unavailable: {type(exc).__name__}") from exc
 
 
 @router.post("/runs/{run_id}/artifacts/protected/revise")

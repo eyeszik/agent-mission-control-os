@@ -308,7 +308,7 @@
     },
     {
       "path": "scripts/verify_ontology_parity.py",
-      "git_blob_sha": "e4e95cde2fcb3bfe1fcb5dda3442ce2e1bac7012"
+      "git_blob_sha": "89e06104e092987ba3335c01fbb7f912ccb1b3e5"
     },
     {
       "path": "scripts/verify_production_readiness.py",
@@ -424,7 +424,7 @@
     },
     {
       "path": "services/langgraph/agency/council/gateway.py",
-      "git_blob_sha": "b78fb7d9bd54bece25c587aed26586af45bd19f6"
+      "git_blob_sha": "db29fa38344bdc5af52db0a8e970df99a5d6c5e5"
     },
     {
       "path": "services/langgraph/agency/council/mcp_client.py",
@@ -648,7 +648,7 @@
     },
     {
       "path": "services/langgraph/agency/innovation/generation_service.py",
-      "git_blob_sha": "31c83208d29f596ff90b95b7ec59eb618ebdfcc4"
+      "git_blob_sha": "3a1acf75065d4c189397875369b19700cb6a05ac"
     },
     {
       "path": "services/langgraph/agency/innovation/local_experiment.py",
@@ -668,7 +668,7 @@
     },
     {
       "path": "services/langgraph/agency/intake/release.py",
-      "git_blob_sha": "ae2c1878eb445216f6a04018dba434e57a5237d6"
+      "git_blob_sha": "a8ab27bd00719a57efcbc06d7c13de4fc7dc61cf"
     },
     {
       "path": "services/langgraph/agency/intake/resolver.py",
@@ -768,11 +768,11 @@
     },
     {
       "path": "services/langgraph/agency/rendering/licenses.py",
-      "git_blob_sha": "7ac54777879eb350503b900ab2adec0f03104d43"
+      "git_blob_sha": "f08712d7acb650d1e8bd7bf77d4c6902a5b199c4"
     },
     {
       "path": "services/langgraph/agency/rendering/media.py",
-      "git_blob_sha": "4d087388645c72dce160b9a02c036bbdabb7e753"
+      "git_blob_sha": "86909438a8ac1c0a184138a734f403c41571688c"
     },
     {
       "path": "services/langgraph/agency/rendering/remote.py",
@@ -784,7 +784,7 @@
     },
     {
       "path": "services/langgraph/agency/rendering/runtime.py",
-      "git_blob_sha": "804faf5ff9df28c5028b304b90b9c11d675180cf"
+      "git_blob_sha": "b7676947fffe86ff2cf22897b35bb1de74b1ec7d"
     },
     {
       "path": "services/langgraph/agency/rendering/service.py",
@@ -796,7 +796,7 @@
     },
     {
       "path": "services/langgraph/agency/skills/dispatcher.py",
-      "git_blob_sha": "f82a7fdadd956ba4cbc3928cde46728cb062eaa5"
+      "git_blob_sha": "57a22951c7cb0dcf8fb80a9311b383f7b4196b32"
     },
     {
       "path": "services/langgraph/agency/ucpo/brand_web.py",
@@ -940,7 +940,7 @@
     },
     {
       "path": "services/langgraph/api/routes/agency.py",
-      "git_blob_sha": "9e7553c86c1dd2a75e5ff4da5fe4e80ff7c1ca16"
+      "git_blob_sha": "b59439af6b1a815f3f959c054f79a2f710127651"
     },
     {
       "path": "services/langgraph/api/routes/agency_framework.py",
@@ -988,7 +988,7 @@
     },
     {
       "path": "services/langgraph/api/routes/missions.py",
-      "git_blob_sha": "5102789a9685ef81eedd9e4bbf007124694db2f4"
+      "git_blob_sha": "328dc591d75a03129727959b31a431e8874f040f"
     },
     {
       "path": "services/langgraph/api/routes/operations.py",
@@ -1012,7 +1012,7 @@
     },
     {
       "path": "services/langgraph/api/routes/runtime.py",
-      "git_blob_sha": "32bba72330b0194f38391a135376a1be34e4a1d7"
+      "git_blob_sha": "a2059ca8fd6ac6c5fe5d9fbccff91ce70a7f002f"
     },
     {
       "path": "services/langgraph/api/routes/ucpo.py",
@@ -1028,11 +1028,11 @@
     },
     {
       "path": "services/langgraph/app/main.py",
-      "git_blob_sha": "efc4e4bdf004daa6fbf4d14a92457bcf97498cff"
+      "git_blob_sha": "cebea12f29a15ec5e440628bd943033da115eccb"
     },
     {
       "path": "services/langgraph/app/observability.py",
-      "git_blob_sha": "2512e538306297884f79014f761d06a0fcd5f88c"
+      "git_blob_sha": "8dc0ef0f48d817f40e23e408bd799b00a9c8db56"
     },
     {
       "path": "services/langgraph/core/config.py",
@@ -1056,7 +1056,7 @@
     },
     {
       "path": "services/langgraph/graph/agency/nodes.py",
-      "git_blob_sha": "a293fc9fa53ec4d1bdfc730a726e1b168eebb51e"
+      "git_blob_sha": "81e3266fcaf89c19898eb6a1c752bae50317c925"
     },
     {
       "path": "services/langgraph/integrations/drive_export/_http.py",
@@ -1212,7 +1212,7 @@
     },
     {
       "path": "services/langgraph/runtime/worker.py",
-      "git_blob_sha": "c452513402da24018541952015976339c582b686"
+      "git_blob_sha": "320a067732ebb25ba3bf60b4a2d861ca694aeaab"
     },
     {
       "path": "services/langgraph/security/approval_authority.py",
@@ -1460,7 +1460,7 @@
     },
     {
       "path": "services/langgraph/api/routes/browser.py",
-      "git_blob_sha": "86d764bb395dfd04f8a755fc6ef9d70db0fa5361"
+      "git_blob_sha": "f58269f6d32b36018d8feb738ea0071100f9e6c0"
     },
     {
       "path": "packages/shared/src/schemas/browser.ts",

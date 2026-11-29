@@ -12,7 +12,7 @@ Errors carry stable codes in the AMC envelope ``{detail, error: {code, ...}}``.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, Depends, Header, Query
 from pydantic import BaseModel, ConfigDict

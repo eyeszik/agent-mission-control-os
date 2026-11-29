@@ -5,7 +5,6 @@ from typing import Any, Callable
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from .models import OutboxStatus, RecoveryStatus
 from .service import ProductionTrustKernel, ReliabilityError
 
 

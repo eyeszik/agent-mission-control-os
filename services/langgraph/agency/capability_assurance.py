@@ -31,8 +31,7 @@ import json
 import os
 import platform
 import subprocess
-import sys
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -153,7 +152,7 @@ def environment_fingerprint() -> dict[str, Any]:
     # ffprobe
     ffprobe_version = None
     try:
-        from services.freevideoforge.freevideoforge.ffmpeg import find_ffprobe, FFTools
+        from services.freevideoforge.freevideoforge.ffmpeg import FFTools
         tools = FFTools()
         ffprobe_version = tools.version("ffprobe")
         if ffprobe_version is None and tools.ffprobe:
@@ -228,7 +227,7 @@ def environment_fingerprint() -> dict[str, Any]:
 def _probe_webgl() -> CapabilityResult:
     """WebGL probe: checks browser availability and WebGL context creation."""
     try:
-        from services.langgraph.agency.visual.browser import probe_browser, chromium_path
+        from services.langgraph.agency.visual.browser import probe_browser
         info = probe_browser()
         if not info["available"]:
             return CapabilityResult(
@@ -261,7 +260,7 @@ def _probe_webgl() -> CapabilityResult:
 
 def _probe_ffprobe() -> CapabilityResult:
     try:
-        from services.freevideoforge.freevideoforge.ffmpeg import find_ffprobe, FFTools
+        from services.freevideoforge.freevideoforge.ffmpeg import FFTools
         tools = FFTools()
         if tools.ffprobe:
             return CapabilityResult(

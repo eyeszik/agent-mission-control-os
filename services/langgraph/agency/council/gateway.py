@@ -34,6 +34,7 @@ from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.agency.reliability import execution_bounds
 from services.langgraph.agency.council import capability as capability_mod
 from services.langgraph.persistence import council as store
+from services.langgraph.security.distributed import ToolExecutionPolicy
 from services.langgraph.security.pii import redact_value
 
 from .contracts import POLICY_VERSION, RequestedAction, ScaffoldFile
@@ -56,6 +57,8 @@ class GatewayDenied(Exception):
 
 # One accepted jti per capability, process-wide and bounded (ASI03).
 _CAPABILITY_JTI = capability_mod.JTIRegistry()
+# The one policy boundary local and MCP tool calls share (docs/cars.md); it decides scope coverage here.
+_TOOL_POLICY = ToolExecutionPolicy()
 
 
 @dataclass(frozen=True)
@@ -296,8 +299,9 @@ def invoke(tool_id: str, args: dict, *, ctx: dict, seat: str, mission: dict | No
     if spec.sensitivity == "SHELL":
         raise deny("SHELL_DISABLED", "shell execution is disabled until an isolated executor exists",
                    sensitivity=spec.sensitivity)
-    missing = spec.scopes - SEAT_SCOPES.get(seat, frozenset())
-    if missing:
+    granted = SEAT_SCOPES.get(seat, frozenset())
+    if not _TOOL_POLICY.authorize(ctx, tool_id, spec.scopes, granted):
+        missing = spec.scopes - granted
         raise deny("SCOPE_NOT_GRANTED", f"seat {seat} lacks scopes {sorted(missing)}", sensitivity=spec.sensitivity)
     # ASI08/ASI10: bound depth, call budget, identical-call loops and per-tool circuit state
     # before any approval consumption or execution. Refusals are audited as DENIED.
