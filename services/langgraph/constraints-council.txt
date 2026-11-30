@@ -19,7 +19,7 @@ charset-normalizer==3.5.2
 chromadb==1.5.9
 click==8.5.1
 crewai==1.15.44
-crewai-cli==1.15.44
+crewai-cli==1.15.45
 crewai-core==1.15.44
 cryptography==50.0.2
 deprecation==2.1.0
