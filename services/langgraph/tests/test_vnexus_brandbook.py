@@ -218,9 +218,12 @@ def test_build_is_incremental_cached_and_rebinds_provenance(approved_world):
     assert cold["genome_ref"] == v["version_id"] and len(cold["pages"]) == 24
     assert cold["telemetry"]["pages_rendered"] >= 24 and cold["telemetry"]["model_calls"] == 0
     warm = _build(w)
-    # Pages the cold build could not measure are re-rendered by design; the cold telemetry says how many runs it took.
+    # Pages the cold build could not measure or capture are re-rendered by design. The message carries the cold
+    # build's telemetry (how many browser runs it took) and its own record of why each missing preview or the PDF
+    # failed, so an intermittent CI failure names the browser error instead of only the page counts.
     assert warm["telemetry"]["pages_rendered"] == 0 and warm["telemetry"]["browser_runs"] == 0, \
-        {"cold": cold["telemetry"], "warm": warm["telemetry"]}
+        {"cold": cold["telemetry"], "warm": warm["telemetry"],
+         "cold_capture_failures": cold.get("capture_failures"), "cold_pdf_failure": cold.get("pdf_failure")}
     assert warm["telemetry"]["pages_reused"] == 24 and warm["book"]["sha256"] == cold["book"]["sha256"]
     assert warm["build_artifact"]["action"] == "reused_unchanged"
     v2, doc2 = _new_version(w, doc, {"verbal.voice.tone": ["plain", "precise"]})
