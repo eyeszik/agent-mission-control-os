@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "fastify": "^5.12.8",
-    "ioredis": "^6.0.0",
+    "ioredis": "^6.1.0",
     "pg": "^8.23.1",
     "stripe": "^23.2.0",
     "uuid": "^14.0.3",
