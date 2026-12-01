@@ -13,7 +13,7 @@
 |---|---|
 | **F-001** shared halt + JTI wiring | **DONE** (`72fa2441` + `5acc61a7`) |
 | **Deletions** (`reliability/api.py`, `graph/build.py`) | **DONE** (`8d45a152`) |
-| `adaptive_reschedule` wiring | **BLOCKED on one owner decision** — see §4; the "obvious" auto-wiring is unsafe |
+| `adaptive_reschedule` wiring | **DONE** — operator-triggered endpoint (owner chose this); see §4 |
 | production identity | **BLOCKED on owner facts** — unchanged from v14.3 §8 |
 | genuine SOP adoption | **BLOCKED on two real humans** — I will not impersonate either |
 
@@ -44,11 +44,22 @@ Both approved, both zero-importer:
 
 **Chain analysis:** everything `build.py` imported is shared and stays (`GraphState` is used by the live `graph/agency` pipeline; checkpoints are used widely). The `graph/nodes/*` it wired keep their own test consumers but now have no production wirer — a **test-only subsystem**, left in place (chain-deletion is not done; it would need its own decision). App still imports (31 routes); trust/node/checkpoint tests pass.
 
-## 4. `adaptive_reschedule` — one decision needed (not fabricated)
+## 4. `adaptive_reschedule` — operator-triggered reschedule (DONE)
 
-The helper is pure and has a TS parity fixture. Wiring it into the live scheduler is **unsafe as the obvious design**: because publication is permanently fail-closed, `_run_delivery` marks essentially every delivery job `BLOCKED` (`PUBLICATION_UNAVAILABLE`). Auto-rescheduling on `BLOCKED` would slide every job through the whole calendar, every tick. So "blocked slot" cannot mean "status == BLOCKED".
+The helper is pure with a TS parity fixture. Auto-wiring it is unsafe: because publication is permanently
+fail-closed, `_run_delivery` marks essentially every delivery job `BLOCKED` (`PUBLICATION_UNAVAILABLE`), so
+auto-rescheduling on `status==BLOCKED` would slide every job through the whole calendar each tick. So "blocked
+slot" cannot mean "status == BLOCKED", and the wiring is **operator-triggered, not automatic** (owner's choice).
 
-This is a genuine product decision (v14.3 blocker **B-3**), so I did not invent it. Recommended resolution: an **operator-triggered** reschedule of one specific job to the next open slot (human-in-the-loop, can't churn, matches AMCOS governance), vs. leaving it a documented helper. One question is posed to the owner; on an answer I wire it immediately. The content-calendar doc already states it is not auto-wired.
+- `persistence.project_ops.reschedule_blocked_job` moves one `BLOCKED` delivery job (PUBLISH/LIFECYCLE, in this
+  project) to the next open calendar slot for its channel after both now and its current time, via
+  `adaptive_reschedule`. It releases the old slot, fills the new one, and returns the job to `PENDING` for the
+  ordinary tick. No external effect; no provider is called.
+- `POST /projects/{id}/scheduled-jobs/{job_id}/reschedule` exposes it, authorized with `authorize_project_access`
+  like its siblings. It returns the existing `ScheduledJob` (which already has its Zod twin), so no new contract.
+- Tests drive the real route: a blocked job moves to the next open slot (slot becomes `filled`); no open slot
+  reports `NO_OPEN_SLOT` and leaves it `BLOCKED`; a non-blocked job is 409; unknown and cross-project jobs are
+  404. 22/22 of the reschedule + content-calendar set on SQLite, PostgreSQL 16 and 17.
 
 ## 5. Claude-BugHunter — validated, separate operator-level plugin
 
@@ -68,7 +79,6 @@ HackerOne API username/token are optional and go through the plugin's secure con
 
 ## 6. Still blocked on you (unchanged)
 
-- **adaptive_reschedule:** operator-triggered reschedule endpoint (recommended) or leave as helper? (§4)
 - **Production identity:** is anything deployed, and is Supabase project A the production DB? (v14.3 §8)
 - **SOP adoption:** needs a real requester and a different real approver, each in their own session; I never act as either.
 
