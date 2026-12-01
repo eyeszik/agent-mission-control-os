@@ -240,7 +240,7 @@ def main() -> None:
     for required in [
         "specifier: 16.4.6",
         "sharp@0.35.5",
-        "postcss@8.5.33",
+        "postcss@8.5.34",
         "'@playwright/test@1.65.1'",
         "playwright-core@1.65.1",
     ]:

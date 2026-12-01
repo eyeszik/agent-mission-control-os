@@ -137,7 +137,10 @@ jobs:
         # on SQLite in CI and 27 minutes locally, so 20 was a cap on ordinary
         # work and turned a slow suite into "timed out, no report". This cap
         # exists only to stop an unbounded lock wait from holding the job open.
-        timeout-minutes: 45
+        # 45 was then hit on a slow runner with no test failing: master run
+        # 46064031670 (#313) was cut at 45:12 while #315's run took ~33. 60
+        # keeps that headroom without hiding a real hang.
+        timeout-minutes: 60
         env:
           AMC_DATABASE_BACKEND: postgres
           DATABASE_URL: postgresql://amc:amc@127.0.0.1:5432/amc_test

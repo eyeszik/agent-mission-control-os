@@ -41,18 +41,37 @@ updates:
     # googleapis-common-protos 1.76.0 requires protobuf>=6.33.5, but constraints-council.txt pins
     # protobuf 5.29.6, so #268 made the council extra unresolvable again. Patch releases within
     # 1.75.x stay eligible. Remove this entry when the protobuf pin moves to 6.x.
+    # mcp 2.x changed the client API that agency/council/mcp_client.py uses, so the council's MCP
+    # tools fail closed on it. #318 bumped the pin to 2.3.0 and widened pyproject to <3 anyway.
+    # Remove this entry when mcp_client.py is ported to the 2.x API.
     ignore:
       - dependency-name: "tomli"
         versions: [">=2.1"]
       - dependency-name: "googleapis-common-protos"
         versions: [">=1.76"]
+      - dependency-name: "mcp"
+        versions: [">=2"]
+      # crewai 1.15.44 requires httpx~=0.28.1 and instructor<1.16, so #319 (httpx 0.29.0) and
+      # #321 (instructor 1.18.0) made the council extra unresolvable. Remove both entries when
+      # the crewai pin moves to a release that accepts them.
+      - dependency-name: "httpx"
+        versions: [">=0.29"]
+      - dependency-name: "instructor"
+        versions: [">=1.16"]
     # psycopg pins its compiled twin exactly (psycopg 3.3.8 requires psycopg-binary==3.3.8), so a
     # bump of one without the other is unresolvable (#266). Update them in one pull request.
+    # crewai pins crewai-cli and crewai-core to its own exact version (crewai 1.15.44 requires
+    # crewai-cli==1.15.44), so #320 bumping crewai-cli alone made the council extra unresolvable.
     groups:
       psycopg:
         patterns:
           - "psycopg"
           - "psycopg-binary"
+      crewai:
+        patterns:
+          - "crewai"
+          - "crewai-cli"
+          - "crewai-core"
 
   # =========================================================
   # 3. PNPM — ROOT MONOREPO
