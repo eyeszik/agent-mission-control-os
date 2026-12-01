@@ -34,6 +34,7 @@ from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.agency.reliability import execution_bounds
 from services.langgraph.agency.council import capability as capability_mod
 from services.langgraph.persistence import council as store
+from services.langgraph.security.distributed import ToolExecutionPolicy
 from services.langgraph.security.pii import redact_value
 
 from .contracts import POLICY_VERSION, RequestedAction, ScaffoldFile
@@ -54,8 +55,11 @@ class GatewayDenied(Exception):
         self.code, self.status = code, status
 
 
-# One accepted jti per capability, process-wide and bounded (ASI03).
+# One accepted jti per capability, process-wide and bounded (ASI03). The shared policy below also records
+# each accepted jti in the database, so a token is single-use across workers and restarts too.
 _CAPABILITY_JTI = capability_mod.JTIRegistry()
+# Shared, multi-worker checks (authorization, halts, replay). Fail closed.
+_POLICY = ToolExecutionPolicy()
 
 
 @dataclass(frozen=True)
@@ -276,6 +280,26 @@ def _check_approval(*, ctx: dict, mission: dict | None, spec: ToolSpec, args: di
     return action_hash(mission["mission_id"], spec.tool_id, args)
 
 
+def guard_halted(session) -> bool:
+    """Whether this worker's guard for ``session`` is halted (without creating a guard)."""
+    guard = execution_bounds.existing_guard(session)
+    return bool(guard and guard.halted)
+
+
+def _refuse_if_halted_anywhere(session, ctx: dict, tool_id: str, deny, sensitivity: str) -> None:
+    """ASI10 across workers: a halt published by any worker (or an operator) refuses the call with 423."""
+    try:
+        _POLICY.check_halt(tenant_id=ctx["tenant_id"], job_id=execution_halt_key(session), tool=tool_id)
+    except PermissionError as exc:
+        raise deny("SESSION_HALTED", str(exc), 423, sensitivity) from exc
+
+
+def execution_halt_key(session) -> str:
+    from services.langgraph.security.distributed import session_halt_key
+
+    return session_halt_key(session)
+
+
 def invoke(tool_id: str, args: dict, *, ctx: dict, seat: str, mission: dict | None = None,
            approval_id: str | None = None, idempotent_retry: bool = False) -> dict:
     """Run one allowlisted tool call for ``ctx`` = {tenant_id, project_id, mission_id, user_id}."""
@@ -296,18 +320,23 @@ def invoke(tool_id: str, args: dict, *, ctx: dict, seat: str, mission: dict | No
     if spec.sensitivity == "SHELL":
         raise deny("SHELL_DISABLED", "shell execution is disabled until an isolated executor exists",
                    sensitivity=spec.sensitivity)
-    missing = spec.scopes - SEAT_SCOPES.get(seat, frozenset())
-    if missing:
-        raise deny("SCOPE_NOT_GRANTED", f"seat {seat} lacks scopes {sorted(missing)}", sensitivity=spec.sensitivity)
+    granted = SEAT_SCOPES.get(seat, frozenset())
+    if not _POLICY.authorize(seat, tool_id, spec.scopes, granted=granted):
+        raise deny("SCOPE_NOT_GRANTED", f"seat {seat} lacks scopes {sorted(spec.scopes - granted)}",
+                   sensitivity=spec.sensitivity)
+    session = (ctx["tenant_id"], ctx["project_id"], ctx.get("mission_id") or "-")
+    _refuse_if_halted_anywhere(session, ctx, tool_id, deny, spec.sensitivity)
     # ASI08/ASI10: bound depth, call budget, identical-call loops and per-tool circuit state
     # before any approval consumption or execution. Refusals are audited as DENIED.
     try:
-        guard = execution_bounds.guard_for((ctx["tenant_id"], ctx["project_id"], ctx.get("mission_id") or "-"))
+        guard = execution_bounds.guard_for(session)
         # ASI10: the objective and the call text feed goal-drift detection. A halted session is refused with 423.
         guard.admit(tool_id, audit["args_hash"], depth=int(ctx.get("depth", 1)),
                     objective=_objective_terms(mission), text=_args_text(args),
                     spawns_session=bool(getattr(spec, "spawns_session", False)))
     except execution_bounds.BoundViolation as exc:
+        if guard_halted(session):
+            _POLICY.publish_session_halt(session, reason=str(exc))
         status = 423 if exc.code == "SESSION_HALTED" else 429
         raise deny(exc.code, str(exc), status, spec.sensitivity) from exc
     try:
@@ -323,7 +352,11 @@ def invoke(tool_id: str, args: dict, *, ctx: dict, seat: str, mission: dict | No
         capability_claims = capability_mod.verify(
             capability_token, public_key=issuer.public_key(), tool_id=tool_id, args=args,
             required_scopes=spec.scopes, registry=_CAPABILITY_JTI)
+        _POLICY.validate_replay(jti=capability_claims["jti"], issuer=str(capability_claims.get("iss") or ""),
+                                tenant_id=ctx["tenant_id"], expires_at=int(capability_claims["exp"]))
     except capability_mod.CapabilityError as exc:
+        raise deny("CAPABILITY_INVALID", str(exc)[:200], 403, spec.sensitivity) from exc
+    except (ValueError, RuntimeError) as exc:  # shared jti: replayed on another worker, or verifier saturated
         raise deny("CAPABILITY_INVALID", str(exc)[:200], 403, spec.sensitivity) from exc
     hashed = None
     if spec.sensitivity != "READ":

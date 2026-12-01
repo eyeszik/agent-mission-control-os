@@ -92,8 +92,13 @@ Concurrent migration safety is tested in `test_sqlite_migration_concurrency.py`.
 
 ## Distributed security (ASI03 / ASI10)
 
-- `security/distributed.py` provides shared `asi10_halts` and `capability_jtis` tables
-- Both MCP and local gateway must pass through `ToolExecutionPolicy`
+- `security/distributed.py` provides shared `asi10_halts` and `capability_jtis` tables. They are created lazily at first use on both backends; no migration defines them yet.
+- Every council tool call, local and MCP, goes through `ToolExecutionPolicy` in `agency/council/gateway.py:invoke`, before any approval is consumed:
+  - `authorize`: the seat's granted scopes must cover the tool's scopes (fails closed: no principal, no tool id, or no grant set means denied);
+  - `check_halt`: a halt on the global, tenant, job (this mission's session) or tool scope refuses the call with 423 `SESSION_HALTED` on every worker;
+  - `validate_replay`: each accepted capability `jti` is also recorded in `capability_jtis`, so a token is single-use across workers and restarts, not only in the process-local registry.
+- A session halted by this worker's ASI10 guard is published as a shared `job` halt. The named-owner `execution_bounds.clear_halt` lifts it in both places; there is still no HTTP route that clears a halt.
+- Covered by `test_distributed_gateway_enforcement.py` (through `gateway.invoke`) and `test_distributed_security.py`.
 - Halt scopes: global, tenant, agent, job, tool
 - JTI uniqueness is enforced atomically (DB constraint / ON CONFLICT); two workers cannot both accept same token
 - Tenant isolation: Tenant A cannot affect Tenant B

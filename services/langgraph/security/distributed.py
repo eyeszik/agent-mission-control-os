@@ -9,16 +9,19 @@ DB before execution. For JTI, uniqueness is enforced atomically via a
 uniqueness constraint / ON CONFLICT, so two workers receiving the same token
 concurrently cannot both accept it.
 
-Tables are created lazily via SQLite migrations (and Postgres equivalents
-via Supabase migrations if present). The implementation is fail-closed:
+Tables are created lazily at first use on both backends (no migration defines
+them yet). The implementation is fail-closed:
 if the DB is unavailable, enforcement refuses to proceed without explicit
 override.
 """
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 from typing import Optional
+
+_LOG = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -27,9 +30,7 @@ from typing import Optional
 
 def _ensure_halt_table() -> None:
     from services.langgraph.persistence.database import table, transaction
-    from services.langgraph.persistence.sqlite_db import DB_PATH
-
-    # SQLite path: create if not exists; Postgres uses supabase migration but we ensure idempotently
+    # Created lazily on both backends: no migration defines asi10_halts or capability_jtis yet.
     try:
         with transaction(write=True) as db:
             db.execute(
@@ -45,8 +46,9 @@ def _ensure_halt_table() -> None:
                 )"""
             )
             db.execute(f"CREATE INDEX IF NOT EXISTS idx_asi10_halts_scope ON {table('asi10_halts')}(scope, scope_key)")
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - a role without DDL rights can still use a pre-created table;
+        # the read/write that follows fails closed if the table really is missing. Never silent.
+        _LOG.warning("asi10_halts could not be ensured: %s", type(exc).__name__)
 
 
 def set_halt(*, scope: str, scope_key: str, reason: str, issuer: str, expires_at: Optional[str] = None) -> dict:
@@ -124,16 +126,14 @@ def _ensure_jti_table() -> None:
                 )"""
             )
             db.execute(f"CREATE INDEX IF NOT EXISTS idx_cap_jtis_expiry ON {table('capability_jtis')}(expires_at)")
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - see _ensure_halt_table; the insert below fails closed.
+        _LOG.warning("capability_jtis could not be ensured: %s", type(exc).__name__)
 
 
 def check_and_record_jti(*, jti: str, issuer: str, tenant_id: Optional[str], expires_at: int, now: int) -> None:
     """Atomically record JTI; raises ValueError on replay, RuntimeError on saturation."""
     _ensure_jti_table()
     from services.langgraph.persistence.database import is_postgres, table, transaction
-    import time as _time
-
     MAX_JTIS = 10000
     with transaction(write=True) as db:
         if is_postgres():
@@ -159,20 +159,38 @@ def check_and_record_jti(*, jti: str, issuer: str, tenant_id: Optional[str], exp
 # Common execution policy interface (ASI05)
 # ---------------------------------------------------------------------------
 
+def session_halt_key(session_key) -> str:
+    """The shared ``job`` halt key for one guarded session (``execution_bounds`` session key)."""
+    parts = session_key if isinstance(session_key, (tuple, list)) else (session_key,)
+    return ":".join(str(p) for p in parts)
+
+
 class ToolExecutionPolicy:
-    """Common policy boundary enforced for both MCP and local gateway routes."""
+    """The shared, multi-worker checks every tool call passes through (council gateway, local and MCP).
+
+    Everything here fails closed: an unauthorized call, a shared halt, a replayed capability ``jti`` or a
+    cross-tenant resource raises; nothing returns a permissive default.
+    """
 
     def authenticate(self, principal) -> bool:
-        return principal is not None
+        return principal is not None and str(principal).strip() != ""
 
-    def authorize(self, principal, tool_id: str, scopes: set[str]) -> bool:
-        # Seat scopes must cover tool scopes - delegated to gateway's SEAT_SCOPES
-        return True
+    def authorize(self, principal, tool_id: str, scopes: set[str] | frozenset[str], *,
+                  granted: set[str] | frozenset[str] | None) -> bool:
+        """True only for an authenticated principal whose granted scopes cover every scope the tool needs."""
+        if not self.authenticate(principal) or not tool_id or granted is None:
+            return False
+        return set(scopes) <= set(granted)
 
-    def check_halt(self, tenant_id: str, agent_id: Optional[str] = None, job_id: Optional[str] = None, tool: Optional[str] = None) -> None:
+    def check_halt(self, tenant_id: str, agent_id: Optional[str] = None, job_id: Optional[str] = None,
+                   tool: Optional[str] = None) -> None:
         hit = check_any_halt(tenant_id=tenant_id, agent_id=agent_id, job_id=job_id, tool=tool)
         if hit:
             raise PermissionError(f"HALTED:{hit['scope']}:{hit['scope_key']}:{hit['reason']}")
+
+    def publish_session_halt(self, session_key, *, reason: str, issuer: str = "asi10") -> dict:
+        """Make a session halt raised on this worker binding on every worker (and across restarts)."""
+        return set_halt(scope="job", scope_key=session_halt_key(session_key), reason=reason or "halted", issuer=issuer)
 
     def validate_replay(self, *, jti: str, issuer: str, tenant_id: Optional[str], expires_at: int) -> None:
         import time
@@ -181,16 +199,3 @@ class ToolExecutionPolicy:
     def validate_tenant_scope(self, principal_tenant: str, resource_tenant: str) -> None:
         if principal_tenant != resource_tenant:
             raise PermissionError("TENANT_ISOLATION_VIOLATION")
-
-    def acquire_execution_ownership(self, job_id: str, worker_id: str, fencing_token: int) -> None:
-        # Ownership is enforced by durable_runs.lease_token fencing; this delegates there.
-        pass
-
-    def execute(self, tool, args: dict) -> dict:
-        return {"tool": tool, "args": args}
-
-    def validate_result(self, result: dict) -> None:
-        pass
-
-    def write_audit_event(self, event: dict) -> None:
-        pass

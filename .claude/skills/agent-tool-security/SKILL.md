@@ -23,11 +23,13 @@ description: Work on the agent tool-call security controls in the council gatewa
 ## Checklist before merging a change here
 - `ruff check --select E4,E7,E9,F` on every changed file. Fixture-injection F811 uses targeted `# noqa: F811`.
 - Run `test_capability_tokens.py`, `test_council_gateway.py`, `test_execution_bounds.py`, `test_asi10_anomaly_halt.py`,
-  `test_approval_framing.py`, `test_approvals.py`.
+  `test_approval_framing.py`, `test_approvals.py`, `test_distributed_gateway_enforcement.py`.
 - Regenerate pins: edit `manifest.json` entries deliberately, then run `scripts/verify_manifest.py`.
 - Do not add a second approval endpoint, artifact store, or orchestrator.
 
 ## Known limits (state them, do not hide them)
-- Guard state is process-local. Halts and budgets do not survive a restart or span workers.
+- Guard state (strike counts, budgets, breakers, drift) is process-local and does not survive a restart or span workers.
+  A **halt** does: the gateway publishes it to the shared `asi10_halts` table and checks that table before every call,
+  and each accepted capability `jti` is also recorded in `capability_jtis` (`security/distributed.py`, see `docs/cars.md`).
 - Goal drift uses idea title and description words. It is a heuristic, English-only, and has no measured baseline.
 - Mission objectives are not a field. Drift is off when no idea is linked.

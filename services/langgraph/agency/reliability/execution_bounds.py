@@ -300,13 +300,27 @@ def guard_for(session_key: Hashable, *, limits: Optional[Limits] = None,
         return guard
 
 
+def existing_guard(session_key: Hashable) -> Optional[SessionGuard]:
+    """The guard for one session if this process has one; never creates one."""
+    with _REGISTRY_LOCK:
+        return _REGISTRY.get(session_key)
+
+
 def clear_halt(session_key: Hashable, owner: str, *, note: str) -> dict:
-    """Owner-initiated lift of a halt for one session. Raises KeyError if the session has no guard."""
+    """Owner-initiated lift of a halt for one session. Raises KeyError if the session has no guard.
+
+    The halt was also published to the shared ``asi10_halts`` table (council gateway), so the clear lifts it
+    there too; otherwise every other worker would keep refusing the session.
+    """
+    from services.langgraph.security.distributed import clear_halt_shared, session_halt_key
+
     with _REGISTRY_LOCK:
         guard = _REGISTRY.get(session_key)
     if guard is None:
         raise KeyError("no guard for this session")
-    return guard.clear_halt(owner, note=note)
+    record = guard.clear_halt(owner, note=note)
+    clear_halt_shared(scope="job", scope_key=session_halt_key(session_key))
+    return record
 
 
 def reset_registry() -> None:
