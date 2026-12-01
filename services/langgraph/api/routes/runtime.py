@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from services.langgraph.agency.reliability import IdempotencyStatus, PolicyEffect
@@ -19,7 +19,6 @@ from services.langgraph.persistence.invalidation import (
     discharge_run_obligations,
     list_project_invalidation_obligations,
     record_run_invalidation_bindings,
-    run_compile_gate,
 )
 from services.langgraph.persistence.lineage import list_project_lineage_remediations, resolve_lineage_remediation_for_run
 from services.langgraph.persistence.runs import get_run_record, update_run_status
@@ -257,6 +256,17 @@ def get_queue_snapshot(principal: Principal = Depends(get_principal)):
     }
 
 
+_SCOPE_REFUSALS = frozenset({"PROJECT_ALREADY_BOUND_TO_DIFFERENT_TENANT", "CROSS_TENANT_ACCESS_DENIED",
+                             "PROJECT_SCOPE_REVOKED"})
+
+
+def _trust_read_failure(exc: Exception, what: str) -> HTTPException:
+    """A tenant-scope refusal from the trust kernel is 403; any other failure is the projection being unavailable."""
+    if str(exc) in _SCOPE_REFUSALS:
+        return HTTPException(status_code=403, detail="Project is not in this tenant's trust scope")
+    return HTTPException(status_code=503, detail=f"{what} unavailable: {type(exc).__name__}")
+
+
 @router.get("/projects/{project_id}/trust")
 def get_project_trust(project_id: str, principal: Principal = Depends(get_principal)):
     authorize_project(principal, project_id)
@@ -265,7 +275,7 @@ def get_project_trust(project_id: str, principal: Principal = Depends(get_princi
     except ProjectOwnershipError:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"trust projection unavailable: {type(exc).__name__}") from exc
+        raise _trust_read_failure(exc, "trust projection") from exc
 
 
 @router.get("/projects/{project_id}/trust/outbox")
@@ -276,7 +286,7 @@ def get_project_outbox(project_id: str, principal: Principal = Depends(get_princ
     except ProjectOwnershipError:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"trust outbox unavailable: {type(exc).__name__}") from exc
+        raise _trust_read_failure(exc, "trust outbox") from exc
 
 
 @router.get("/projects/{project_id}/trust/recovery")
@@ -287,7 +297,35 @@ def get_project_recovery(project_id: str, principal: Principal = Depends(get_pri
     except ProjectOwnershipError:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"trust recovery unavailable: {type(exc).__name__}") from exc
+        raise _trust_read_failure(exc, "trust recovery") from exc
+
+
+def _project_audit_chain(project_id: str, tenant_id: str, limit: int) -> dict:
+    """This project's audit checkpoints (newest ``limit``, oldest first) and whether the chain verifies."""
+    kernel = trust_kernel()
+    kernel.bind_project(tenant_id=tenant_id, project_id=project_id)
+    snapshot = kernel.snapshot(tenant_id=tenant_id, project_id=project_id)
+    mine = [a for a in kernel.store.state.audits if a.tenant_id == tenant_id and a.project_id == project_id]
+    return {
+        "project_id": project_id,
+        "chain_valid": kernel.verify_audit_chain(),
+        "head_hash": snapshot.audit_head_hash,
+        "checkpoint_count": len(mine),
+        "checkpoints": [a.model_dump(mode="json") for a in mine[-limit:]],
+    }
+
+
+@router.get("/projects/{project_id}/trust/audit")
+def get_project_audit(project_id: str, limit: int = Query(default=200, ge=1, le=500),
+                      principal: Principal = Depends(get_principal)):
+    """Read-only audit-chain projection for one project. ``chain_valid`` covers the whole hash chain."""
+    authorize_project(principal, project_id)
+    try:
+        return _project_audit_chain(project_id, principal.tenant_id, limit)
+    except ProjectOwnershipError:
+        raise
+    except Exception as exc:
+        raise _trust_read_failure(exc, "trust audit") from exc
 
 
 @router.post("/runs/{run_id}/artifacts/protected/revise")
