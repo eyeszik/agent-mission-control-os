@@ -58,7 +58,7 @@ jsonpointer==3.10
 jsonref==1.1.0
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
-kubernetes==36.0.3
+kubernetes==37.0.3
 lance-namespace==0.13.0
 lance-namespace-urllib3-client==0.13.0
 lancedb==0.41.0
