@@ -67,8 +67,11 @@ def test_the_same_requester_keeps_an_open_run_and_a_repeated_request_is_idempote
     mission = "m-" + uuid4().hex[:10]
     first = _open(project, "alice", mission, 1, "a" * 64)
     assert _open(project, "alice", mission, 1, "a" * 64)["approval_id"] == first["approval_id"]
-    assert _open(project, "carol", mission, 1, "a" * 64)["approval_id"] == first["approval_id"], (
-        "an identical request already pending in this mission is returned, not duplicated")
+    # D-01: an identical request by another principal is refused rather than handed alice's approval, which
+    # would make carol a requester its anchor does not name (and so able to approve it).
+    from services.langgraph.core.errors import AMCError
+    with pytest.raises(AMCError, match="requested by another principal"):
+        _open(project, "carol", mission, 1, "a" * 64)
     newer = _open(project, "alice", mission, 2, "b" * 64)
     assert newer["run_id"] == first["run_id"], "alice's run is still open, so it is reused as before"
 

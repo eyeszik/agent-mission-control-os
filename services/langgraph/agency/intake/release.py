@@ -52,6 +52,43 @@ def _approval_run_for(principal: Principal, mission_id: str, tenant_id: str, pro
     raise AMCError("This mission has no approval run left for another request", code="APPROVAL_CONFLICT", status=409)
 
 
+def _requested_by(approval: dict) -> Optional[str]:
+    """The approval's separation-of-duties anchor: the initiator of the run it was opened on."""
+    from services.langgraph.persistence.runs import get_run_record
+    from services.langgraph.security.approval_authority import run_initiator
+
+    return run_initiator(get_run_record(approval["run_id"]) or {})
+
+
+def only_for_its_requester(approval: dict, principal: Principal) -> dict:
+    """Return a pending approval only to the principal who requested it.
+
+    Handing it to anyone else would make them a requester the anchor does not name, who could then approve it.
+    """
+    from services.langgraph.core.errors import AMCError
+
+    if _requested_by(approval) != principal.user_id:
+        raise AMCError("A pending approval for this subject was requested by another principal",
+                       code="APPROVAL_CONFLICT", status=409)
+    return approval
+
+
+def _own_approval_run(principal: Principal, mission_id: str, tenant_id: str, project_id: str,
+                      run_pipeline: str, metadata: dict) -> str:
+    """Choose and write this requester's run. A slot another requester wrote first is skipped, never shared."""
+    from services.langgraph.core.errors import AMCError
+    from services.langgraph.persistence.runs import get_run_record
+    from services.langgraph.security.approval_authority import run_initiator
+
+    for _attempt in range(3):
+        run_id = _approval_run_for(principal, mission_id, tenant_id, project_id)
+        _ensure_approval_run(run_id, tenant_id, project_id, run_pipeline, metadata)
+        if run_initiator(get_run_record(run_id) or {}) == principal.user_id:
+            return run_id
+    raise AMCError("Concurrent requests kept taking this approval slot; retry the request",
+                   code="APPROVAL_CONFLICT", status=409)
+
+
 def _same_mission(approval: dict, mission_id: str) -> bool:
     from services.langgraph.persistence.runs import get_run_record
 
@@ -133,9 +170,8 @@ def open_artifact_approval(
     expected = (tenant_id, project_id, artifact_id, str(version), content_hash, subject_type, policy_version)
     existing = _matching_pending(project_id, artifact_id, expected)
     if existing is not None and _same_mission(existing, mission_id):
-        return existing
-    run_id = _approval_run_for(principal, mission_id, tenant_id, project_id)
-    _ensure_approval_run(run_id, tenant_id, project_id, run_pipeline, {
+        return only_for_its_requester(existing, principal)
+    run_id = _own_approval_run(principal, mission_id, tenant_id, project_id, run_pipeline, {
         "initiated_by": principal.user_id, "mission_id": mission_id, "contract_hash": contract_hash,
         "artifact_id": artifact_id, "artifact_version": version, "artifact_hash": content_hash, **(metadata or {}),
     })
@@ -152,7 +188,7 @@ def open_artifact_approval(
         if winner is None:
             raise AMCError("Another pending approval already exists for this subject with different content",
                            code="APPROVAL_CONFLICT", status=409) from exc
-        return winner
+        return only_for_its_requester(winner, principal)
     append_project_event(tenant_id=tenant_id, project_id=project_id, event_type=ActivityType.APPROVAL_REQUIRED,
                          actor=principal.user_id, subject_ref=f"{artifact_id}:v{version}",
                          payload={"mission_id": mission_id, "approval_id": approval["approval_id"], "subject_hash": content_hash})

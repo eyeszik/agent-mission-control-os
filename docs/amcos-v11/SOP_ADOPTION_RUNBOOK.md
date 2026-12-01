@@ -83,7 +83,7 @@ curl -sS -X POST "‹API›/brand-os/projects/‹PROJECT›/sops/‹SOP›/adopt
 Record `approval_id`, `artifact_id` and `artifact_version`.
 
 - A retry with the same key replays the first response. A new key while the request is pending returns the same `approval_id`.
-- **409 `APPROVAL_CONFLICT`:** a pending approval exists for other bytes. Stop and investigate.
+- **409 `APPROVAL_CONFLICT`:** a pending approval exists for other bytes, or it was requested by another principal. Stop and investigate. Only the person who asked can re-request a pending adoption, so someone else can never become a second, unrecorded requester of it, which would let them approve their own request. That person can still decide it as the independent approver in step 2.
 
 ## Step 2: the independent approver decides (approver's own session)
 

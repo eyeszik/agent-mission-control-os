@@ -122,10 +122,24 @@ def adoption_status(principal: Principal, project_id: str, sop_id: str) -> Adopt
                           decision_route=f"/approvals/{approval_id}/decide" if approval_id else None)
 
 
+def _pending_for_its_requester(principal: Principal, current: AdoptionStatus) -> AdoptionStatus:
+    """A pending adoption is returned only to the principal who requested it (separation of duties, D-01)."""
+    from services.langgraph.agency.intake.release import only_for_its_requester
+    from services.langgraph.persistence.approvals import get_approval
+
+    approval = get_approval(current.approval_id) if current.approval_id else None
+    if approval is None:
+        return current
+    only_for_its_requester(approval, principal)
+    return current
+
+
 def request_adoption(principal: Principal, project_id: str, sop_id: str, adapter) -> AdoptionStatus:
     """Stage the exact pinned draft and open its adoption approval, unless one is already pending or adopted."""
     current = adoption_status(principal, project_id, sop_id)
-    if current.state in ("PENDING", "ADOPTED"):
+    if current.state == "PENDING":
+        return _pending_for_its_requester(principal, current)
+    if current.state == "ADOPTED":
         return current
     stage_sop_for_adoption(principal, project_id=project_id, sop_id=sop_id, adapter=adapter)
     return adoption_status(principal, project_id, sop_id)

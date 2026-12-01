@@ -668,7 +668,7 @@
     },
     {
       "path": "services/langgraph/agency/intake/release.py",
-      "git_blob_sha": "ae2c1878eb445216f6a04018dba434e57a5237d6"
+      "git_blob_sha": "d2e04fbff5397b2fcbbe56b391a72236b8d7c23f"
     },
     {
       "path": "services/langgraph/agency/intake/resolver.py",
@@ -1556,7 +1556,7 @@
     },
     {
       "path": "services/langgraph/agency/sop/brand_os_service.py",
-      "git_blob_sha": "2bf0b35eff3639c4c0a6e1d944b3ca0f76a9f7fe"
+      "git_blob_sha": "2b6f4abc8fbb3c809dd7089e6830eb0c218f2d86"
     }
   ]
 }
