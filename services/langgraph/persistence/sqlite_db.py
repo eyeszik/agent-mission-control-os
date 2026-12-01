@@ -1545,6 +1545,30 @@ _MIGRATIONS = [
         );
         CREATE INDEX IF NOT EXISTS idx_amc_artifact_versions_tenant ON amc_artifact_versions (tenant_id, project_id, created_at DESC);
     """),
+    (24, """
+        -- ASI10 shared session halt + ASI03 capability-token (JTI) replay protection, shared by every
+        -- worker and process on this database. Replaces the former runtime-created tables; the council
+        -- gateway consults these on every tool call. Global security infrastructure (no tenant_id);
+        -- mirrors the Postgres migration 20261130_amc_distributed_security_v1.
+        CREATE TABLE IF NOT EXISTS asi10_halts (
+            halt_id TEXT PRIMARY KEY,
+            scope TEXT NOT NULL,
+            scope_key TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            issuer TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            expires_at TEXT,
+            UNIQUE (scope, scope_key)
+        );
+        CREATE INDEX IF NOT EXISTS idx_asi10_halts_scope ON asi10_halts (scope, scope_key);
+        CREATE TABLE IF NOT EXISTS capability_jtis (
+            jti TEXT PRIMARY KEY,
+            issuer TEXT NOT NULL,
+            expires_at INTEGER NOT NULL,
+            recorded_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_capability_jtis_expiry ON capability_jtis (expires_at);
+    """),
 
 ]
 
