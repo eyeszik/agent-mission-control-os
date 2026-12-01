@@ -41,7 +41,7 @@ DEPENDENCIES = {
 }
 DEV_DEPENDENCIES = {
     "typescript": "7.0.2",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
 }
 ROOT_FILES = {"package.json", "next.config.mjs", "tsconfig.json", "amc-env.d.ts", "UCPO.md"}
