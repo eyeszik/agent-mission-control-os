@@ -1,0 +1,63 @@
+{
+  "schema_version": "amcos-rehearsal/data-preservation.1",
+  "generated": "2026-12-02",
+  "scope": "LOCAL disposable PostgreSQL 17.12 (127.0.0.1:55433). Hosted Supabase NOT touched.",
+  "fixtures": {
+    "synthetic_only": true,
+    "real_auth_user_details_used": false,
+    "public_repository_inspections": {
+      "note": "Synthetic mirror of the hosted target's public table SHAPE only, never its private contents.",
+      "rows_seeded": 2,
+      "ids": ["11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"]
+    },
+    "auth_users": {
+      "note": "auth.users has only an opaque uuid id column (CI shim definition); no PII possible.",
+      "rows_seeded": 2,
+      "ids": ["00000000-0000-0000-0000-0000000000a1", "00000000-0000-0000-0000-0000000000a2"]
+    }
+  },
+  "preservation_proof": {
+    "method": "Deterministic snapshot of public+auth (columns, constraints, grants, per-table row md5) before vs after applying all 22 forward amc migrations.",
+    "amc_tables_created_by_init": 92,
+    "snapshot_lines_compared": 29,
+    "diff_lines": 0,
+    "public_repository_inspections": {
+      "before": "n=2 | md5=f7b30d536377b1ddd2abb0953bdf3046",
+      "after":  "n=2 | md5=f7b30d536377b1ddd2abb0953bdf3046",
+      "identical": true
+    },
+    "auth_users": {
+      "before": "n=2 | md5=94e3d9fca5914e9f7cf5838a177019b8",
+      "after":  "n=2 | md5=94e3d9fca5914e9f7cf5838a177019b8",
+      "identical": true
+    },
+    "conclusion": "amc initialization is purely additive (81 amc-schema creates, 0 writes to auth.* or public.*). The single auth reference is a FK target (amc.tenant_memberships.user_id references auth.users(id)); it reads, never mutates."
+  },
+  "data_effect_migrations": {
+    "migration_06_trust_kernel": {
+      "file": "20260824_amc_trust_kernel_v1.sql",
+      "effect": "backfills amc.approvals governance columns (subject_type, subject_ref, subject_version_ref, authority_ref, policy_version) where null, via coalesce.",
+      "empty_case": {"preseeded_rows": 0, "rows_backfilled": 0, "columns_added": true},
+      "populated_case": {
+        "preseeded_rows": 3,
+        "subject_type_present_before": false,
+        "rows_backfilled_to_RUN_RESULT_human_review": 3,
+        "rows_still_missing_governance_after": 0,
+        "idempotent": true
+      }
+    },
+    "migration_21_brand_os_dedup": {
+      "file": "20261122_amc_brand_os_pending_approval_unique_v1.sql",
+      "effect": "marks duplicate pending BRAND_OS approvals stale (keeps earliest by created_at,approval_id), then builds partial unique index idx_amc_approvals_brand_os_pending.",
+      "empty_case": {"preseeded_rows": 0, "rows_staled": 0, "index_built": true},
+      "populated_case": {
+        "duplicate_pending_for_one_key": 3,
+        "earliest_kept_pending": "b1",
+        "losers_marked_stale": ["b2", "b3"],
+        "distinct_brand_os_source_untouched": "b4 (pending)",
+        "index_built": true,
+        "enforcement_after": "a new duplicate pending insert is rejected: duplicate key value violates unique constraint \"idx_amc_approvals_brand_os_pending\""
+      }
+    }
+  }
+}
