@@ -19,6 +19,7 @@ from services.langgraph.agency.execution.models import DispatchPermit, Execution
 from services.langgraph.agency.project_os.calendar import (
     ContentTransitionError,
     GateInput,
+    adaptive_reschedule,
     assert_content_transition,
     due_gate,
     parse_ts,
@@ -755,6 +756,55 @@ def _move_item(db: Any, item: ContentItem, target: str) -> None:
         f"UPDATE {table('content_items')} SET state = ?, updated_at = ? WHERE content_item_id = ? AND version = ?",
         (target, _now(), item.content_item_id, item.version),
     )
+
+
+def reschedule_blocked_job(*, project_id: str, job_id: str, actor: str, now: Optional[datetime] = None) -> dict[str, Any]:
+    """Operator action: move one BLOCKED delivery job to the next open calendar slot for its channel.
+
+    This is deliberately operator-triggered, not automatic. The scheduler never reschedules on its own:
+    with publication fail-closed, every delivery job ends up BLOCKED (PUBLICATION_UNAVAILABLE), so
+    auto-sliding would churn the whole calendar. An operator reschedules one named job; the next open slot
+    after both now and the job's current time is chosen by ``adaptive_reschedule``. No external effect:
+    the job returns to PENDING at the new time for the ordinary tick, and no provider is called.
+    """
+    now = now or datetime.now(timezone.utc)
+    with transaction(write=True) as db:
+        row = db.execute(f"SELECT * FROM {table('scheduled_jobs')} WHERE job_id = ?", (job_id,)).fetchone()
+        job = _job(row) if row is not None else None
+        if job is None or job.project_id != project_id:
+            raise ProjectNotFoundError("scheduled job not found in project")
+        if job.status.value != "BLOCKED":
+            raise ProjectConflictError(f"only a BLOCKED job can be rescheduled (status={job.status.value})")
+        if job.job_kind.value == "REFRESH":
+            raise ProjectConflictError("refresh jobs have no calendar slot to move")
+        channel = str(job.payload.get("channel") or "")
+        candidates = [
+            _slot(r) for r in db.execute(
+                f"SELECT * FROM {table('schedule_slots')} WHERE project_id = ? AND channel = ? "
+                f"AND state = 'open' AND scheduled_for > ? ORDER BY scheduled_for, slot_id",
+                (project_id, channel, now.isoformat()),
+            ).fetchall()
+        ]
+        target = adaptive_reschedule(job.due_at, [s.scheduled_for for s in candidates], now=now)
+        if target is None:
+            return {"job": job, "rescheduled": False, "previous_due_at": job.due_at, "new_due_at": None,
+                    "reason": "NO_OPEN_SLOT: no open slot for this channel after now"}
+        new_slot = next(s for s in candidates if s.scheduled_for == target)
+        db.execute(f"UPDATE {table('schedule_slots')} SET state = 'filled', content_item_id = ? WHERE slot_id = ? AND state = 'open'",
+                   (job.content_item_id, new_slot.slot_id))
+        if job.slot_id:
+            db.execute(f"UPDATE {table('schedule_slots')} SET state = 'released' WHERE slot_id = ? AND state = 'filled'", (job.slot_id,))
+        moved = db.execute(
+            f"UPDATE {table('scheduled_jobs')} SET due_at = ?, slot_id = ?, status = 'PENDING', block_reasons = ?, updated_at = ? "
+            f"WHERE job_id = ? AND status = 'BLOCKED'",
+            (target, new_slot.slot_id, json_param([]), _now(), job_id),
+        )
+        if moved.rowcount != 1:
+            raise ProjectConflictError("scheduled job changed concurrently")
+        _append_event(db, tenant_id=job.tenant_id, project_id=project_id, event_type=ActivityType.SCHEDULED, actor=actor,
+                      subject_ref=f"job:{job_id}", payload={"rescheduled_from": job.due_at, "rescheduled_to": target, "job_id": job_id})
+        updated = _job(db.execute(f"SELECT * FROM {table('scheduled_jobs')} WHERE job_id = ?", (job_id,)).fetchone())
+    return {"job": updated, "rescheduled": True, "previous_due_at": job.due_at, "new_due_at": target, "reason": None}
 
 
 def run_scheduler_tick(*, now: datetime, worker_id: str, project_id: Optional[str] = None, limit: int = 50) -> dict[str, Any]:

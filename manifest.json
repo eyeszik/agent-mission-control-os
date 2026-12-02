@@ -92,7 +92,7 @@
     },
     {
       "path": "apps/web/package.json",
-      "git_blob_sha": "89d9c33048115698ea27aa61affb279aa5afe8d7"
+      "git_blob_sha": "80b6cc5fbde3b155642e623608a1f431b54d1ff8"
     },
     {
       "path": "apps/web/playwright.config.ts",
@@ -268,7 +268,7 @@
     },
     {
       "path": "pnpm-lock.yaml",
-      "git_blob_sha": "6f4845e694fffc14d4dd8e35a6392a3f6bc749d1"
+      "git_blob_sha": "e8b2291cd68e3cb962111d4f4d4234c7db738fb4"
     },
     {
       "path": "runtime/abc/run-fsm.yaml",
@@ -424,7 +424,7 @@
     },
     {
       "path": "services/langgraph/agency/council/gateway.py",
-      "git_blob_sha": "db29fa38344bdc5af52db0a8e970df99a5d6c5e5"
+      "git_blob_sha": "7e4e9e8c54483dea4fda34d1af733dc5e3622c77"
     },
     {
       "path": "services/langgraph/agency/council/mcp_client.py",
@@ -1000,7 +1000,7 @@
     },
     {
       "path": "services/langgraph/api/routes/project_ops.py",
-      "git_blob_sha": "6b771809cd7f048d4b301ba2b64ffa119c3f511e"
+      "git_blob_sha": "e6d66af1108f050b8fe8e8445424ac4681425709"
     },
     {
       "path": "services/langgraph/api/routes/projects.py",
@@ -1164,7 +1164,7 @@
     },
     {
       "path": "services/langgraph/persistence/project_ops.py",
-      "git_blob_sha": "fc1d518ae59e56e9533e7b786827dd4da22aa795"
+      "git_blob_sha": "889655493434868a6f37fdec25d3ddfed039fa4a"
     },
     {
       "path": "services/langgraph/persistence/projects.py",
@@ -1176,7 +1176,7 @@
     },
     {
       "path": "services/langgraph/persistence/sqlite_db.py",
-      "git_blob_sha": "4adec190a115acfb15dc1f85b189f3d86352968b"
+      "git_blob_sha": "e100f31d08f2e7428193a2e33b2bcaa0207490f6"
     },
     {
       "path": "services/langgraph/persistence/tenancy.py",
@@ -1233,6 +1233,10 @@
     {
       "path": "services/langgraph/security/replay_store.py",
       "git_blob_sha": "54a27fed9285fd66e9e3b6c02d2d6b1b765efff5"
+    },
+    {
+      "path": "services/langgraph/security/distributed.py",
+      "git_blob_sha": "7048b93b3c412bee65afe0282989840c865688a3"
     },
     {
       "path": "services/langgraph/tests/test_abc_v6.py",
@@ -1549,6 +1553,10 @@
     {
       "path": "supabase/migrations/20261122_amc_brand_os_pending_approval_unique_v1.sql",
       "git_blob_sha": "fc1424d5b3a4b8789e5567ee000ca4c8a2dcb822"
+    },
+    {
+      "path": "supabase/migrations/20261130_amc_distributed_security_v1.sql",
+      "git_blob_sha": "0ceed273249183ef4517589d8c6e49cc9b8cd308"
     },
     {
       "path": "services/langgraph/api/routes/brand_os.py",

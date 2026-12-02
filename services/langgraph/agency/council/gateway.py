@@ -34,6 +34,7 @@ from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.agency.reliability import execution_bounds
 from services.langgraph.agency.council import capability as capability_mod
 from services.langgraph.persistence import council as store
+from services.langgraph.security import distributed
 from services.langgraph.security.distributed import ToolExecutionPolicy
 from services.langgraph.security.pii import redact_value
 
@@ -303,6 +304,18 @@ def invoke(tool_id: str, args: dict, *, ctx: dict, seat: str, mission: dict | No
     if not _TOOL_POLICY.authorize(ctx, tool_id, spec.scopes, granted):
         missing = spec.scopes - granted
         raise deny("SCOPE_NOT_GRANTED", f"seat {seat} lacks scopes {sorted(missing)}", sensitivity=spec.sensitivity)
+    # ASI10 (cross-worker): a halt recorded on ANY worker for this global/tenant/agent/job/tool scope stops
+    # this call. The guard.admit below is process-local; this is the shared, DB-backed store. Fail closed:
+    # an unreadable halt store denies rather than running unchecked.
+    try:
+        shared_halt = distributed.check_any_halt(tenant_id=ctx["tenant_id"], agent_id=ctx.get("user_id"),
+                                                 job_id=ctx.get("mission_id"), tool=tool_id)
+    except Exception as exc:  # noqa: BLE001 - fail closed: cannot prove no halt -> refuse
+        raise deny("HALT_STORE_UNREADABLE", f"shared halt store unreadable: {type(exc).__name__}", 423,
+                   spec.sensitivity) from exc
+    if shared_halt is not None:
+        raise deny("SESSION_HALTED", f"halt active: {shared_halt['scope']}:{shared_halt['scope_key']}", 423,
+                   spec.sensitivity)
     # ASI08/ASI10: bound depth, call budget, identical-call loops and per-tool circuit state
     # before any approval consumption or execution. Refusals are audited as DENIED.
     try:
@@ -329,6 +342,18 @@ def invoke(tool_id: str, args: dict, *, ctx: dict, seat: str, mission: dict | No
             required_scopes=spec.scopes, registry=_CAPABILITY_JTI)
     except capability_mod.CapabilityError as exc:
         raise deny("CAPABILITY_INVALID", str(exc)[:200], 403, spec.sensitivity) from exc
+    # ASI03 (cross-worker): the process-local registry above catches a replay within this process; record
+    # the jti in the shared store so the same capability presented at another worker is caught too. Fail
+    # closed: a replay denies 403, and an unusable/saturated store denies rather than skipping the check.
+    try:
+        distributed.check_and_record_jti(jti=capability_claims["jti"], issuer=str(capability_claims.get("iss") or "amc"),
+                                         tenant_id=ctx.get("tenant_id"), expires_at=int(capability_claims["exp"]),
+                                         now=int(time.time()))
+    except ValueError as exc:
+        raise deny("CAPABILITY_REPLAYED", str(exc)[:200], 403, spec.sensitivity) from exc
+    except Exception as exc:  # noqa: BLE001 - saturated or unreadable shared store: fail closed
+        raise deny("CAPABILITY_STORE_UNUSABLE", f"shared jti store unusable: {type(exc).__name__}", 503,
+                   spec.sensitivity) from exc
     hashed = None
     if spec.sensitivity != "READ":
         try:
