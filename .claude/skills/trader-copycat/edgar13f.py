@@ -159,7 +159,8 @@ class Fetcher(object):
                     data = gzip.decompress(data)
                 return data
         except urllib.error.HTTPError as exc:
-            if exc.code == 403 and "sec.gov" in url:
+            host = (urllib.parse.urlsplit(url).hostname or "").lower()
+            if exc.code == 403 and (host == "sec.gov" or host.endswith(".sec.gov")):
                 raise EdgarError("SEC said 403 Forbidden for %s. Usually a missing or "
                                  "generic User-Agent, or too many requests. %s"
                                  % (url, UA_HELP))
