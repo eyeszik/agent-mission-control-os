@@ -61,3 +61,6 @@ apps/web/test-results/
 !artifacts/amc-explainer/qa/decode-check.log
 # Private, non-secret local runtime configuration
 .amc/
+
+# trader-skill working data (portfolios, orders, SEC user-agent) — keep local
+/trader/
