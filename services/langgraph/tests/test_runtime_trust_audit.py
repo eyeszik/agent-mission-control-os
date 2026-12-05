@@ -1,6 +1,6 @@
 """F-003: the trust audit chain is readable through the native, project-authorized runtime router.
 
-``reliability/api.py`` declared ``/trust/audit`` but was never mounted. The native ``/runtime/projects/{id}/trust``
+The former ``reliability/api.py`` declared ``/trust/audit`` but was never mounted (now removed). The native ``/runtime/projects/{id}/trust``
 routes already serve the snapshot, outbox and recovery, so the audit read joins them there, under the same
 ``authorize_project`` check, instead of mounting a second trust router.
 """

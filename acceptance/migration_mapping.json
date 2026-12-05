@@ -21,12 +21,13 @@
   "20261104_amc_durable_execution_v1_jobs_artifacts.sql",
   "20261104_amc_hmac_replay_v1.sql",
   "20261121_amc_tenant_rls_v1.sql",
-  "20261122_amc_brand_os_pending_approval_unique_v1.sql"
+  "20261122_amc_brand_os_pending_approval_unique_v1.sql",
+  "20261130_amc_distributed_security_v1.sql"
  ],
- "postgres_catalog_sha256": "47ea7643dedbeed9d138fa5efa55ace5c6b099c9a37badfea0d198a39ad6aa71",
+ "postgres_catalog_sha256": "e866e20c65081d5a533da51339f41654d492273a6a826b3ad32fd8cf3990d71c",
  "row_level_security": {
-  "tables": 90,
-  "rls_enabled": 90,
+  "tables": 92,
+  "rls_enabled": 92,
   "rls_forced": 0,
   "policies": 84,
   "isolation_model": "schema-level REVOKE from anon/authenticated + server-side amc.tenant_memberships authorization + RLS enabled (not forced) with amc_tenant_isolation on every tenant_id table, keyed on the per-transaction amc.tenant_id context; the owning role is exempt"
@@ -3527,6 +3528,93 @@
    }
   },
   {
+   "sqlite_table": "asi10_halts",
+   "pg_table": "amc.asi10_halts",
+   "status": "MAPPED",
+   "disposition": null,
+   "columns": [
+    {
+     "column": "halt_id",
+     "sqlite_type": "TEXT",
+     "sqlite_pk": true,
+     "pg_type": "text",
+     "pg_notnull": true,
+     "translation": "identity",
+     "status": "MAPPED"
+    },
+    {
+     "column": "scope",
+     "sqlite_type": "TEXT",
+     "sqlite_pk": false,
+     "pg_type": "text",
+     "pg_notnull": true,
+     "translation": "identity",
+     "status": "MAPPED"
+    },
+    {
+     "column": "scope_key",
+     "sqlite_type": "TEXT",
+     "sqlite_pk": false,
+     "pg_type": "text",
+     "pg_notnull": true,
+     "translation": "identity",
+     "status": "MAPPED"
+    },
+    {
+     "column": "reason",
+     "sqlite_type": "TEXT",
+     "sqlite_pk": false,
+     "pg_type": "text",
+     "pg_notnull": true,
+     "translation": "identity",
+     "status": "MAPPED"
+    },
+    {
+     "column": "issuer",
+     "sqlite_type": "TEXT",
+     "sqlite_pk": false,
+     "pg_type": "text",
+     "pg_notnull": true,
+     "translation": "identity",
+     "status": "MAPPED"
+    },
+    {
+     "column": "created_at",
+     "sqlite_type": "TEXT",
+     "sqlite_pk": false,
+     "pg_type": "text",
+     "pg_notnull": true,
+     "translation": "identity",
+     "status": "MAPPED"
+    },
+    {
+     "column": "expires_at",
+     "sqlite_type": "TEXT",
+     "sqlite_pk": false,
+     "pg_type": "text",
+     "pg_notnull": false,
+     "translation": "identity",
+     "status": "MAPPED"
+    }
+   ],
+   "primary_key": [
+    "halt_id"
+   ],
+   "security": {
+    "tenant_scoped": false,
+    "tenant_fk": false,
+    "idempotency_unique": [],
+    "content_hash_columns": [],
+    "lease_columns": [],
+    "rls_enabled": true,
+    "policies": [],
+    "constraint_names": [
+     "asi10_halts_pkey",
+     "asi10_halts_scope_scope_key_key"
+    ]
+   }
+  },
+  {
    "sqlite_table": "asset_rights",
    "pg_table": "amc.asset_rights",
    "status": "MAPPED",
@@ -3863,6 +3951,66 @@
      "calendars_pkey",
      "calendars_project_id_fkey",
      "calendars_tenant_id_fkey"
+    ]
+   }
+  },
+  {
+   "sqlite_table": "capability_jtis",
+   "pg_table": "amc.capability_jtis",
+   "status": "MAPPED",
+   "disposition": null,
+   "columns": [
+    {
+     "column": "jti",
+     "sqlite_type": "TEXT",
+     "sqlite_pk": true,
+     "pg_type": "text",
+     "pg_notnull": true,
+     "translation": "identity",
+     "status": "MAPPED"
+    },
+    {
+     "column": "issuer",
+     "sqlite_type": "TEXT",
+     "sqlite_pk": false,
+     "pg_type": "text",
+     "pg_notnull": true,
+     "translation": "identity",
+     "status": "MAPPED"
+    },
+    {
+     "column": "expires_at",
+     "sqlite_type": "INTEGER",
+     "sqlite_pk": false,
+     "pg_type": "bigint",
+     "pg_notnull": true,
+     "translation": "identity",
+     "status": "MAPPED"
+    },
+    {
+     "column": "recorded_at",
+     "sqlite_type": "INTEGER",
+     "sqlite_pk": false,
+     "pg_type": "bigint",
+     "pg_notnull": true,
+     "translation": "identity",
+     "status": "MAPPED"
+    }
+   ],
+   "primary_key": [
+    "jti"
+   ],
+   "security": {
+    "tenant_scoped": false,
+    "tenant_fk": false,
+    "idempotency_unique": [],
+    "content_hash_columns": [],
+    "lease_columns": [],
+    "rls_enabled": true,
+    "policies": [],
+    "constraint_names": [
+     "capability_jtis_jti_check",
+     "capability_jtis_pkey"
     ]
    }
   },
@@ -12685,14 +12833,14 @@
  ],
  "summary": {
   "tables": {
-   "MAPPED": 87,
+   "MAPPED": 89,
    "RENAMED": 1,
    "LOCAL_ONLY": 9,
    "POSTGRES_ONLY": 2
   },
   "tables_without_disposition": [],
   "columns": {
-   "MAPPED": 1054,
+   "MAPPED": 1065,
    "NOT_IN_POSTGRES": 0,
    "TABLE_NOT_IN_POSTGRES": 34,
    "POSTGRES_ONLY": 9

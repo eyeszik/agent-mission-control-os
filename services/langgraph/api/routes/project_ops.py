@@ -32,6 +32,7 @@ from services.langgraph.persistence.project_ops import (
     plan_calendar,
     post_message,
     revise_content_item,
+    reschedule_blocked_job,
     run_scheduler_tick,
     save_content_atom,
     schedule_content_item,
@@ -345,6 +346,20 @@ def tick(project_id: str, limit: int = Query(default=50, ge=1, le=500), principa
     """Process this project's due jobs now. Time is server time, never client input."""
     authorize_project_access(principal, project_id)
     return run_scheduler_tick(now=datetime.now(timezone.utc), worker_id=f"api:{principal.user_id}", project_id=project_id, limit=limit)
+
+
+@router.post("/{project_id}/scheduled-jobs/{job_id}/reschedule")
+@domain_errors
+def reschedule_job(project_id: str, job_id: str, principal: Principal = Depends(get_principal)):
+    """Operator action: move one BLOCKED delivery job to the next open calendar slot for its channel.
+
+    Deliberately operator-triggered, not automatic (the scheduler never reschedules on its own, because
+    fail-closed publication blocks every delivery job and auto-sliding would churn the calendar). No
+    external effect: the job returns to PENDING at the new time for the ordinary tick.
+    """
+    authorize_project_access(principal, project_id)
+    result = reschedule_blocked_job(project_id=project_id, job_id=job_id, actor=principal.user_id)
+    return {**result, "job": _dump(result["job"])}
 
 
 @router.get("/{project_id}/publications")
