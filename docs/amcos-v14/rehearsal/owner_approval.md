@@ -43,21 +43,51 @@ verification on record). The remaining gates are owner-only. Please provide, in 
 ### R3 — Approval (B3)
 - Complete Part 2 once R1 and R2 evidence exist. B3 is `REQUIRED` regardless of technical readiness.
 
-## Part 2 — Proposed authorization record (template — not yet valid)
+## Part 2 — Authorization record (draft — NOT valid until every `<PENDING>` field is filled)
+
+This record authorizes a **separate, future execution mission** to apply the 22-migration clean
+initialization against the hosted target. It is **not** valid while any `<PENDING>` field remains, and
+completing it does not itself execute anything — the execution mission re-checks every precondition
+and aborts on drift (see `production_initialization_manifest.md` §3 and Part 3 below).
 
 ```
-APPROVE_AMCOS_HOSTED_INITIALIZATION
-PROJECT_REF:        wttopdrzbsevxggfoejm
-DATABASE_IDENTITY:  <verified via playbook §0a — PENDING>
-MASTER_SHA:         06504511         # re-verify `git rev-parse origin/master` at execution
-MANIFEST_SHA256:    see docs/amcos-v14/rehearsal/sha256_manifest.json (22 files; 0 mismatches on 06504511)
-EXECUTION_MECHANISM: playbook §1 per-file txn template, filename order, owner's runner; NOT Supabase CLI ledger
-RESTORE_POINT:      <backup id from R2 — PENDING>
-MAINTENANCE_WINDOW: <approved window; low-traffic advised, not required while AMC_DB_RLS_MODE=off>
-SCOPE:              clean init of 22 forward amc migrations -> 92 tables / 92 RLS / 0 FORCE / 84 tenant policies
-RECOVERY_AUTHORITY: apply rollbacks newest-first (schema only); restore RESTORE_POINT for data-effect rows (mig 06, 21)
-EXCLUSIONS:         no publication/paid-media/send; no FORCE RLS; no scoped-RLS activation; no ledger writes;
-                    no namespace renumbering; preserve public.repository_inspections + auth users + unrelated objects
+=============================================================================
+APPROVE_AMCOS_HOSTED_INITIALIZATION                          [DRAFT — REVIEW]
+=============================================================================
+PROJECT_REF:         wttopdrzbsevxggfoejm            # owner-asserted; in an org this tooling cannot reach
+DATABASE_IDENTITY:   <PENDING — R1/§0a>              # fill from playbook §0a: 2-of-3 agreement
+                                                     #   (DATABASE_URL host = db.wttopdrzbsevxggfoejm.supabase.co
+                                                     #    / GET /ready=200 + /version=deployed commit
+                                                     #    / catalog holds amc) + written owner confirmation
+MASTER_SHA:          <deployed commit>               # re-verify `git rev-parse origin/master` at execution
+                                                     #   (master advances on every merge; do not hardcode)
+MANIFEST_SHA256:     docs/amcos-v14/rehearsal/sha256_manifest.json  (22 files)
+                                                     #   RE-HASH all 22 migrations at execution; require 0 mismatches
+EXECUTION_MECHANISM: playbook §1 per-file txn template, filename order, owner's designated runner
+                     (begin; set local lock_timeout='5s'; set local statement_timeout='120s';
+                      \i supabase/migrations/<file>.sql; commit;)
+                     NOT the Supabase CLI migration ledger; no schema_migrations.version writes
+RESTORE_POINT:       <PENDING — R2>                   # recorded point-in-time / logical backup id + UTC timestamp;
+                                                     #   mandatory BEFORE apply (data-effect migs not reversed
+                                                     #   by the schema-only rollbacks)
+MAINTENANCE_WINDOW:  <owner-chosen>                   # low-traffic advised, not required while AMC_DB_RLS_MODE=off
+SCOPE:               clean init of 22 forward amc migrations
+                     -> 92 tables / 92 RLS-enabled / 0 FORCE / 84 amc_tenant_isolation policies
+                     (expect-state from REPORT.json; confirm via §0b detect on the real target first)
+RECOVERY_AUTHORITY:  apply rollbacks newest-first (schema only), one txn each, same timeouts;
+                     restore RESTORE_POINT for data-effect rows (migrations 06 + 21)
+EXCLUSIONS:          no publication / paid-media / send enablement;
+                     no FORCE ROW LEVEL SECURITY; no scoped-RLS activation;
+                     no Supabase CLI ledger writes; no namespace renumbering;
+                     preserve public.repository_inspections + auth.users + all unrelated objects;
+                     no hosted mutation outside the 22-migration apply above
+-----------------------------------------------------------------------------
+APPROVED_BY:         <owner name / GitHub handle>
+APPROVAL_DATE:       <YYYY-MM-DD, UTC>
+APPROVAL_METHOD:     <where recorded — e.g. signed commit to this file, signed note>
+PRECONDITIONS_MET:   [ ] R1 target identity verified (§0a)   [ ] R2 restore point recorded
+                     [ ] CI green on the deployed commit      [ ] §0b read-only detect shows clean target
+=============================================================================
 ```
 
 ## Part 3 — Execution-phase preconditions (a future, separately authorized mission)
