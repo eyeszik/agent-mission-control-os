@@ -18,9 +18,9 @@ cffi==2.1.1
 charset-normalizer==3.5.2
 chromadb==1.5.9
 click==8.5.1
-crewai==1.15.45
-crewai-cli==1.15.45
-crewai-core==1.15.45
+crewai==1.15.49
+crewai-cli==1.15.49
+crewai-core==1.15.49
 cryptography==50.0.2
 deprecation==2.1.0
 distro==1.9.0
