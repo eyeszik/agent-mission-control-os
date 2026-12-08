@@ -60,11 +60,12 @@ Runs execute *inside* durable **projects** (the Project OS, [`docs/project-os.md
 
 ### Live infrastructure already prepared
 
-- Supabase production project restored and healthy.
-- `amc` production schema migrated.
-- Production tenant `tenant_1` and project `proj_1` seeded.
-- Supabase security advisor has no actionable security findings from the AMC schema.
-- Required foreign-key covering indexes were added in the second production migration.
+Last checked read-only on 2026-12-08:
+
+- The Supabase project that holds the `amc` schema (us-east-1, PostgreSQL 17) was restored from paused on 2026-12-08 and reports healthy.
+- Only the two foundation migrations are applied there (`amc_production_foundation_v1` and `_v2_fk_indexes`, which added the foreign-key covering indexes). The later migrations in `supabase/migrations/` are not applied yet.
+- The 11 `amc` tables are empty. No production tenant or project is seeded.
+- RLS is not enabled on those tables, so the Supabase security advisor reports them. The `anon` and `authenticated` roles have no usage on the `amc` schema and no table grants, so the client API cannot reach them. Enabling RLS waits for the tenant-RLS migration (see [`docs/migrations/tenant-rls.md`](docs/migrations/tenant-rls.md)).
 
 ### Deliberately not claimed as active production
 
