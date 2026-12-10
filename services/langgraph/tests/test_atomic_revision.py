@@ -12,6 +12,8 @@ full, which shows nothing half-applied blocks recovery.
 
 from __future__ import annotations
 
+from uuid import uuid4
+
 import pytest
 
 from _project_os_support import TENANT, as_user, client, export_root, new_project  # noqa: F401
@@ -22,6 +24,7 @@ from services.langgraph.persistence.agency_kernel import add_artifact_dependency
 from services.langgraph.persistence.approvals import create_approval_request, get_approval
 from services.langgraph.persistence.database import atomic_transaction, table, transaction
 from services.langgraph.persistence.project_ops import save_content_atom
+from services.langgraph.persistence.runs import create_run_record
 
 
 class InjectedCrash(RuntimeError):
@@ -47,7 +50,9 @@ def _graph(pid: str) -> dict[str, str]:
     ids["social"] = _artifact(pid, "social", [ids["landing"]])
     ids["slide"] = _artifact(pid, "slide")
     add_artifact_dependency(ids["slide"], ids["source"], "soft")
-    approval = create_approval_request("run-wp03", TENANT, pid, "review landing", 0.8,
+    run_id = f"run-wp03-{uuid4().hex[:12]}"
+    create_run_record(run_id, TENANT, pid, "branding_marketing_agency", "completed", {})  # approvals.run_id is a FK on PostgreSQL
+    approval = create_approval_request(run_id, TENANT, pid, "review landing", 0.8,
                                        subject_type="ARTIFACT", subject_ref=ids["landing"])
     ids["approval"] = approval["approval_id"]
     return ids
@@ -74,7 +79,7 @@ def _state(pid: str) -> dict:
             "events": _rows(db, f"SELECT event_type, subject_ref FROM {table('project_events')} "
                                 "WHERE project_id = ? ORDER BY event_type, subject_ref", (pid,)),
             "policy": _rows(db, f"SELECT decision_id FROM {table('policy_decision_records')} "
-                                "WHERE payload LIKE ? ORDER BY decision_id", (f"%{pid}%",)),
+                                "WHERE project_id = ? ORDER BY decision_id", (pid,)),
         }
 
 
