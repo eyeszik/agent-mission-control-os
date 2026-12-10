@@ -204,7 +204,7 @@
     },
     {
       "path": "packages/shared/src/index.ts",
-      "git_blob_sha": "2caa493490fe4c045aa3897cb60e047bd6550f58"
+      "git_blob_sha": "85ceae395a2e1b310a33d0f5262a1caad4898e2c"
     },
     {
       "path": "packages/shared/src/schemas/ace-fixtures.json",
@@ -992,7 +992,7 @@
     },
     {
       "path": "services/langgraph/api/routes/operations.py",
-      "git_blob_sha": "f8ef2252ee3a779157ac3ebb68229dfd30b0e23c"
+      "git_blob_sha": "7aefd58a9db9fd29aa74c90dd2203013c33f2b8c"
     },
     {
       "path": "services/langgraph/api/routes/portfolio.py",
@@ -1148,7 +1148,7 @@
     },
     {
       "path": "services/langgraph/persistence/operations.py",
-      "git_blob_sha": "ab2ec35befe331af9039d673f39def2feec2aeb9"
+      "git_blob_sha": "1d82d43e037c950a3c5ba1a0d7adccedcf5be274"
     },
     {
       "path": "services/langgraph/persistence/portfolio.py",
@@ -1524,7 +1524,7 @@
     },
     {
       "path": "scripts/db_migrations.py",
-      "git_blob_sha": "3d4391a14a75cb097ddac5b07ed75e91e212b77d"
+      "git_blob_sha": "f72e8d5542ee604fa90d52be4691309444b37f09"
     },
     {
       "path": "services/langgraph/agency/sop/contracts.py",

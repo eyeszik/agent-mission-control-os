@@ -127,3 +127,43 @@ Procedure:
 - p95 `/agency/runs` latency + 5xx rate via access logs (`amc.request`).
 - Artifact integrity failures (`ArtifactIntegrityError`) ⇒ treat as data-loss
   incident, check storage backend volume/credentials.
+
+## 9. Operational domains: owners, the recovery view and the migration manifest
+
+Each operational concern has one owner in this repository. Use the owner; do not add a parallel engine. "Local" means proven by tests on SQLite and PostgreSQL 16; nothing here was exercised against production.
+
+| Domain | Owner (where it lives) | What is proven locally | Not proven / not active |
+| --- | --- | --- | --- |
+| Database lifecycle and migrations | `scripts/db_migrations.py` (`detect`, `manifest`, `verify-manifest`, `apply`, `rollback`, `backfill`); [production migration playbook](migrations/production-migration-playbook.md) | Read-only detection, approval-bound manifest, scratch rehearsal with rollback round trip, invalidation on any change | No production migration has been run through it; backups are declared, not verified by the tool |
+| Engineering execution | `agency/engineering/` (handoff contract, sandbox policy), CI and the verifier gates | Handoff schema, gates, CI matrix | No autonomous execution outside the sandbox |
+| Infrastructure preparation | `app/config.py` (`production_config_errors`), `/ready`, `scripts/verify_production_readiness.py`, [production activation](production-activation.md) | Fail-closed config and readiness checks | No hosting is provisioned (no deployment target exists) |
+| Recovery (jobs, durable runs, intents, approvals) | Worker lease reclaim (`runtime/worker.py`), the durable run FSM (`agency/durable/fsm.py`, `persistence/durable_runs.py`), intent reconciliation, `GET /operations/recovery` | Interrupted-lease reclaim, `RECONCILING` re-entry, unknown outcomes kept `UNCONFIRMED` | Recoverability of a real outage is unverified |
+| Security and incidents | `security/auth.py`, tenant RLS (off by default), the action plane's uncertainty debt and freeze (`agency/actions/`), the repair engine (`agency/frre/`, inactive) | Authorization, tenant isolation, route-security sweeps | No incident tooling is wired to an alert receiver (§8) |
+| Performance and observability | First-party analytics events, `/version`, the [SLO contract](production-slo-contract.md), `docs/benchmarks/` | Benchmarks recorded in `docs/benchmarks/` | No production latency or error data exists |
+| Release preparation | Release guards (`agency/kernel/lifecycle.py`), delivery contracts (`agency/delivery/`), `scripts/collect_release_evidence.py` | Release is blocked without approval and evidence | Deployment is outside this repository |
+
+### Recovery view
+
+`GET /operations/recovery` (optionally `?project_id=`) lists, for the caller's tenant and only the projects the caller can access, what needs recovery attention. It only reads. Each signal carries the owner's next step:
+
+| Signal | Source | Next step (by its owner) |
+| --- | --- | --- |
+| `interrupted_jobs` | `amc_jobs` running with an expired lease | The worker re-claims it on its next poll. Check that a worker is running. |
+| `dead_letter_jobs` | `amc_jobs` dead-lettered | Fix the recorded error before enqueuing a new job. |
+| `interrupted_durable_jobs` | `durable_jobs` in flight with an expired lease | Claimable only into `RECONCILING`. |
+| `stuck_durable_jobs` | `durable_jobs` blocked, dead-lettered or inconclusive | Resolve the recorded reason. |
+| `unconfirmed_intents` | `durable_intents` `UNCONFIRMED` | Reconcile against a provider receipt before any retry. Never assume it failed. |
+| `failed_outbox` | `outbox_messages` `FAILED` | Inspect, then redeliver deliberately. |
+| `pending_approvals` | `approvals` pending | Decide on `/approvals/{approval_id}/decide`. |
+| `unresolved_actions` | Action plane requests in an unresolved state | Work them in `GET /actions/recovery`. |
+
+`evidence` is always `OBSERVED_STATE_ONLY`. A listed item needs attention; an empty list does not prove that every past failure was recovered, only that none is in one of these states now.
+
+### Pre-migration routine
+
+1. Take the backup and record its id (playbook §0c).
+2. Run `db_migrations.py manifest`. It must report `READY_FOR_APPROVAL_REVIEW`.
+3. Get approval for that `manifest_sha256`.
+4. Immediately before applying, run `verify-manifest --approved-sha256`. It must report `CURRENT`.
+5. Apply under the separate production approval.
+6. If the apply is interrupted, do not retry. Run `detect` again and build a new manifest.
