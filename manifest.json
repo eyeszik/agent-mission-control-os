@@ -1100,7 +1100,7 @@
     },
     {
       "path": "services/langgraph/persistence/agency_kernel.py",
-      "git_blob_sha": "408423743bd1a7fe8e4b441174c4b2f5574ad7ac"
+      "git_blob_sha": "52381bd5a35d9eb14e96450c235f1db5b367d3f2"
     },
     {
       "path": "services/langgraph/persistence/analytics.py",
@@ -1161,6 +1161,10 @@
     {
       "path": "services/langgraph/persistence/project_media.py",
       "git_blob_sha": "5af794e9b20abede94536cbf2d42328257c12910"
+    },
+    {
+      "path": "services/langgraph/persistence/change_preview.py",
+      "git_blob_sha": "6231706ef4d4fed1f6b1fb967c127d0d0d3e4cbc"
     },
     {
       "path": "services/langgraph/persistence/project_ops.py",

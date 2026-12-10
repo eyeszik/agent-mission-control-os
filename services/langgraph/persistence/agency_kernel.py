@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from collections import deque
+from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from services.langgraph.agency.kernel.ontology import (
     assert_department_owns,
@@ -505,38 +506,79 @@ def _propagation_decision_id(artifact_id: str, version: int, severity: dict[str,
     return f"policy-artifact-propagation-{artifact_id}-v{version}-{hash_payload(severity)}"
 
 
+DependentsLookup = Callable[[str], Iterable[tuple[str, str]]]
+
+
+@dataclass(frozen=True)
+class AffectedClosure:
+    """Result of the one propagation semantics, shared by revision and preview.
+
+    ``severity`` maps each descendant to ``invalidated`` or ``review_required``.
+    ``parent`` maps it to the ``(upstream_id, relationship)`` edge that set its
+    final severity, so a path back to the source can be reconstructed.
+    """
+
+    severity: dict[str, str]
+    parent: dict[str, tuple[str, str]]
+
+    def path(self, artifact_id: str) -> list[tuple[str, str, str]]:
+        """Edges ``(dependent, upstream, relationship)`` from the source down to ``artifact_id``."""
+        edges: list[tuple[str, str, str]] = []
+        seen: set[str] = set()
+        current = artifact_id
+        while current in self.parent and current not in seen:
+            seen.add(current)
+            upstream, relationship = self.parent[current]
+            edges.append((current, upstream, relationship))
+            current = upstream
+        return list(reversed(edges))
+
+
+def affected_closure(source_id: str, dependents: DependentsLookup) -> AffectedClosure:
+    """Pure BFS over reverse dependency edges; performs no reads or writes itself.
+
+    ``dependents(id)`` yields ``(dependent_id, relationship)`` for every edge
+    whose upstream is ``id``. A hard edge from an invalidated node invalidates;
+    anything else is review_required; the strongest result wins.
+    """
+    severity: dict[str, str] = {}
+    parent: dict[str, tuple[str, str]] = {}
+    queue: deque[tuple[str, str]] = deque([(source_id, "invalidated")])
+    visited_states: set[tuple[str, str]] = set()
+    while queue:
+        current_id, current_severity = queue.popleft()
+        if (current_id, current_severity) in visited_states:
+            continue
+        visited_states.add((current_id, current_severity))
+        for dependent_id, relationship in dependents(current_id):
+            next_severity = "invalidated" if current_severity == "invalidated" and relationship == "hard" else "review_required"
+            prior = severity.get(dependent_id)
+            if prior == "invalidated" or prior == next_severity:
+                continue
+            severity[dependent_id] = next_severity
+            parent[dependent_id] = (current_id, relationship)
+            queue.append((dependent_id, next_severity))
+    return AffectedClosure(severity=severity, parent=parent)
+
+
+def dependents_reader(db: Any) -> DependentsLookup:
+    """Unbounded reverse-edge reader for ``affected_closure`` inside one transaction."""
+    def read(upstream_id: str) -> list[tuple[str, str]]:
+        rows = db.execute(
+            f"SELECT artifact_id, relationship FROM {table('artifact_dependencies')} WHERE depends_on_artifact_id = ? ORDER BY artifact_id",
+            (upstream_id,),
+        ).fetchall()
+        return [(row["artifact_id"], row["relationship"]) for row in rows]
+    return read
+
+
 def propagate_artifact_change(artifact_id: str) -> list[dict]:
     source = get_artifact(artifact_id)
     if not source:
         raise ValueError("Artifact not found")
 
-    severity: dict[str, str] = {}
-    queue: deque[tuple[str, str]] = deque([(artifact_id, "invalidated")])
-    visited_states: set[tuple[str, str]] = set()
-
     with transaction() as db:
-        while queue:
-            current_id, current_severity = queue.popleft()
-            state_key = (current_id, current_severity)
-            if state_key in visited_states:
-                continue
-            visited_states.add(state_key)
-            rows = db.execute(
-                f"SELECT artifact_id, relationship FROM {table('artifact_dependencies')} WHERE depends_on_artifact_id = ? ORDER BY artifact_id",
-                (current_id,),
-            ).fetchall()
-            for row in rows:
-                dependent_id = row["artifact_id"]
-                relationship = row["relationship"]
-                next_severity = "invalidated" if current_severity == "invalidated" and relationship == "hard" else "review_required"
-                prior = severity.get(dependent_id)
-                if prior == "invalidated" or prior == next_severity:
-                    continue
-                if prior == "review_required" and next_severity == "invalidated":
-                    severity[dependent_id] = "invalidated"
-                elif prior is None:
-                    severity[dependent_id] = next_severity
-                queue.append((dependent_id, severity[dependent_id]))
+        severity = affected_closure(artifact_id, dependents_reader(db)).severity
 
     now = _now()
     with transaction(write=True) as db:
@@ -563,6 +605,29 @@ def propagate_artifact_change(artifact_id: str) -> list[dict]:
         {"artifact_id": dependent_id, "status": severity[dependent_id]}
         for dependent_id in sorted(severity)
     ]
+
+
+def approval_by_subject(approvals: Iterable[dict]) -> dict[str, dict]:
+    """One approval per subject_ref, as revision selects it.
+
+    ``approvals`` arrive newest first, and a later entry overwrites an earlier
+    one, so the oldest non-stale approval per subject is the one acted on.
+    The preview reuses this so it cannot disagree with a real revision.
+    """
+    return {approval["subject_ref"]: approval for approval in approvals}
+
+
+def staleness_target(impacted: dict, approval: Optional[dict]) -> tuple[Optional[str], Optional[str]]:
+    """``(run_id, approval_id)`` a revision touching ``impacted`` would act on.
+
+    Shared by ``record_artifact_revision`` and the read-only change preview, so
+    the preview predicts exactly the approvals a real revision stales: none
+    unless a run is known, and only the approval named here.
+    """
+    metadata = impacted.get("metadata") or {}
+    run_id = metadata.get("protected_run_id") or (approval or {}).get("run_id")
+    approval_id = metadata.get("protected_approval_id") or (approval or {}).get("approval_id")
+    return run_id, approval_id
 
 
 class StaleArtifactVersionError(ValueError):
@@ -628,17 +693,14 @@ def record_artifact_revision(
     from services.langgraph.persistence.lineage import create_lineage_remediation
 
     approvals = list_approvals_for_subject_refs(updated["project_id"], impacted_ids)
-    approvals_by_subject = {approval["subject_ref"]: approval for approval in approvals}
+    approvals_by_subject = approval_by_subject(approvals)
     staled_approval_ids: list[str] = []
 
     for impacted_id in impacted_ids:
         impacted = get_artifact(impacted_id)
         if not impacted:
             continue
-        metadata = impacted.get("metadata") or {}
-        approval = approvals_by_subject.get(impacted_id)
-        run_id = metadata.get("protected_run_id") or (approval or {}).get("run_id")
-        approval_id = metadata.get("protected_approval_id") or (approval or {}).get("approval_id")
+        run_id, approval_id = staleness_target(impacted, approvals_by_subject.get(impacted_id))
         if not run_id:
             continue
         if approval_id:

@@ -577,6 +577,98 @@ export const SemanticRefsSchema = z
   })
   .strict();
 
+// C02 change preview: a pure read over the N4 graph
+// (services/langgraph/persistence/change_preview.py). It authorizes nothing.
+const RelationshipSchema = z.enum(['hard', 'soft']);
+
+export const PreviewSubjectRefSchema = z
+  .object({ ref: z.string(), version: z.number().int().min(1), content_hash: Nullable(Hash) })
+  .strict();
+
+export const PreviewArtifactHeadSchema = z
+  .object({ artifact_id: z.string(), version: z.number().int().min(1), content_hash: Nullable(Hash), status: z.string() })
+  .strict();
+
+export const PreviewEdgeSchema = z
+  .object({ artifact_id: z.string(), depends_on_artifact_id: z.string(), relationship: RelationshipSchema })
+  .strict();
+
+export const PreviewApprovalBindingSchema = z
+  .object({
+    approval_id: z.string(),
+    subject_ref: z.string(),
+    subject_version_ref: Nullable(z.string()),
+    subject_hash: Nullable(z.string()),
+    status: z.string(),
+    decision: Nullable(z.string())
+  })
+  .strict();
+
+export const PreviewRightsBindingSchema = z
+  .object({ rights_id: z.string(), artifact_id: z.string(), status: z.string(), expires_at: Nullable(z.string()) })
+  .strict();
+
+export const PreviewEvidenceBindingSchema = z
+  .object({
+    artifact_id: z.string(),
+    claim_id: z.string(),
+    evidence_ref: z.string(),
+    state: z.enum(['RESOLVED', 'UNRESOLVED'])
+  })
+  .strict();
+
+export const PreviewBasisSchema = z
+  .object({
+    artifact_heads: z.array(PreviewArtifactHeadSchema).default([]),
+    edge_digest: Hash,
+    approval_bindings: z.array(PreviewApprovalBindingSchema).default([]),
+    rights_bindings: z.array(PreviewRightsBindingSchema).default([]),
+    evidence_bindings: z.array(PreviewEvidenceBindingSchema).default([]),
+    basis_digest: Hash
+  })
+  .strict();
+
+export const AffectedArtifactSchema = z
+  .object({
+    artifact_id: z.string(),
+    version: z.number().int().min(1),
+    severity: z.enum(['invalidated', 'review_required']),
+    via: z.enum(['dependency', 'claim_join']),
+    path: z.array(PreviewEdgeSchema).default([]),
+    approval_will_stale: z.boolean(),
+    edit_request_will_open: z.boolean()
+  })
+  .strict();
+
+export const UnknownEdgeSchema = z
+  .object({
+    from_ref: z.string(),
+    to_ref: Nullable(z.string()),
+    reason: z.enum(['CROSS_ENGAGEMENT', 'TRUNCATED', 'UNREADABLE', 'UNMODELED_RELATION'])
+  })
+  .strict();
+
+export const PreviewBlockerSchema = z.object({ code: z.string(), ref: z.string(), detail: z.string() }).strict();
+
+export const ChangePreviewSchema = z
+  .object({
+    schema_version: z.literal('amc-change-preview/v1'),
+    project_id: z.string(),
+    subject_ref: PreviewSubjectRefSchema,
+    proposed_change_digest: Hash,
+    basis: PreviewBasisSchema,
+    subject_approval_will_stale: z.boolean(),
+    affected: z.array(AffectedArtifactSchema).default([]),
+    preserved: z.array(SemanticArtifactRefSchema).default([]),
+    unknown_edges: z.array(UnknownEdgeSchema).default([]),
+    coverage: z.enum(['COMPLETE', 'PARTIAL', 'UNKNOWN']),
+    blockers: z.array(PreviewBlockerSchema).default([]),
+    digest_encoding: z.literal('AMC-CANON-1'),
+    relation_types: z.array(RelationshipSchema),
+    preview_hash: Hash
+  })
+  .strict();
+
 export const CalendarSchema = z
   .object({
     calendar_id: z.string(),
@@ -835,6 +927,7 @@ export type ConversationMessage = z.infer<typeof ConversationMessageSchema>;
 export type ContentAtom = z.infer<typeof ContentAtomSchema>;
 export type ContentItem = z.infer<typeof ContentItemSchema>;
 export type SemanticRefs = z.infer<typeof SemanticRefsSchema>;
+export type ChangePreview = z.infer<typeof ChangePreviewSchema>;
 export type ScheduleSlot = z.infer<typeof ScheduleSlotSchema>;
 export type ScheduledJob = z.infer<typeof ScheduledJobSchema>;
 export type PublicationAttempt = z.infer<typeof PublicationAttemptSchema>;
