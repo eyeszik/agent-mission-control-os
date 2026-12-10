@@ -83,6 +83,35 @@ select tenant_id, project_id, subject_ref, subject_type, count(*) as n
 3. Pick the upgrade path:
    - From the last known production state (prior baseline `bb91590a`), the upgrade applies only the newer files. The suite proves this produces the same catalog as a clean init, and that no already-applied file was edited in place.
 
+**0d. Approval-bound execution manifest (after the backup in 0c, before any approval):**
+
+`detect` describes; the manifest binds. It ties one candidate file to everything an approver is deciding on, and its `manifest_sha256` is the value the approval records through the existing approval path. It never applies anything: `authorizes_execution` is always `false`, and running the file in §1 still needs its own, separate production approval.
+
+```bash
+python scripts/db_migrations.py manifest --dsn "$EPHEMERAL_DSN" --target "$TARGET_DSN" \
+  --migration <next file> --backup-id <id from 0c> --history history.json --out manifest.json
+python scripts/db_migrations.py verify-manifest --dsn "$EPHEMERAL_DSN" --target "$TARGET_DSN" \
+  --manifest manifest.json --approved-sha256 <digest the approval recorded>
+```
+
+| Field | What it binds |
+| --- | --- |
+| `target` | `server_version_num`, `system_identifier` (from `pg_control_system()`), `database`, and a sha256 of the catalog, all read in a `READ ONLY` transaction. An unreadable `system_identifier` is `TARGET_IDENTITY_INCOMPLETE`, never guessed. |
+| `migration` | File name and sha256 of its bytes. Only the first file that is not `APPLIED` is accepted (§0b). |
+| `detect`, `history_source` | The §0b decision row for that file, and the sha256 of the history file it was given. Without authoritative history the row carries `HISTORY_UNKNOWN` and the manifest is `BLOCKED`. |
+| `rehearsal` | On a scratch database on `--dsn` (local only): every earlier file, then the candidate, then its rollback. `round_trip` is true only when the rollback restores the pre-candidate catalog exactly and the candidate changed something. |
+| `backup`, `restore` | The id from 0c (`DECLARED_UNVERIFIED`: the tool cannot see provider backups, so the approver confirms it exists), the rollback's sha256, and `restore_requires_backup` when the file changes data or its rollback carries `DATA CHANGE NOT REVERSED`. |
+
+`status` is `READY_FOR_APPROVAL_REVIEW` only with an empty `blockers` list. `verify-manifest` exits 0 only when it reports `CURRENT`:
+
+- `STALE` means something changed since the manifest was made: `MIGRATION_FILE_CHANGED`, `ROLLBACK_FILE_CHANGED`, `TARGET_IDENTITY_CHANGED`, `TARGET_CATALOG_CHANGED`, or `APPROVAL_NOT_FOR_THIS_MANIFEST`. The approval no longer applies. Build a new manifest and get a new approval.
+- `TAMPERED` means the manifest's own digest no longer matches its contents.
+- `BLOCKED` means it was never ready.
+
+Run `verify-manifest` immediately before the §1 apply. After a failed or interrupted apply, the effect is unknown. Re-run `detect` and build a fresh manifest before any retry: a `TARGET_CATALOG_CHANGED` result is exactly that case, and the old approval must not be reused.
+
+Limits: the catalog digest covers schema objects, not row data, so a data-only change on the target between manifest and apply is not detected. The rehearsal replays the repository's files on an empty scratch database, not a copy of the target's data.
+
 ## 1. Expand (additive, online)
 
 Apply only the files that passed every §0b check and whose apply step was approved, in order, one transaction per file, with bounded locks. "`PENDING` in `detect`" on its own never qualifies a file:

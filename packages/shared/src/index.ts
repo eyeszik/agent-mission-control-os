@@ -30,5 +30,6 @@ export * from './schemas/innovation';
 export * from './schemas/innovationCapabilities';
 
 export * from './schemas/browser';
+export * from './schemas/recovery';
 export * from './schemas/sop';
 export * from './schemas/brandOs';

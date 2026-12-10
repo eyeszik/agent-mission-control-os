@@ -8,6 +8,11 @@ live or production database can never be targeted from here):
     rollback  --dsn D            regenerate supabase/rollback/<migration>.down.sql from catalog diffs
     apply     --dsn D [--down]   apply every migration (or every rollback, newest first) with lock/statement timeouts
     backfill  --dsn D --sqlite F copy a SQLite database into PostgreSQL in tenant-scoped chunks, then verify checksums
+    detect    --dsn D --target T   read-only: which migrations T has, with descriptive decision fields
+    manifest  --dsn D --target T --migration M --backup-id B [--history H] [--out F]
+                                 bind the next migration to T, its digests, a scratch rehearsal and the backup id
+    verify-manifest --dsn D --target T --manifest F [--approved-sha256 S]
+                                 re-evaluate a manifest; exit 0 only when CURRENT (nothing it was bound to changed)
 
 ``--dsn`` names a maintenance database on an ephemeral server; scratch
 databases are created and dropped on it.
@@ -354,6 +359,159 @@ def _require_applied_prefix(report: list[dict]) -> None:
             row["blockers"].append("EARLIER_MIGRATION_NOT_APPLIED")
             row["eligibility"] = _eligibility(row["blockers"])
         prefix_ok = prefix_ok and _applied_and_matching(row)
+
+
+# ----------------------------------------------------------------------------- execution manifest (approval-bound)
+# Binds one candidate migration to the exact target, file digests, the detect decision, a disposable rehearsal and
+# the backup id. Its sha256 is what a human approves; verify_manifest re-evaluates it and any change makes it STALE.
+# Neither function applies anything: authorizes_execution is always False and production execution needs its own
+# separate approval. See docs/migrations/production-migration-playbook.md §0d.
+_NOT_REVERSED = "DATA CHANGE NOT REVERSED"
+_IDENTITY_KEYS = ("server_version_num", "system_identifier", "database")
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def file_record(path: Path) -> dict:
+    return {"name": path.name, "sha256": _sha256(path.read_bytes())}
+
+
+def rollback_record(migration: Path) -> dict:
+    path = rollback_file(migration)
+    if not path.exists():
+        return {"name": path.name, "sha256": None, "reverses_data": False}
+    return {**file_record(path), "reverses_data": _NOT_REVERSED not in path.read_text(encoding="utf-8")}
+
+
+def _catalog_digest(snap: dict) -> str:
+    """snapshot_digest over the catalog lists only (``definitions`` has tuple keys and is compared by detect)."""
+    return snapshot_digest({k: v for k, v in snap.items() if k != "definitions"})
+
+
+def target_identity(target_dsn: str) -> dict:
+    """Exact target identity, read inside a READ ONLY transaction. system_identifier is None when not readable."""
+    identity: dict = {}
+    with psycopg.connect(target_dsn) as conn:
+        conn.execute("set transaction read only")
+        row = conn.execute("select current_setting('server_version_num')::int, current_database()").fetchone()
+        identity["server_version_num"], identity["database"] = row[0], row[1]
+        try:
+            with conn.transaction():
+                ident = conn.execute("select system_identifier::text from pg_control_system()").fetchone()[0]
+        except psycopg.errors.InsufficientPrivilege:
+            ident = None  # recorded as TARGET_IDENTITY_INCOMPLETE, never guessed
+        identity["system_identifier"] = ident
+        conn.rollback()
+    identity["catalog_sha256"] = _catalog_digest(readonly_snapshot(target_dsn))
+    return identity
+
+
+def _rehearsal_digests(db: str, candidate: Path) -> dict:
+    pre = _catalog_digest(snapshot(db))
+    run_sql(db, candidate.read_text(encoding="utf-8"))
+    post = _catalog_digest(snapshot(db))
+    run_sql(db, rollback_file(candidate).read_text(encoding="utf-8"))
+    rolled = _catalog_digest(snapshot(db))
+    return {"pre_sha256": pre, "post_sha256": post, "rolled_back_sha256": rolled,
+            "round_trip": rolled == pre and post != pre, "error": None}
+
+
+def rehearse(dsn: str, candidate: Path) -> dict:
+    """Apply every earlier file, then the candidate, then its rollback, on a scratch database; compare catalogs."""
+    assert_ephemeral(dsn)
+    base = [p for p in migration_files() if p.name < candidate.name]
+    result = {"base_files": [p.name for p in base]}
+    with scratch_database(dsn) as db:
+        apply_all(db, base)
+        try:
+            result |= _rehearsal_digests(db, candidate)
+        except (psycopg.Error, FileNotFoundError) as exc:
+            result |= {"pre_sha256": None, "post_sha256": None, "rolled_back_sha256": None, "round_trip": False,
+                       "error": f"{type(exc).__name__}: {exc}"[:500]}
+    return result
+
+
+def select_candidate(report: list[dict], name: str) -> dict:
+    """Only the first file that is not APPLIED may be put up for approval (playbook §0b)."""
+    first = next((row for row in report if row["state"] != "APPLIED"), None)
+    if first is None or first["migration"] != name:
+        expected = first["migration"] if first else "none (every file is applied)"
+        raise SystemExit(f"{name} is not the next migration for this target; the next one is {expected}")
+    return first
+
+
+def manifest_digest(manifest: dict) -> str:
+    body = {k: v for k, v in manifest.items() if k != "manifest_sha256"}
+    return _sha256(json.dumps(body, sort_keys=True, default=str).encode())
+
+
+def _manifest_blockers(detect_row: dict, identity: dict, rehearsal: dict, backup_id: str | None) -> list[str]:
+    blockers = list(detect_row["blockers"])
+    blockers += [] if detect_row["eligibility"] == "ELIGIBLE_FOR_APPROVAL_REVIEW" or detect_row["blockers"] \
+        else [f"NOT_ELIGIBLE_{detect_row['eligibility']}"]
+    blockers += [] if all(identity.get(k) for k in _IDENTITY_KEYS) else ["TARGET_IDENTITY_INCOMPLETE"]
+    blockers += [] if rehearsal["round_trip"] else ["REHEARSAL_FAILED"]
+    blockers += [] if backup_id else ["BACKUP_MISSING"]
+    return blockers
+
+
+def build_manifest(*, candidate: Path, detect_row: dict, identity: dict, rehearsal: dict, backup_id: str | None,
+                   history_source: dict | None) -> dict:
+    """The approval-bound record for one candidate migration; READY_FOR_APPROVAL_REVIEW only with no blockers."""
+    blockers = _manifest_blockers(detect_row, identity, rehearsal, backup_id)
+    rollback = rollback_record(candidate)
+    manifest = {
+        "schema": "amc-migration-manifest/v1", "generated_at": datetime.now(timezone.utc).isoformat(),
+        "target": identity, "migration": file_record(candidate), "detect": detect_row,
+        "history_source": history_source, "rehearsal": rehearsal,
+        "backup": {"id": backup_id, "status": "DECLARED_UNVERIFIED" if backup_id else "MISSING"},
+        "restore": {"rollback": rollback, "restore_requires_backup": detect_row["has_data_effects"] or not rollback["reverses_data"]},
+        "status": "BLOCKED" if blockers else "READY_FOR_APPROVAL_REVIEW", "blockers": blockers,
+        "authorizes_execution": False, "execution_authorization": "SEPARATE_APPROVAL_REQUIRED",
+    }
+    manifest["manifest_sha256"] = manifest_digest(manifest)
+    return manifest
+
+
+def prepare_manifest(dsn: str, target_dsn: str, name: str, backup_id: str | None, history: dict | None = None,
+                     history_source: dict | None = None, expectations: tuple | None = None) -> dict:
+    """detect (read only) -> select the next file -> rehearse on scratch -> bind. Never touches the target."""
+    signatures, expected = expectations or replay_expectations(dsn)
+    report = detect_applied(signatures, readonly_snapshot(target_dsn), expected, history)
+    row = select_candidate(report, name)
+    candidate = MIGRATIONS / name
+    return build_manifest(candidate=candidate, detect_row=row, identity=target_identity(target_dsn),
+                          rehearsal=rehearse(dsn, candidate), backup_id=backup_id, history_source=history_source)
+
+
+def _file_changes(manifest: dict, migrations_dir: Path, rollback_dir: Path) -> list[str]:
+    changes = []
+    path = migrations_dir / manifest["migration"]["name"]
+    if not path.exists() or file_record(path)["sha256"] != manifest["migration"]["sha256"]:
+        changes.append("MIGRATION_FILE_CHANGED")
+    rollback = rollback_dir / manifest["restore"]["rollback"]["name"]
+    actual = file_record(rollback)["sha256"] if rollback.exists() else None
+    changes += [] if actual == manifest["restore"]["rollback"]["sha256"] else ["ROLLBACK_FILE_CHANGED"]
+    return changes
+
+
+def verify_manifest(manifest: dict, identity: dict, approved_sha256: str | None = None,
+                    migrations_dir: Path = MIGRATIONS, rollback_dir: Path = ROLLBACK) -> dict:
+    """CURRENT only when nothing the approval was bound to has changed. TAMPERED > STALE > BLOCKED > CURRENT."""
+    if manifest_digest(manifest) != manifest.get("manifest_sha256"):
+        return {"status": "TAMPERED", "changes": ["MANIFEST_DIGEST_MISMATCH"]}
+    changes = [] if approved_sha256 in (None, manifest["manifest_sha256"]) else ["APPROVAL_NOT_FOR_THIS_MANIFEST"]
+    changes += _file_changes(manifest, migrations_dir, rollback_dir)
+    bound = manifest["target"]
+    changes += ["TARGET_IDENTITY_CHANGED"] if any(bound.get(k) != identity.get(k) for k in _IDENTITY_KEYS) else []
+    changes += ["TARGET_CATALOG_CHANGED"] if bound["catalog_sha256"] != identity["catalog_sha256"] else []
+    if changes:
+        return {"status": "STALE", "changes": changes}
+    if manifest["status"] != "READY_FOR_APPROVAL_REVIEW":
+        return {"status": "BLOCKED", "changes": ["MANIFEST_BLOCKED"]}
+    return {"status": "CURRENT", "changes": []}
 
 
 # ----------------------------------------------------------------------------- rollback generation
@@ -786,9 +944,34 @@ def backfill(sqlite_path: str, pg_dsn: str, tables: list[str], tenant: str | Non
 
 
 # ----------------------------------------------------------------------------- cli
+def _manifest_command(args: argparse.Namespace) -> int:
+    if not (args.target and args.migration):
+        raise SystemExit("manifest needs --target and --migration")
+    history = source = None
+    if args.history:
+        raw = Path(args.history).read_bytes()
+        history, source = json.loads(raw), {"path": args.history, "sha256": _sha256(raw)}
+    manifest = prepare_manifest(args.dsn, args.target, args.migration, args.backup_id, history, source)
+    text = json.dumps(manifest, indent=1, default=str)
+    if args.out:
+        Path(args.out).write_text(text + "\n", encoding="utf-8")
+    print(text)
+    return 0 if manifest["status"] == "READY_FOR_APPROVAL_REVIEW" else 1
+
+
+def _verify_manifest_command(args: argparse.Namespace) -> int:
+    if not (args.target and args.manifest):
+        raise SystemExit("verify-manifest needs --target and --manifest")
+    manifest = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
+    result = verify_manifest(manifest, target_identity(args.target), args.approved_sha256)
+    print(json.dumps(result, indent=1))
+    return 0 if result["status"] == "CURRENT" else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("command", choices=["mapping", "rollback", "apply", "backfill", "detect"])
+    parser.add_argument("command", choices=["mapping", "rollback", "apply", "backfill", "detect", "manifest",
+                                            "verify-manifest"])
     parser.add_argument("--dsn", required=True, help="maintenance DSN on an ephemeral local server")
     parser.add_argument("--target", help="detect: DSN of the database to inspect; read only (catalog queries "
                                          "in a READ ONLY transaction), never migrated")
@@ -796,6 +979,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sqlite")
     parser.add_argument("--tables", default="tenants,projects,runs,approvals")
     parser.add_argument("--tenant")
+    parser.add_argument("--migration", help="manifest: file name of the next migration for --target")
+    parser.add_argument("--backup-id", help="manifest: id of the point-in-time backup taken for this change")
+    parser.add_argument("--history", help="manifest: JSON {migration: APPLIED|NOT_APPLIED|CONFLICTING} from an "
+                                          "authoritative source; without it history is UNKNOWN and the manifest BLOCKED")
+    parser.add_argument("--manifest", help="verify-manifest: manifest JSON file")
+    parser.add_argument("--approved-sha256", help="verify-manifest: the manifest digest the approval decided on")
+    parser.add_argument("--out", help="manifest: write the manifest here as well as to stdout")
     args = parser.parse_args(argv)
     assert_ephemeral(args.dsn)
     if args.command == "mapping":
@@ -807,6 +997,10 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit("detect needs --target")
         signatures, expected = replay_expectations(args.dsn)
         print(json.dumps(detect_applied(signatures, readonly_snapshot(args.target), expected), indent=1))
+    elif args.command == "manifest":
+        return _manifest_command(args)
+    elif args.command == "verify-manifest":
+        return _verify_manifest_command(args)
     elif args.command == "apply":
         print(json.dumps(rollback_all(args.dsn) if args.down else apply_all(args.dsn)))
     else:
