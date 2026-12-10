@@ -13,6 +13,7 @@ from services.langgraph.agency.kernel.ontology import (
 from services.langgraph.agency.reliability import PolicyEffect, ProductionTrustKernel
 from services.langgraph.persistence.tenancy import ensure_tenant_project
 from services.langgraph.persistence.database import (
+    atomic_transaction,
     decode_json,
     json_param,
     normalize_record,
@@ -641,6 +642,28 @@ def record_artifact_revision(
     semantic_fingerprint: Optional[str] = None,
     content_location: Optional[str] = None,
     expected_version: Optional[int] = None,
+) -> dict:
+    """Revise an artifact and everything the change touches as ONE commit.
+
+    The version CAS, descendant statuses, approval staleness, lineage
+    remediation and trust-policy records join a single ``atomic_transaction``:
+    a crash at any point leaves either all of them or none (R06). Callers
+    already inside an atomic scope join it, so their own writes commit with it.
+    """
+    with atomic_transaction():
+        return _record_artifact_revision_in_scope(
+            artifact_id, content_hash=content_hash, semantic_fingerprint=semantic_fingerprint,
+            content_location=content_location, expected_version=expected_version,
+        )
+
+
+def _record_artifact_revision_in_scope(
+    artifact_id: str,
+    *,
+    content_hash: Optional[str],
+    semantic_fingerprint: Optional[str],
+    content_location: Optional[str],
+    expected_version: Optional[int],
 ) -> dict:
     source = get_artifact(artifact_id)
     if not source:
