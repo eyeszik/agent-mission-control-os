@@ -523,6 +523,60 @@ export const ContentItemSchema = z
   })
   .strict();
 
+// C01 semantic references: a read-only projection over the ContentItem
+// claim<->artifact join (services/langgraph/agency/project_os/semantic_refs.py).
+export const SemanticRefIssueCodeSchema = z.enum([
+  'UNRESOLVED_EVIDENCE',
+  'UNKNOWN_CLAIM_REF',
+  'UNKNOWN_RIGHTS_REF',
+  'CROSS_PROJECT_REF',
+  'ATOM_MISSING',
+  'ATOM_SUPERSEDED'
+]);
+
+export const SemanticArtifactRefSchema = z
+  .object({
+    artifact_id: z.string(),
+    version: z.number().int().min(1),
+    content_hash: Nullable(Hash)
+  })
+  .strict();
+
+export const SemanticClaimRefSchema = z
+  .object({
+    claim_id: z.string(),
+    text: z.string(),
+    evidence_refs: Strings,
+    verification: z.enum(['VERIFIED', 'UNVERIFIED', 'CONTRADICTED']),
+    atom_id: z.string(),
+    atom_version: z.number().int().min(1),
+    content_item_id: z.string()
+  })
+  .strict();
+
+export const SemanticRefIssueSchema = z
+  .object({
+    code: SemanticRefIssueCodeSchema,
+    subject: z.string(),
+    detail: z.string()
+  })
+  .strict();
+
+export const SemanticRefsSchema = z
+  .object({
+    schema_version: z.literal('amc-semantic-refs/v1'),
+    tenant_id: z.string(),
+    project_id: z.string(),
+    artifact_ref: SemanticArtifactRefSchema,
+    claims: z.array(SemanticClaimRefSchema).default([]),
+    rights_refs: Strings,
+    source_refs: Strings,
+    content_item_ids: Strings,
+    issues: z.array(SemanticRefIssueSchema).default([]),
+    refs_hash: Hash
+  })
+  .strict();
+
 export const CalendarSchema = z
   .object({
     calendar_id: z.string(),
@@ -780,6 +834,7 @@ export type ConversationThread = z.infer<typeof ConversationThreadSchema>;
 export type ConversationMessage = z.infer<typeof ConversationMessageSchema>;
 export type ContentAtom = z.infer<typeof ContentAtomSchema>;
 export type ContentItem = z.infer<typeof ContentItemSchema>;
+export type SemanticRefs = z.infer<typeof SemanticRefsSchema>;
 export type ScheduleSlot = z.infer<typeof ScheduleSlotSchema>;
 export type ScheduledJob = z.infer<typeof ScheduledJobSchema>;
 export type PublicationAttempt = z.infer<typeof PublicationAttemptSchema>;

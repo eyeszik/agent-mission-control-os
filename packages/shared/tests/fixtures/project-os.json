@@ -482,6 +482,46 @@
     "tenant_id": "t1",
     "updated_at": "2026-10-01T00:00:00+00:00"
   },
+  "SemanticRefs": {
+    "artifact_ref": {
+      "artifact_id": "a1",
+      "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 2
+    },
+    "claims": [
+      {
+        "atom_id": "at1",
+        "atom_version": 1,
+        "claim_id": "c1",
+        "content_item_id": "ci1",
+        "evidence_refs": [
+          "ev:log"
+        ],
+        "text": "Roasted within 48h",
+        "verification": "VERIFIED"
+      }
+    ],
+    "content_item_ids": [
+      "ci1"
+    ],
+    "issues": [
+      {
+        "code": "ATOM_SUPERSEDED",
+        "detail": "derived from at1 v1; head is v2",
+        "subject": "ci1"
+      }
+    ],
+    "project_id": "p1",
+    "refs_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "rights_refs": [
+      "r1"
+    ],
+    "schema_version": "amc-semantic-refs/v1",
+    "source_refs": [
+      "src:ops"
+    ],
+    "tenant_id": "t1"
+  },
   "StorageObject": {
     "backend": "LOCAL",
     "byte_size": 12,
