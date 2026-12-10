@@ -27,6 +27,7 @@ import {
   ScheduleCadenceSchema,
   ScheduledJobSchema,
   ScheduleSlotSchema,
+  SemanticRefsSchema,
   StorageObjectSchema,
   canTransitionContent,
   memoryAuthorityRank
@@ -51,6 +52,7 @@ const schemas = {
   ContentAtom: ContentAtomSchema,
   ContentVariantSpec: ContentVariantSpecSchema,
   ContentItem: ContentItemSchema,
+  SemanticRefs: SemanticRefsSchema,
   Calendar: CalendarSchema,
   ScheduleSlot: ScheduleSlotSchema,
   ScheduledJob: ScheduledJobSchema,

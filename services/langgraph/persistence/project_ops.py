@@ -40,7 +40,9 @@ from services.langgraph.agency.project_os.models import (
     ScheduleCadence,
     ScheduledJob,
     ScheduleSlot,
+    SemanticRefs,
 )
+from services.langgraph.agency.project_os.semantic_refs import ItemLink, claim_seed_artifacts, compile_semantic_refs
 from services.langgraph.agency.project_os.publishing import (
     PublicationBlocked,
     PublicationRequest,
@@ -62,7 +64,9 @@ from services.langgraph.persistence.projects import (
     ProjectConflictError,
     ProjectNotFoundError,
     _append_event,
+    _scoped_artifact,
     create_project_artifact,
+    list_asset_rights,
     require_project_workspace,
     revise_project_artifact,
     rights_status,
@@ -357,6 +361,57 @@ def list_content_items(project_id: str, *, state: Optional[str] = None) -> list[
     with transaction() as db:
         rows = db.execute(query, params).fetchall()
     return [_item(row) for row in rows]
+
+
+def _item_links(project_id: str, *, artifact_id: Optional[str] = None) -> list[ItemLink]:
+    query = f"SELECT * FROM {table('content_items')} WHERE project_id = ?"
+    params: list[Any] = [project_id]
+    if artifact_id is not None:
+        query += " AND artifact_id = ?"
+        params.append(artifact_id)
+    with transaction() as db:
+        rows = db.execute(query + " ORDER BY content_item_id", params).fetchall()
+    links = []
+    for row in rows:
+        version = normalize_record(row).get("atom_version")
+        links.append(ItemLink(item=_item(row), atom_version=int(version) if version is not None else None))
+    return links
+
+
+def _atoms_for(links: list[ItemLink]) -> tuple[dict[tuple[str, int], ContentAtom], dict[str, int]]:
+    atoms: dict[tuple[str, int], ContentAtom] = {}
+    heads: dict[str, int] = {}
+    for link in links:
+        atom_id = link.item.atom_id
+        if not atom_id or atom_id in heads:
+            continue
+        head = get_content_atom(atom_id)
+        if head is None:
+            continue
+        heads[atom_id] = head.version
+        atoms[(atom_id, head.version)] = head
+        pinned = link.atom_version
+        if pinned and pinned != head.version:
+            older = get_content_atom(atom_id, pinned)
+            if older is not None:
+                atoms[(atom_id, pinned)] = older
+    return atoms, heads
+
+
+def semantic_refs_for_artifact(*, project_id: str, artifact_id: str) -> SemanticRefs:
+    """C01: the claims, rights and sources this artifact's head expresses (read-only)."""
+    artifact = _scoped_artifact(artifact_id, project_id)
+    links = _item_links(project_id, artifact_id=artifact_id)
+    atoms, heads = _atoms_for(links)
+    return compile_semantic_refs(
+        artifact=artifact, links=links, atoms=atoms, atom_heads=heads, rights=list_asset_rights(project_id),
+    )
+
+
+def artifacts_expressing_claim(*, project_id: str, claim_id: str, atom_id: Optional[str] = None) -> tuple[str, ...]:
+    """C02 preview seeds: artifacts joined to ``claim_id`` through a content item in this project."""
+    require_project_workspace(project_id)
+    return claim_seed_artifacts(_item_links(project_id), claim_id=claim_id, atom_id=atom_id)
 
 
 def create_content_item_from_atom(

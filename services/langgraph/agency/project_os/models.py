@@ -336,6 +336,64 @@ class ContentItem(Contract):
 
 
 # --------------------------------------------------------------------------
+# C01 semantic references (read-only projection over ContentItem)
+# --------------------------------------------------------------------------
+
+SEMANTIC_REFS_SCHEMA = "amc-semantic-refs/v1"
+
+SemanticRefIssueCode = Literal[
+    "UNRESOLVED_EVIDENCE",
+    "UNKNOWN_CLAIM_REF",
+    "UNKNOWN_RIGHTS_REF",
+    "CROSS_PROJECT_REF",
+    "ATOM_MISSING",
+    "ATOM_SUPERSEDED",
+]
+
+
+class SemanticArtifactRef(Contract):
+    artifact_id: str
+    version: int = Field(ge=1)
+    content_hash: Optional[str] = Field(default=None, pattern=HASH)
+
+
+class SemanticClaimRef(Contract):
+    claim_id: str
+    text: str
+    evidence_refs: tuple[str, ...] = ()
+    verification: Literal["VERIFIED", "UNVERIFIED", "CONTRADICTED"]
+    atom_id: str
+    atom_version: int = Field(ge=1)
+    content_item_id: str
+
+
+class SemanticRefIssue(Contract):
+    code: SemanticRefIssueCode
+    subject: str
+    detail: str
+
+
+class SemanticRefs(Contract):
+    """Which claims, rights and sources an artifact head expresses.
+
+    A projection only: claims stay owned by ``content_atoms`` and artifacts by
+    N4 ``agency_artifacts``; ``ContentItem`` is the join. Nothing here is an
+    approval, a verification or a release decision.
+    """
+
+    schema_version: Literal["amc-semantic-refs/v1"] = SEMANTIC_REFS_SCHEMA
+    tenant_id: str
+    project_id: str
+    artifact_ref: SemanticArtifactRef
+    claims: tuple[SemanticClaimRef, ...] = ()
+    rights_refs: tuple[str, ...] = ()
+    source_refs: tuple[str, ...] = ()
+    content_item_ids: tuple[str, ...] = ()
+    issues: tuple[SemanticRefIssue, ...] = ()
+    refs_hash: str = Field(pattern=HASH)
+
+
+# --------------------------------------------------------------------------
 # Calendar + scheduler
 # --------------------------------------------------------------------------
 
