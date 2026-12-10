@@ -303,13 +303,20 @@ def _stable_snapshot(project_id: str) -> PreviewSnapshot:
 # ------------------------------------------------------------------ entry points
 
 
+def _artifact_subject(snapshot: PreviewSnapshot, artifact_id: str) -> PreviewSubjectRef:
+    """The subject as the stabilized snapshot saw it, so subject and basis name the same revision."""
+    row = snapshot.artifacts[artifact_id]
+    return PreviewSubjectRef(ref=artifact_id, version=int(row["version"]), content_hash=row.get("content_hash") or None)
+
+
 def preview_artifact_change(*, project_id: str, artifact_id: str, proposed_change: Mapping[str, Any]) -> ChangePreview:
     """Preview revising ``artifact_id`` (the Project OS revision path). Writes nothing."""
-    subject = _scoped_artifact(artifact_id, project_id)
+    _scoped_artifact(artifact_id, project_id)  # scope check only: 404 parity for other projects
     snapshot = _stable_snapshot(project_id)
+    if artifact_id not in snapshot.in_project:
+        raise ProjectNotFoundError(f"artifact {artifact_id} not found in project")
     return compile_change_preview(
-        snapshot,
-        subject_ref=PreviewSubjectRef(ref=artifact_id, version=int(subject["version"]), content_hash=subject.get("content_hash") or None),
+        snapshot, subject_ref=_artifact_subject(snapshot, artifact_id),
         proposed_change=proposed_change, seeds=(Seed(artifact_id, "dependency"),), subject_artifact_id=artifact_id,
     )
 
@@ -324,26 +331,65 @@ def _unmodeled_claim_edges(snapshot: PreviewSnapshot, claim_ref: str, evidence: 
     return found
 
 
-def preview_claim_change(*, project_id: str, atom_id: str, claim_id: str, proposed_change: Mapping[str, Any]) -> ChangePreview:
-    """Preview changing one claim: seeds are its C01 joins, then native propagation. Writes nothing."""
-    require_project_workspace(project_id)
+@dataclass(frozen=True)
+class _ClaimInputs:
+    subject_ref: PreviewSubjectRef
+    evidence_refs: frozenset[str]
+    seeds: tuple[str, ...]
+
+
+def _claim_ref(atom_id: str, claim_id: str) -> str:
+    return f"claim:{atom_id}#{claim_id}"
+
+
+def _read_claim(project_id: str, atom_id: str, claim_id: str) -> Optional[_ClaimInputs]:
+    """The claim's head atom and its C01 seeds, or ``None`` when the claim is gone."""
     atom = get_content_atom(atom_id)
     claim = next((c for c in atom.claims if c.claim_id == claim_id), None) if atom and atom.project_id == project_id else None
     if claim is None:
-        raise ProjectNotFoundError("claim not found in project")
-    claim_ref = f"claim:{atom_id}#{claim_id}"
-    seeds = artifacts_expressing_claim(project_id=project_id, claim_id=claim_id, atom_id=atom_id)
-    snapshot = _stable_snapshot(project_id)
-    preview = compile_change_preview(
-        snapshot,
-        subject_ref=PreviewSubjectRef(ref=claim_ref, version=atom.version, content_hash=atom.content_hash),
-        proposed_change=proposed_change, seeds=tuple(Seed(a, "claim_join") for a in seeds),
-        unmodeled=_unmodeled_claim_edges(snapshot, claim_ref, set(claim.evidence_refs), set(seeds)),
+        return None
+    seeds = tuple(artifacts_expressing_claim(project_id=project_id, claim_id=claim_id, atom_id=atom_id))
+    subject = PreviewSubjectRef(ref=_claim_ref(atom_id, claim_id), version=atom.version, content_hash=atom.content_hash)
+    return _ClaimInputs(subject_ref=subject, evidence_refs=frozenset(claim.evidence_refs), seeds=seeds)
+
+
+def _stable_claim(project_id: str, atom_id: str, claim_id: str) -> tuple[_ClaimInputs, PreviewSnapshot]:
+    """Claim inputs and snapshot that agree: the claim is re-read after the snapshot and must not have moved."""
+    for _ in range(BASIS_READ_ATTEMPTS):
+        before = _read_claim(project_id, atom_id, claim_id)
+        if before is None:
+            raise ProjectNotFoundError("claim not found in project")
+        snapshot = _stable_snapshot(project_id)
+        if _read_claim(project_id, atom_id, claim_id) == before:
+            return before, snapshot
+    raise ChangePreviewConflict("CONFLICT_RETRY_EXHAUSTED: the claim kept changing while the preview was read")
+
+
+def preview_claim_change(*, project_id: str, atom_id: str, claim_id: str, proposed_change: Mapping[str, Any]) -> ChangePreview:
+    """Preview changing one claim: seeds are its C01 joins, then native propagation. Writes nothing."""
+    require_project_workspace(project_id)
+    claim, snapshot = _stable_claim(project_id, atom_id, claim_id)
+    ref = claim.subject_ref.ref
+    return compile_change_preview(
+        snapshot, subject_ref=claim.subject_ref,
+        proposed_change=proposed_change, seeds=tuple(Seed(a, "claim_join") for a in claim.seeds),
+        unmodeled=_unmodeled_claim_edges(snapshot, ref, set(claim.evidence_refs), set(claim.seeds)),
     )
-    return preview
+
+
+def _subject_current(preview: ChangePreview) -> bool:
+    """Artifact subjects are in the basis heads; a claim subject is checked against its atom head."""
+    ref = preview.subject_ref.ref
+    if not ref.startswith("claim:"):
+        return True
+    atom_id, _, claim_id = ref[len("claim:"):].partition("#")
+    current = _read_claim(preview.project_id, atom_id, claim_id)
+    return current is not None and current.subject_ref == preview.subject_ref
 
 
 def assert_preview_current(preview: ChangePreview) -> None:
-    """Raise ``StalePreviewBasis`` if anything the preview depended on has changed."""
+    """Raise ``StalePreviewBasis`` if anything the preview depended on has changed, its subject included."""
+    if not _subject_current(preview):
+        raise StalePreviewBasis("STALE_BASIS: the previewed claim changed or no longer exists")
     if compile_basis(read_snapshot(preview.project_id)).basis_digest != preview.basis.basis_digest:
         raise StalePreviewBasis("STALE_BASIS: the project changed after this preview was computed")

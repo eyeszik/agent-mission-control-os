@@ -163,7 +163,14 @@ The Zod twin is `SemanticRefsSchema` in `packages/shared/src/schemas/projectOs.t
 - the rights records;
 - the evidence bindings from C01.
 
-It reads with no `LIMIT`, then reads again. If the two `basis_digest` values disagree three times in a row it raises `ChangePreviewConflict`. `assert_preview_current(preview)` raises `StalePreviewBasis` once anything in the basis has changed; WP03 uses this to refuse a revision based on an outdated preview.
+It reads with no `LIMIT`, then reads again. If the two `basis_digest` values disagree three times in a row it raises `ChangePreviewConflict`.
+
+**Subject.** The subject comes from the same reads as the basis, so `subject_ref` and the basis always describe one revision:
+
+- An artifact subject is taken from the stabilized snapshot. The scope check before it only decides 404 parity.
+- A claim subject (its atom's head `version` and `content_hash`, plus its C01 seeds) is read before and after the snapshot. If it moved, the preview reads again; after three tries it raises `ChangePreviewConflict`.
+
+**Freshness.** `assert_preview_current(preview)` raises `StalePreviewBasis` once anything in the basis has changed. For a claim preview it also raises once the claim's atom has a new head or the claim is gone, even if no artifact moved. A revision can be bound to a preview (see below).
 
 **Coverage.** `COMPLETE` means complete within a declared domain: this project, `hard` and `soft` edges, and the ContentItem claim join. It also requires `unknown_edges` to be empty. Only then does the preview list `preserved` artifacts. Anything it can't trust is reported:
 
@@ -177,6 +184,30 @@ It reads with no `LIMIT`, then reads again. If the two `basis_digest` values dis
 Any unknown edge also adds a `PRESERVATION_UNPROVEN` blocker and withholds `preserved`.
 
 The only edge writer, `add_artifact_dependency`, refuses cross-engagement edges. So the engagement-scoped status update in `propagate_artifact_change` can't diverge from the closure for rows written by current code. The preview still flags any such legacy row instead of trusting it.
+
+### Atomic revision (WP03)
+
+A revision is one commit. `revise_project_artifact` stores the content bytes first. They are content-addressed, so a crash leaves at most an orphan object. Every database write after that runs inside one `atomic_transaction`:
+
+1. the version compare-and-set;
+2. descendant statuses (`invalidated` / `review_required`);
+3. the propagation and revision trust-policy records;
+4. approval staleness and lineage remediation;
+5. the v2 metadata, the `artifact_versions` row and the remediation edit requests;
+6. the `ARTIFACT_UPDATED` event.
+
+`record_artifact_revision` opens the same scope itself, so its other callers get the same guarantee. Code that is already inside an `atomic_transaction` joins it, and its own later failure rolls the revision back too.
+
+Before this, each step committed separately (R06). A crash after the compare-and-set left the head advanced while descendants and their approvals still looked valid. `tests/test_atomic_revision.py` injects a crash after each of those commit points and requires the project's persisted state to be unchanged. It then requires the same edit to succeed in full when retried.
+
+On PostgreSQL, two concurrent revisions whose closures overlap can now hold row locks at the same time. A deadlock aborts one of them whole; nothing partial survives. The compare-and-set still turns a lost race into `StaleArtifactVersionError`.
+
+**Binding to a preview.** Passing `preview=` (a C02 `ChangePreview`) to `revise_project_artifact` makes the revision conditional on it. Inside the same transaction it checks two things:
+
+- the preview is of this project, this artifact and this `expected_version`;
+- `assert_preview_current` passes.
+
+Otherwise it raises `StalePreviewBasis` and writes nothing. So what a reviewer was shown is what gets applied, or nothing is applied. The HTTP route does not take a preview yet; WP04 wires it.
 
 **Not covered.** A preview grants no approval, opens nothing, and changes no status. It has no HTTP route yet; that arrives with the WP04 UI. Evidence bindings are `RESOLVED` or `UNRESOLVED` from the claim's verification enum. There is no native per-reference expiry, so `EXPIRED` is not produced.
 

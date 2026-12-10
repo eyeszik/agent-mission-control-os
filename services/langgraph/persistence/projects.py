@@ -60,6 +60,7 @@ from services.langgraph.persistence.agency_kernel import (
     record_artifact_revision,
 )
 from services.langgraph.persistence.database import (
+    atomic_transaction,
     decode_json,
     is_postgres,
     json_param,
@@ -741,6 +742,52 @@ def _scoped_artifact(artifact_id: str, project_id: str) -> dict:
     return artifact
 
 
+def _merged_v2(artifact: dict, v2_patch: Optional[dict]) -> tuple[dict, dict]:
+    metadata = dict(artifact.get("metadata") or {})
+    v2_meta = dict(metadata.get("v2") or {})
+    for key, value in dict(v2_patch or {}).items():
+        if key in _V2_KEYS:
+            v2_meta[key] = value
+    return metadata, v2_meta
+
+
+def _assert_preview_binds(preview: Any, *, project_id: str, artifact_id: str, expected_version: int) -> None:
+    """A revision that names a C02 preview is refused unless that preview is of this edit and still current."""
+    from services.langgraph.persistence.change_preview import StalePreviewBasis, assert_preview_current
+
+    subject = preview.subject_ref
+    if preview.project_id != project_id or subject.ref != artifact_id or subject.version != expected_version:
+        raise StalePreviewBasis("STALE_BASIS: the preview is not of this artifact at the edited version")
+    assert_preview_current(preview)
+
+
+def _open_remediation(db: Any, *, project_id: str, tenant_id: str, revision: dict) -> list[str]:
+    """One edit request per invalidated same-project descendant (soft review stays a status, Q-C)."""
+    remediation: list[str] = []
+    for affected in revision["affected"]:
+        if affected["status"] != "invalidated":
+            continue
+        downstream = get_artifact(affected["artifact_id"])
+        if downstream is None or downstream["project_id"] != project_id:
+            continue
+        request_id = f"edit-{uuid4().hex}"
+        db.execute(
+            f"""
+            INSERT INTO {table('artifact_edit_requests')}
+            (request_id, tenant_id, project_id, artifact_id, base_version_ref, instruction, status, requested_by, created_at, resolved_at)
+            VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, NULL)
+            """,
+            (
+                request_id, tenant_id, project_id, downstream["artifact_id"],
+                f"{downstream['artifact_id']}:v{downstream['version']}",
+                f"Regenerate against {revision['changed_version_ref']} (upstream changed)",
+                "system:dependency-invalidation", _now(),
+            ),
+        )
+        remediation.append(request_id)
+    return remediation
+
+
 def revise_project_artifact(
     *,
     project_id: str,
@@ -754,70 +801,54 @@ def revise_project_artifact(
     v2_patch: Optional[dict] = None,
     change_kind: str = "revise",
     restored_from_version: Optional[int] = None,
+    preview: Any = None,
 ) -> dict[str, Any]:
     """New version of an artifact. Fails with StaleArtifactVersionError if the
-    edit was based on anything but the current head."""
+    edit was based on anything but the current head, and with StalePreviewBasis
+    if ``preview`` (a C02 ``ChangePreview``) is given and no longer current.
+
+    Content bytes are stored first (content-addressed, so an orphan is
+    harmless). Every database write after that, from the version CAS to the
+    ``ARTIFACT_UPDATED`` event, commits as one ``atomic_transaction`` (R06).
+    """
     artifact = _scoped_artifact(artifact_id, project_id)
-    metadata = dict(artifact.get("metadata") or {})
-    v2_meta = dict(metadata.get("v2") or {})
-    for key, value in dict(v2_patch or {}).items():
-        if key in _V2_KEYS:
-            v2_meta[key] = value
     location = storage_uri
     if content_text is not None:
-        obj = _store_text(adapter, artifact["tenant_id"], project_id, content_text, v2_meta.get("mime_type") or "text/plain")
-        content_hash = obj.content_hash
-        location = obj.storage_uri
+        mime_type = _merged_v2(artifact, v2_patch)[1].get("mime_type") or "text/plain"
+        obj = _store_text(adapter, artifact["tenant_id"], project_id, content_text, mime_type)
+        content_hash, location = obj.content_hash, obj.storage_uri
+    with atomic_transaction() as db:
+        if preview is not None:
+            _assert_preview_binds(preview, project_id=project_id, artifact_id=artifact_id, expected_version=expected_version)
+        return _revise_in_scope(
+            db, project_id=project_id, artifact_id=artifact_id, actor=actor, expected_version=expected_version,
+            content_hash=content_hash, location=location, v2_patch=v2_patch,
+            change_kind=change_kind, restored_from_version=restored_from_version,
+        )
+
+
+def _revise_in_scope(
+    db: Any, *, project_id: str, artifact_id: str, actor: str, expected_version: int, content_hash: Optional[str],
+    location: Optional[str], v2_patch: Optional[dict], change_kind: str, restored_from_version: Optional[int],
+) -> dict[str, Any]:
+    metadata, v2_meta = _merged_v2(_scoped_artifact(artifact_id, project_id), v2_patch)
     if location:
         v2_meta["storage_uri"] = location
     revision = record_artifact_revision(
-        artifact_id,
-        content_hash=content_hash,
-        semantic_fingerprint=content_hash,
-        content_location=location,
-        expected_version=expected_version,
+        artifact_id, content_hash=content_hash, semantic_fingerprint=content_hash,
+        content_location=location, expected_version=expected_version,
     )
     metadata["v2"] = v2_meta
     _set_metadata(artifact_id, metadata)
     updated = get_artifact(artifact_id)
-    remediation: list[str] = []
-    with transaction(write=True) as db:
-        _insert_version(db, artifact=updated, change_kind=change_kind, actor=actor, restored_from_version=restored_from_version)
-        for affected in revision["affected"]:
-            if affected["status"] != "invalidated":
-                continue
-            downstream = get_artifact(affected["artifact_id"])
-            if downstream is None or downstream["project_id"] != project_id:
-                continue
-            request_id = f"edit-{uuid4().hex}"
-            db.execute(
-                f"""
-                INSERT INTO {table('artifact_edit_requests')}
-                (request_id, tenant_id, project_id, artifact_id, base_version_ref, instruction, status, requested_by, created_at, resolved_at)
-                VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, NULL)
-                """,
-                (
-                    request_id, updated["tenant_id"], project_id, downstream["artifact_id"],
-                    f"{downstream['artifact_id']}:v{downstream['version']}",
-                    f"Regenerate against {revision['changed_version_ref']} (upstream changed)",
-                    "system:dependency-invalidation", _now(),
-                ),
-            )
-            remediation.append(request_id)
-        _append_event(
-            db,
-            tenant_id=updated["tenant_id"],
-            project_id=project_id,
-            event_type=ActivityType.ARTIFACT_UPDATED,
-            actor=actor,
-            subject_ref=revision["changed_version_ref"],
-            payload={
-                "artifact_id": artifact_id,
-                "change_kind": change_kind,
-                "affected": revision["affected"],
-                "remediation_requests": remediation,
-            },
-        )
+    _insert_version(db, artifact=updated, change_kind=change_kind, actor=actor, restored_from_version=restored_from_version)
+    remediation = _open_remediation(db, project_id=project_id, tenant_id=updated["tenant_id"], revision=revision)
+    _append_event(
+        db, tenant_id=updated["tenant_id"], project_id=project_id, event_type=ActivityType.ARTIFACT_UPDATED,
+        actor=actor, subject_ref=revision["changed_version_ref"],
+        payload={"artifact_id": artifact_id, "change_kind": change_kind,
+                 "affected": revision["affected"], "remediation_requests": remediation},
+    )
     return {
         "artifact": artifact_metadata_v2(updated),
         "changed_version_ref": revision["changed_version_ref"],
