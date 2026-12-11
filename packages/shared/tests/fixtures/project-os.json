@@ -113,6 +113,94 @@
     "tenant_id": "t1",
     "timezone": "UTC"
   },
+  "ChangePreview": {
+    "affected": [
+      {
+        "approval_will_stale": true,
+        "artifact_id": "a2",
+        "edit_request_will_open": true,
+        "path": [
+          {
+            "artifact_id": "a2",
+            "depends_on_artifact_id": "a1",
+            "relationship": "hard"
+          }
+        ],
+        "severity": "invalidated",
+        "version": 1,
+        "via": "dependency"
+      }
+    ],
+    "basis": {
+      "approval_bindings": [
+        {
+          "approval_id": "ap1",
+          "decision": null,
+          "status": "pending",
+          "subject_hash": null,
+          "subject_ref": "a2",
+          "subject_version_ref": null
+        }
+      ],
+      "artifact_heads": [
+        {
+          "artifact_id": "a1",
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "status": "draft",
+          "version": 2
+        }
+      ],
+      "basis_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "edge_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "evidence_bindings": [
+        {
+          "artifact_id": "a1",
+          "claim_id": "c1",
+          "evidence_ref": "ev:log",
+          "state": "RESOLVED"
+        }
+      ],
+      "rights_bindings": [
+        {
+          "artifact_id": "a1",
+          "expires_at": null,
+          "rights_id": "r1",
+          "status": "active"
+        }
+      ]
+    },
+    "blockers": [
+      {
+        "code": "PRESERVATION_UNPROVEN",
+        "detail": "unknown edges exist",
+        "ref": "a1"
+      }
+    ],
+    "coverage": "PARTIAL",
+    "digest_encoding": "AMC-CANON-1",
+    "preserved": [],
+    "preview_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "project_id": "p1",
+    "proposed_change_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "relation_types": [
+      "hard",
+      "soft"
+    ],
+    "schema_version": "amc-change-preview/v1",
+    "subject_approval_will_stale": false,
+    "subject_ref": {
+      "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ref": "a1",
+      "version": 2
+    },
+    "unknown_edges": [
+      {
+        "from_ref": "claim:at1#c1",
+        "reason": "UNMODELED_RELATION",
+        "to_ref": "a3"
+      }
+    ]
+  },
   "ContentAtom": {
     "atom_id": "at1",
     "campaign_id": null,

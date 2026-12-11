@@ -204,7 +204,7 @@
     },
     {
       "path": "packages/shared/src/index.ts",
-      "git_blob_sha": "2caa493490fe4c045aa3897cb60e047bd6550f58"
+      "git_blob_sha": "85ceae395a2e1b310a33d0f5262a1caad4898e2c"
     },
     {
       "path": "packages/shared/src/schemas/ace-fixtures.json",
@@ -992,7 +992,7 @@
     },
     {
       "path": "services/langgraph/api/routes/operations.py",
-      "git_blob_sha": "f8ef2252ee3a779157ac3ebb68229dfd30b0e23c"
+      "git_blob_sha": "7aefd58a9db9fd29aa74c90dd2203013c33f2b8c"
     },
     {
       "path": "services/langgraph/api/routes/portfolio.py",
@@ -1100,7 +1100,7 @@
     },
     {
       "path": "services/langgraph/persistence/agency_kernel.py",
-      "git_blob_sha": "408423743bd1a7fe8e4b441174c4b2f5574ad7ac"
+      "git_blob_sha": "9ff2c3931360ff88b9df1c57f1f4de027b432cdb"
     },
     {
       "path": "services/langgraph/persistence/analytics.py",
@@ -1148,7 +1148,7 @@
     },
     {
       "path": "services/langgraph/persistence/operations.py",
-      "git_blob_sha": "ab2ec35befe331af9039d673f39def2feec2aeb9"
+      "git_blob_sha": "1d82d43e037c950a3c5ba1a0d7adccedcf5be274"
     },
     {
       "path": "services/langgraph/persistence/portfolio.py",
@@ -1163,12 +1163,16 @@
       "git_blob_sha": "5af794e9b20abede94536cbf2d42328257c12910"
     },
     {
+      "path": "services/langgraph/persistence/change_preview.py",
+      "git_blob_sha": "3e0484ac0a148f3957f67d7e5c1408642f6f1019"
+    },
+    {
       "path": "services/langgraph/persistence/project_ops.py",
       "git_blob_sha": "f9e11d1a11aa65827017f718c12ec9b3814bebf4"
     },
     {
       "path": "services/langgraph/persistence/projects.py",
-      "git_blob_sha": "b66bbc6c135974a3607df6cd206bef93779d9fc7"
+      "git_blob_sha": "5c06ce49c4a235374de10b9a222f14d952c992b6"
     },
     {
       "path": "services/langgraph/persistence/runs.py",
@@ -1520,7 +1524,7 @@
     },
     {
       "path": "scripts/db_migrations.py",
-      "git_blob_sha": "3d4391a14a75cb097ddac5b07ed75e91e212b77d"
+      "git_blob_sha": "f72e8d5542ee604fa90d52be4691309444b37f09"
     },
     {
       "path": "services/langgraph/agency/sop/contracts.py",

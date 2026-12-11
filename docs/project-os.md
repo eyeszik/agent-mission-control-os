@@ -137,6 +137,86 @@ Claims stay in versioned `content_atoms` and artifacts in N4 `agency_artifacts`.
 
 The Zod twin is `SemanticRefsSchema` in `packages/shared/src/schemas/projectOs.ts`. Parity is proven by the `project-os.json` fixture. Tests: `services/langgraph/tests/test_semantic_refs.py`.
 
+### Change preview (C02)
+
+`persistence/change_preview.py` answers one question without writing anything: what would this change affect? It returns a `ChangePreview` (`schema_version: amc-change-preview/v1`).
+
+**One semantics.** A preview predicts what a revision will do using the same code the revision runs, not a copy:
+
+- `agency_kernel.affected_closure` is the propagation BFS, factored out of `propagate_artifact_change` into a pure function. Propagation now calls it too. A hard edge from an invalidated node invalidates; everything else becomes `review_required`; the strongest result wins.
+- `approval_by_subject` and `staleness_target` decide which approval a revision stales. `record_artifact_revision` uses them, and so does the preview.
+
+**Entry points.**
+
+- `preview_artifact_change(project_id=, artifact_id=, proposed_change=)` previews a Project OS revision. Each affected descendant comes with:
+  - its severity;
+  - the edge path from the source;
+  - whether its approval will go stale;
+  - whether a remediation edit request will open. Only `invalidated` descendants get one; `review_required` ones don't.
+- `preview_claim_change(project_id=, atom_id=, claim_id=, proposed_change=)` seeds from the C01 join (`artifacts_expressing_claim`) and then follows native propagation. Seeds are `invalidated` with `via: claim_join`. No native mechanism opens an edit request for a claim change, so none is predicted.
+
+**Basis.** The preview records what it depended on:
+
+- the artifact heads;
+- a digest of every edge touching the project;
+- the non-stale approvals;
+- the rights records;
+- the evidence bindings from C01.
+
+It reads with no `LIMIT`, then reads again. If the two `basis_digest` values disagree three times in a row it raises `ChangePreviewConflict`.
+
+**Subject.** The subject comes from the same reads as the basis, so `subject_ref` and the basis always describe one revision:
+
+- An artifact subject is taken from the stabilized snapshot. The scope check before it only decides 404 parity.
+- A claim subject (its atom's head `version` and `content_hash`, plus its C01 seeds) is read before and after the snapshot. If it moved, the preview reads again; after three tries it raises `ChangePreviewConflict`.
+
+**Freshness.** `assert_preview_current(preview)` raises `StalePreviewBasis` once anything in the basis has changed. For a claim preview it also raises once the claim's atom has a new head or the claim is gone, even if no artifact moved. A revision can be bound to a preview (see below).
+
+**Coverage.** `COMPLETE` means complete within a declared domain: this project, `hard` and `soft` edges, and the ContentItem claim join. It also requires `unknown_edges` to be empty. Only then does the preview list `preserved` artifacts. Anything it can't trust is reported:
+
+| `unknown_edges` reason | When | Extra |
+|---|---|---|
+| `UNREADABLE` | A dependency row points at a missing artifact | — |
+| `CROSS_ENGAGEMENT` | An edge crosses engagements | — |
+| `CROSS_ENGAGEMENT` | The dependent is in another project | `CROSS_PROJECT_REF` blocker |
+| `UNMODELED_RELATION` | An artifact cites the changed claim's evidence without a content item joining it | — |
+
+Any unknown edge also adds a `PRESERVATION_UNPROVEN` blocker and withholds `preserved`.
+
+The only edge writer, `add_artifact_dependency`, refuses cross-engagement edges. So the engagement-scoped status update in `propagate_artifact_change` can't diverge from the closure for rows written by current code. The preview still flags any such legacy row instead of trusting it.
+
+### Atomic revision (WP03)
+
+A revision is one commit. `revise_project_artifact` stores the content bytes first. They are content-addressed, so a crash leaves at most an orphan object. Every database write after that runs inside one `atomic_transaction`:
+
+1. the version compare-and-set;
+2. descendant statuses (`invalidated` / `review_required`);
+3. the propagation and revision trust-policy records;
+4. approval staleness and lineage remediation;
+5. the v2 metadata, the `artifact_versions` row and the remediation edit requests;
+6. the `ARTIFACT_UPDATED` event.
+
+`record_artifact_revision` opens the same scope itself, so its other callers get the same guarantee. Code that is already inside an `atomic_transaction` joins it, and its own later failure rolls the revision back too.
+
+Before this, each step committed separately (R06). A crash after the compare-and-set left the head advanced while descendants and their approvals still looked valid. `tests/test_atomic_revision.py` injects a crash after each of those commit points and requires the project's persisted state to be unchanged. It then requires the same edit to succeed in full when retried.
+
+On PostgreSQL, two concurrent revisions whose closures overlap can now hold row locks at the same time. A deadlock aborts one of them whole; nothing partial survives. The compare-and-set still turns a lost race into `StaleArtifactVersionError`.
+
+**Binding to a preview.** Passing `preview=` (a C02 `ChangePreview`) to `revise_project_artifact` makes the revision conditional on it. Inside the same transaction it checks two things:
+
+- the preview is of this project, this artifact and this `expected_version`;
+- `assert_preview_current` passes.
+
+Otherwise it raises `StalePreviewBasis` and writes nothing. So what a reviewer was shown is what gets applied, or nothing is applied. The HTTP route does not take a preview yet; WP04 wires it.
+
+**Not covered.** A preview grants no approval, opens nothing, and changes no status. It has no HTTP route yet; that arrives with the WP04 UI. Evidence bindings are `RESOLVED` or `UNRESOLVED` from the claim's verification enum. There is no native per-reference expiry, so `EXPIRED` is not produced.
+
+Tests: `services/langgraph/tests/test_change_preview.py`. They check:
+
+- the factored BFS against the pre-refactor algorithm on 300 random DAGs;
+- the edge cases product code can't create;
+- an E02-style graph whose preview must match the real revision exactly: the same affected set and severities, as many edit requests as predicted, and no writes from the preview.
+
 ## API and schema evolution
 
 - **Routes:** `api/routes/projects.py`, `api/routes/project_ops.py` and `api/routes/portfolio.py` (60 paths under `/projects`, `/portfolio`, `/agency-memory`, `/providers`, `/learning`, `/project-os`). They appear in the canonical OpenAPI generated by FastAPI.
