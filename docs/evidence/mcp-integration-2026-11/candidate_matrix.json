@@ -170,7 +170,7 @@
    "runtime": "TypeScript",
    "transport": "stdio + HTTP",
    "category": "D",
-   "decision": "DEFER",
+   "decision": "REJECT",
    "gates": {
     "G1": "PASS",
     "G2": "UNKNOWN",
@@ -183,7 +183,7 @@
     "G9": "CONDITIONAL",
     "G10": "CONDITIONAL"
    },
-   "notes": "Hosted API with OPENSERP_API_KEY; billing exposure; research providers DISABLED by repository rule."
+   "notes": "Owner-delegated decision 2026-12-11: rejected. Self-hosted mode scrapes Google/Bing/Yandex/Baidu/DuckDuckGo/Ecosia with headless Chromium (search-engine terms); hosted mode needs a billed API key and sends query text to a third party; research providers DISABLED by repository rule. Reopen only through an official, terms-compliant search API with a reviewed adapter."
   },
   {
    "id": "C08",

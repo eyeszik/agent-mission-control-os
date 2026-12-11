@@ -881,6 +881,18 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm audit --prod --audit-level high
 
+      # Test-only packages (vitest, vite, playwright, ...) are invisible to --prod. A critical advisory anywhere in
+      # the tree fails the job; a high one is reported as a warning without failing it, so a test-tooling issue is
+      # visible in CI and not only in Dependabot (docs/mcp-integration-audit.md, "Owner decisions").
+      - name: Audit the full JavaScript tree, test-only dependencies included (fails on critical)
+        run: pnpm audit --audit-level critical
+
+      - name: Report high-severity advisories in test-only dependencies (non-blocking)
+        run: |
+          if ! pnpm audit --audit-level high; then
+            echo "::warning title=Dependency audit::High-severity advisory in the full JavaScript tree (see the log above). Production dependencies are gated separately at high."
+          fi
+
   obscura:
     name: Obscura isolated extraction (offline fixtures)
     runs-on: ubuntu-latest
