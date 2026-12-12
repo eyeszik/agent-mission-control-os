@@ -7,7 +7,7 @@ This is the ordered procedure for moving the AMC schema forward on the productio
 | Forward migrations (expand) | `supabase/migrations/*.sql`, applied in filename order |
 | Compensating rollbacks | `supabase/rollback/<migration>.down.sql`, generated from catalog diffs by `python scripts/db_migrations.py rollback` |
 | Field-level mapping | `acceptance/migration_mapping.json`; summary in [`sqlite-to-postgres-mapping.md`](sqlite-to-postgres-mapping.md) |
-| Tooling | `scripts/db_migrations.py`. It refuses any host other than localhost, so it cannot point at production by mistake. |
+| Tooling | `scripts/db_migrations.py`. Its scratch `--dsn` must resolve to loopback after libpq parsing (`assert_ephemeral`), and it is the only connection the tool writes. A hosted `--target` is accepted only by `detect`/`manifest`/`verify-manifest`, in a server-confirmed READ ONLY transaction. Write commands refuse `--target`. The tool never applies to production. |
 
 This playbook does not change who runs the production migration step or when; it adds the guards, the rollback and the evidence. The repository does not define a production migration runner or ledger: [`docs/production-activation.md`](../production-activation.md) §1 covers the Vercel projects only, and AMC writes no ledger table. Until the owner names the runner that applied production and where it records history, that history is **UNKNOWN**. See §0b.
 
@@ -18,6 +18,8 @@ This playbook does not change who runs the production migration step or when; it
 - the production API deployment's `DATABASE_URL` host is `db.<ref>.supabase.co` (or its pooler) for that ref; the owner reads the host in the deployment dashboard and never shares the password;
 - `GET <production API>/ready` returns 200 and `GET /version` reports the deployed commit;
 - the database's own catalog holds the `amc` schema with live data (`select count(*) from amc.runs`, `select max(created_at) from amc.runs`).
+
+On a **clean target** (first initialization, no `amc` schema), the third source cannot corroborate anything: "`amc` absent" is the expected observation, not evidence of identity. In that case **both** of the first two sources are required, plus the owner's written confirmation. The catalog check is then only a precondition (`detect` reports every file `PENDING` and no `amc` objects).
 
 A paused project is never restored to find out. Restore only after the target is verified, as a decision of its own.
 
@@ -117,12 +119,15 @@ Limits: the catalog digest covers schema objects, not row data, so a data-only c
 Apply only the files that passed every §0b check and whose apply step was approved, in order, one transaction per file, with bounded locks. "`PENDING` in `detect`" on its own never qualifies a file:
 
 ```sql
+-- run as: psql -X -v ON_ERROR_STOP=1 "$DSN" -f <this wrapper>   (stop at the first non-zero exit)
 begin;
 set local lock_timeout = '5s';        -- never queue behind a long transaction
 set local statement_timeout = '120s';
 \i supabase/migrations/<file>.sql
 commit;
 ```
+
+`ON_ERROR_STOP=1` is mandatory. Without it, an error inside the file makes `commit` roll back, but psql still exits 0, so the runner treats a failed file as applied and moves on. Atomicity is per file, not across the set: a failure at file *k* leaves files 1…*k−1* committed. Only one runner may apply at a time. Keep one receipt per file (filename, sha256, start/end UTC, exit code) outside the database.
 
 `scripts/db_migrations.py apply` uses exactly these settings. If a lock times out, nothing is applied: retry outside peak load, never raise the timeout to force it through.
 

@@ -1,0 +1,88 @@
+{
+  "run_id": "20261212T061340Z-hirq",
+  "mission_id": "AMCOS_R3_HOSTED_INIT_REMEDIATION",
+  "baseline_master": "4a27d8fc",
+  "terminal_state": "BLOCKED_REQUIRES_OWNER_INPUT",
+  "files": [
+    {
+      "path": "00_executive_summary.md",
+      "sha256": "ab732946b4c5077a7688917df0e5624be95a27726d176326b93491a8ec839c35",
+      "bytes": 1839
+    },
+    {
+      "path": "01_baseline_and_pr_audit.md",
+      "sha256": "4ebb8bef8038025d4fbee8952ff8dc15d9d6f35e8fbedca0d9a8af8685a37b7c",
+      "bytes": 1743
+    },
+    {
+      "path": "02_findings_register.json",
+      "sha256": "8c6782f48ebc5973c264373159e73d5cbc6d32d09c3d1cd97ef35f2df7cf05be",
+      "bytes": 3808
+    },
+    {
+      "path": "03_remediation_and_tests.md",
+      "sha256": "114e4a408d3acfc249c4f80d2d19f948c5af8ab7408e823d855a6e944ec51815",
+      "bytes": 3331
+    },
+    {
+      "path": "04_ci.md",
+      "sha256": "ce9e34b4950798c0cd94cc5b15e8230aa164c593b9b3178e2a27e999ae6c5e8f",
+      "bytes": 823
+    },
+    {
+      "path": "05_migration_integrity.md",
+      "sha256": "de1dd82499c6936fde8f116d5e1b93cfccdefbbb02605a49885c022981e98e46",
+      "bytes": 3099
+    },
+    {
+      "path": "06_target_and_backup.md",
+      "sha256": "ac8d5688483816134b2d9681389dab41ec5189ac5ca48fd04f9c550f8250a80e",
+      "bytes": 1512
+    },
+    {
+      "path": "07_owner_approval_package.md",
+      "sha256": "4cec227b8f3363c6290b79cd48ac577d67e3d99a039c4a05073b63c6272ec6bb",
+      "bytes": 1252
+    },
+    {
+      "path": "08_gate_status.md",
+      "sha256": "7b9137fe1f4bdf6aa63dd713bb4a2a74805734fefe406ce0c8ace5bac40b2fc3",
+      "bytes": 944
+    },
+    {
+      "path": "09_phase_b_handoff_spec.md",
+      "sha256": "6c53d123af5ce45692331e915b05994538657fd43ef0e4a3d0fdbc887d1c3e7f",
+      "bytes": 1812
+    },
+    {
+      "path": "10_change_inventory_and_residual_risks.md",
+      "sha256": "9042af5e04c5aba3a1ebec6477c9b13721c2dcaff7a55c62b20b5833ceca202f",
+      "bytes": 2055
+    },
+    {
+      "path": "evidence/bad_migration.sql",
+      "sha256": "ebca87488194f807b383d833246f6afe8b897953c052bf6246397dded422b28a",
+      "bytes": 88
+    },
+    {
+      "path": "evidence/data_effects.json",
+      "sha256": "7cdc923320438e4127615790c0765538074622009277cfac7089a7e348b62774",
+      "bytes": 1750
+    },
+    {
+      "path": "evidence/data_effects.py",
+      "sha256": "5926a5f846294feb68657eb1d911124a4c3ecd120427ce53e0a485554533480b",
+      "bytes": 4150
+    },
+    {
+      "path": "evidence/rehearsal.json",
+      "sha256": "7b68dec8f0ce205d62ac54c36e5a912b88d286181b4d557c650c2447240fbb32",
+      "bytes": 2724
+    },
+    {
+      "path": "evidence/rehearse.py",
+      "sha256": "8fdf5305bf3bea1c1ec67887966180d4137ed01276341d7179ac47982fe7197e",
+      "bytes": 7884
+    }
+  ]
+}

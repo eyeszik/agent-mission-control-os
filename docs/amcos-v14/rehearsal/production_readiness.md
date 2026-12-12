@@ -26,7 +26,7 @@ nothing in SQL, ordering, permissions, tenant isolation, auth compatibility, dat
 rollback changed after the baseline. The rehearsal results in `REPORT.json` therefore stand, and
 independent CI (`Backend on PostgreSQL (migrations + pytest)`) is **green on `06504511`** itself.
 
-**One documentation nit (non-blocking):** `sha256_manifest.json.data_effect_migrations` lists 13
+**One documentation nit (non-blocking; superseded record in HIRQ v1.0 `05_migration_integrity.md`):** `sha256_manifest.json.data_effect_migrations` lists 13
 (a superseded regex over-count). The detector-authoritative count is **2** — `20260824_amc_trust_kernel_v1.sql`
 and `20261122_amc_brand_os_pending_approval_unique_v1.sql` — as recorded in `REPORT.json` and
 `data_preservation.json`. The two authoritative files are what the manifest and recovery plan use.
@@ -97,14 +97,25 @@ The repo already defines the mechanism — `docs/migrations/production-migration
 
 - **Apply mechanism:** the per-file transaction template from §1 —
   `begin; set local lock_timeout='5s'; set local statement_timeout='120s'; \i supabase/migrations/<file>.sql; commit;` —
-  in **filename order**, one transaction per file, run by the **owner's designated production runner**.
+  in **filename order**, one transaction per file, run by the **owner's designated production runner**
+  with `psql -X -v ON_ERROR_STOP=1`, stopping at the first non-zero exit. Without `ON_ERROR_STOP`, psql
+  rolls back a failed file but **exits 0**, and the runner would continue to the next file (proven in the HIRQ
+  rehearsal). Atomicity is per file only: a failure at file *k* leaves files 1…*k−1* committed.
 - **The 8-digit/14-digit scheme hazard is avoided, not patched:** execution keys on **full filenames**,
   never on a numeric `schema_migrations.version`, so the 4 shared-prefix collision groups
   (`collision_map.json`) cannot collide. The AMC set is **not** routed through the Supabase CLI ledger.
   No namespace normalization is performed (it would drift every `manifest.json`/`sha256_manifest.json`
   hash and is unjustified).
-- **`scripts/db_migrations.py` is the verification harness, not the applier** — it refuses any non-localhost
-  host by design (`assert_ephemeral`), so it cannot and must not point at production.
+- **`scripts/db_migrations.py` is the verification harness, not the applier.** It has two connection roles:
+  - `--dsn` is the scratch/replay database. `assert_ephemeral` refuses it unless every effective host is
+    loopback, after libpq parsing, so `?host=`/`?hostaddr=` overrides, `service=` entries and the
+    `PGHOSTADDR`/`PGSERVICE`/`PGSERVICEFILE` variables are refused too. It is the only connection the harness writes to.
+  - `--target` is the hosted database. Only `detect`, `manifest` and `verify-manifest` accept it. They open it in a
+    server-confirmed `READ ONLY` transaction, which is always rolled back. `apply`, `rollback`, `mapping` and
+    `backfill` refuse `--target`.
+  Hosted mutation through the harness is prohibited and not possible: it has no code path that writes a target.
+  It is still not the production applier (§F). Superseding note: the earlier wording here ("refuses any
+  non-localhost host") was accurate only for `--dsn`; HIRQ v1.0 (Codex P2 on PR #369) corrected it.
 - **Preservation strategy:** additive-only (all 22 are expand steps); no `public`/`auth` writes.
 - **Recovery limitation:** rollbacks are schema-only; data-effect migrations 06 and 21 recover rows only
   from the pre-apply backup (B2).

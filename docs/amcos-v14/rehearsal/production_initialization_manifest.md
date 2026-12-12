@@ -58,7 +58,13 @@ the mechanism orders by full filename and writes no `schema_migrations.version`.
 
 ## 4. Expand — exact apply procedure (per file, in filename order)
 
-Run by the owner's designated production runner (e.g. `psql "$PROD_DSN"`), **one transaction per file**:
+Run by the owner's designated production runner, **one transaction per file**, always as
+`psql -X -v ON_ERROR_STOP=1 "$PROD_DSN" -f <wrapper>` (the DSN comes from the runner's secret store and is never printed).
+Stop at the first non-zero exit. Without `ON_ERROR_STOP`, a failed file is rolled back but psql exits **0** and
+the runner moves on (fail-open). Atomicity is **per file, not per set**. After a failure at file *k*, files
+1…*k−1* stay committed, so re-run `detect` and build a fresh manifest before any retry. Exactly one runner may
+execute: no concurrent apply, enforced by the owner's runbook. Record one receipt per file (filename, sha256,
+start/end UTC, exit code) outside the database, because AMC writes no ledger:
 
 ```sql
 begin;
