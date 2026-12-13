@@ -751,13 +751,19 @@ def _merged_v2(artifact: dict, v2_patch: Optional[dict]) -> tuple[dict, dict]:
     return metadata, v2_meta
 
 
-def _assert_preview_binds(preview: Any, *, project_id: str, artifact_id: str, expected_version: int) -> None:
-    """A revision that names a C02 preview is refused unless that preview is of this edit and still current."""
-    from services.langgraph.persistence.change_preview import StalePreviewBasis, assert_preview_current
+def _assert_preview_binds(preview: Any, *, project_id: str, artifact_id: str, expected_version: int,
+                          payload: dict[str, Any]) -> None:
+    """A revision that names a C02 preview is refused unless that preview is of exactly this edit and still current."""
+    from services.langgraph.persistence.change_preview import (
+        StalePreviewBasis,
+        assert_preview_current,
+        assert_revision_payload_matches,
+    )
 
     subject = preview.subject_ref
     if preview.project_id != project_id or subject.ref != artifact_id or subject.version != expected_version:
         raise StalePreviewBasis("STALE_BASIS: the preview is not of this artifact at the edited version")
+    assert_revision_payload_matches(preview, payload)
     assert_preview_current(preview)
 
 
@@ -811,7 +817,11 @@ def revise_project_artifact(
     harmless). Every database write after that, from the version CAS to the
     ``ARTIFACT_UPDATED`` event, commits as one ``atomic_transaction`` (R06).
     """
+    from services.langgraph.persistence.change_preview import assert_revision_matches_preview, revision_change_payload
+
     artifact = _scoped_artifact(artifact_id, project_id)
+    payload = revision_change_payload(content_text=content_text, content_hash=content_hash,
+                                      storage_uri=storage_uri, v2_patch=v2_patch)
     location = storage_uri
     if content_text is not None:
         mime_type = _merged_v2(artifact, v2_patch)[1].get("mime_type") or "text/plain"
@@ -819,12 +829,16 @@ def revise_project_artifact(
         content_hash, location = obj.content_hash, obj.storage_uri
     with atomic_transaction() as db:
         if preview is not None:
-            _assert_preview_binds(preview, project_id=project_id, artifact_id=artifact_id, expected_version=expected_version)
-        return _revise_in_scope(
+            _assert_preview_binds(preview, project_id=project_id, artifact_id=artifact_id,
+                                  expected_version=expected_version, payload=payload)
+        result = _revise_in_scope(
             db, project_id=project_id, artifact_id=artifact_id, actor=actor, expected_version=expected_version,
             content_hash=content_hash, location=location, v2_patch=v2_patch,
             change_kind=change_kind, restored_from_version=restored_from_version,
         )
+        if preview is not None:
+            assert_revision_matches_preview(preview, result)  # raising here rolls the whole revision back
+        return result
 
 
 def _revise_in_scope(

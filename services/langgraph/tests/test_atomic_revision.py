@@ -274,3 +274,55 @@ def test_a_claim_that_keeps_moving_raises_conflict(monkeypatch):
     monkeypatch.setattr(cp, "_read_claim", moving)
     with pytest.raises(cp.ChangePreviewConflict):
         cp.preview_claim_change(project_id=pid, atom_id=atom["atom_id"], claim_id="c1", proposed_change={})
+
+
+# ---------------------------------------------------------------- Codex review on #365
+
+
+def test_a_preview_of_a_different_edit_is_refused():
+    pid = new_project()["project_id"]
+    ids = _graph(pid)
+    preview = cp.preview_artifact_change(project_id=pid, artifact_id=ids["source"],
+                                         proposed_change=cp.revision_change_payload(content_text="v2"))
+    before = _state(pid)
+    with pytest.raises(cp.StalePreviewBasis, match="differs from the change that was previewed"):
+        _revise(pid, ids["source"], text="something else", preview=preview)
+    with pytest.raises(cp.StalePreviewBasis):
+        _revise(pid, ids["source"], text="v2", v2_patch={"title": "renamed"}, preview=preview)
+    assert _state(pid) == before
+    _revise(pid, ids["source"], text="v2", preview=preview)  # exactly the previewed edit is admitted
+    assert get_artifact(ids["source"])["version"] == 2
+
+
+def test_a_dependency_appearing_after_the_freshness_check_rolls_the_revision_back(monkeypatch):
+    """The READ COMMITTED race: an edge committed between the check and propagation."""
+    pid = new_project()["project_id"]
+    ids = _graph(pid)
+    late = _artifact(pid, "late-dependent")
+    preview = cp.preview_artifact_change(project_id=pid, artifact_id=ids["source"], proposed_change={"content_text": "v2"})
+    assert late in {p.artifact_id for p in preview.preserved}
+    before = _state(pid)
+    original = agency_kernel.propagate_artifact_change
+
+    def edge_lands_first(artifact_id):
+        add_artifact_dependency(late, ids["source"], "hard")
+        return original(artifact_id)
+
+    monkeypatch.setattr(agency_kernel, "propagate_artifact_change", edge_lands_first)
+    with pytest.raises(cp.StalePreviewBasis, match="blast radius differs"):
+        _revise(pid, ids["source"], preview=preview)
+    assert _state(pid) == before
+    with transaction() as db:
+        row = db.execute(f"SELECT COUNT(*) AS n FROM {table('artifact_dependencies')} WHERE artifact_id = ?", (late,)).fetchone()
+    assert row["n"] == 0, "the edge written inside the refused revision's transaction rolled back with it"
+
+
+@pytest.mark.parametrize("atom_id, claim_id", [("atom#custom", "c1"), ("atom-plain", "c#1"), ("a%23b", "c 1/x")])
+def test_claim_refs_survive_reserved_characters(atom_id, claim_id):
+    pid = new_project()["project_id"]
+    atom_id = f"{atom_id}-{uuid4().hex[:8]}"  # atom ids are global: keep reruns on a persistent DB independent
+    claims = [{"claim_id": claim_id, "text": "Roasted within 48 hours.", "evidence_refs": [], "verification": "UNVERIFIED"}]
+    save_content_atom(tenant_id=TENANT, project_id=pid, actor="writer-1", title="Roast", claims=claims, atom_id=atom_id)
+    preview = cp.preview_claim_change(project_id=pid, atom_id=atom_id, claim_id=claim_id, proposed_change={})
+    assert cp._parse_claim_ref(preview.subject_ref.ref) == (atom_id, claim_id)
+    cp.assert_preview_current(preview)  # an unchanged claim is current

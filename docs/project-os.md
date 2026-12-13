@@ -168,7 +168,7 @@ It reads with no `LIMIT`, then reads again. If the two `basis_digest` values dis
 **Subject.** The subject comes from the same reads as the basis, so `subject_ref` and the basis always describe one revision:
 
 - An artifact subject is taken from the stabilized snapshot. The scope check before it only decides 404 parity.
-- A claim subject (its atom's head `version` and `content_hash`, plus its C01 seeds) is read before and after the snapshot. If it moved, the preview reads again; after three tries it raises `ChangePreviewConflict`.
+- A claim subject is `claim:<atom_id>#<claim_id>` with both parts percent-encoded, so a `#` inside an id can't mis-split it. Its atom's head `version` and `content_hash`, plus its C01 seeds, are read before and after the snapshot. If it moved, the preview reads again; after three tries it raises `ChangePreviewConflict`.
 
 **Freshness.** `assert_preview_current(preview)` raises `StalePreviewBasis` once anything in the basis has changed. For a claim preview it also raises once the claim's atom has a new head or the claim is gone, even if no artifact moved. A revision can be bound to a preview (see below).
 
@@ -202,12 +202,17 @@ Before this, each step committed separately (R06). A crash after the compare-and
 
 On PostgreSQL, two concurrent revisions whose closures overlap can now hold row locks at the same time. A deadlock aborts one of them whole; nothing partial survives. The compare-and-set still turns a lost race into `StaleArtifactVersionError`.
 
-**Binding to a preview.** Passing `preview=` (a C02 `ChangePreview`) to `revise_project_artifact` makes the revision conditional on it. Inside the same transaction it checks two things:
+**Binding to a preview.** Passing `preview=` (a C02 `ChangePreview`) to `revise_project_artifact` makes the revision conditional on it. All of these run inside the revision's own transaction:
 
-- the preview is of this project, this artifact and this `expected_version`;
-- `assert_preview_current` passes.
+1. Before writing, three checks:
+   - the preview is of this project, this artifact and this `expected_version`;
+   - its `proposed_change_digest` equals the digest of this revision's payload. Preview with `revision_change_payload(content_text=, content_hash=, storage_uri=, v2_patch=)`, which builds exactly the payload the revision recomputes from its own arguments. A preview of one edit can't admit another.
+   - `assert_preview_current` passes.
+2. After the revision ran, `assert_revision_matches_preview` compares the revision with the preview: the affected artifacts and their severities, the number of edit requests and the number of staled approvals. Nodes the preview already reported as unknown edges are excluded.
 
-Otherwise it raises `StalePreviewBasis` and writes nothing. So what a reviewer was shown is what gets applied, or nothing is applied. The HTTP route does not take a preview yet; WP04 wires it.
+Check 2 is there because on PostgreSQL's default READ COMMITTED isolation, a concurrent commit (a new edge, say) can become visible between the freshness check and propagation. That race now raises `StalePreviewBasis` instead of applying a blast radius nobody saw.
+
+Any failure raises `StalePreviewBasis`, and the whole revision rolls back. So what a reviewer was shown is what gets applied, or nothing is.
 
 **Not covered.** A preview grants no approval, opens nothing, and changes no status. It has no HTTP route yet; that arrives with the WP04 UI. Evidence bindings are `RESOLVED` or `UNRESOLVED` from the claim's verification enum. There is no native per-reference expiry, so `EXPIRED` is not produced.
 
