@@ -26,6 +26,7 @@ from services.langgraph.agency.project_os.video import VideoBridgeError
 from services.langgraph.agency.project_os.workspace import WorkspacePathError
 from services.langgraph.agency.project_os.workstreams import UnknownWorkstream
 from services.langgraph.persistence.agency_kernel import StaleArtifactVersionError
+from services.langgraph.persistence.change_preview import ChangePreviewConflict, StalePreviewBasis
 from services.langgraph.persistence.project_media import UploadRejected
 from services.langgraph.persistence.projects import (
     ProjectConflictError,
@@ -42,6 +43,8 @@ _ERROR_STATUS: tuple[tuple[type[BaseException], int], ...] = (
     (ProjectNotFoundError, 404),
     (UnknownWorkstream, 404),
     (StaleArtifactVersionError, 409),
+    (StalePreviewBasis, 409),
+    (ChangePreviewConflict, 409),
     (ProjectConflictError, 409),
     (ContentTransitionError, 409),
     (PublicationBlocked, 409),

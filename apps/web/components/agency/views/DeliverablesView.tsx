@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import type { DeliveryManifest } from '@amc/shared';
+import type { ChangePreview, Deliverable, DeliveryManifest } from '@amc/shared';
+import { isTextDeliverable, previewFailure, type PreviewState } from '../../../lib/agency/changePreview';
 import { exportManifest, getDeliverables, requestRevision } from '../../../lib/api/agencyOs';
+import { previewArtifactChange, reviseArtifact } from '../../../lib/api/projects';
+import { ChangePreviewPanel } from '../ChangePreviewPanel';
 import { useAgencyStore } from '../../../lib/stores/agencyStore';
 import { Badge, Button, Card, Empty, ErrorNote, Field, Hash, KeyValue, RunnerOutput, Skeleton, inputClass, useLoad, useRunner } from '../ui';
 
@@ -28,6 +31,39 @@ function ManifestPanel({ manifest }: { manifest: DeliveryManifest }) {
   );
 }
 
+function ProposeChange({ projectId, deliverable, labels, onDone, onCancel }: {
+  projectId: string; deliverable: Deliverable; labels: Record<string, string>; onDone: (message: string) => void; onCancel: () => void;
+}) {
+  const [draft, setDraft] = useState('');
+  const [state, setState] = useState<PreviewState>({ kind: 'idle' });
+  const [applying, setApplying] = useState(false);
+  const preview = async () => {
+    setState({ kind: 'loading' });
+    try { setState({ kind: 'ready', preview: (await previewArtifactChange(projectId, deliverable.artifact_id, draft)).preview }); }
+    catch (err) { setState(previewFailure(err)); }
+  };
+  const apply = async (p: ChangePreview) => {
+    setApplying(true);
+    try {
+      const result = await reviseArtifact(projectId, deliverable.artifact_id, { expectedVersion: p.subject_ref.version, contentText: draft, expectedPreviewHash: p.preview_hash });
+      onDone(`Revised to v${result.artifact.version}; ${result.blast_radius.affected.length} dependent artifact(s) flagged.`);
+    } catch (err) { setState(previewFailure(err)); } finally { setApplying(false); }
+  };
+  return (
+    <form className="flex flex-col gap-3 rounded-md border border-line p-3" onSubmit={(e) => { e.preventDefault(); void preview(); }}>
+      <Field label={`New content for ${deliverable.artifact_key} (v${deliverable.version})`} htmlFor="change-draft" hint="Preview the impact first. Editing the text discards the preview.">
+        <textarea id="change-draft" required rows={6} maxLength={500000} value={draft} className={inputClass}
+          onChange={(e) => { setDraft(e.target.value); setState({ kind: 'idle' }); }} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" disabled={!draft.trim() || state.kind === 'loading' || applying}>Preview impact</Button>
+        {state.kind === 'idle' && <Button variant="ghost" onClick={onCancel}>Cancel</Button>}
+      </div>
+      <ChangePreviewPanel state={state} labels={labels} applying={applying} onApply={(p) => void apply(p)} onRecompute={() => void preview()} onCancel={onCancel} />
+    </form>
+  );
+}
+
 export function DeliverablesView() {
   const projectId = useAgencyStore((s) => s.projectId);
   const vault = useLoad(() => (projectId ? getDeliverables(projectId) : Promise.resolve([])), [projectId]);
@@ -35,8 +71,9 @@ export function DeliverablesView() {
   const [manifest, setManifest] = useState<DeliveryManifest | null>(null);
   const [revising, setRevising] = useState<string | null>(null);
   const [note, setNote] = useState('');
+  const [proposing, setProposing] = useState<Deliverable | null>(null);
   const runner = useRunner();
-  useEffect(() => { setSelected(new Set()); setManifest(null); }, [projectId]);
+  useEffect(() => { setSelected(new Set()); setManifest(null); setProposing(null); }, [projectId]);
   if (!projectId) return <Empty title="No project selected" />;
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
@@ -77,7 +114,12 @@ export function DeliverablesView() {
                       {!d.release.allowed && <div className="mt-1 text-xs text-fg">{d.release.reasons.join(', ')}</div>}
                     </td>
                     <td className="py-2 pr-3"><Badge status={d.rights.status} label={d.rights.status === 'RECORDED' ? 'Recorded' : 'Not recorded'} /></td>
-                    <td className="py-2"><Button variant="ghost" onClick={() => { setRevising(d.artifact_id); setNote(''); }}>Request revision</Button></td>
+                    <td className="py-2">
+                      <div className="flex flex-wrap gap-1">
+                        {isTextDeliverable(d.mime_type) && <Button variant="ghost" onClick={() => { setProposing(d); setRevising(null); runner.clear(); }}>Propose change</Button>}
+                        <Button variant="ghost" onClick={() => { setRevising(d.artifact_id); setProposing(null); setNote(''); }}>Request revision</Button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -92,6 +134,12 @@ export function DeliverablesView() {
             <Field label="What should change?" htmlFor="revision-note"><textarea id="revision-note" required rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} /></Field>
             <div className="flex gap-2"><Button type="submit" variant="primary" disabled={!note.trim() || runner.busy}>Send request</Button><Button variant="ghost" onClick={() => setRevising(null)}>Cancel</Button></div>
           </form>
+        )}
+        {proposing && vault.data && (
+          <ProposeChange key={proposing.artifact_id} projectId={projectId} deliverable={proposing}
+            labels={Object.fromEntries(vault.data.map((d) => [d.artifact_id, d.artifact_key]))}
+            onCancel={() => setProposing(null)}
+            onDone={(message) => { setProposing(null); vault.reload(); void runner.run('Propose change', async () => message); }} />
         )}
         <RunnerOutput message={runner.message} error={runner.error} />
       </Card>

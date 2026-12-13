@@ -958,6 +958,22 @@ export const CreatedProjectResponseSchema = z.object({
 });
 export const ProjectEventsResponseSchema = z.object({ events: z.array(ProjectEventSchema) });
 export const ProjectArtifactsResponseSchema = z.object({ artifacts: z.array(ArtifactMetadataV2Schema) });
+// C02 over HTTP (WP04). The preview is the strict contract above; the
+// revision envelope is a plain response, so only the fields the UI reads are
+// required and the rest are passed through untouched.
+export const ChangePreviewResponseSchema = z.object({ preview: ChangePreviewSchema });
+export const ArtifactRevisionResponseSchema = z.object({
+  artifact: ArtifactMetadataV2Schema,
+  changed_version_ref: z.string(),
+  blast_radius: z.object({
+    changed_ref: z.string(),
+    affected: z.array(z.object({ artifact_id: z.string(), status: z.string() }).passthrough()),
+    remediation_requests: z.array(z.unknown()),
+    certificate: z.unknown()
+  })
+});
+export type ChangePreviewResponse = z.infer<typeof ChangePreviewResponseSchema>;
+export type ArtifactRevisionResponse = z.infer<typeof ArtifactRevisionResponseSchema>;
 export const WorkspaceViewSchema = z.object({
   root: z.string(),
   files: z.array(z.object({ folder: z.string(), path: z.string(), bytes: z.number() })),

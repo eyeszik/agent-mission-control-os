@@ -751,6 +751,16 @@ def _merged_v2(artifact: dict, v2_patch: Optional[dict]) -> tuple[dict, dict]:
     return metadata, v2_meta
 
 
+def _recomputed_preview(project_id: str, artifact_id: str, payload: dict[str, Any], expected_hash: str) -> Any:
+    """The server-side preview of this exact edit, refused unless it is the one the client was shown."""
+    from services.langgraph.persistence.change_preview import StalePreviewBasis, preview_artifact_change
+
+    preview = preview_artifact_change(project_id=project_id, artifact_id=artifact_id, proposed_change=payload)
+    if preview.preview_hash != expected_hash:
+        raise StalePreviewBasis("STALE_BASIS: the impact of this change has changed since it was previewed; recompute it")
+    return preview
+
+
 def _assert_preview_binds(preview: Any, *, project_id: str, artifact_id: str, expected_version: int,
                           payload: dict[str, Any]) -> None:
     """A revision that names a C02 preview is refused unless that preview is of exactly this edit and still current."""
@@ -808,10 +818,16 @@ def revise_project_artifact(
     change_kind: str = "revise",
     restored_from_version: Optional[int] = None,
     preview: Any = None,
+    expected_preview_hash: Optional[str] = None,
 ) -> dict[str, Any]:
     """New version of an artifact. Fails with StaleArtifactVersionError if the
     edit was based on anything but the current head, and with StalePreviewBasis
     if ``preview`` (a C02 ``ChangePreview``) is given and no longer current.
+
+    ``expected_preview_hash`` is the HTTP form of the same binding: the client
+    never sends a preview, only the hash it was shown. The server recomputes
+    the preview for exactly this edit inside the transaction and refuses the
+    revision unless the hashes agree.
 
     Content bytes are stored first (content-addressed, so an orphan is
     harmless). Every database write after that, from the version CAS to the
@@ -828,6 +844,8 @@ def revise_project_artifact(
         obj = _store_text(adapter, artifact["tenant_id"], project_id, content_text, mime_type)
         content_hash, location = obj.content_hash, obj.storage_uri
     with atomic_transaction() as db:
+        if expected_preview_hash is not None:
+            preview = _recomputed_preview(project_id, artifact_id, payload, expected_preview_hash)
         if preview is not None:
             _assert_preview_binds(preview, project_id=project_id, artifact_id=artifact_id,
                                   expected_version=expected_version, payload=payload)

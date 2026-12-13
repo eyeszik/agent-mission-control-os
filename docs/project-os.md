@@ -214,7 +214,25 @@ Check 2 is there because on PostgreSQL's default READ COMMITTED isolation, a con
 
 Any failure raises `StalePreviewBasis`, and the whole revision rolls back. So what a reviewer was shown is what gets applied, or nothing is.
 
-**Not covered.** A preview grants no approval, opens nothing, and changes no status. It has no HTTP route yet; that arrives with the WP04 UI. Evidence bindings are `RESOLVED` or `UNRESOLVED` from the claim's verification enum. There is no native per-reference expiry, so `EXPIRED` is not produced.
+**Over HTTP (WP04).** Two routes, both behind `authorize_project_access`:
+
+- `POST /projects/{project_id}/artifacts/{artifact_id}/preview` with `{content_text?, v2_patch}` returns `{"preview": ChangePreview}`. It writes nothing. An artifact of another project answers 404.
+- `POST /projects/{project_id}/artifacts/{artifact_id}/revisions` takes an optional `expected_preview_hash` (64 hex). The client never sends a preview. The server recomputes the preview for exactly this edit inside the revision's transaction, and refuses unless its `preview_hash` equals the one the client was shown. Then the binding checks above run on that server-computed preview.
+
+`StalePreviewBasis` and `ChangePreviewConflict` map to 409; the detail starts with `STALE_BASIS` or `CONFLICT_RETRY_EXHAUSTED`. Without `expected_preview_hash` the revision route behaves as before.
+
+The Agency OS Deliverables view uses both. A text deliverable has a **Propose change** action: the reviewer types the new content, previews its impact, and applies it. The panel (`apps/web/components/agency/ChangePreviewPanel.tsx`) shows:
+
+- invalidated, needs-review and preserved artifacts, in one column below 640px;
+- a coverage badge in text and icon, not colour alone;
+- "No dependents." only when coverage is COMPLETE;
+- for PARTIAL coverage, a banner listing the unknown edges, and an acknowledgement before **Apply revision** is enabled;
+- a 409 as a stale state with **Recompute impact**;
+- a denied artifact with the same wording as a missing one.
+
+Errors use `role="alert"` and focus moves to the first blocker. Editing the text discards the preview.
+
+**Not covered.** A preview grants no approval, opens nothing, and changes no status. Evidence bindings are `RESOLVED` or `UNRESOLVED` from the claim's verification enum. There is no native per-reference expiry, so `EXPIRED` is not produced.
 
 Tests: `services/langgraph/tests/test_change_preview.py`. They check:
 
