@@ -326,3 +326,25 @@ def test_claim_refs_survive_reserved_characters(atom_id, claim_id):
     preview = cp.preview_claim_change(project_id=pid, atom_id=atom_id, claim_id=claim_id, proposed_change={})
     assert cp._parse_claim_ref(preview.subject_ref.ref) == (atom_id, claim_id)
     cp.assert_preview_current(preview)  # an unchanged claim is current
+
+
+def test_a_cross_engagement_dependent_the_preview_listed_does_not_block_the_revision():
+    """Codex on #374: a dependent in another engagement of the same project is both an unknown edge and affected.
+
+    Both sides of the outcome comparison must include it, or an unchanged graph
+    and the exact previewed edit are refused forever.
+    """
+    pid = new_project("Cross engagement")["project_id"]
+    source = _artifact(pid, "source")
+    other = _artifact(pid, "other-engagement", [source])
+    engagement = f"eng-x-{uuid4().hex[:10]}"
+    agency_kernel.create_engagement(engagement, TENANT, pid, "second engagement", "test")
+    with transaction(write=True) as db:
+        db.execute(f"UPDATE {table('agency_artifacts')} SET engagement_id = ? WHERE artifact_id = ?", (engagement, other))
+    payload = cp.revision_change_payload(content_text="v2")
+    preview = cp.preview_artifact_change(project_id=pid, artifact_id=source, proposed_change=payload)
+    assert [(e.reason, e.to_ref) for e in preview.unknown_edges] == [("CROSS_ENGAGEMENT", other)]
+    assert [a.artifact_id for a in preview.affected] == [other]
+    result = _revise(pid, source, preview=preview)
+    assert result["artifact"].version == 2
+    assert {a["artifact_id"] for a in result["blast_radius"]["affected"]} == {other}

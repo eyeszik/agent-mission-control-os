@@ -436,6 +436,16 @@ def _expected_outcome(preview: ChangePreview) -> tuple[dict[str, str], int, int]
     return affected, edit_requests, staled
 
 
+def _unclaimed_unknown(preview: ChangePreview) -> set[str]:
+    """Unknown-edge nodes the preview did not also list as affected."""
+    claimed = {a.artifact_id for a in preview.affected}
+    return {edge.to_ref for edge in preview.unknown_edges if edge.to_ref and edge.to_ref not in claimed}
+
+
+def _within(realized: int, expected: int, slack: int) -> bool:
+    return expected <= realized <= expected + slack
+
+
 def assert_revision_matches_preview(preview: ChangePreview, revision: Mapping[str, Any]) -> None:
     """Called inside the revision's transaction, after it ran: refuse a blast radius the preview didn't show.
 
@@ -443,12 +453,20 @@ def assert_revision_matches_preview(preview: ChangePreview, revision: Mapping[st
     approval) can become visible between the freshness check and
     propagation. Comparing what actually happened with what was previewed
     turns that race into ``StalePreviewBasis``, and the caller's transaction
-    rolls the whole revision back. Nodes the preview already reported as
-    unknown edges are excluded, since it made no claim about them.
+    rolls the whole revision back.
+
+    One inclusion policy on both sides: every artifact the preview listed in
+    ``affected`` is compared, including one that is also an unknown edge (a
+    cross-engagement dependent). Only unknown-edge nodes the preview did not
+    list are left out, since it made no claim about them; each may account for
+    at most one extra edit request and one extra staled approval.
     """
-    unknown = {edge.to_ref for edge in preview.unknown_edges if edge.to_ref}
     radius = revision["blast_radius"]
-    realized = {a["artifact_id"]: a["status"] for a in radius["affected"] if a["artifact_id"] not in unknown}
+    unclaimed = _unclaimed_unknown(preview)
+    realized = {a["artifact_id"]: a["status"] for a in radius["affected"] if a["artifact_id"] not in unclaimed}
+    slack = sum(1 for a in radius["affected"] if a["artifact_id"] in unclaimed)
     staled = len(radius["certificate"].get("staled_approval_ids") or ())
-    if (realized, len(radius["remediation_requests"]), staled) != _expected_outcome(preview):
+    expected, edit_requests, expected_staled = _expected_outcome(preview)
+    if realized != expected or not _within(len(radius["remediation_requests"]), edit_requests, slack) \
+            or not _within(staled, expected_staled, slack):
         raise StalePreviewBasis("STALE_BASIS: the revision's blast radius differs from the preview; recompute it")
