@@ -1524,7 +1524,7 @@
     },
     {
       "path": "scripts/db_migrations.py",
-      "git_blob_sha": "f72e8d5542ee604fa90d52be4691309444b37f09"
+      "git_blob_sha": "ea07b7b02449c664a558ec4b6d48b529ed7803bc"
     },
     {
       "path": "services/langgraph/agency/sop/contracts.py",

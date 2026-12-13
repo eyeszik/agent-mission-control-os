@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Production migration tooling: catalog snapshots, SQLite->PostgreSQL mapping, rollback, timed apply, backfill.
 
-Subcommands (all PostgreSQL work refuses any host but localhost/127.0.0.1, so a
-live or production database can never be targeted from here):
+Authority boundary. ``--dsn`` must be a local, disposable server (``assert_ephemeral``): it is the only
+connection anything here writes to (scratch databases, replay, apply, rollback, backfill). ``--target`` is
+accepted only by detect/manifest/verify-manifest, may be hosted, and is opened only through
+``readonly_target`` (a server-confirmed READ ONLY transaction, always rolled back). Nothing here migrates,
+rolls back or writes to a target. This harness is not a production applier.
+
+Subcommands:
 
     mapping   --dsn D            write acceptance/migration_mapping.json and docs/migrations/sqlite-to-postgres-mapping.md
     rollback  --dsn D            regenerate supabase/rollback/<migration>.down.sql from catalog diffs
@@ -36,6 +41,7 @@ from typing import Any, Iterator
 from urllib.parse import urlsplit, urlunsplit
 
 import psycopg
+from psycopg.conninfo import conninfo_to_dict
 from psycopg.types.json import Jsonb
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,11 +57,63 @@ DML = re.compile(r"^\s*(update|insert into|delete from)\b", re.I | re.M)
 
 
 # ----------------------------------------------------------------------------- connections
+_LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
+_LOCAL_ADDRS = ("127.0.0.1", "::1")
+# libpq reads these when the DSN does not override them; any of them can send a "localhost" DSN elsewhere.
+_REDIRECTING_ENV = ("PGHOSTADDR", "PGSERVICE", "PGSERVICEFILE")
+# Commands that read --target. Every other command acts on --dsn only and must not be given a target.
+TARGET_COMMANDS = ("detect", "manifest", "verify-manifest")
+
+
+def _refuse(reason: str) -> None:
+    raise SystemExit(f"refusing non-local PostgreSQL host {reason}: migration tests run only on an ephemeral server")
+
+
 def assert_ephemeral(dsn: str) -> None:
-    """Fail closed unless the DSN points at a local, disposable server."""
-    host = urlsplit(dsn).hostname
-    if host not in ("127.0.0.1", "localhost", "::1"):
-        raise SystemExit(f"refusing non-local PostgreSQL host {host!r}: migration tests run only on an ephemeral server")
+    """Fail closed unless the DSN points at a local, disposable server.
+
+    Checks the parameters libpq will actually use, not only the URL authority: a ``?host=`` or ``?hostaddr=``
+    query parameter, a ``service`` entry or a ``PGHOSTADDR``/``PGSERVICE`` variable would otherwise send a
+    ``postgresql://localhost/...`` DSN to a remote server. Messages name hosts only, never the DSN or password.
+    """
+    if urlsplit(dsn).scheme not in ("postgresql", "postgres"):
+        _refuse("(DSN must be a postgresql:// URL)")
+    try:
+        params = conninfo_to_dict(dsn)
+    except psycopg.ProgrammingError:
+        _refuse("(unparseable DSN)")
+    hosts = params.get("host", "").split(",")
+    addrs = [a for a in params.get("hostaddr", "").split(",") if a]
+    if any(h not in _LOCAL_HOSTS for h in hosts):
+        _refuse(repr(params.get("host") or None))
+    if any(a not in _LOCAL_ADDRS for a in addrs):
+        _refuse(f"(hostaddr {params['hostaddr']!r})")
+    if "service" in params:
+        _refuse("(a service entry can override host/hostaddr)")
+    redirecting = [name for name in _REDIRECTING_ENV if os.environ.get(name)]
+    if redirecting:
+        _refuse(f"({', '.join(redirecting)} is set and can override the DSN host)")
+
+
+@contextlib.contextmanager
+def readonly_target(target_dsn: str) -> Iterator[psycopg.Connection]:
+    """A connection whose transaction is READ ONLY, verified by the server before any query; always rolled back.
+
+    The target is never ``assert_ephemeral``-checked: it may be hosted. Its safety is that nothing here can
+    write through it, so refuse to continue unless the server itself reports ``transaction_read_only = on``.
+    """
+    conn = psycopg.connect(target_dsn)
+    try:
+        conn.read_only = True
+        conn.execute("set transaction read only")
+        if conn.execute("show transaction_read_only").fetchone()[0] != "on":
+            raise SystemExit("refusing target: server did not confirm a READ ONLY transaction")
+        yield conn
+    finally:
+        try:
+            conn.rollback()
+        finally:
+            conn.close()
 
 
 def with_database(dsn: str, name: str) -> str:
@@ -231,13 +289,11 @@ def readonly_snapshot(target_dsn: str) -> dict[str, list[tuple]]:
     Also carries ``definitions`` (see ``_definitions``), read in the same read-only transaction.
     """
     out: dict = {}
-    with psycopg.connect(target_dsn) as conn:
-        conn.execute("set transaction read only")
+    with readonly_target(target_dsn) as conn:
         for key, query in _Q.items():
             params = (list(SYSTEM_SCHEMAS),) if "%s" in query else None
             out[key] = sorted(tuple(row) for row in conn.execute(query, params).fetchall())
         out["definitions"] = _definitions(conn)
-        conn.rollback()
     return out
 
 
@@ -393,8 +449,7 @@ def _catalog_digest(snap: dict) -> str:
 def target_identity(target_dsn: str) -> dict:
     """Exact target identity, read inside a READ ONLY transaction. system_identifier is None when not readable."""
     identity: dict = {}
-    with psycopg.connect(target_dsn) as conn:
-        conn.execute("set transaction read only")
+    with readonly_target(target_dsn) as conn:
         row = conn.execute("select current_setting('server_version_num')::int, current_database()").fetchone()
         identity["server_version_num"], identity["database"] = row[0], row[1]
         try:
@@ -403,7 +458,6 @@ def target_identity(target_dsn: str) -> dict:
         except psycopg.errors.InsufficientPrivilege:
             ident = None  # recorded as TARGET_IDENTITY_INCOMPLETE, never guessed
         identity["system_identifier"] = ident
-        conn.rollback()
     identity["catalog_sha256"] = _catalog_digest(readonly_snapshot(target_dsn))
     return identity
 
@@ -973,8 +1027,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("command", choices=["mapping", "rollback", "apply", "backfill", "detect", "manifest",
                                             "verify-manifest"])
     parser.add_argument("--dsn", required=True, help="maintenance DSN on an ephemeral local server")
-    parser.add_argument("--target", help="detect: DSN of the database to inspect; read only (catalog queries "
-                                         "in a READ ONLY transaction), never migrated")
+    parser.add_argument("--target", help="detect/manifest/verify-manifest: DSN of the database to inspect; read "
+                                         "only (server-confirmed READ ONLY transaction), never migrated")
     parser.add_argument("--down", action="store_true")
     parser.add_argument("--sqlite")
     parser.add_argument("--tables", default="tenants,projects,runs,approvals")
@@ -988,6 +1042,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", help="manifest: write the manifest here as well as to stdout")
     args = parser.parse_args(argv)
     assert_ephemeral(args.dsn)
+    if args.target and args.command not in TARGET_COMMANDS:
+        raise SystemExit(f"refusing {args.command} with --target: only {', '.join(TARGET_COMMANDS)} read a target, "
+                         f"and {args.command} would act on --dsn, never on the target")
     if args.command == "mapping":
         write_mapping(args.dsn)
     elif args.command == "rollback":

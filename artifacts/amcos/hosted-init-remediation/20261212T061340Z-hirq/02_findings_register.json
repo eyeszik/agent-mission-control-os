@@ -1,0 +1,77 @@
+{
+  "run_id": "20261212T061340Z-hirq",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "P1",
+      "title": "assert_ephemeral bypass via libpq parameter precedence",
+      "status": "FIXED_VERIFIED",
+      "evidence": "conninfo_to_dict('postgresql://u@localhost/db?host=db.example.supabase.co') -> host remote while urlsplit reads localhost; apply/scratch create-drop would reach remote",
+      "fix": "assert_ephemeral now parses with psycopg conninfo_to_dict; refuses non-loopback host/hostaddr, service=, PGHOSTADDR/PGSERVICE/PGSERVICEFILE; error never echoes credentials",
+      "tests": "test_migration_authority.py (refusal + no-leak parametrised cases)"
+    },
+    {
+      "id": "F2",
+      "severity": "P1",
+      "title": "Documented production psql template lacks ON_ERROR_STOP (fail-open)",
+      "status": "FIXED_VERIFIED",
+      "evidence": "rehearsal: injected failing file -> psql exit 0 without ON_ERROR_STOP, exit 3 with; 0 objects committed either way",
+      "fix": "playbook \u00a71, production_initialization_manifest \u00a74, production_readiness \u00a7F require psql -X -v ON_ERROR_STOP=1 and stop on first non-zero exit"
+    },
+    {
+      "id": "F3",
+      "severity": "P2",
+      "title": "Codex P2: docs say harness refuses all non-localhost hosts, but --target reads a hosted DB",
+      "status": "FIXED_VERIFIED",
+      "fix": "readonly_target(): server-confirmed READ ONLY txn, always rolled back+closed; --target refused for apply/rollback/mapping/backfill; docs reworded to scope localhost rule to --dsn",
+      "tests": "ReadOnlySqlTransaction on create table; close after exception; detect leaves catalog digest unchanged; unreachable/nonexistent target errors without secret; write commands refuse --target"
+    },
+    {
+      "id": "F4",
+      "severity": "P2",
+      "title": "sha256_manifest data_effect_migrations over-classifies 13 vs authoritative 2",
+      "status": "RECONCILED_SUPERSEDING_RECORD",
+      "evidence": "13 reproduced by word regex matching 'on delete cascade'/'on update'; statement-level DML detector gives 06 and 21; proven by data_effects.json"
+    },
+    {
+      "id": "F5",
+      "severity": "P2",
+      "title": "Playbook \u00a70a third corroboration source impossible on a clean target",
+      "status": "FIXED_DOCS",
+      "fix": "clean-target rule: both deployment-host and /ready+/version sources plus owner written confirmation required; 'amc absent' is a precondition, not identity evidence"
+    },
+    {
+      "id": "F6",
+      "severity": "P2",
+      "title": "No durable per-file receipts/ledger and no execution exclusivity for production runner",
+      "status": "DOCUMENTED_HANDOFF",
+      "fix": "docs require single runner and out-of-database per-file receipts; Phase B spec defines them. No schema/ledger added (mission forbids speculative ledger)"
+    },
+    {
+      "id": "F7",
+      "severity": "P3",
+      "title": "Data-effect detector regex fragile (CTE-led DML, MERGE, DML inside DO)",
+      "status": "OPEN_RESIDUAL"
+    },
+    {
+      "id": "F8",
+      "severity": "P3",
+      "title": "tenant_rls_v1 DO block scope is dynamic over existing amc tables",
+      "status": "OPEN_RESIDUAL",
+      "evidence": "DDL only; on a clean target equals the 92 created tables; on a drifted target would also cover unknown tables"
+    },
+    {
+      "id": "F9",
+      "severity": "P2",
+      "title": "PR #369 superseded by #346 except owner_approval delta; title/draft-state contradiction; merge conflict",
+      "status": "REPORTED_NO_ACTION_AUTHORIZED"
+    },
+    {
+      "id": "F10",
+      "severity": "P3",
+      "title": "Rollback of migration 21 does not un-stale rows it staled",
+      "status": "DOCUMENTED",
+      "evidence": "data_effects.json; recovery for 06/21 rows only from pre-apply backup (B2)"
+    }
+  ]
+}
