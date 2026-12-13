@@ -34,7 +34,7 @@ Runs execute *inside* durable **projects** (the Project OS, [`docs/project-os.md
 - Paid-media authorization ledger; no live spend executor is installed.
 - Canonical OpenAPI coverage for agency, approval, event, analytics, and operations APIs.
 - Vercel deployment manifests for frontend/backend project roots.
-- Next.js `16.4.5` (exact pin) with an audited lockfile-pinned production dependency graph.
+- Next.js `16.5.0` (exact workspace pin, enforced by `scripts/verify_repository_invariants.py`) with lockfile-pinned production dependencies; dependency-audit results are recorded separately in CI.
 - **Browser E2E release gate** using pinned Playwright/Chromium against the real local Next.js + FastAPI stack.
 - CI production-readiness and critical-file integrity gates.
 - Deterministic **UI/UX design compiler** (`agency/ui_ux`) producing governed specs and `UI_UX` prompt packages, with one DTCG 2025.10 token compiler and frontend token gates — see [`docs/ui-ux-design-compiler.md`](docs/ui-ux-design-compiler.md).
@@ -60,11 +60,12 @@ Runs execute *inside* durable **projects** (the Project OS, [`docs/project-os.md
 
 ### Live infrastructure already prepared
 
-- Supabase production project restored and healthy.
-- `amc` production schema migrated.
-- Production tenant `tenant_1` and project `proj_1` seeded.
-- Supabase security advisor has no actionable security findings from the AMC schema.
-- Required foreign-key covering indexes were added in the second production migration.
+Last checked read-only on 2026-12-08:
+
+- The Supabase project that holds the `amc` schema (us-east-1, PostgreSQL 17) was restored from paused on 2026-12-08 and reports healthy.
+- Only the two foundation migrations are applied there (`amc_production_foundation_v1` and `_v2_fk_indexes`, which added the foreign-key covering indexes). The later migrations in `supabase/migrations/` are not applied yet.
+- The 11 `amc` tables are empty. No production tenant or project is seeded.
+- RLS is not enabled on those tables, so the Supabase security advisor reports them. The `anon` and `authenticated` roles have no usage on the `amc` schema and no table grants, so the client API cannot reach them. Enabling RLS waits for the tenant-RLS migration (see [`docs/migrations/tenant-rls.md`](docs/migrations/tenant-rls.md)).
 
 ### Deliberately not claimed as active production
 
@@ -201,3 +202,10 @@ The [v3 capability increment](docs/innovation/v3.md) adds exact generation inten
 canonical approval checks, a one-call local model adapter, and actual bounded lexical
 experiments with execution receipts and learning. Live model availability, research,
 general concept experimentation, production release and public HTTPS remain separate gates.
+
+### Optional Obscura research browser
+
+The opt-in Obscura integration adds authenticated, project-scoped supplied-HTML
+and public HTTPS extraction with bounded isolation and persisted execution
+proofs. Chromium remains the compatibility, creative-rendering and E2E browser.
+See [setup, controls, verification and limitations](docs/browser/README.md).

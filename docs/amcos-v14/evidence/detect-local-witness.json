@@ -1,0 +1,401 @@
+[
+ {
+  "migration": "20260820_amc_production_foundation_v1.sql",
+  "state": "APPLIED",
+  "present": 163,
+  "expected": 163,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20260820_amc_production_foundation_v2_fk_indexes.sql",
+  "state": "APPLIED",
+  "present": 2,
+  "expected": 2,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20260822_amc_agency_kernel_v1.sql",
+  "state": "APPLIED",
+  "present": 130,
+  "expected": 130,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20260824_amc_artifact_lineage_v1.sql",
+  "state": "APPLIED",
+  "present": 23,
+  "expected": 23,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20260824_amc_execution_proof_v1.sql",
+  "state": "APPLIED",
+  "present": 75,
+  "expected": 75,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20260824_amc_trust_kernel_v1.sql",
+  "state": "APPLIED",
+  "present": 122,
+  "expected": 122,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": true,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20260825_amc_invalidation_ledger_v1.sql",
+  "state": "APPLIED",
+  "present": 21,
+  "expected": 21,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20260930_amc_approval_stale_status_v1.sql",
+  "state": "APPLIED",
+  "present": 1,
+  "expected": 1,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20261001_amc_project_os_v1.sql",
+  "state": "APPLIED",
+  "present": 459,
+  "expected": 459,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20261009_amc_durable_runtime_v1.sql",
+  "state": "APPLIED",
+  "present": 85,
+  "expected": 85,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20261011_amc_vnexus_v1.sql",
+  "state": "APPLIED",
+  "present": 248,
+  "expected": 248,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20261012_amc_actions_v1.sql",
+  "state": "APPLIED",
+  "present": 187,
+  "expected": 187,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20261013_amc_ace_provenance_v1.sql",
+  "state": "APPLIED",
+  "present": 19,
+  "expected": 19,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20261013_amc_durable_intent_uncertainty_v2.sql",
+  "state": "APPLIED",
+  "present": 1,
+  "expected": 1,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20261022_amc_mission_council_v1.sql",
+  "state": "APPLIED",
+  "present": 111,
+  "expected": 111,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20261024_amc_agency_framework_v1.sql",
+  "state": "APPLIED",
+  "present": 47,
+  "expected": 47,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20261104_amc_approval_framing_v1.sql",
+  "state": "APPLIED",
+  "present": 3,
+  "expected": 3,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20261104_amc_durable_execution_v1_jobs_artifacts.sql",
+  "state": "APPLIED",
+  "present": 65,
+  "expected": 65,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20261104_amc_hmac_replay_v1.sql",
+  "state": "APPLIED",
+  "present": 8,
+  "expected": 8,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20261121_amc_tenant_rls_v1.sql",
+  "state": "APPLIED",
+  "present": 175,
+  "expected": 175,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": false,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ },
+ {
+  "migration": "20261122_amc_brand_os_pending_approval_unique_v1.sql",
+  "state": "APPLIED",
+  "present": 1,
+  "expected": 1,
+  "missing_examples": [],
+  "sequence_status": "CONSISTENT",
+  "definition_status": "MATCH",
+  "definition_mismatches": [],
+  "history_status": "UNKNOWN",
+  "history_source": null,
+  "has_data_effects": true,
+  "reconciliation": "UNVERIFIABLE",
+  "blockers": [
+   "HISTORY_UNKNOWN",
+   "ALREADY_PRESENT"
+  ],
+  "eligibility": "INELIGIBLE"
+ }
+]

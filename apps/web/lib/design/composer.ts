@@ -91,7 +91,6 @@ export interface Precheck {
 export function precheck(layers: readonly StyleSelection[], index: StyleIndex): Precheck {
   const conflicts: string[] = [];
   const warnings: string[] = [];
-  const nameOf = (id: string) => index.get(id)?.name ?? id;
 
   // ⚡ Bolt: Use a zero-allocation reduce instead of .filter().length
   const primaryCount = layers.reduce((acc, layer) => layer.role === 'primary' ? acc + 1 : acc, 0);

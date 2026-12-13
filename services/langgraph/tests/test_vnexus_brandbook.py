@@ -218,7 +218,12 @@ def test_build_is_incremental_cached_and_rebinds_provenance(approved_world):
     assert cold["genome_ref"] == v["version_id"] and len(cold["pages"]) == 24
     assert cold["telemetry"]["pages_rendered"] >= 24 and cold["telemetry"]["model_calls"] == 0
     warm = _build(w)
-    assert warm["telemetry"]["pages_rendered"] == 0 and warm["telemetry"]["browser_runs"] == 0
+    # Pages the cold build could not measure or capture are re-rendered by design. The message carries the cold
+    # build's telemetry (how many browser runs it took) and its own record of why each missing preview or the PDF
+    # failed, so an intermittent CI failure names the browser error instead of only the page counts.
+    assert warm["telemetry"]["pages_rendered"] == 0 and warm["telemetry"]["browser_runs"] == 0, \
+        {"cold": cold["telemetry"], "warm": warm["telemetry"],
+         "cold_capture_failures": cold.get("capture_failures"), "cold_pdf_failure": cold.get("pdf_failure")}
     assert warm["telemetry"]["pages_reused"] == 24 and warm["book"]["sha256"] == cold["book"]["sha256"]
     assert warm["build_artifact"]["action"] == "reused_unchanged"
     v2, doc2 = _new_version(w, doc, {"verbal.voice.tone": ["plain", "precise"]})
@@ -337,7 +342,7 @@ def test_preview_pages_pass_measured_checks_and_serve_inert_html(approved_world)
     assert html.status_code == 200 and "default-src 'none'" in html.headers["content-security-policy"]
     assert "<script" not in html.text and html.text.count('data-page="p') >= 24
     png = client.get(f"/vnexus/brands/{w['brand']}/brandbook/pages/p06/preview.png", params=q)
-    assert png.status_code == 200 and png.content.startswith(b"\x89PNG")
+    assert png.status_code == 200 and png.content.startswith(b"\x89PNG"), build.get("capture_failures")
     assert client.get(f"/vnexus/brands/{w['brand']}/brandbook/pages/p99/preview.png", params=q).status_code == 404
 
 
@@ -352,3 +357,30 @@ def test_genome_values_cannot_inject_css_or_markup():
     # Hostile values may be printed as escaped text, but never reach CSS (inline style attributes or the stylesheet).
     assert not re.search(r'style="[^"]*evil\.invalid', html) and "evil.invalid" not in render.css(fields, 794, 1123)
     assert "<script>" not in html and "&lt;script&gt;" in html                       # printed as text, escaped
+
+
+def _failed_layout_run(calls):
+    """A Chromium layout run that exited without measuring anything, as a loaded CI runner can produce."""
+    def measure_layout(html, *, width, height, out_dir, capture=False, min_font_px=10, timeout_s=180):
+        calls.append(out_dir.name)
+        return {"exit_code": 1, "result": {}, "output_files": [], "status": "FAILED",
+                "findings": ["BROWSER_EXIT:1", "LAYOUT_NOT_MEASURED"], "pages": [], "captures": {}}
+    return measure_layout
+
+
+def test_a_failed_layout_run_is_retried_once_and_never_cached_as_measured(approved_world, monkeypatch):
+    """A browser failure must not be stored as a measured page: the next build has to measure again."""
+    from services.langgraph.agency.visual import browser
+    w, _v, _doc = approved_world
+    calls: list[str] = []
+    monkeypatch.setattr(browser, "probe_browser", lambda: {"available": True, "blockers": []})
+    monkeypatch.setattr(browser, "measure_layout", _failed_layout_run(calls))
+    first = _build(w)
+    assert first["checks"]["summary"].get("NOT_RUN", 0) > 0
+    runs_first = len(calls)
+    assert runs_first >= 2 and any(name.endswith("-retry") for name in calls), calls
+    q = {"scope": "brand", "scope_ref": w["brand"], "project_id": w["owner"], "mode": "PREVIEW"}
+    assert client.get(f"/vnexus/brands/{w['brand']}/brandbook/pages/p06/preview.png", params=q).status_code == 404
+    second = _build(w)
+    assert len(calls) > runs_first, "unmeasured pages were reused as if a browser had measured them"
+    assert second["telemetry"]["checks_reused"] == 0

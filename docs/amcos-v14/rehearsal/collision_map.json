@@ -1,0 +1,43 @@
+{
+  "schema_version": "amcos-rehearsal/collision-map.1",
+  "generated": "2026-12-02",
+  "migration_count": 22,
+  "ordering_authority": "sorted(glob('supabase/migrations/*.sql')) by full filename — the order used by scripts/db_migrations.py, test_migration_roundtrip, and the detector.",
+  "deterministic_order": [
+    "20260820_amc_production_foundation_v1.sql",
+    "20260820_amc_production_foundation_v2_fk_indexes.sql",
+    "20260822_amc_agency_kernel_v1.sql",
+    "20260824_amc_artifact_lineage_v1.sql",
+    "20260824_amc_execution_proof_v1.sql",
+    "20260824_amc_trust_kernel_v1.sql",
+    "20260825_amc_invalidation_ledger_v1.sql",
+    "20260930_amc_approval_stale_status_v1.sql",
+    "20261001_amc_project_os_v1.sql",
+    "20261009_amc_durable_runtime_v1.sql",
+    "20261011_amc_vnexus_v1.sql",
+    "20261012_amc_actions_v1.sql",
+    "20261013_amc_ace_provenance_v1.sql",
+    "20261013_amc_durable_intent_uncertainty_v2.sql",
+    "20261022_amc_mission_council_v1.sql",
+    "20261024_amc_agency_framework_v1.sql",
+    "20261104_amc_approval_framing_v1.sql",
+    "20261104_amc_durable_execution_v1_jobs_artifacts.sql",
+    "20261104_amc_hmac_replay_v1.sql",
+    "20261121_amc_tenant_rls_v1.sql",
+    "20261122_amc_brand_os_pending_approval_unique_v1.sql",
+    "20261130_amc_distributed_security_v1.sql"
+  ],
+  "date_prefix_collision_groups": [
+    {"prefix": "20260820", "count": 2, "members": ["20260820_amc_production_foundation_v1.sql", "20260820_amc_production_foundation_v2_fk_indexes.sql"]},
+    {"prefix": "20260824", "count": 3, "members": ["20260824_amc_artifact_lineage_v1.sql", "20260824_amc_execution_proof_v1.sql", "20260824_amc_trust_kernel_v1.sql"]},
+    {"prefix": "20261013", "count": 2, "members": ["20261013_amc_ace_provenance_v1.sql", "20261013_amc_durable_intent_uncertainty_v2.sql"]},
+    {"prefix": "20261104", "count": 3, "members": ["20261104_amc_approval_framing_v1.sql", "20261104_amc_durable_execution_v1_jobs_artifacts.sql", "20261104_amc_hmac_replay_v1.sql"]}
+  ],
+  "unique_date_prefixes": 16,
+  "deployment_version_hazard": {
+    "finding": "These migrations are named <YYYYMMDD>_<name>.sql (8-digit date), not Supabase's <YYYYMMDDHHMMSS>_<name>.sql (14-digit timestamp). The Supabase CLI parses the migration version as the leading digits before the first underscore, i.e. the 8-digit date. The 4 shared-prefix groups would therefore map to duplicate version strings and collide on the primary key of supabase_migrations.schema_migrations.",
+    "repo_tooling_unaffected": "scripts/db_migrations.py orders by full filename and maintains NO version ledger, so the clean-init rehearsal (raw psql apply, full-filename order) is collision-free and completed with exact catalog parity (92/92/0/84).",
+    "implication_for_live_init": "The amc migration set must NOT be driven through the Supabase CLI migration ledger against hosted Supabase: the shared-prefix files would collide on schema_migrations.version, and the hosted target already records a DIFFERENT scheme (one 14-digit migration 20261115165543_create_repository_inspections). Reconciling the two schemes is an owner decision (see historical_target_reconciliation). Renaming the files to 14-digit versions is NOT done here: it would drift every manifest.json git-blob hash and is outside this rehearsal's authority.",
+    "collision_free_path_proven": "raw-SQL apply in full-filename lexical order on disposable PostgreSQL (what this rehearsal exercised)."
+  }
+}

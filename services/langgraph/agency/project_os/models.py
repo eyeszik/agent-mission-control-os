@@ -336,6 +336,173 @@ class ContentItem(Contract):
 
 
 # --------------------------------------------------------------------------
+# C01 semantic references (read-only projection over ContentItem)
+# --------------------------------------------------------------------------
+
+SEMANTIC_REFS_SCHEMA = "amc-semantic-refs/v1"
+
+SemanticRefIssueCode = Literal[
+    "UNRESOLVED_EVIDENCE",
+    "UNKNOWN_CLAIM_REF",
+    "UNKNOWN_RIGHTS_REF",
+    "CROSS_PROJECT_REF",
+    "ATOM_MISSING",
+    "ATOM_SUPERSEDED",
+]
+
+
+class SemanticArtifactRef(Contract):
+    artifact_id: str
+    version: int = Field(ge=1)
+    content_hash: Optional[str] = Field(default=None, pattern=HASH)
+
+
+class SemanticClaimRef(Contract):
+    claim_id: str
+    text: str
+    evidence_refs: tuple[str, ...] = ()
+    verification: Literal["VERIFIED", "UNVERIFIED", "CONTRADICTED"]
+    atom_id: str
+    atom_version: int = Field(ge=1)
+    content_item_id: str
+
+
+class SemanticRefIssue(Contract):
+    code: SemanticRefIssueCode
+    subject: str
+    detail: str
+
+
+class SemanticRefs(Contract):
+    """Which claims, rights and sources an artifact head expresses.
+
+    A projection only: claims stay owned by ``content_atoms`` and artifacts by
+    N4 ``agency_artifacts``; ``ContentItem`` is the join. Nothing here is an
+    approval, a verification or a release decision.
+    """
+
+    schema_version: Literal["amc-semantic-refs/v1"] = SEMANTIC_REFS_SCHEMA
+    tenant_id: str
+    project_id: str
+    artifact_ref: SemanticArtifactRef
+    claims: tuple[SemanticClaimRef, ...] = ()
+    rights_refs: tuple[str, ...] = ()
+    source_refs: tuple[str, ...] = ()
+    content_item_ids: tuple[str, ...] = ()
+    issues: tuple[SemanticRefIssue, ...] = ()
+    refs_hash: str = Field(pattern=HASH)
+
+
+# --------------------------------------------------------------------------
+# C02 change preview (pure read over the N4 graph; never a mutation)
+# --------------------------------------------------------------------------
+
+CHANGE_PREVIEW_SCHEMA = "amc-change-preview/v1"
+
+Relationship = Literal["hard", "soft"]
+Severity = Literal["invalidated", "review_required"]
+UnknownEdgeReason = Literal["CROSS_ENGAGEMENT", "TRUNCATED", "UNREADABLE", "UNMODELED_RELATION"]
+
+
+class PreviewSubjectRef(Contract):
+    ref: str
+    version: int = Field(ge=1)
+    content_hash: Optional[str] = Field(default=None, pattern=HASH)
+
+
+class PreviewArtifactHead(Contract):
+    artifact_id: str
+    version: int = Field(ge=1)
+    content_hash: Optional[str] = Field(default=None, pattern=HASH)
+    status: str
+
+
+class PreviewEdge(Contract):
+    artifact_id: str
+    depends_on_artifact_id: str
+    relationship: Relationship
+
+
+class PreviewApprovalBinding(Contract):
+    approval_id: str
+    subject_ref: str
+    subject_version_ref: Optional[str] = None
+    subject_hash: Optional[str] = None
+    status: str
+    decision: Optional[str] = None
+
+
+class PreviewRightsBinding(Contract):
+    rights_id: str
+    artifact_id: str
+    status: str
+    expires_at: Optional[str] = None
+
+
+class PreviewEvidenceBinding(Contract):
+    artifact_id: str
+    claim_id: str
+    evidence_ref: str
+    state: Literal["RESOLVED", "UNRESOLVED"]
+
+
+class PreviewBasis(Contract):
+    artifact_heads: tuple[PreviewArtifactHead, ...] = ()
+    edge_digest: str = Field(pattern=HASH)
+    approval_bindings: tuple[PreviewApprovalBinding, ...] = ()
+    rights_bindings: tuple[PreviewRightsBinding, ...] = ()
+    evidence_bindings: tuple[PreviewEvidenceBinding, ...] = ()
+    basis_digest: str = Field(pattern=HASH)
+
+
+class AffectedArtifact(Contract):
+    artifact_id: str
+    version: int = Field(ge=1)
+    severity: Severity
+    via: Literal["dependency", "claim_join"]
+    path: tuple[PreviewEdge, ...] = ()
+    approval_will_stale: bool
+    edit_request_will_open: bool
+
+
+class UnknownEdge(Contract):
+    from_ref: str
+    to_ref: Optional[str] = None
+    reason: UnknownEdgeReason
+
+
+class PreviewBlocker(Contract):
+    code: str
+    ref: str
+    detail: str
+
+
+class ChangePreview(Contract):
+    """What a change would affect, computed without writing anything.
+
+    Uses the same closure semantics as a real revision. ``coverage`` is
+    COMPLETE only for the declared domain (this project, hard and soft edges,
+    the ContentItem claim join) and only when ``unknown_edges`` is empty;
+    ``preserved`` is listed only then. A preview authorizes nothing.
+    """
+
+    schema_version: Literal["amc-change-preview/v1"] = CHANGE_PREVIEW_SCHEMA
+    project_id: str
+    subject_ref: PreviewSubjectRef
+    proposed_change_digest: str = Field(pattern=HASH)
+    basis: PreviewBasis
+    subject_approval_will_stale: bool
+    affected: tuple[AffectedArtifact, ...] = ()
+    preserved: tuple[SemanticArtifactRef, ...] = ()
+    unknown_edges: tuple[UnknownEdge, ...] = ()
+    coverage: Literal["COMPLETE", "PARTIAL", "UNKNOWN"]
+    blockers: tuple[PreviewBlocker, ...] = ()
+    digest_encoding: Literal["AMC-CANON-1"] = "AMC-CANON-1"
+    relation_types: tuple[Relationship, ...] = ("hard", "soft")
+    preview_hash: str = Field(pattern=HASH)
+
+
+# --------------------------------------------------------------------------
 # Calendar + scheduler
 # --------------------------------------------------------------------------
 

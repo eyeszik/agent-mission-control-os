@@ -34,6 +34,8 @@ from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.agency.reliability import execution_bounds
 from services.langgraph.agency.council import capability as capability_mod
 from services.langgraph.persistence import council as store
+from services.langgraph.security import distributed
+from services.langgraph.security.distributed import ToolExecutionPolicy
 from services.langgraph.security.pii import redact_value
 
 from .contracts import POLICY_VERSION, RequestedAction, ScaffoldFile
@@ -56,6 +58,8 @@ class GatewayDenied(Exception):
 
 # One accepted jti per capability, process-wide and bounded (ASI03).
 _CAPABILITY_JTI = capability_mod.JTIRegistry()
+# The one policy boundary local and MCP tool calls share (docs/cars.md); it decides scope coverage here.
+_TOOL_POLICY = ToolExecutionPolicy()
 
 
 @dataclass(frozen=True)
@@ -68,6 +72,7 @@ class ToolSpec:
     input_schema: dict
     timeout_s: float = 10.0
     server: str | None = None
+    max_result_bytes: int = 64_000  # MCP results larger than this are refused (untrusted, unbounded data)
     handler: Callable[..., dict] | None = field(default=None, compare=False)
     args_model: type[BaseModel] | None = field(default=None, compare=False)
 
@@ -129,6 +134,18 @@ def _list_files(ctx: dict, args: _ListArgs) -> dict:
     return {"files": sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())[:200]}
 
 
+def _write_new_file(path: Path, content: str) -> None:
+    """Create ``path`` as a new regular file. O_EXCL refuses any existing entry and O_NOFOLLOW any
+    link, so a symlink planted at the temp path can never redirect the write outside the workspace."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(path, flags, 0o644)
+    except OSError as exc:  # FileExistsError, or ELOOP from O_NOFOLLOW: something occupies the temp path
+        raise GatewayDenied("PATH_UNSAFE", "scaffold temp path is occupied; refusing to write through it") from exc
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(content)
+
+
 def _write_scaffold(ctx: dict, args: _WriteArgs) -> dict:
     root = mission_workspace(ctx["tenant_id"], ctx["project_id"], ctx["mission_id"]) / "scaffold"
     written = []
@@ -136,8 +153,9 @@ def _write_scaffold(ctx: dict, args: _WriteArgs) -> dict:
         target = _inside(root, item.path)
         target.parent.mkdir(parents=True, exist_ok=True)
         tmp = target.with_suffix(target.suffix + ".tmp")
-        tmp.write_text(item.content, encoding="utf-8")
-        os.replace(tmp, target)  # atomic per file; rewriting identical bytes is idempotent
+        tmp.unlink(missing_ok=True)  # a leftover from a crashed write; unlink removes a link itself, never its target
+        _write_new_file(tmp, item.content)
+        os.replace(tmp, target)  # atomic per file; rename replaces a link at target, never writes through it
         written.append({"path": f"scaffold/{item.path}", "sha256": hashlib.sha256(item.content.encode()).hexdigest()})
     return {"written": written}
 
@@ -282,9 +300,22 @@ def invoke(tool_id: str, args: dict, *, ctx: dict, seat: str, mission: dict | No
     if spec.sensitivity == "SHELL":
         raise deny("SHELL_DISABLED", "shell execution is disabled until an isolated executor exists",
                    sensitivity=spec.sensitivity)
-    missing = spec.scopes - SEAT_SCOPES.get(seat, frozenset())
-    if missing:
+    granted = SEAT_SCOPES.get(seat, frozenset())
+    if not _TOOL_POLICY.authorize(ctx, tool_id, spec.scopes, granted):
+        missing = spec.scopes - granted
         raise deny("SCOPE_NOT_GRANTED", f"seat {seat} lacks scopes {sorted(missing)}", sensitivity=spec.sensitivity)
+    # ASI10 (cross-worker): a halt recorded on ANY worker for this global/tenant/agent/job/tool scope stops
+    # this call. The guard.admit below is process-local; this is the shared, DB-backed store. Fail closed:
+    # an unreadable halt store denies rather than running unchecked.
+    try:
+        shared_halt = distributed.check_any_halt(tenant_id=ctx["tenant_id"], agent_id=ctx.get("user_id"),
+                                                 job_id=ctx.get("mission_id"), tool=tool_id)
+    except Exception as exc:  # noqa: BLE001 - fail closed: cannot prove no halt -> refuse
+        raise deny("HALT_STORE_UNREADABLE", f"shared halt store unreadable: {type(exc).__name__}", 423,
+                   spec.sensitivity) from exc
+    if shared_halt is not None:
+        raise deny("SESSION_HALTED", f"halt active: {shared_halt['scope']}:{shared_halt['scope_key']}", 423,
+                   spec.sensitivity)
     # ASI08/ASI10: bound depth, call budget, identical-call loops and per-tool circuit state
     # before any approval consumption or execution. Refusals are audited as DENIED.
     try:
@@ -311,6 +342,18 @@ def invoke(tool_id: str, args: dict, *, ctx: dict, seat: str, mission: dict | No
             required_scopes=spec.scopes, registry=_CAPABILITY_JTI)
     except capability_mod.CapabilityError as exc:
         raise deny("CAPABILITY_INVALID", str(exc)[:200], 403, spec.sensitivity) from exc
+    # ASI03 (cross-worker): the process-local registry above catches a replay within this process; record
+    # the jti in the shared store so the same capability presented at another worker is caught too. Fail
+    # closed: a replay denies 403, and an unusable/saturated store denies rather than skipping the check.
+    try:
+        distributed.check_and_record_jti(jti=capability_claims["jti"], issuer=str(capability_claims.get("iss") or "amc"),
+                                         tenant_id=ctx.get("tenant_id"), expires_at=int(capability_claims["exp"]),
+                                         now=int(time.time()))
+    except ValueError as exc:
+        raise deny("CAPABILITY_REPLAYED", str(exc)[:200], 403, spec.sensitivity) from exc
+    except Exception as exc:  # noqa: BLE001 - saturated or unreadable shared store: fail closed
+        raise deny("CAPABILITY_STORE_UNUSABLE", f"shared jti store unusable: {type(exc).__name__}", 503,
+                   spec.sensitivity) from exc
     hashed = None
     if spec.sensitivity != "READ":
         try:
@@ -363,7 +406,11 @@ def _validate_json_schema(spec: ToolSpec, args: dict) -> dict:
         import jsonschema
     except ImportError as exc:  # MCP tools are only listed when the mcp extra (which ships jsonschema) is installed
         raise ValueError("jsonschema unavailable; MCP tool arguments cannot be validated") from exc
-    jsonschema.validate(args, spec.input_schema)
+    try:
+        jsonschema.validate(args, spec.input_schema)
+    except jsonschema.ValidationError as exc:
+        # Not a ValueError subclass: without this, a declared-schema violation escaped ``invoke`` untyped and unaudited.
+        raise ValueError(exc.message) from exc
     return args
 
 

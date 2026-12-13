@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from typing import Iterable
 
-from .registry import RoleOSRegistry, RuntimeRole
+from .registry import RoleOSRegistry
 
 
 class RoleResolutionError(RuntimeError):

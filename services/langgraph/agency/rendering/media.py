@@ -131,7 +131,6 @@ def container_matches(data, format):
 def observed_hash(data):return hashlib.sha256(data).hexdigest()
 
 def verify(data,spec):
-    from services.langgraph.agency.visual.verify import verify_media
     import io
     from fractions import Fraction
     findings=[];checks=[];status='PASSED'

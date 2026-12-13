@@ -2,7 +2,9 @@
 
 Discovery order for each binary:
 
-1. An explicit override (``FVF_FFMPEG`` / ``FVF_FFPROBE`` or ``Settings``).
+1. An explicit override (``FVF_FFMPEG`` / ``FVF_FFPROBE`` or ``Settings``). An explicit path that does not
+   exist resolves to *nothing*: it is never silently replaced by another binary, so a mistyped or missing
+   pinned binary is reported as missing instead of running a different version.
 2. The system ``PATH``.
 3. The static binary bundled by the optional ``imageio-ffmpeg`` wheel
    (ffmpeg only - that wheel does not ship ffprobe).
@@ -48,17 +50,29 @@ def _imageio_ffmpeg() -> Optional[str]:
     return path if path and Path(path).exists() else None
 
 
+def _explicit(override: str | None, env_name: str) -> tuple[bool, Optional[str]]:
+    """(was a path explicitly configured, that path if it exists)."""
+    explicit = override or os.environ.get(env_name) or None
+    if not explicit:
+        return False, None
+    return True, (str(explicit) if Path(explicit).exists() else None)
+
+
 def find_ffmpeg(override: str | None = None) -> Optional[str]:
-    for candidate in (override, os.environ.get("FVF_FFMPEG"), shutil.which("ffmpeg")):
-        if candidate and Path(candidate).exists():
-            return str(candidate)
-    return _imageio_ffmpeg()
+    configured, path = _explicit(override, "FVF_FFMPEG")
+    if configured:
+        return path
+    found = shutil.which("ffmpeg")
+    return found if found else _imageio_ffmpeg()
 
 
 def find_ffprobe(override: str | None = None) -> Optional[str]:
-    for candidate in (override, os.environ.get("FVF_FFPROBE"), shutil.which("ffprobe")):
-        if candidate and Path(candidate).exists():
-            return str(candidate)
+    configured, path = _explicit(override, "FVF_FFPROBE")
+    if configured:
+        return path
+    found = shutil.which("ffprobe")
+    if found:
+        return found
     # imageio-ffmpeg does not bundle ffprobe; a sibling of a real ffmpeg often is.
     ffmpeg = find_ffmpeg()
     if ffmpeg:

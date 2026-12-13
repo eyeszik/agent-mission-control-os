@@ -1,0 +1,1274 @@
+{
+ "revision": "candidate after e8bac2e..014d44e",
+ "total": 130,
+ "counts": {
+  "EVIDENCED_FALSE_POSITIVE": 116,
+  "CONFIRMED_FINDING": 12,
+  "INTENTIONAL_BEHAVIOR": 2
+ },
+ "items": [
+  {
+   "file": "services/langgraph/agency/compiled/method_mission.py",
+   "line": 70,
+   "symbol": "NodeEligibility.capability_match",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/compiled/method_mission.py",
+   "line": 71,
+   "symbol": "NodeEligibility.schema_valid",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/compiled/method_mission.py",
+   "line": 72,
+   "symbol": "NodeEligibility.tool_available",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/compiled/method_mission.py",
+   "line": 73,
+   "symbol": "NodeEligibility.permission_valid",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/compiled/method_mission.py",
+   "line": 74,
+   "symbol": "NodeEligibility.authority_valid_if_required",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/compiled/method_mission.py",
+   "line": 75,
+   "symbol": "NodeEligibility.approval_valid_if_required",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/compiled/method_mission.py",
+   "line": 76,
+   "symbol": "NodeEligibility.dependencies_current",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/compiled/method_mission.py",
+   "line": 77,
+   "symbol": "NodeEligibility.policy_pass",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/compiled/method_mission.py",
+   "line": 93,
+   "symbol": "CompiledMethodMission.non_authority_proofs",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/compiled/method_mission.py",
+   "line": 99,
+   "symbol": "CompiledMethodMission.executor_reason",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/council/mcp_profiles.py",
+   "line": 66,
+   "symbol": "McpProfile.upstream_commit",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/durable/build_dag.py",
+   "line": 41,
+   "symbol": "Node.edge_types",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/operating_framework/metrics.py",
+   "line": 37,
+   "symbol": "MetricDefinition.caveat",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/project_os/knowledge.py",
+   "line": 83,
+   "symbol": "PipelineOutcome.stage_log",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/prompt_families/capabilities.py",
+   "line": 21,
+   "symbol": "ExternalCapability.repository_surface",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/role_os/next_action.py",
+   "line": 25,
+   "symbol": "ActionScore.completion_criticality",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/role_os/next_action.py",
+   "line": 26,
+   "symbol": "ActionScore.critical_path_unblocking",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/role_os/next_action.py",
+   "line": 35,
+   "symbol": "NextActionSelection.selected_work_order_id",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/role_os/next_action.py",
+   "line": 36,
+   "symbol": "NextActionSelection.eligible_work_order_ids",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/role_os/registry.py",
+   "line": 33,
+   "symbol": "RuntimePhase.gate_id",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/skills/dispatcher.py",
+   "line": 131,
+   "symbol": "SkillOutcome.error_message",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/agency/ucpo/disciplines.py",
+   "line": 34,
+   "symbol": "Discipline.quality_checks",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/app/in_memory_queue.py",
+   "line": 26,
+   "symbol": "InMemoryEnvelope.enqueued_at_monotonic",
+   "group": "class_attr",
+   "disposition": "CONFIRMED_FINDING",
+   "risk": "LOW",
+   "evidence": "write-only field: set at app/in_memory_queue.py:81, read nowhere; no serializer, no test",
+   "action": "none: intent unknown (latency metric?) - owner question"
+  },
+  {
+   "file": "services/langgraph/core/config.py",
+   "line": 29,
+   "symbol": "AppConfig.auth_mode",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/core/config.py",
+   "line": 31,
+   "symbol": "AppConfig.log_level",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/integrations/drive_export/runner.py",
+   "line": 199,
+   "symbol": "ExportResult.notion_page_id",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/quality/request_accut.py",
+   "line": 24,
+   "symbol": "RequestIntent.entities",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "services/langgraph/quality/request_accut.py",
+   "line": 29,
+   "symbol": "RequestIntent.tradeoffs",
+   "group": "class_attr",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "dataclass field populated by keyword at construction and read via asdict/serialization, tests or its TS twin (repo-wide grep -w)"
+  },
+  {
+   "file": "scripts/db_migrations.py",
+   "line": 563,
+   "line_at_base": 563,
+   "symbol": "comment",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "tuple-unpack placeholder, keyword argument, fallback type alias or local read later - checked by source line"
+  },
+  {
+   "file": "scripts/northline_timeline_demo.py",
+   "line": 185,
+   "line_at_base": 185,
+   "symbol": "vtt_observed",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "tuple-unpack placeholder, keyword argument, fallback type alias or local read later - checked by source line"
+  },
+  {
+   "file": "scripts/render_directions_demo.py",
+   "line": 32,
+   "line_at_base": 32,
+   "symbol": "raising",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "parameter required by a framework/override signature (AutoGen, CrewAI, urllib redirect, monkeypatch stand-in)"
+  },
+  {
+   "file": "services/langgraph/agency/avic/references.py",
+   "line": 49,
+   "line_at_base": 49,
+   "symbol": "MAX_IMAGE_PIXELS",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "attribute set on a framework/library object (ssl, sqlite3, zipfile, PIL, CrewAI, HTMLParser) or read via the dataclass"
+  },
+  {
+   "file": "services/langgraph/agency/avic/render.py",
+   "line": 24,
+   "line_at_base": 24,
+   "symbol": "SLOT_WAIT_S",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "dead constant from a rejected blocking design; render() is deliberately non-blocking (avic/render.py:52-58)",
+   "risk": "LOW"
+  },
+  {
+   "file": "services/langgraph/agency/capability_assurance.py",
+   "line": null,
+   "line_at_base": 156,
+   "symbol": "find_ffprobe",
+   "kind": "import",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "no longer reported on the candidate (removed or now used by F-005/F-008 cleanups)",
+   "resolved_by_change": true
+  },
+  {
+   "file": "services/langgraph/agency/capability_assurance.py",
+   "line": null,
+   "line_at_base": 264,
+   "symbol": "find_ffprobe",
+   "kind": "import",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "no longer reported on the candidate (removed or now used by F-005/F-008 cleanups)",
+   "resolved_by_change": true
+  },
+  {
+   "file": "services/langgraph/agency/cinematic/schemas.py",
+   "line": 200,
+   "line_at_base": 200,
+   "symbol": "LENS_RANGE",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "declared table with no reader",
+   "risk": "LOW"
+  },
+  {
+   "file": "services/langgraph/agency/compiled/autonomy.py",
+   "line": 29,
+   "line_at_base": 29,
+   "symbol": "SOURCE_TERMINOLOGY",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "cross-language vocabulary with a TS twin / parity fixture"
+  },
+  {
+   "file": "services/langgraph/agency/compiled/context.py",
+   "line": 40,
+   "line_at_base": 40,
+   "symbol": "KERNEL_EPISTEMIC_MAP",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "cross-language vocabulary with a TS twin / parity fixture"
+  },
+  {
+   "file": "services/langgraph/agency/compiled/ontology.py",
+   "line": 132,
+   "line_at_base": 132,
+   "symbol": "DOMAIN_PROCESS_MAPS",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "cross-language vocabulary with a TS twin / parity fixture"
+  },
+  {
+   "file": "services/langgraph/agency/compiled/ontology.py",
+   "line": 274,
+   "line_at_base": 274,
+   "symbol": "CONSEQUENTIAL_STAGES",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "cross-language vocabulary with a TS twin / parity fixture"
+  },
+  {
+   "file": "services/langgraph/agency/council/engines/autogen_engine.py",
+   "line": 68,
+   "line_at_base": 68,
+   "symbol": "extra_create_args",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "parameter required by a framework/override signature (AutoGen, CrewAI, urllib redirect, monkeypatch stand-in)"
+  },
+  {
+   "file": "services/langgraph/agency/council/engines/autogen_engine.py",
+   "line": 68,
+   "line_at_base": 68,
+   "symbol": "tool_choice",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "parameter required by a framework/override signature (AutoGen, CrewAI, urllib redirect, monkeypatch stand-in)"
+  },
+  {
+   "file": "services/langgraph/agency/council/engines/autogen_engine.py",
+   "line": 69,
+   "line_at_base": 69,
+   "symbol": "cancellation_token",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "parameter required by a framework/override signature (AutoGen, CrewAI, urllib redirect, monkeypatch stand-in)"
+  },
+  {
+   "file": "services/langgraph/agency/council/engines/crewai_engine.py",
+   "line": 64,
+   "line_at_base": 64,
+   "symbol": "available_functions",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "parameter required by a framework/override signature (AutoGen, CrewAI, urllib redirect, monkeypatch stand-in)"
+  },
+  {
+   "file": "services/langgraph/agency/council/engines/crewai_engine.py",
+   "line": 64,
+   "line_at_base": 64,
+   "symbol": "callbacks",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "parameter required by a framework/override signature (AutoGen, CrewAI, urllib redirect, monkeypatch stand-in)"
+  },
+  {
+   "file": "services/langgraph/agency/council/engines/crewai_engine.py",
+   "line": 64,
+   "line_at_base": 64,
+   "symbol": "from_agent",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "parameter required by a framework/override signature (AutoGen, CrewAI, urllib redirect, monkeypatch stand-in)"
+  },
+  {
+   "file": "services/langgraph/agency/council/engines/crewai_engine.py",
+   "line": 64,
+   "line_at_base": 64,
+   "symbol": "from_task",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "parameter required by a framework/override signature (AutoGen, CrewAI, urllib redirect, monkeypatch stand-in)"
+  },
+  {
+   "file": "services/langgraph/agency/council/engines/crewai_engine.py",
+   "line": 65,
+   "line_at_base": 65,
+   "symbol": "response_model",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "parameter required by a framework/override signature (AutoGen, CrewAI, urllib redirect, monkeypatch stand-in)"
+  },
+  {
+   "file": "services/langgraph/agency/council/engines/crewai_engine.py",
+   "line": 148,
+   "line_at_base": 148,
+   "symbol": "callback",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "attribute set on a framework/library object (ssl, sqlite3, zipfile, PIL, CrewAI, HTMLParser) or read via the dataclass"
+  },
+  {
+   "file": "services/langgraph/agency/council/mcp_profile_upgrowth.py",
+   "line": 14,
+   "line_at_base": 14,
+   "symbol": "EXCLUDED_TOOLS",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "enforced by allowlist construction; test_mcp_upgrowth_profile.py::test_excluded_tools_are_not_reachable proves TOOL_NOT_ALLOWLISTED"
+  },
+  {
+   "file": "services/langgraph/agency/creative/brand_production.py",
+   "line": 16,
+   "line_at_base": 16,
+   "symbol": "GAPS",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "declared tuple with no reader (module itself TEST_ONLY, F-010)",
+   "risk": "LOW"
+  },
+  {
+   "file": "services/langgraph/agency/delivery/release.py",
+   "line": 35,
+   "line_at_base": 35,
+   "symbol": "FAILURE_CLASSES",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "declared vocabulary with no reader in Python or TS",
+   "risk": "LOW"
+  },
+  {
+   "file": "services/langgraph/agency/delivery/release.py",
+   "line": 216,
+   "line_at_base": 216,
+   "symbol": "ReleaseWitness",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "INTENTIONAL_BEHAVIOR",
+   "evidence": "documented public alias (docs/unified-delivery.md; tests)"
+  },
+  {
+   "file": "services/langgraph/agency/design/style_registry.py",
+   "line": 41,
+   "line_at_base": 41,
+   "symbol": "STYLE_CATEGORIES",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "cross-language vocabulary with a TS twin / parity fixture"
+  },
+  {
+   "file": "services/langgraph/agency/durable/ticks.py",
+   "line": 152,
+   "line_at_base": 152,
+   "symbol": "from_running",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "vestigial parameter: fail() only reaches RETRY_PENDING/DEAD_LETTER, both legal from RUNNING and VERIFYING (fsm.py:54,56); no behavioural defect",
+   "risk": "LOW"
+  },
+  {
+   "file": "services/langgraph/agency/execution_fabric/adapters/code_sandbox.py",
+   "line": 209,
+   "line_at_base": 209,
+   "symbol": "SANDBOX_ENV",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "explicit test export (comment code_sandbox.py:208; asserted test_execution_fabric.py:417); subprocess uses _ENV at :171"
+  },
+  {
+   "file": "services/langgraph/agency/execution_fabric/verifiers.py",
+   "line": 141,
+   "line_at_base": 141,
+   "symbol": "_text_stack",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "attribute set on a framework/library object (ssl, sqlite3, zipfile, PIL, CrewAI, HTMLParser) or read via the dataclass"
+  },
+  {
+   "file": "services/langgraph/agency/foundry/capabilities.py",
+   "line": 25,
+   "line_at_base": 25,
+   "symbol": "OFFLINE",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "cross-language vocabulary with a TS twin / parity fixture"
+  },
+  {
+   "file": "services/langgraph/agency/heuristics_evaluation.py",
+   "line": 23,
+   "line_at_base": 25,
+   "symbol": "LABELS",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "labelling vocabulary with no reader; module itself is TEST_ONLY (F-010)",
+   "risk": "LOW"
+  },
+  {
+   "file": "services/langgraph/agency/obscura_egress.py",
+   "line": 54,
+   "line_at_base": 54,
+   "symbol": "minimum_version",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "attribute set on a framework/library object (ssl, sqlite3, zipfile, PIL, CrewAI, HTMLParser) or read via the dataclass"
+  },
+  {
+   "file": "services/langgraph/agency/prompt_families/capabilities.py",
+   "line": 14,
+   "line_at_base": 14,
+   "symbol": "DISCOVERED_ON",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "cross-language vocabulary with a TS twin / parity fixture"
+  },
+  {
+   "file": "services/langgraph/agency/prompt_families/models.py",
+   "line": 63,
+   "line_at_base": 63,
+   "symbol": "SIGNATURE_AXES",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "cross-language vocabulary with a TS twin / parity fixture"
+  },
+  {
+   "file": "services/langgraph/agency/rendering/remote_worker.py",
+   "line": 15,
+   "line_at_base": 15,
+   "symbol": "newurl",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "parameter required by a framework/override signature (AutoGen, CrewAI, urllib redirect, monkeypatch stand-in)"
+  },
+  {
+   "file": "services/langgraph/agency/rendering/runtime.py",
+   "line": 22,
+   "line_at_base": 23,
+   "symbol": "SOURCE",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "path constant with no reader in rendering/runtime.py",
+   "risk": "LOW"
+  },
+  {
+   "file": "services/langgraph/agency/role_os/next_action.py",
+   "line": null,
+   "line_at_base": 78,
+   "symbol": "max_desc",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "no longer reported on the candidate (removed or now used by F-005/F-008 cleanups)",
+   "resolved_by_change": true
+  },
+  {
+   "file": "services/langgraph/agency/role_os/registry.py",
+   "line": 83,
+   "line_at_base": 83,
+   "symbol": "orchestrators",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "RoleOSRegistry public attribute loaded from JSON, read nowhere",
+   "risk": "LOW"
+  },
+  {
+   "file": "services/langgraph/agency/role_os/registry.py",
+   "line": 84,
+   "line_at_base": 84,
+   "symbol": "capability_index",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "RoleOSRegistry public attribute loaded from JSON, read nowhere",
+   "risk": "LOW"
+  },
+  {
+   "file": "services/langgraph/agency/role_os/registry.py",
+   "line": 86,
+   "line_at_base": 86,
+   "symbol": "routing_index",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "RoleOSRegistry public attribute loaded from JSON, read nowhere",
+   "risk": "LOW"
+  },
+  {
+   "file": "services/langgraph/agency/role_os/registry.py",
+   "line": 87,
+   "line_at_base": 87,
+   "symbol": "state_model",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "CONFIRMED_FINDING",
+   "evidence": "RoleOSRegistry public attribute loaded from JSON, read nowhere",
+   "risk": "LOW"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 42,
+   "line_at_base": 42,
+   "symbol": "use_nodes",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 45,
+   "line_at_base": 45,
+   "symbol": "default_value",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 45,
+   "line_at_base": 46,
+   "symbol": "default_value",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 45,
+   "line_at_base": 47,
+   "symbol": "default_value",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 45,
+   "line_at_base": 49,
+   "symbol": "default_value",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 45,
+   "line_at_base": 51,
+   "symbol": "default_value",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 45,
+   "line_at_base": 54,
+   "symbol": "default_value",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 56,
+   "line_at_base": 56,
+   "symbol": "bands_direction",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 45,
+   "line_at_base": 57,
+   "symbol": "default_value",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 45,
+   "line_at_base": 58,
+   "symbol": "default_value",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 56,
+   "line_at_base": 64,
+   "symbol": "bands_direction",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 45,
+   "line_at_base": 65,
+   "symbol": "default_value",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 45,
+   "line_at_base": 66,
+   "symbol": "default_value",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 45,
+   "line_at_base": 74,
+   "symbol": "default_value",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 42,
+   "line_at_base": 114,
+   "symbol": "use_nodes",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 45,
+   "line_at_base": 117,
+   "symbol": "default_value",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 141,
+   "line_at_base": 141,
+   "symbol": "rotation_euler",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 141,
+   "line_at_base": 145,
+   "symbol": "rotation_euler",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 42,
+   "line_at_base": 148,
+   "symbol": "use_nodes",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 45,
+   "line_at_base": 149,
+   "symbol": "default_value",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 155,
+   "line_at_base": 155,
+   "symbol": "use_dof",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 156,
+   "line_at_base": 156,
+   "symbol": "aperture_fstop",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 160,
+   "line_at_base": 160,
+   "symbol": "focus_object",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 162,
+   "line_at_base": 162,
+   "symbol": "track_axis",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 162,
+   "line_at_base": 162,
+   "symbol": "up_axis",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 141,
+   "line_at_base": 192,
+   "symbol": "rotation_euler",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 197,
+   "line_at_base": 197,
+   "symbol": "noise_scale",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 221,
+   "line_at_base": 221,
+   "symbol": "size_y",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 141,
+   "line_at_base": 224,
+   "symbol": "rotation_euler",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 42,
+   "line_at_base": 227,
+   "symbol": "use_nodes",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 45,
+   "line_at_base": 228,
+   "symbol": "default_value",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 45,
+   "line_at_base": 229,
+   "symbol": "default_value",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 155,
+   "line_at_base": 236,
+   "symbol": "use_dof",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 156,
+   "line_at_base": 237,
+   "symbol": "aperture_fstop",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 160,
+   "line_at_base": 241,
+   "symbol": "focus_object",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 162,
+   "line_at_base": 243,
+   "symbol": "track_axis",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 162,
+   "line_at_base": 243,
+   "symbol": "up_axis",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 254,
+   "line_at_base": 254,
+   "symbol": "use_adaptive_sampling",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 256,
+   "line_at_base": 256,
+   "symbol": "resolution_x",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 256,
+   "line_at_base": 256,
+   "symbol": "resolution_y",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 257,
+   "line_at_base": 257,
+   "symbol": "resolution_percentage",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 258,
+   "line_at_base": 258,
+   "symbol": "file_format",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 259,
+   "line_at_base": 259,
+   "symbol": "color_mode",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 260,
+   "line_at_base": 260,
+   "symbol": "color_depth",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 261,
+   "line_at_base": 261,
+   "symbol": "threads_mode",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 265,
+   "line_at_base": 265,
+   "symbol": "use_denoising",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 265,
+   "line_at_base": 269,
+   "symbol": "use_denoising",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 271,
+   "line_at_base": 271,
+   "symbol": "view_transform",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/agency/visual/blender_runner.py",
+   "line": 297,
+   "line_at_base": 297,
+   "symbol": "filepath",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "bpy property write; the assignment is the scene-configuration side effect (49/49 verified attribute writes)"
+  },
+  {
+   "file": "services/langgraph/graph/agency/llm.py",
+   "line": 29,
+   "line_at_base": 29,
+   "symbol": "DEFAULT_MODEL",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "INTENTIONAL_BEHAVIOR",
+   "evidence": "kept for compatibility per its own comment (graph/agency/llm.py:29)"
+  },
+  {
+   "file": "services/langgraph/graph/agency/nodes.py",
+   "line": null,
+   "line_at_base": 542,
+   "symbol": "prompt_docs",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "no longer reported on the candidate (removed or now used by F-005/F-008 cleanups)",
+   "resolved_by_change": true
+  },
+  {
+   "file": "services/langgraph/graph/agency/nodes.py",
+   "line": null,
+   "line_at_base": 543,
+   "symbol": "recipe_docs",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "no longer reported on the candidate (removed or now used by F-005/F-008 cleanups)",
+   "resolved_by_change": true
+  },
+  {
+   "file": "services/langgraph/graph/agency/nodes.py",
+   "line": 982,
+   "line_at_base": 994,
+   "symbol": "agency_operations",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "Pydantic model field set on CampaignPackage and read via model_dump"
+  },
+  {
+   "file": "services/langgraph/integrations/drive_export/manifest.py",
+   "line": 161,
+   "line_at_base": 161,
+   "symbol": "compress_type",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "attribute set on a framework/library object (ssl, sqlite3, zipfile, PIL, CrewAI, HTMLParser) or read via the dataclass"
+  },
+  {
+   "file": "services/langgraph/integrations/drive_export/runner.py",
+   "line": 199,
+   "line_at_base": 284,
+   "symbol": "notion_page_id",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "attribute set on a framework/library object (ssl, sqlite3, zipfile, PIL, CrewAI, HTMLParser) or read via the dataclass"
+  },
+  {
+   "file": "services/langgraph/integrations/drive_export/runner.py",
+   "line": 199,
+   "line_at_base": 367,
+   "symbol": "notion_page_id",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "attribute set on a framework/library object (ssl, sqlite3, zipfile, PIL, CrewAI, HTMLParser) or read via the dataclass"
+  },
+  {
+   "file": "services/langgraph/persistence/database.py",
+   "line": 234,
+   "line_at_base": 234,
+   "symbol": "row_factory",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "attribute set on a framework/library object (ssl, sqlite3, zipfile, PIL, CrewAI, HTMLParser) or read via the dataclass"
+  },
+  {
+   "file": "services/langgraph/security/distributed.py",
+   "line": null,
+   "line_at_base": 135,
+   "symbol": "_time",
+   "kind": "import",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "no longer reported on the candidate (removed or now used by F-005/F-008 cleanups)",
+   "resolved_by_change": true
+  },
+  {
+   "file": "services/langgraph/security/hmac_ingress.py",
+   "line": 47,
+   "line_at_base": 47,
+   "symbol": "ASGIApp",
+   "kind": "variable",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "tuple-unpack placeholder, keyword argument, fallback type alias or local read later - checked by source line"
+  },
+  {
+   "file": "services/langgraph/security/mtls.py",
+   "line": 56,
+   "line_at_base": 56,
+   "symbol": "minimum_version",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "attribute set on a framework/library object (ssl, sqlite3, zipfile, PIL, CrewAI, HTMLParser) or read via the dataclass"
+  },
+  {
+   "file": "services/langgraph/security/mtls.py",
+   "line": 59,
+   "line_at_base": 59,
+   "symbol": "verify_mode",
+   "kind": "attribute",
+   "group": "residual",
+   "disposition": "EVIDENCED_FALSE_POSITIVE",
+   "evidence": "attribute set on a framework/library object (ssl, sqlite3, zipfile, PIL, CrewAI, HTMLParser) or read via the dataclass"
+  }
+ ]
+}

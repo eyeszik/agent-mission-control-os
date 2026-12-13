@@ -4,11 +4,6 @@ from datetime import datetime, timezone
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
-from services.langgraph.agency.assets import (
-    render_background_pattern_svg,
-    render_hero_svg,
-    render_logo_svg,
-)
 from services.langgraph.agency.design import InvalidSelectionError, UnknownStyleError
 from services.langgraph.agency.design.style_composer import (
     DesignStyleDirection,
@@ -539,13 +534,6 @@ def _build_asset_execution(
     strategy: BrandStrategy,
     package: CampaignPackage,
 ) -> AssetExecutionPackage:
-    prompt_docs = {doc.path: doc for doc in (package.branding_workspace.visual_asset_prompts if package.branding_workspace else [])}
-    recipe_docs = {doc.path: doc for doc in (package.design_system.asset_recipes if package.design_system else [])}
-    tokens = (package.design_system.tokens_json if package.design_system else {}) or {}
-    raw = (((tokens.get("brand") or {}).get("raw")) or {})
-    primary = ((raw.get("primary") or {}).get("value")) or "#1F2937"
-    secondary = ((raw.get("secondary") or {}).get("value")) or "#F59E0B"
-    surface = ((raw.get("surface") or {}).get("value")) or "#F9FAFB"
     slug = _slugify(brief.brand_name)
     rendered_assets = [
         RenderedAsset(

@@ -1,0 +1,158 @@
+{
+  "attention": {
+    "attention_required": true,
+    "evidence": "OBSERVED_STATE_ONLY",
+    "observed_at": "2026-12-10T17:57:21.701050+00:00",
+    "project_id": null,
+    "signals": [
+      {
+        "action": "Lease expired while running: the worker re-claims it on its next poll. Confirm a worker is running.",
+        "count": 1,
+        "items": [
+          {
+            "project_id": "proj-recovery-6daf3565",
+            "ref": "job_463c6ea606ae5b518b9f8621f1151a47",
+            "since": "2026-12-10T17:56:21.637273+00:00",
+            "state": "running"
+          }
+        ],
+        "kind": "interrupted_jobs"
+      },
+      {
+        "action": "Attempts exhausted: read the recorded error and fix the cause before enqueuing a new job.",
+        "count": 1,
+        "items": [
+          {
+            "project_id": "proj-recovery-6daf3565",
+            "ref": "job_2441bc822114fe8a9a2c07e09f8999d8",
+            "since": "2026-12-10T17:57:21.640832+00:00",
+            "state": "dead_letter"
+          }
+        ],
+        "kind": "dead_letter_jobs"
+      },
+      {
+        "action": "Lease expired in flight: the job is claimable only into RECONCILING, never straight back to RUNNING.",
+        "count": 1,
+        "items": [
+          {
+            "project_id": "proj-recovery-6daf3565",
+            "ref": "djob-5905f1dcbfb3421ab97def389619fd2f",
+            "since": "2026-12-10T17:56:21.624844+00:00",
+            "state": "RUNNING"
+          }
+        ],
+        "kind": "interrupted_durable_jobs"
+      },
+      {
+        "action": "Blocked, dead-lettered or inconclusive: resolve the recorded reason before it is rescheduled.",
+        "count": 1,
+        "items": [
+          {
+            "project_id": "proj-recovery-6daf3565",
+            "ref": "djob-543e40df498d47c081c494ec9d1af28b",
+            "since": "2026-12-10T17:57:21.651871+00:00",
+            "state": "BLOCKED_PROVIDER"
+          }
+        ],
+        "kind": "stuck_durable_jobs"
+      },
+      {
+        "action": "External outcome unknown: reconcile against a provider receipt before any retry. Never assume it failed.",
+        "count": 1,
+        "items": [
+          {
+            "project_id": "proj-recovery-6daf3565",
+            "ref": "intent-28318d9a92",
+            "since": "2026-12-10T17:57:21.661526+00:00",
+            "state": "UNCONFIRMED"
+          }
+        ],
+        "kind": "unconfirmed_intents"
+      },
+      {
+        "action": "Delivery failed after bounded attempts: inspect it and redeliver deliberately.",
+        "count": 0,
+        "items": [],
+        "kind": "failed_outbox"
+      },
+      {
+        "action": "Waiting for a human decision on /approvals/{approval_id}/decide.",
+        "count": 1,
+        "items": [
+          {
+            "project_id": "proj-recovery-6daf3565",
+            "ref": "79aaf4c8-54f3-4485-be0b-7b307cd93e58",
+            "since": "2026-12-10T17:57:21.671788+00:00",
+            "state": "pending"
+          }
+        ],
+        "kind": "pending_approvals"
+      },
+      {
+        "action": "Action plane outcome unknown or under reconciliation: work it in GET /actions/recovery.",
+        "count": 0,
+        "items": [],
+        "kind": "unresolved_actions"
+      }
+    ],
+    "tenant_id": "tenant-recovery-e456ac42"
+  },
+  "empty": {
+    "attention_required": false,
+    "evidence": "OBSERVED_STATE_ONLY",
+    "observed_at": "2026-12-10T17:57:21.690349+00:00",
+    "project_id": "proj-none",
+    "signals": [
+      {
+        "action": "Lease expired while running: the worker re-claims it on its next poll. Confirm a worker is running.",
+        "count": 0,
+        "items": [],
+        "kind": "interrupted_jobs"
+      },
+      {
+        "action": "Attempts exhausted: read the recorded error and fix the cause before enqueuing a new job.",
+        "count": 0,
+        "items": [],
+        "kind": "dead_letter_jobs"
+      },
+      {
+        "action": "Lease expired in flight: the job is claimable only into RECONCILING, never straight back to RUNNING.",
+        "count": 0,
+        "items": [],
+        "kind": "interrupted_durable_jobs"
+      },
+      {
+        "action": "Blocked, dead-lettered or inconclusive: resolve the recorded reason before it is rescheduled.",
+        "count": 0,
+        "items": [],
+        "kind": "stuck_durable_jobs"
+      },
+      {
+        "action": "External outcome unknown: reconcile against a provider receipt before any retry. Never assume it failed.",
+        "count": 0,
+        "items": [],
+        "kind": "unconfirmed_intents"
+      },
+      {
+        "action": "Delivery failed after bounded attempts: inspect it and redeliver deliberately.",
+        "count": 0,
+        "items": [],
+        "kind": "failed_outbox"
+      },
+      {
+        "action": "Waiting for a human decision on /approvals/{approval_id}/decide.",
+        "count": 0,
+        "items": [],
+        "kind": "pending_approvals"
+      },
+      {
+        "action": "Action plane outcome unknown or under reconciliation: work it in GET /actions/recovery.",
+        "count": 0,
+        "items": [],
+        "kind": "unresolved_actions"
+      }
+    ],
+    "tenant_id": "tenant-recovery-e456ac42"
+  }
+}

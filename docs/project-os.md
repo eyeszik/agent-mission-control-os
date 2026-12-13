@@ -114,6 +114,114 @@ Replaying the same key returns the same response. Reusing the key with different
 - **Compare** returns content, location and fingerprint flags, the metadata diff, a unified text diff for text objects, and a *metadata-only* visual diff for images and video (no pixel diffing is claimed).
 - **Restore** writes a new version whose content is an old version's. History is append-only.
 
+### Semantic references (C01)
+
+Claims stay in versioned `content_atoms` and artifacts in N4 `agency_artifacts`. A content atom is not an N4 artifact, so `artifact_dependencies` cannot hold an atom→artifact edge. Instead, `ContentItem` is the one claim↔artifact join: it records `atom_id` (pinned to the atom version it was derived from), `artifact_id`, `claim_refs` and `rights_ref`. The C01 projection reads that join and adds no table, migration or `metadata.v2` key.
+
+- `persistence.project_ops.semantic_refs_for_artifact(project_id=, artifact_id=)` returns a `SemanticRefs` (`schema_version: amc-semantic-refs/v1`). It holds:
+  - the artifact head (id, version and content hash);
+  - the claims its content items express, resolved against the **pinned** atom version;
+  - the rights refs: recorded refs plus the artifact's `asset_rights` records;
+  - the source refs;
+  - a deterministic `refs_hash`.
+- `artifacts_expressing_claim(project_id=, claim_id=, atom_id=None)` returns the artifacts joined to a claim. These are the seeds for change preview (C02); from there, native N4 propagation covers derivatives.
+- Anything the projection cannot resolve is reported as a typed issue, never guessed:
+  - `UNRESOLVED_EVIDENCE`: the claim isn't `VERIFIED`.
+  - `UNKNOWN_CLAIM_REF`
+  - `UNKNOWN_RIGHTS_REF`
+  - `CROSS_PROJECT_REF`
+  - `ATOM_MISSING`
+  - `ATOM_SUPERSEDED`: the item was derived from an older atom version than the head.
+- The projection is read-only and project-scoped. It is not an approval, a verification or a release decision.
+- **Limit:** only the explicit join counts. An artifact that expresses a claim without a content item is invisible to it. A preview built on these seeds must report that gap as an unknown edge, so coverage can't read complete by omission. C01's `qualificationRefs` has no native counterpart and isn't projected. Claim verification is the existing enum.
+
+The Zod twin is `SemanticRefsSchema` in `packages/shared/src/schemas/projectOs.ts`. Parity is proven by the `project-os.json` fixture. Tests: `services/langgraph/tests/test_semantic_refs.py`.
+
+### Change preview (C02)
+
+`persistence/change_preview.py` answers one question without writing anything: what would this change affect? It returns a `ChangePreview` (`schema_version: amc-change-preview/v1`).
+
+**One semantics.** A preview predicts what a revision will do using the same code the revision runs, not a copy:
+
+- `agency_kernel.affected_closure` is the propagation BFS, factored out of `propagate_artifact_change` into a pure function. Propagation now calls it too. A hard edge from an invalidated node invalidates; everything else becomes `review_required`; the strongest result wins.
+- `approval_by_subject` and `staleness_target` decide which approval a revision stales. `record_artifact_revision` uses them, and so does the preview.
+
+**Entry points.**
+
+- `preview_artifact_change(project_id=, artifact_id=, proposed_change=)` previews a Project OS revision. Each affected descendant comes with:
+  - its severity;
+  - the edge path from the source;
+  - whether its approval will go stale;
+  - whether a remediation edit request will open. Only `invalidated` descendants get one; `review_required` ones don't.
+- `preview_claim_change(project_id=, atom_id=, claim_id=, proposed_change=)` seeds from the C01 join (`artifacts_expressing_claim`) and then follows native propagation. Seeds are `invalidated` with `via: claim_join`. No native mechanism opens an edit request for a claim change, so none is predicted.
+
+**Basis.** The preview records what it depended on:
+
+- the artifact heads;
+- a digest of every edge touching the project;
+- the non-stale approvals;
+- the rights records;
+- the evidence bindings from C01.
+
+It reads with no `LIMIT`, then reads again. If the two `basis_digest` values disagree three times in a row it raises `ChangePreviewConflict`.
+
+**Subject.** The subject comes from the same reads as the basis, so `subject_ref` and the basis always describe one revision:
+
+- An artifact subject is taken from the stabilized snapshot. The scope check before it only decides 404 parity.
+- A claim subject is `claim:<atom_id>#<claim_id>` with both parts percent-encoded, so a `#` inside an id can't mis-split it. Its atom's head `version` and `content_hash`, plus its C01 seeds, are read before and after the snapshot. If it moved, the preview reads again; after three tries it raises `ChangePreviewConflict`.
+
+**Freshness.** `assert_preview_current(preview)` raises `StalePreviewBasis` once anything in the basis has changed. For a claim preview it also raises once the claim's atom has a new head or the claim is gone, even if no artifact moved. A revision can be bound to a preview (see below).
+
+**Coverage.** `COMPLETE` means complete within a declared domain: this project, `hard` and `soft` edges, and the ContentItem claim join. It also requires `unknown_edges` to be empty. Only then does the preview list `preserved` artifacts. Anything it can't trust is reported:
+
+| `unknown_edges` reason | When | Extra |
+|---|---|---|
+| `UNREADABLE` | A dependency row points at a missing artifact | — |
+| `CROSS_ENGAGEMENT` | An edge crosses engagements | — |
+| `CROSS_ENGAGEMENT` | The dependent is in another project | `CROSS_PROJECT_REF` blocker |
+| `UNMODELED_RELATION` | An artifact cites the changed claim's evidence without a content item joining it | — |
+
+Any unknown edge also adds a `PRESERVATION_UNPROVEN` blocker and withholds `preserved`.
+
+The only edge writer, `add_artifact_dependency`, refuses cross-engagement edges. So the engagement-scoped status update in `propagate_artifact_change` can't diverge from the closure for rows written by current code. The preview still flags any such legacy row instead of trusting it.
+
+### Atomic revision (WP03)
+
+A revision is one commit. `revise_project_artifact` stores the content bytes first. They are content-addressed, so a crash leaves at most an orphan object. Every database write after that runs inside one `atomic_transaction`:
+
+1. the version compare-and-set;
+2. descendant statuses (`invalidated` / `review_required`);
+3. the propagation and revision trust-policy records;
+4. approval staleness and lineage remediation;
+5. the v2 metadata, the `artifact_versions` row and the remediation edit requests;
+6. the `ARTIFACT_UPDATED` event.
+
+`record_artifact_revision` opens the same scope itself, so its other callers get the same guarantee. Code that is already inside an `atomic_transaction` joins it, and its own later failure rolls the revision back too.
+
+Before this, each step committed separately (R06). A crash after the compare-and-set left the head advanced while descendants and their approvals still looked valid. `tests/test_atomic_revision.py` injects a crash after each of those commit points and requires the project's persisted state to be unchanged. It then requires the same edit to succeed in full when retried.
+
+On PostgreSQL, two concurrent revisions whose closures overlap can now hold row locks at the same time. A deadlock aborts one of them whole; nothing partial survives. The compare-and-set still turns a lost race into `StaleArtifactVersionError`.
+
+**Binding to a preview.** Passing `preview=` (a C02 `ChangePreview`) to `revise_project_artifact` makes the revision conditional on it. All of these run inside the revision's own transaction:
+
+1. Before writing, three checks:
+   - the preview is of this project, this artifact and this `expected_version`;
+   - its `proposed_change_digest` equals the digest of this revision's payload. Preview with `revision_change_payload(content_text=, content_hash=, storage_uri=, v2_patch=)`, which builds exactly the payload the revision recomputes from its own arguments. A preview of one edit can't admit another.
+   - `assert_preview_current` passes.
+2. After the revision ran, `assert_revision_matches_preview` compares the revision with the preview: the affected artifacts and their severities, the number of edit requests and the number of staled approvals. Nodes the preview already reported as unknown edges are excluded.
+
+Check 2 is there because on PostgreSQL's default READ COMMITTED isolation, a concurrent commit (a new edge, say) can become visible between the freshness check and propagation. That race now raises `StalePreviewBasis` instead of applying a blast radius nobody saw.
+
+Any failure raises `StalePreviewBasis`, and the whole revision rolls back. So what a reviewer was shown is what gets applied, or nothing is.
+
+**Not covered.** A preview grants no approval, opens nothing, and changes no status. It has no HTTP route yet; that arrives with the WP04 UI. Evidence bindings are `RESOLVED` or `UNRESOLVED` from the claim's verification enum. There is no native per-reference expiry, so `EXPIRED` is not produced.
+
+Tests: `services/langgraph/tests/test_change_preview.py`. They check:
+
+- the factored BFS against the pre-refactor algorithm on 300 random DAGs;
+- the edge cases product code can't create;
+- an E02-style graph whose preview must match the real revision exactly: the same affected set and severities, as many edit requests as predicted, and no writes from the preview.
+
 ## API and schema evolution
 
 - **Routes:** `api/routes/projects.py`, `api/routes/project_ops.py` and `api/routes/portfolio.py` (60 paths under `/projects`, `/portfolio`, `/agency-memory`, `/providers`, `/learning`, `/project-os`). They appear in the canonical OpenAPI generated by FastAPI.

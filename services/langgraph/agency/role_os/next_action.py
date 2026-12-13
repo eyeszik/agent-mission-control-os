@@ -75,7 +75,6 @@ class NextBestActionEngine:
                 children[str(dep)].add(wid)
 
         descendants = {wid: self._descendants(wid, children) for wid in by_id}
-        max_desc = max((len(x) for x in descendants.values()), default=0)
         max_children = max((len(x) for x in children.values()), default=0)
 
         blocked: dict[str, tuple[str, ...]] = {}

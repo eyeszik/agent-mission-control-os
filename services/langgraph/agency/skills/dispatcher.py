@@ -48,7 +48,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable
 
 from services.langgraph.agency.kernel.ontology import Capability
-from services.langgraph.agency.kernel.roles import RoleContractError, get_role
+from services.langgraph.agency.kernel.roles import get_role
 from services.langgraph.integrations.zo import ask_zo, zo_available
 from services.langgraph.core.config import get_logger
 

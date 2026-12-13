@@ -41,6 +41,7 @@ export interface LoggerOptions {
 const RANK: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 const SECRET_KEY = /(token|secret|password|passwd|authorization|cookie|api[-_]?key|private[-_]?key|session)/i;
 export const REDACTED = '[REDACTED]';
+const TRUNCATED = '[TRUNCATED]';
 
 /** Accepts a level string from config; anything unknown falls back. */
 export function parseLogLevel(value: unknown, fallback: LogLevel = 'info'): LogLevel {
@@ -51,7 +52,9 @@ export function parseLogLevel(value: unknown, fallback: LogLevel = 'info'): LogL
 
 function sanitize(value: unknown, depth = 0): unknown {
   if (value instanceof Error) return { name: value.name, message: value.message };
-  if (depth >= 4 || value === null || typeof value !== 'object') return value;
+  if (value === null || typeof value !== 'object') return value;
+  // Past the depth limit an object is replaced, never passed through, so nested secrets stay hidden.
+  if (depth >= 4) return TRUNCATED;
   if (Array.isArray(value)) return value.map((item) => sanitize(item, depth + 1));
   const out: LogFields = {};
   for (const [key, item] of Object.entries(value as LogFields)) {

@@ -33,6 +33,7 @@ from services.langgraph.security.pii import (
     quarantine_payload,
     redact_value,
 )
+from services.langgraph.security.preprocess import sanitize_deep
 from services.langgraph.security.sanitize import sanitize_input
 
 PACKAGE = Path(__file__).resolve().parents[3] / "packages/pii"
@@ -124,6 +125,11 @@ def _secrets(r: random.Random) -> list[str]:
         f"Bearer {_tok(r, 20, ALNUM + '._~+/-')}==", f"bearer　{_tok(r, 16)}", f"BEARER\x1c{_tok(r, 16)}",
         f"ghp_{_tok(r, 24)}\\b",
         "-----BEGIN RSA PRIVATE KEY-----", "-----BEGIN PRIVATE KEY-----",
+        # C14 additions. Key-shaped values are low-entropy on purpose (never credential-like).
+        "AKIA" + "0" * 16, "ASIA" + "Z" * 16, "AIza" + "0" * 35, "AIza" + "-" * 35,
+        f"+44 20 {r.randint(1000, 9999)} {r.randint(1000, 9999)}", f"+91 9{r.randint(1000, 9999)} {r.randint(10000, 99999)}",
+        f"+33.1.{r.randint(10, 99)}.{r.randint(10, 99)}.{r.randint(10, 99)}.{r.randint(10, 99)}",
+        f"{r.randint(0, 255)}.{r.randint(0, 255)}.{r.randint(0, 255)}.{r.randint(0, 255)}",
     ]
 
 
@@ -135,6 +141,8 @@ NEAR_MISSES = [
     "ghp_" + "a" * 24,
     "-----BEGIN PUBLIC KEY-----", "123456789012", "١٢٣-٤٥-٦٧٨٩", "skeleton-keys-are-fine",
     "QUJDREVGR0hJSktMTU5PUFFSU1Q", "QUJDREVGR0hJSktMTU5PUFFSU1RVVld",
+    "AKIA" + "0" * 15, "xAKIA" + "0" * 16, "AIza" + "0" * 34, "AIza" + "0" * 36, "+12", "+0 1234567", "x+44 20 7946 0958",
+    "++44 20 7946 0958", "+44 1234567890123456", "256.1.1.1", "1.2.3", "v1.2.3.4", "1.2.3.4x", "2026.11.24.1",
 ]
 
 FILLERS = ["", " ", "brand", "launch plan", "\n", "\\n", "\\r", "é", "中文", "_", "-", ".", ":", "\t",
@@ -185,6 +193,8 @@ def _handwritten_texts() -> list[str]:
         quote("ada.lovelace@example.test"), quote(quote("sk-test1234567890ABCD")),
         quote(quote(quote("sk-test1234567890ABCD"))), "%E2%82é%AC", "%FFsk-test1234567890ABCD",
         "é5550100199", "5550100199é", "٤١١١٤١١١٤١١١٤١١١", "line\\n123-45-6789", "line\\r\\n(555) 010-0199",
+        "UK office: +44 20 7946 0958.", "India desk +91 98765 43210", "+١٢ 345 678 901", "origin 203.0.113.42.",
+        "1.2.3.4.5", "aws_access_key_id = AKIA" + "0" * 16, "maps AIza" + "0" * 35 + "!", "é203.0.113.42",
         base64.b64encode(b"sk-\xffABCDEFGHIJKLMNOP").decode(), "Q" * 25, "Q" * 26 + "=", "Q" * 27 + "==",
         "Q" * 4097, base64.b64encode(b"sk-ABCDEFGHIJKLMNOPQRSTUVWXYZ" * 120).decode(),
     ]
@@ -263,6 +273,7 @@ def _scanner_sections(r: random.Random) -> tuple[list[str], dict[str, Any]]:
         "redact": [{"input": p, "output": redact_value(p)} for p in payloads + texts[:200]],
         "quarantine": [{"input": p, "output": quarantine_payload(p)} for p in payloads[:50]],
         "sanitize": [{"input": s, "output": sanitize_input(s)} for s in sanitize],
+        "sanitize_deep": [{"input": v, "output": sanitize_deep(v)} for v in _deep_inputs(sanitize)],
     }
 
 
@@ -279,6 +290,13 @@ def _codec_sections(r: random.Random, texts: list[str]) -> dict[str, Any]:
                  for b in utf8],
         "lower_to_ascii": _lower_to_ascii(),
     }
+
+
+def _deep_inputs(sanitized: list[dict[str, Any]]) -> list[Any]:
+    """Containers, bare strings and lists: sanitize_deep also takes a top-level string or list."""
+    cases: list[Any] = list(sanitized) + [INJECTIONS[0], " ".join(INJECTIONS), "clean text", "", 7, None, True, 1.5]
+    cases += [[s, [s]] for s in sanitized[:20]] + [[INJECTIONS, {"k": INJECTIONS}]]
+    return cases
 
 
 def build_fixture() -> dict[str, Any]:
@@ -362,6 +380,10 @@ def test_fixture_redact_and_quarantine_match_python() -> None:
 
 def test_fixture_sanitize_matches_python() -> None:
     _check("sanitize", lambda c: sanitize_input(c["input"]) == c["output"], 150)
+
+
+def test_fixture_sanitize_deep_matches_python() -> None:
+    _check("sanitize_deep", lambda c: sanitize_deep(c["input"]) == c["output"], 150)
 
 
 def test_fixture_codecs_match_python() -> None:

@@ -9,10 +9,10 @@ DB before execution. For JTI, uniqueness is enforced atomically via a
 uniqueness constraint / ON CONFLICT, so two workers receiving the same token
 concurrently cannot both accept it.
 
-Tables are created lazily via SQLite migrations (and Postgres equivalents
-via Supabase migrations if present). The implementation is fail-closed:
-if the DB is unavailable, enforcement refuses to proceed without explicit
-override.
+The ``asi10_halts`` and ``capability_jtis`` tables are owned by a real migration
+(SQLite v24, Postgres ``20261130_amc_distributed_security_v1``), not created at
+runtime. The implementation is fail-closed: a caller that cannot read the shared
+store must refuse rather than proceed unchecked (the council gateway does so).
 """
 
 from __future__ import annotations
@@ -25,32 +25,7 @@ from typing import Optional
 # Shared halt (ASI10)
 # ---------------------------------------------------------------------------
 
-def _ensure_halt_table() -> None:
-    from services.langgraph.persistence.database import table, transaction
-    from services.langgraph.persistence.sqlite_db import DB_PATH
-
-    # SQLite path: create if not exists; Postgres uses supabase migration but we ensure idempotently
-    try:
-        with transaction(write=True) as db:
-            db.execute(
-                f"""CREATE TABLE IF NOT EXISTS {table('asi10_halts')} (
-                    halt_id TEXT PRIMARY KEY,
-                    scope TEXT NOT NULL,
-                    scope_key TEXT NOT NULL,
-                    reason TEXT NOT NULL,
-                    issuer TEXT NOT NULL,
-                    created_at TEXT NOT NULL,
-                    expires_at TEXT,
-                    UNIQUE(scope, scope_key)
-                )"""
-            )
-            db.execute(f"CREATE INDEX IF NOT EXISTS idx_asi10_halts_scope ON {table('asi10_halts')}(scope, scope_key)")
-    except Exception:
-        pass
-
-
 def set_halt(*, scope: str, scope_key: str, reason: str, issuer: str, expires_at: Optional[str] = None) -> dict:
-    _ensure_halt_table()
     from services.langgraph.persistence.database import table, transaction
     halt_id = f"{scope}:{scope_key}"
     now = datetime.now(timezone.utc).isoformat()
@@ -63,7 +38,6 @@ def set_halt(*, scope: str, scope_key: str, reason: str, issuer: str, expires_at
 
 
 def clear_halt_shared(*, scope: str, scope_key: str) -> bool:
-    _ensure_halt_table()
     from services.langgraph.persistence.database import table, transaction
     halt_id = f"{scope}:{scope_key}"
     with transaction(write=True) as db:
@@ -73,7 +47,6 @@ def clear_halt_shared(*, scope: str, scope_key: str) -> bool:
 
 def check_halt(*, scope: str, scope_key: str) -> Optional[dict]:
     """Return halt record if active, else None. Checks expiry."""
-    _ensure_halt_table()
     from services.langgraph.persistence.database import table, transaction
     halt_id = f"{scope}:{scope_key}"
     now = datetime.now(timezone.utc).isoformat()
@@ -110,29 +83,13 @@ def check_any_halt(*, global_key: str = "global", tenant_id: Optional[str] = Non
 # Shared JTI (ASI03) - atomic replay protection shared across workers
 # ---------------------------------------------------------------------------
 
-def _ensure_jti_table() -> None:
-    from services.langgraph.persistence.database import table, transaction
-    try:
-        with transaction(write=True) as db:
-            db.execute(
-                f"""CREATE TABLE IF NOT EXISTS {table('capability_jtis')} (
-                    jti TEXT PRIMARY KEY,
-                    issuer TEXT NOT NULL,
-                    tenant_id TEXT,
-                    expires_at INTEGER NOT NULL,
-                    recorded_at INTEGER NOT NULL
-                )"""
-            )
-            db.execute(f"CREATE INDEX IF NOT EXISTS idx_cap_jtis_expiry ON {table('capability_jtis')}(expires_at)")
-    except Exception:
-        pass
-
-
 def check_and_record_jti(*, jti: str, issuer: str, tenant_id: Optional[str], expires_at: int, now: int) -> None:
-    """Atomically record JTI; raises ValueError on replay, RuntimeError on saturation."""
-    _ensure_jti_table()
+    """Atomically record JTI; raises ValueError on replay, RuntimeError on saturation.
+
+    ``tenant_id`` is accepted for call-site compatibility but not stored: the JTI table is global
+    (replay must be detected across tenants), like amc.hmac_replay_nonces.
+    """
     from services.langgraph.persistence.database import is_postgres, table, transaction
-    import time as _time
 
     MAX_JTIS = 10000
     with transaction(write=True) as db:
@@ -148,8 +105,8 @@ def check_and_record_jti(*, jti: str, issuer: str, tenant_id: Optional[str], exp
         if int(live) >= MAX_JTIS:
             raise RuntimeError("VERIFIER_SATURATED")
         cur = db.execute(
-            f"INSERT INTO {table('capability_jtis')} (jti, issuer, tenant_id, expires_at, recorded_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(jti) DO NOTHING",
-            (jti, issuer, tenant_id, expires_at, now),
+            f"INSERT INTO {table('capability_jtis')} (jti, issuer, expires_at, recorded_at) VALUES (?, ?, ?, ?) ON CONFLICT(jti) DO NOTHING",
+            (jti, issuer, expires_at, now),
         )
         if cur.rowcount != 1:
             raise ValueError(f"JTI_REPLAYED:{jti}")
@@ -165,9 +122,12 @@ class ToolExecutionPolicy:
     def authenticate(self, principal) -> bool:
         return principal is not None
 
-    def authorize(self, principal, tool_id: str, scopes: set[str]) -> bool:
-        # Seat scopes must cover tool scopes - delegated to gateway's SEAT_SCOPES
-        return True
+    def authorize(self, principal, tool_id: str, scopes: set[str] | frozenset[str],
+                  granted_scopes: set[str] | frozenset[str] | None = None) -> bool:
+        """The caller's granted scopes must cover every scope the tool needs. No grant, no call (fail closed)."""
+        if principal is None or granted_scopes is None:
+            return False
+        return set(scopes) <= set(granted_scopes)
 
     def check_halt(self, tenant_id: str, agent_id: Optional[str] = None, job_id: Optional[str] = None, tool: Optional[str] = None) -> None:
         hit = check_any_halt(tenant_id=tenant_id, agent_id=agent_id, job_id=job_id, tool=tool)
@@ -182,15 +142,17 @@ class ToolExecutionPolicy:
         if principal_tenant != resource_tenant:
             raise PermissionError("TENANT_ISOLATION_VIOLATION")
 
+    # These boundaries are enforced elsewhere. They used to return success without doing anything, which would
+    # let a caller believe a check had passed; they now refuse and name the owner instead.
     def acquire_execution_ownership(self, job_id: str, worker_id: str, fencing_token: int) -> None:
-        # Ownership is enforced by durable_runs.lease_token fencing; this delegates there.
-        pass
+        raise NotImplementedError("execution ownership is enforced by claim-token/lease fencing in persistence.jobs "
+                                  "and persistence.durable_runs, not by this policy")
 
     def execute(self, tool, args: dict) -> dict:
-        return {"tool": tool, "args": args}
+        raise NotImplementedError("tools execute only through agency.council.gateway.invoke")
 
     def validate_result(self, result: dict) -> None:
-        pass
+        raise NotImplementedError("tool results are redacted and audited by agency.council.gateway.invoke")
 
     def write_audit_event(self, event: dict) -> None:
-        pass
+        raise NotImplementedError("tool audits are written by persistence.council.record_tool_audit")

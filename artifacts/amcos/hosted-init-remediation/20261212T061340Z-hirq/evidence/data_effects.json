@@ -1,0 +1,164 @@
+{
+ "runs_required_cols": [
+  [
+   "run_id",
+   "text"
+  ],
+  [
+   "tenant_id",
+   "text"
+  ],
+  [
+   "project_id",
+   "text"
+  ],
+  [
+   "pipeline",
+   "text"
+  ],
+  [
+   "status",
+   "text"
+  ]
+ ],
+ "approvals_required_cols": [
+  [
+   "approval_id",
+   "text"
+  ],
+  [
+   "run_id",
+   "text"
+  ],
+  [
+   "tenant_id",
+   "text"
+  ],
+  [
+   "project_id",
+   "text"
+  ],
+  [
+   "reason",
+   "text"
+  ]
+ ],
+ "m06": {
+  "file": "20260824_amc_trust_kernel_v1.sql",
+  "before": [
+   [
+    "a0",
+    "pending"
+   ],
+   [
+    "a1",
+    "pending"
+   ],
+   [
+    "a2",
+    "pending"
+   ]
+  ],
+  "after": [
+   [
+    "a0",
+    "RUN_RESULT",
+    "r0",
+    "r0",
+    "human-review",
+    "amc-approval/v1"
+   ],
+   [
+    "a1",
+    "RUN_RESULT",
+    "r1",
+    "r1",
+    "human-review",
+    "amc-approval/v1"
+   ],
+   [
+    "a2",
+    "RUN_RESULT",
+    "r2",
+    "r2",
+    "human-review",
+    "amc-approval/v1"
+   ]
+  ]
+ },
+ "m21": {
+  "file": "20261122_amc_brand_os_pending_approval_unique_v1.sql",
+  "before": [
+   [
+    "dup0",
+    "pending"
+   ],
+   [
+    "dup1",
+    "pending"
+   ],
+   [
+    "dup2",
+    "pending"
+   ],
+   [
+    "dup3",
+    "pending"
+   ],
+   [
+    "dup4",
+    "pending"
+   ]
+  ],
+  "after": [
+   [
+    "dup0",
+    "pending",
+    null
+   ],
+   [
+    "dup1",
+    "stale",
+    "superseded: duplicate pending Brand OS approval"
+   ],
+   [
+    "dup2",
+    "stale",
+    "superseded: duplicate pending Brand OS approval"
+   ],
+   [
+    "dup3",
+    "pending",
+    null
+   ],
+   [
+    "dup4",
+    "pending",
+    null
+   ]
+  ]
+ },
+ "auth_users_after_all_but_22": 3,
+ "m21_after_rollback": [
+  [
+   "dup0",
+   "pending"
+  ],
+  [
+   "dup1",
+   "stale"
+  ],
+  [
+   "dup2",
+   "stale"
+  ],
+  [
+   "dup3",
+   "pending"
+  ],
+  [
+   "dup4",
+   "pending"
+  ]
+ ]
+}

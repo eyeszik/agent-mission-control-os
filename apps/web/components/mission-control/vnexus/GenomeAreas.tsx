@@ -32,7 +32,7 @@ import {
   type ValueRow,
 } from '../../../lib/design/vnexus-editor';
 import { useVnexusStore } from '../../../lib/stores/vnexusStore';
-import { Badge, Empty, Field, KeyValue, Panel, StatusLine, Swatch, buttonClass, inputClass, short, useAction } from './ui';
+import { Badge, Empty, KeyValue, Panel, StatusLine, Swatch, buttonClass, inputClass, short, useAction } from './ui';
 
 function useTarget() {
   const brandId = useVnexusStore((s) => s.brandId) as string;

@@ -1,0 +1,72 @@
+{
+  "schema_version": "amcos-db-init-assurance/2.0-report",
+  "generated": "2026-12-02",
+  "mission": "Prove clean initialization, migration ordering, rollback, tenant isolation, and application persistence for AMCOS on disposable PostgreSQL 17, using its existing canonical migration architecture, without mutating hosted Supabase.",
+  "terminal_state": "REHEARSAL_VERIFIED_REVIEW_READY",
+  "baseline_sha": "42f70823b400534cb8d61a029d10369607816460",
+  "unauthorized_effects": 0,
+  "hosted_supabase": {
+    "project_id": "wttopdrzbsevxggfoejm",
+    "mutations_performed": 0,
+    "connection_from_migration_executor": "NONE",
+    "preserved_live_objects_untouched": ["public.repository_inspections", "auth users", "recorded migration 20261115165543_create_repository_inspections", "RLS/security policies"],
+    "note": "The hosted project was described from prior read-only facts only; no executor connected to it during this rehearsal."
+  },
+  "environment": {
+    "rehearsal_db": "PostgreSQL 17.12 at 127.0.0.1:55433 (localhost, disposable)",
+    "also_run_on": "PostgreSQL 16 (127.0.0.1:55432) for the roundtrip/security subset",
+    "ci_shim": "supabase/ci/supabase_shim.sql — scratch PostgreSQL only",
+    "localhost_guard": "scripts/db_migrations.py assert_ephemeral retained"
+  },
+  "results": {
+    "sha256_manifest": {"status": "VERIFIED", "artifact": "docs/amcos-v14/rehearsal/sha256_manifest.json", "git_blob_mismatches": 0, "covers": "22 forward + 22 rollback + shim + mapping + db_migrations.py"},
+    "clean_init_catalog_parity": {
+      "status": "EXACT",
+      "amc_tables": 92, "rls_enabled": 92, "force_rls": 0,
+      "tenant_isolation_policies": 84, "total_policies": 84,
+      "tables_with_tenant_id": 84,
+      "policy_iff_tenant_id_violations": 0,
+      "total_columns": 1074, "mapped_columns": 1065, "postgres_only_columns": 9,
+      "mapping_tables": {"MAPPED": 89, "RENAMED": 1, "POSTGRES_ONLY": 2, "LOCAL_ONLY": 9},
+      "global_security_tables_rls_on_policy_free_tenantless": ["asi10_halts", "capability_jtis", "hmac_replay_nonces"],
+      "anon_authenticated_amc_usage_denied": true
+    },
+    "migration_ordering": {
+      "status": "VERIFIED",
+      "order_authority": "sorted(glob) by full filename",
+      "forward_units": 22,
+      "detector_all_units": "('APPLIED','MATCH','UNKNOWN(history)','INELIGIBLE')",
+      "has_data_effects_units": ["20260824_amc_trust_kernel_v1.sql (06)", "20261122_amc_brand_os_pending_approval_unique_v1.sql (21)"],
+      "fail_closed_replay_eligibility": "No migration is declared replay-eligible from catalog state alone (no ledger -> INELIGIBLE), matching the governance invariant."
+    },
+    "rollback": {"status": "VERIFIED", "roundtrip": "forward->rollback->forward on PostgreSQL 16 and 17", "artifacts": "supabase/rollback/*.down.sql (22)"},
+    "tenant_isolation": {"status": "VERIFIED", "tests": ["test_tenant_rls", "test_tenant_rls_enforcement", "test_tenant_scope"], "invariant": "RLS enabled (not forced) on all 92; amc_tenant_isolation policy present IFF tenant_id column"},
+    "application_persistence": {"status": "VERIFIED", "suite": "89/89 of roundtrip+detect+decision+tenant_rls+tenant_scope+gateway_distributed_security+distributed_security+durable_execution on PG17"},
+    "data_preservation": {
+      "status": "VERIFIED",
+      "artifact": "docs/amcos-v14/rehearsal/data_preservation.json",
+      "public_auth_identical_before_after": true,
+      "diff_lines": 0,
+      "synthetic_fixtures_only": true,
+      "real_auth_user_details_used": false,
+      "migration_06_backfill": {"empty": "0 rows", "populated": "3/3 backfilled, idempotent"},
+      "migration_21_dedup": {"empty": "0 rows, index built", "populated": "earliest kept, 2 losers staled, distinct row untouched, unique index enforces afterward"}
+    },
+    "collision_mapping": {
+      "status": "MAPPED",
+      "artifact": "docs/amcos-v14/rehearsal/collision_map.json",
+      "date_prefix_collision_groups": 4,
+      "groups": {"20260820": 2, "20260824": 3, "20261013": 2, "20261104": 3},
+      "unique_prefixes": 16,
+      "deployment_version_hazard": "8-digit date prefixes (not Supabase 14-digit timestamps) would collide on schema_migrations.version if driven through the Supabase CLI ledger; repo tooling (full-filename sort, no version ledger) is collision-free and was the path exercised.",
+      "resolution": "Not resolved in-session (renumbering would drift manifest.json hashes and is outside authority); documented as an owner decision for live init."
+    },
+    "initialization_manifest": {"status": "SPEC_ONLY", "artifact": "docs/amcos-v14/rehearsal/initialization_manifest.md", "authorizes_hosted_init": false}
+  },
+  "live_initialization_blockers": [
+    {"id": "historical_target_reconciliation", "state": "UNRESOLVED", "owner_only": true, "detail": "Hosted target records migration 20261115165543 under a 14-digit scheme; amc set uses 8-digit prefixes with 4 shared-prefix collision groups. Reconciliation path is an owner decision; the amc set must not be driven through the Supabase CLI ledger against hosted Supabase."},
+    {"id": "backup_inventory", "state": "UNVERIFIED", "owner_only": true, "detail": "No verified restore point for the hosted DB confirmed. Live init must not proceed without one."},
+    {"id": "owner_approval", "state": "REQUIRED", "owner_only": true, "detail": "No instruction in scope authorizes initializing the hosted database. This work is scoped to the rehearsal that precedes any such authorization."}
+  ],
+  "conclusion": "Every rehearsal objective passed on disposable PostgreSQL 17 with exact catalog parity, verified rollback, tenant isolation, data-effect correctness (empty and populated), and byte-identical preservation of synthetic public/auth data. The mechanics of a clean AMCOS initialization are proven and review-ready. Initialization of the hosted Supabase database remains NOT AUTHORIZED and is gated on three owner-only blockers (historical-target reconciliation, verified backup, explicit owner approval)."
+}

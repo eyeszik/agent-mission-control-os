@@ -38,7 +38,7 @@ IDEA → PLANNED → IN_PRODUCTION → REVIEW → APPROVED → READY → SCHEDUL
 
 `POST /projects/{id}/calendars/{cal}/plan` materializes open slots from cadences (channel, kind, posts per week, weekdays and hour). It supports horizons of **14, 30, 90, 182 and 365 days**. Re-planning is idempotent: the same calendar, channel and time never produce a duplicate slot. Fractional cadences accumulate, so 0.5 a week becomes one slot every other week.
 
-`adaptive_reschedule` (the AdaptiveCalendar) picks the earliest open slot after both now and the blocked slot.
+`adaptive_reschedule` (the AdaptiveCalendar) picks the earliest open slot after both now and the blocked slot. It is a pure helper. No scheduler path calls it yet, so a blocked slot is **not** moved automatically today. Wiring it needs a decision on what counts as blocked and which transition follows (audit F-010).
 
 ## Scheduler
 

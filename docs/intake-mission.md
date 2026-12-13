@@ -147,7 +147,7 @@ those sources must be supplied for the actual project.
 
 ## Not covered by this slice
 
-- No HTTP route or UI yet. The slice is called from Python, and its tests drive the existing approval route over HTTP.
+- No HTTP route of its own. The slice is reached over HTTP only through Agency OS: `POST /agency-os/missions` (Idempotency-Key required) calls `agency_os.missions.launch`, which calls `run_mission` unchanged, and `POST /agency-os/missions/preview` plans without executing. The `/agency` page's Missions view (`apps/web/components/agency/views/MissionsView.tsx`) drives both. The slice's own tests call it from Python and drive the existing approval route over HTTP.
 - No `InteractionDecisionReceipt`, `ProjectAffinityGraph`, `ProofDAG`, metric dictionary or OpenTelemetry spans.
 - SVG media and DTCG design-token sets have independent read-back checks; other
   persisted types verify as `INCONCLUSIVE`, never `PASSED`.

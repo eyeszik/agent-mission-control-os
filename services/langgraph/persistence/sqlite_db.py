@@ -1545,6 +1545,30 @@ _MIGRATIONS = [
         );
         CREATE INDEX IF NOT EXISTS idx_amc_artifact_versions_tenant ON amc_artifact_versions (tenant_id, project_id, created_at DESC);
     """),
+    (24, """
+        -- ASI10 shared session halt + ASI03 capability-token (JTI) replay protection, shared by every
+        -- worker and process on this database. Replaces the former runtime-created tables; the council
+        -- gateway consults these on every tool call. Global security infrastructure (no tenant_id);
+        -- mirrors the Postgres migration 20261130_amc_distributed_security_v1.
+        CREATE TABLE IF NOT EXISTS asi10_halts (
+            halt_id TEXT PRIMARY KEY,
+            scope TEXT NOT NULL,
+            scope_key TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            issuer TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            expires_at TEXT,
+            UNIQUE (scope, scope_key)
+        );
+        CREATE INDEX IF NOT EXISTS idx_asi10_halts_scope ON asi10_halts (scope, scope_key);
+        CREATE TABLE IF NOT EXISTS capability_jtis (
+            jti TEXT PRIMARY KEY,
+            issuer TEXT NOT NULL,
+            expires_at INTEGER NOT NULL,
+            recorded_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_capability_jtis_expiry ON capability_jtis (expires_at);
+    """),
 
 ]
 
@@ -1565,6 +1589,75 @@ def _ensure_approval_columns(conn: sqlite3.Connection) -> None:
     ):
         if name not in columns:
             conn.execute(f"ALTER TABLE approvals ADD COLUMN {name} TEXT")
+
+
+BRAND_OS_PENDING_SUBJECTS = ("BRAND_OS_SOP_ADOPTION", "BRAND_OS_SOURCE")
+
+
+_BRAND_OS_PENDING_COLUMNS = ["tenant_id", "project_id", "subject_ref", "subject_type"]
+_BRAND_OS_PENDING_PREDICATE = "WHERE status = 'pending' AND subject_type IN ('BRAND_OS_SOP_ADOPTION', 'BRAND_OS_SOURCE')"
+
+
+def _named_rows(conn: sqlite3.Connection, sql: str, params: tuple = ()) -> list[dict]:
+    cursor = conn.execute(sql, params)
+    names = [d[0] for d in cursor.description]
+    return [dict(zip(names, row)) for row in cursor.fetchall()]
+
+
+def brand_os_pending_index_problems(conn: sqlite3.Connection) -> list[str]:
+    """How idx_approvals_brand_os_pending differs from its definition: uniqueness, table, columns, predicate."""
+    listed = {r["name"]: r for r in _named_rows(conn, "PRAGMA index_list(approvals)")}
+    row = listed.get("idx_approvals_brand_os_pending")
+    if row is None:
+        return ["not an index on approvals"]
+    problems = [] if row["unique"] else ["not unique"]
+    columns = [r["name"] for r in _named_rows(conn, "PRAGMA index_info(idx_approvals_brand_os_pending)")]
+    problems += [] if columns == _BRAND_OS_PENDING_COLUMNS else [f"columns {columns}"]
+    sql = _named_rows(conn, "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?",
+                      ("idx_approvals_brand_os_pending",))[0]["sql"] or ""
+    where = sql.upper().find(" WHERE ")
+    predicate = " ".join(sql[where + 1:].split()) if where >= 0 else ""
+    problems += [] if row["partial"] and predicate == _BRAND_OS_PENDING_PREDICATE else [f"predicate {predicate or 'none'!r}"]
+    return problems
+
+
+def _ensure_brand_os_pending_unique(conn: sqlite3.Connection) -> None:
+    """At most one pending Brand OS approval per (tenant, project, artifact, purpose), enforced by the database.
+
+    Mirrors supabase/migrations/20261122_amc_brand_os_pending_approval_unique_v1.sql. It runs after
+    ``_ensure_approval_columns`` because older databases gain the subject columns there. Duplicate
+    pending rows already present are marked stale (never approved, never deleted); the earliest stays.
+    ``init_db`` runs on every transaction, so this is a read-only check once the index exists. An index of
+    that name with another definition is refused, never replaced: a non-unique or unscoped index would
+    silently re-open the duplicate-approval race.
+    """
+    exists = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_approvals_brand_os_pending'"
+    ).fetchone()
+    if exists is not None:
+        problems = brand_os_pending_index_problems(conn)
+        if problems:
+            raise RuntimeError(f"idx_approvals_brand_os_pending exists with another definition ({', '.join(problems)}); "
+                               "it is not replaced automatically: inspect it and drop it by hand")
+        return
+    conn.execute(
+        """
+        UPDATE approvals SET status = 'stale', stale_reason = 'superseded: duplicate pending Brand OS approval',
+               staled_at = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now')
+        WHERE status = 'pending' AND subject_type IN (?, ?) AND approval_id NOT IN (
+            SELECT approval_id FROM (
+                SELECT approval_id, ROW_NUMBER() OVER (PARTITION BY tenant_id, project_id, subject_ref, subject_type
+                                                       ORDER BY created_at, approval_id) AS rn
+                FROM approvals WHERE status = 'pending' AND subject_type IN (?, ?)
+            ) WHERE rn = 1)
+        """,
+        BRAND_OS_PENDING_SUBJECTS * 2,
+    )
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_approvals_brand_os_pending ON approvals "
+        "(tenant_id, project_id, subject_ref, subject_type) "
+        "WHERE status = 'pending' AND subject_type IN ('BRAND_OS_SOP_ADOPTION', 'BRAND_OS_SOURCE')"
+    )
 
 
 @contextmanager
@@ -1598,6 +1691,7 @@ def init_db() -> None:
             conn.executescript(script)
             conn.execute("INSERT INTO schema_migrations (version) VALUES (?)", (version,))
         _ensure_approval_columns(conn)
+        _ensure_brand_os_pending_unique(conn)
         conn.commit()
 
 

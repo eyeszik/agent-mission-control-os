@@ -30,6 +30,14 @@ describe('@amc/logger', () => {
     ]);
   });
 
+  it('never emits secret-shaped values nested beyond the sanitize depth limit', () => {
+    const { lines, sink } = capture();
+    const secret = 'synthetic-secret-value';
+    createLogger({ sink }).info('deep', { a: { b: { c: { d: { token: secret, items: [{ api_key: secret }] } } } } });
+    expect(JSON.stringify(lines[0]?.args)).not.toContain(secret);
+    expect(lines[0]?.args[1]).toEqual({ a: { b: { c: { d: '[TRUNCATED]' } } } });
+  });
+
   it('parses levels leniently', () => {
     expect(parseLogLevel('WARNING')).toBe('warn');
     expect(parseLogLevel(' debug ')).toBe('debug');

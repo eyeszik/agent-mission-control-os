@@ -96,7 +96,7 @@ class BrandLineage:
 
     def effective_properties(self, node_id: str) -> tuple[dict[str, Any], dict[str, str]]:
         """Merged properties from root → node; child overrides parent. Returns (props, provenance)."""
-        node = self.get(node_id)
+        self.get(node_id)  # an unknown node is refused before any merge
         chain_ids = self.ancestors(node_id) + [node_id]
         merged: dict[str, Any] = {}
         provenance: dict[str, str] = {}
