@@ -23,6 +23,7 @@ from services.langgraph.api.routes._project_common import (
     domain_errors,
     storage_adapter,
 )
+from services.langgraph.persistence.change_preview import preview_artifact_change, revision_change_payload
 from services.langgraph.persistence.idempotency import complete_idempotency, fail_idempotency, hash_payload, reserve_idempotency
 from services.langgraph.persistence.project_media import (
     collect_drift_subjects,
@@ -87,6 +88,12 @@ class CreateArtifactRequest(BaseModel):
 
 class ReviseArtifactRequest(BaseModel):
     expected_version: int = Field(ge=1)
+    content_text: Optional[str] = Field(default=None, max_length=500_000)
+    v2_patch: dict[str, Any] = Field(default_factory=dict)
+    expected_preview_hash: Optional[str] = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+
+class PreviewArtifactRequest(BaseModel):
     content_text: Optional[str] = Field(default=None, max_length=500_000)
     v2_patch: dict[str, Any] = Field(default_factory=dict)
 
@@ -338,8 +345,18 @@ def revise_artifact(project_id: str, artifact_id: str, req: ReviseArtifactReques
     result = revise_project_artifact(
         project_id=project_id, artifact_id=artifact_id, actor=principal.user_id, adapter=storage_adapter(),
         expected_version=req.expected_version, content_text=req.content_text, v2_patch=req.v2_patch,
+        expected_preview_hash=req.expected_preview_hash,
     )
     return {**result, "artifact": _dump(result["artifact"])}
+
+
+@router.post("/{project_id}/artifacts/{artifact_id}/preview")
+@domain_errors
+def preview_artifact(project_id: str, artifact_id: str, req: PreviewArtifactRequest, principal: Principal = Depends(get_principal)):
+    """C02: what revising this artifact would affect. Writes nothing and authorizes nothing."""
+    authorize_project_access(principal, project_id)
+    proposed = revision_change_payload(content_text=req.content_text, v2_patch=req.v2_patch)
+    return {"preview": _dump(preview_artifact_change(project_id=project_id, artifact_id=artifact_id, proposed_change=proposed))}
 
 
 @router.get("/{project_id}/artifacts/{artifact_id}/history")

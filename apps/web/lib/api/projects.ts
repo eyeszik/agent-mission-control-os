@@ -1,5 +1,7 @@
 import {
+  ArtifactRevisionResponseSchema,
   CalendarViewSchema,
+  ChangePreviewResponseSchema,
   ContentItemResponseSchema,
   ContentItemsResponseSchema,
   CreatedProjectResponseSchema,
@@ -77,6 +79,31 @@ export function transitionContentItem(projectId: string, itemId: string, target:
 
 export const getCalendar = (projectId: string) => apiFetch(`${project(projectId)}/calendar`, { method: 'GET' }, CalendarViewSchema);
 
+const artifact = (projectId: string, artifactId: string) => `${project(projectId)}/artifacts/${encodeURIComponent(artifactId)}`;
+
+/** C02: what revising this artifact with `contentText` would affect. Writes nothing. */
+export function previewArtifactChange(projectId: string, artifactId: string, contentText: string) {
+  return apiFetch(
+    `${artifact(projectId, artifactId)}/preview`,
+    { method: 'POST', body: JSON.stringify({ content_text: contentText }) },
+    ChangePreviewResponseSchema,
+  );
+}
+
+/**
+ * Apply a revision bound to the preview the reviewer was shown. The server
+ * recomputes the preview for this exact edit and answers 409 STALE_BASIS
+ * unless its hash still equals `expectedPreviewHash`.
+ */
+export function reviseArtifact(
+  projectId: string,
+  artifactId: string,
+  input: { expectedVersion: number; contentText: string; expectedPreviewHash: string },
+) {
+  const body = { expected_version: input.expectedVersion, content_text: input.contentText, expected_preview_hash: input.expectedPreviewHash };
+  return apiFetch(`${artifact(projectId, artifactId)}/revisions`, { method: 'POST', body: JSON.stringify(body) }, ArtifactRevisionResponseSchema);
+}
+
 export const getPortfolio = () => apiFetch('/portfolio', { method: 'GET' }, PortfolioSchema);
 
-export type { CalendarView, Portfolio, PortfolioProject, WorkspaceView } from '@amc/shared';
+export type { ArtifactRevisionResponse, CalendarView, ChangePreview, Portfolio, PortfolioProject, WorkspaceView } from '@amc/shared';
