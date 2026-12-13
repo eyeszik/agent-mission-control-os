@@ -2,7 +2,7 @@
 
 ## Change inventory
 
-Local commit on `claude/beautiful-noether-9trfvk`, parent master `4a27d8fc`. Not pushed.
+Commit `ed7f912d` (parent master `4a27d8fc`). After the report, on the owner's instruction, it was pushed as `claude/hirq-hosted-init-remediation-179718934117477` (a force-push to restart `claude/beautiful-noether-9trfvk` was refused) and opened as PR #372. The owner merged it into master on 2026-12-13 as `cfa10379`.
 
 | File | Change |
 | --- | --- |
