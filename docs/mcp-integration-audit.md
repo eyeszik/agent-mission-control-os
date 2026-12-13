@@ -45,7 +45,7 @@ paths, and G9 only when every executed file is covered by a pin.
 | C04 | Draugr | A/D | DEFER | Value needs cloud/VirusTotal credentials |
 | **C05** | **PAARA Connector Audit** | **B** | **SELECT** | **All ten gates PASS; stdlib-only; 141/141 oracle** |
 | C06 | WebRouter | D | REJECT | Paid providers + arbitrary fetch; research providers DISABLED by rule |
-| C07 | OpenSERP | D | DEFER | Hosted API key; billing |
+| C07 | OpenSERP | D | REJECT (2026-12-11) | Search-engine scraping; research providers DISABLED by rule; see "Owner decisions" |
 | C08 | Social Fetch | D | REJECT | Hosted proxy with key; third-party social data |
 | **C09** | **upGrowth Toolkit** | **B** | **SELECT (2nd increment)** | Gates met after mitigation: operator-supplied Node, every executed file pinned, permission model + no-network preload, 26 calculators only |
 | C10–C12 | KitchenSink4Word/PPT/XL | C | DEFER | AGPL-3.0; startup update check egress |
@@ -327,7 +327,47 @@ were added to both twins: `aws_access_key`, `google_api_key`, `phone_intl` (E.16
 the repository rule that keeps research providers DISABLED, or as accepting the search engines' terms of
 service. Both need an explicit decision.
 
-## Recommended next step
+## Owner decisions (2026-12-11)
 
-No further MCP server. Open items: the CodeQL alert details (above), and an explicit C07 policy decision if
-self-hosted search is wanted.
+The owner delegated the remaining open items ("use your best judgment"). Each decision and its basis:
+
+**CodeQL alert — identified; dismissal needed in the Security tab.** The alert was read from the annotations of
+the failing CodeQL check runs on #306 (138782199897, 138812050172); the code-scanning API is not available to
+this integration.
+
+- **Rule.** `js/identity-replacement` ("Replacement of a substring with itself"), medium.
+- **Location.** `services/langgraph/tests/fixtures/vendor/upgrowth_growth_toolkit/src/worker.mjs:465`, in upstream
+  `tCrawler`: `.replace(/^www\.(?=.+\..+)/, 'www.')` replaces `www.` with itself. It is a no-op, an upstream bug,
+  not a vulnerability.
+- **Not ours to edit.** The file is a byte-for-byte vendored copy whose SHA-256 (`022af4d7…`) the gateway pins
+  (`mcp_profiles.py`, ASI04). Changing it would break the pin and the provenance claim.
+- **Unreachable.** `tCrawler` serves `ai_crawler_access_check`, which is in `EXCLUDED_TOOLS` (outbound network,
+  SSRF surface). `test_mcp_upgrowth_profile.py` asserts a call to it is denied even when the config tries to add
+  it, and the no-network preload blocks `fetch` in the server process.
+- **Previous attribution corrected.** It is in #304's vendored fixture, not `.github/workflows/ci.yml`.
+- **Action (owner, Security → Code scanning).** Dismiss this one alert as "Used in tests", with the reason
+  "vendored, SHA-pinned upstream fixture; excluded tool; no-op replace". Optionally report the bug upstream. No
+  repository-wide or path-wide CodeQL suppression is added.
+
+**C07 OpenSERP — REJECT.** Not integrated, in either mode.
+
+- **Self-hosted mode.** It works by scraping Google, Bing, Yandex, Baidu, DuckDuckGo and Ecosia with headless
+  Chromium, including captcha and proxy handling. Automated querying of those engines without an API is contrary
+  to their terms, so the repository cannot adopt it on the owner's behalf.
+- **Hosted mode.** It needs an API key with per-search billing (no new spending) and sends agents' query text to
+  a third party.
+- **Repository rule.** Either mode is research-provider egress, which the repository keeps DISABLED until a
+  verified adapter, credentials and an entitlement/pricing/terms recheck exist.
+- **Reopen only via** an official, terms-compliant search API through a reviewed adapter, with the credential,
+  pricing and terms recheck that rule requires.
+
+**Dev-dependency audit — CI now audits the full tree at critical.** The 7 vite advisories fixed in #311 were in a
+test-only dependency, which `pnpm audit --prod --audit-level high` never sees.
+
+- **New blocking step.** `pnpm audit --audit-level critical` over the whole tree, test-only dependencies included.
+- **New report step.** A non-blocking step prints any high-severity advisory in the full tree to the job log, so a
+  test-only high finding shows up in CI and not only in Dependabot.
+- **Unchanged.** The production gate stays `--prod --audit-level high`.
+- **Why not high for the full tree.** Test-tooling advisories (dev-server or build-time issues) rarely reach a
+  deployed service, and failing every PR on them would block unrelated work. Dependabot and the report step still
+  surface them.

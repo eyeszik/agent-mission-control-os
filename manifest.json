@@ -4,7 +4,7 @@
   "files": [
     {
       "path": ".env.example",
-      "git_blob_sha": "ae8b682c4a765b9078962bd496a2f4d0286324e8"
+      "git_blob_sha": "c0e6d2bb1d07d9c289de91c6d4cc6afddacac563"
     },
     {
       "path": ".github/scripts/annotate-junit-failures.py",
@@ -16,7 +16,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "git_blob_sha": "6140047632840c44c899f70ef63405e907587139"
+      "git_blob_sha": "749a3351efcc00f989f1fa299e5c9ce543dce778"
     },
     {
       "path": ".github/workflows/export-to-drive.yml",
