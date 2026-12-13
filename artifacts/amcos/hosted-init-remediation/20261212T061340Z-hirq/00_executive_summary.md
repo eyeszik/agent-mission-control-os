@@ -1,7 +1,7 @@
 # HIRQ v1.0 — AMCOS_R3_HOSTED_INIT_REMEDIATION — executive summary
 
 - Run id: `20261212T061340Z-hirq`.
-- Baseline: master `4a27d8fc`. Branch: `claude/beautiful-noether-9trfvk` (local commit only, not pushed).
+- Baseline: master `4a27d8fc`. Commit `ed7f912d`, published after this report as PR #372 and merged as `cfa10379` (see `10_change_inventory_and_residual_risks.md`).
 - Primary PR: #369 (head `2256389b`, left untouched).
 
 **Terminal state: `BLOCKED_REQUIRES_OWNER_INPUT`.** Repository remediation is done and verified locally. The three hosted gates (B1 target identity, B2 backup, B3 owner approval) can only be closed by the owner.
@@ -21,4 +21,4 @@
 | B2 backup | BLOCKED: no read access to the target |
 | B3 owner approval | REQUIRED. Fields left PENDING (non-delegable) |
 
-Nothing was pushed, commented, resolved, merged or mutated. No production connection was opened.
+At report time nothing was pushed, commented, resolved, merged or mutated. The later push and the merge of #372 were done on the owner's instruction. No production connection was opened.
