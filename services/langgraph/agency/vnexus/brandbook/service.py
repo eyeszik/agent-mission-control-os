@@ -342,6 +342,25 @@ def _capture_reasons(page_id: str, findings: list[str]) -> list[str]:
     return [_public_reason(f) for f in (own or general or ["NO_CAPTURE_RECORDED"])[:6]]
 
 
+def _capture_file(previews: dict[str, str], page_id: str) -> Optional[Path]:
+    """The page's capture file if the browser actually wrote it; a name alone proves nothing."""
+    path = previews.get(page_id)
+    return Path(path) if path and Path(path).is_file() else None
+
+
+def _forget_previews(previews: dict[str, str], pages: list[compiler.PagePackage]) -> None:
+    """Drop captures of pages about to be re-rendered, including their continued parts (``p04-2``)."""
+    ids = {pg.page_id for pg in pages}
+    for key in [k for k in previews if k.split("-")[0] in ids]:
+        del previews[key]
+
+
+def _preview_stored_if_needed(project_id: str, base: str, page: compiler.PagePackage, capturing: bool) -> bool:
+    """A capturing build may reuse a page only if its preview is stored. A record measured without one (written before
+    measured meant "measured and captured", or by a ``capture=False`` build) would otherwise 404 on every later build."""
+    return not capturing or _read(project_id, f"{base}-{page.page_id}-preview") is not None
+
+
 def _sections_sha(sections: list[tuple[str, str]]) -> str:
     return canonical_hash([[k, html] for k, html in sections])
 
@@ -400,7 +419,7 @@ def build(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, 
         todo = []
         for pg in pages:
             stored, prior = _stored_page(project_id, base, pg, measured=can_measure)
-            if stored is not None and prior is not None:
+            if stored is not None and prior is not None and _preview_stored_if_needed(project_id, base, pg, can_measure and capture):
                 sections[pg.page_id] = stored
                 page_checks[pg.page_id] = prior
                 stats["pages_reused"] += 1
@@ -422,16 +441,19 @@ def build(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, 
             t = lap("render", t)
             measured: dict[str, list[dict[str, Any]]] = {pg.page_id: [] for pg in pending}
             if can_measure:
+                # Every attempt re-renders its pending pages, so a capture from an earlier attempt shows HTML that is no
+                # longer the page; drop it and capture this attempt's render instead.
+                _forget_previews(previews, pending)
                 html = render.book_html([s for pg in pending for _, s in sections[pg.page_id]], title="measure", style=style)
                 done = _measure_with_one_retry(
                     measure_layout, html, work / f"m{attempt}-{pending[0].page_id}", width=width, height=height,
-                    capture=capture and attempt == 0, min_font_px=render.MIN_FONT_PX)
+                    capture=capture, min_font_px=render.MIN_FONT_PX)
                 stats["browser_runs"] += done.runs
                 stats["pages_measured"] += len(pending)
                 measured = checksmod.measurement_for([pg.page_id for pg in pending], done.run["pages"])
                 for key, path in done.captures.items():
                     previews[key] = str(path)
-                if capture and attempt == 0:
+                if capture:
                     capture_findings.update({pg.page_id: done.findings for pg in pending})
                 for pg in pending:
                     measured_ok[pg.page_id] = bool(measured[pg.page_id])
@@ -453,16 +475,17 @@ def build(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, 
         for pg in todo:
             # A page counts as measured only if the browser actually measured it (and captured it when asked to);
             # otherwise the next build must measure it again instead of reusing NOT_RUN checks as measured.
-            complete = measured_ok.get(pg.page_id, False) and (not capture or pg.page_id in previews)
-            if can_measure and capture and pg.page_id not in previews:
+            # A capture the browser named but never wrote is not a preview: test the file, not the name.
+            has_preview = _capture_file(previews, pg.page_id) is not None
+            complete = measured_ok.get(pg.page_id, False) and (not capture or has_preview)
+            if can_measure and capture and not has_preview:
                 capture_failures[pg.page_id] = _capture_reasons(pg.page_id, capture_findings.get(pg.page_id, []))
             page_entry = _put(principal, project_id, f"{base}-{pg.page_id}",
                               _page_record(pg, sections[pg.page_id], page_checks[pg.page_id], can_measure and complete),
                               "page")
             count_write()
-            key = pg.page_id
-            if key in previews and Path(previews[key]).is_file():
-                _put(principal, project_id, f"{base}-{pg.page_id}-preview", Path(previews[key]).read_bytes(), "preview",
+            if has_preview:
+                _put(principal, project_id, f"{base}-{pg.page_id}-preview", _capture_file(previews, pg.page_id).read_bytes(), "preview",
                      depends_on=(page_entry["artifact_id"],))
         t = lap("store", t)
 
