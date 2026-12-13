@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Optional, Sequence
+from urllib.parse import quote, unquote
 
 from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.agency.project_os.models import (
@@ -339,7 +340,13 @@ class _ClaimInputs:
 
 
 def _claim_ref(atom_id: str, claim_id: str) -> str:
-    return f"claim:{atom_id}#{claim_id}"
+    """``claim:<atom_id>#<claim_id>`` with both parts percent-encoded, so ``#`` in an id can't split it wrongly."""
+    return f"claim:{quote(atom_id, safe='')}#{quote(claim_id, safe='')}"
+
+
+def _parse_claim_ref(ref: str) -> tuple[str, str]:
+    encoded_atom, _, encoded_claim = ref[len("claim:"):].partition("#")
+    return unquote(encoded_atom), unquote(encoded_claim)
 
 
 def _read_claim(project_id: str, atom_id: str, claim_id: str) -> Optional[_ClaimInputs]:
@@ -382,7 +389,7 @@ def _subject_current(preview: ChangePreview) -> bool:
     ref = preview.subject_ref.ref
     if not ref.startswith("claim:"):
         return True
-    atom_id, _, claim_id = ref[len("claim:"):].partition("#")
+    atom_id, claim_id = _parse_claim_ref(ref)
     current = _read_claim(preview.project_id, atom_id, claim_id)
     return current is not None and current.subject_ref == preview.subject_ref
 
@@ -393,3 +400,55 @@ def assert_preview_current(preview: ChangePreview) -> None:
         raise StalePreviewBasis("STALE_BASIS: the previewed claim changed or no longer exists")
     if compile_basis(read_snapshot(preview.project_id)).basis_digest != preview.basis.basis_digest:
         raise StalePreviewBasis("STALE_BASIS: the project changed after this preview was computed")
+
+
+# ------------------------------------------------------------------ binding a revision to a preview
+
+
+def revision_change_payload(
+    *,
+    content_text: Optional[str] = None,
+    content_hash: Optional[str] = None,
+    storage_uri: Optional[str] = None,
+    v2_patch: Optional[Mapping[str, Any]] = None,
+) -> dict[str, Any]:
+    """The canonical ``proposed_change`` for an artifact revision.
+
+    Preview a revision with exactly this payload: a revision bound to the
+    preview recomputes it from its own arguments and refuses a mismatch, so
+    a preview of one edit can't admit another.
+    """
+    payload = {"content_text": content_text, "content_hash": content_hash,
+               "storage_uri": storage_uri, "v2_patch": dict(v2_patch) if v2_patch else None}
+    return {key: value for key, value in payload.items() if value is not None}
+
+
+def assert_revision_payload_matches(preview: ChangePreview, payload: Mapping[str, Any]) -> None:
+    if canonical_hash(dict(payload)) != preview.proposed_change_digest:
+        raise StalePreviewBasis("STALE_BASIS: the revision differs from the change that was previewed")
+
+
+def _expected_outcome(preview: ChangePreview) -> tuple[dict[str, str], int, int]:
+    """What the preview promised: in-project severities, edit requests, staled approvals."""
+    affected = {a.artifact_id: a.severity for a in preview.affected}
+    edit_requests = sum(a.edit_request_will_open for a in preview.affected)
+    staled = sum(a.approval_will_stale for a in preview.affected) + int(preview.subject_approval_will_stale)
+    return affected, edit_requests, staled
+
+
+def assert_revision_matches_preview(preview: ChangePreview, revision: Mapping[str, Any]) -> None:
+    """Called inside the revision's transaction, after it ran: refuse a blast radius the preview didn't show.
+
+    Under PostgreSQL READ COMMITTED a concurrent commit (a new edge, an
+    approval) can become visible between the freshness check and
+    propagation. Comparing what actually happened with what was previewed
+    turns that race into ``StalePreviewBasis``, and the caller's transaction
+    rolls the whole revision back. Nodes the preview already reported as
+    unknown edges are excluded, since it made no claim about them.
+    """
+    unknown = {edge.to_ref for edge in preview.unknown_edges if edge.to_ref}
+    radius = revision["blast_radius"]
+    realized = {a["artifact_id"]: a["status"] for a in radius["affected"] if a["artifact_id"] not in unknown}
+    staled = len(radius["certificate"].get("staled_approval_ids") or ())
+    if (realized, len(radius["remediation_requests"]), staled) != _expected_outcome(preview):
+        raise StalePreviewBasis("STALE_BASIS: the revision's blast radius differs from the preview; recompute it")
