@@ -151,6 +151,7 @@ Two brands in two tenants built concurrently stayed isolated: each book carries 
 | Decision-focused gap report | `test_gap_report_groups_decisions_by_consequence` |
 | Production approval, separation of duties, release, staleness, version-pinned downstream asset, selective rebuild | `test_production_book_approval_release_and_freshness` |
 | Measured checks pass; inert HTML; previews | `test_preview_pages_pass_measured_checks_and_serve_inert_html` |
+| A page is stored as measured only with its written preview; a capturing build re-measures a page cached without one; a page fixed by the overflow ladder previews its final render | `test_brandbook_preview_integrity.py` (stand-in browser, no Chromium needed), `test_brandbook_capture_retry.py` |
 | Tenant / viewer / unauthenticated isolation, client authority rejected | `test_vnexus_security.py` (sweeps the new routes automatically) |
 | Python ↔ Zod parity | `test_vnexus_brandbook_contracts.py`, `packages/shared/tests/vnexusBrandbook.test.ts` |
 | Operator path in the browser | `apps/web/e2e/vnexus-studio.spec.ts` (decisions, production refusal, 24-page preview) |
