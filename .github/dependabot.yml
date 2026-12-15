@@ -58,6 +58,12 @@ updates:
         versions: [">=0.29"]
       - dependency-name: "instructor"
         versions: [">=1.16"]
+      # crewai 1.15.51 requires json-repair~=0.60.1 (>=0.60.1,<0.61), so #380 (json-repair
+      # 0.64.10) made the council extra unresolvable and broke the Mission Council and
+      # Dependency audit jobs. Patch releases within 0.60.x stay eligible. Remove this entry
+      # when the crewai pin moves to a release that accepts json-repair 0.61 or later.
+      - dependency-name: "json-repair"
+        versions: [">=0.61"]
     # psycopg pins its compiled twin exactly (psycopg 3.3.8 requires psycopg-binary==3.3.8), so a
     # bump of one without the other is unresolvable (#266). Update them in one pull request.
     # crewai pins crewai-cli and crewai-core to its own exact version (crewai 1.15.44 requires
@@ -87,6 +93,13 @@ updates:
     open-pull-requests-limit: 10
     cooldown:
       default-days: 3
+    # scripts/verify_repository_invariants.py pins @playwright/test (and its lockfile
+    # playwright-core) to 1.65.2 for the browser release gate, so #384 (1.66.0) failed the
+    # Backend invariants job and drifted the integrity manifest. Moving Playwright is a
+    # deliberate change to the gate, its lockfile tokens and manifest.json, not a routine bump.
+    ignore:
+      - dependency-name: "@playwright/test"
+        versions: [">=1.66"]
 
   # =========================================================
   # 4. AISL PROXY — STANDALONE NPM
