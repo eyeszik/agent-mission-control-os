@@ -92,7 +92,7 @@
     },
     {
       "path": "apps/web/package.json",
-      "git_blob_sha": "fd18a137c79e31d78999b383820e1eb3ecaf3be8"
+      "git_blob_sha": "40f2302ae17c3d332144cd0578b31067c40313df"
     },
     {
       "path": "apps/web/playwright.config.ts",
@@ -268,7 +268,7 @@
     },
     {
       "path": "pnpm-lock.yaml",
-      "git_blob_sha": "44245a65d00f059a31adcaeb06a6d8a9c91c2c0c"
+      "git_blob_sha": "bda4de248f8931a2923ec66c79a77a04f5fd9c80"
     },
     {
       "path": "runtime/abc/run-fsm.yaml",
