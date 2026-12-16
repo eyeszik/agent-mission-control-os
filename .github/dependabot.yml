@@ -82,6 +82,10 @@ updates:
       # council extra unresolvable. Remove this entry when the crewai pin accepts portalocker 2.8+.
       - dependency-name: "portalocker"
         versions: [">=2.8"]
+      # instructor 1.15.4 requires jiter<0.15, so #405 (jiter 0.18.0) made the council extra
+      # unresolvable. Remove this entry when the instructor pin accepts jiter 0.15 or later.
+      - dependency-name: "jiter"
+        versions: [">=0.15"]
     # psycopg pins its compiled twin exactly (psycopg 3.3.8 requires psycopg-binary==3.3.8), so a
     # bump of one without the other is unresolvable (#266). Update them in one pull request.
     # crewai pins crewai-cli and crewai-core to its own exact version (crewai 1.15.44 requires
