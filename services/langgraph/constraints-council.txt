@@ -36,7 +36,7 @@ google-re2==1.1.20251105
 googleapis-common-protos==1.75.0
 grpcio==1.86.0
 h11==0.16.0
-hf-xet==1.8.0
+hf-xet==1.8.2
 httpcore==1.0.9
 httpcore2==2.16.0
 httptools==0.9.0
@@ -107,7 +107,7 @@ platformdirs==4.14.5
 pluggy==1.7.0
 portalocker==2.7.0
 propcache==0.5.4
-protobuf==5.29.6
+protobuf==7.37.0
 psycopg==3.3.10
 psycopg-binary==3.3.10
 psycopg-pool==3.3.4
@@ -132,7 +132,7 @@ regex==2026.1.15
 requests==2.34.2
 requests-oauthlib==2.0.0
 requests-toolbelt==1.0.0
-rich==14.3.4
+rich==15.0.0
 rpds-py==2026.9.1
 shellingham==1.5.4
 six==1.17.0
