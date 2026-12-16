@@ -53,7 +53,7 @@ jiter==0.14.0
 jmespath==1.1.0
 json5==0.10.0
 json_repair==0.60.1
-jsonpatch==1.44
+jsonpatch==1.46
 jsonpointer==3.10
 jsonref==1.1.0
 jsonschema==4.26.0
