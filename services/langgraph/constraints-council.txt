@@ -88,9 +88,9 @@ openai==2.54.0
 openpyxl==3.1.5
 opentelemetry-api==1.45.2
 opentelemetry-exporter-http-transport==0.66b2
-opentelemetry-exporter-otlp-common==0.66b2
-opentelemetry-exporter-otlp-proto-common==1.45.2
-opentelemetry-exporter-otlp-proto-grpc==1.45.2
+opentelemetry-exporter-otlp-common==0.67b1
+opentelemetry-exporter-otlp-proto-common==1.46.1
+opentelemetry-exporter-otlp-proto-grpc==1.46.1
 opentelemetry-exporter-otlp-proto-http==1.45.2
 opentelemetry-proto==1.45.2
 opentelemetry-sdk==1.45.2
@@ -105,7 +105,7 @@ pendulum==3.3.0
 pillow==13.0.0
 platformdirs==4.14.5
 pluggy==1.7.0
-portalocker==2.7.0
+portalocker==4.4.2
 propcache==0.5.4
 protobuf==5.29.6
 psycopg==3.3.10
