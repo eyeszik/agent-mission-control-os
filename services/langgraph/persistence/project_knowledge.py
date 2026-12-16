@@ -32,6 +32,14 @@ from services.langgraph.agency.project_os.memory import (
     resolve,
     validate_placement,
 )
+from services.langgraph.agency.project_os.research import (
+    ACQUISITION_SUBJECT_PREFIX,
+    DECISION_SUBJECT_PREFIX,
+    EvidenceRefStatus,
+    classify_evidence,
+    decision_blockers,
+    parse_evidence_ref,
+)
 from services.langgraph.agency.project_os.models import (
     GrowthExperiment,
     KnowledgeCapsuleMeta,
@@ -110,6 +118,7 @@ def write_memory(
     validate_placement(scope=scope, authority=authority, project_id=project_id, thread_id=thread_id)
     if scope == "M1_BRAND_CANON" and not list(source_refs):
         raise MemoryPolicyError("brand canon must cite its approved source (e.g. the brand_core version ref)")
+    _guard_strategy_decision(tenant_id=tenant_id, project_id=project_id, authority=authority, subject_key=subject_key, body=body)
     if project_id is not None:
         require_project_workspace(project_id)
     content_hash = sha256_bytes(canonical_json({"scope": scope, "subject": subject_key, "body": dict(body)}))
@@ -203,6 +212,20 @@ def invalidate_memory(*, memory_id: str, project_id: Optional[str]) -> None:
             raise ProjectNotFoundError("memory record not found in this scope")
 
 
+def _guard_strategy_decision(*, tenant_id: str, project_id: Optional[str], authority: str, subject_key: str, body: Mapping[str, Any]) -> None:
+    """A strategy decision becomes APPROVED_PROJECT_DECISION only when every
+    evidence reference it cites resolves to VERIFIED knowledge in this project.
+    Proposals (lower authority) may cite unresolved evidence; they are not decisions."""
+    if not subject_key.startswith(DECISION_SUBJECT_PREFIX) or authority != "APPROVED_PROJECT_DECISION":
+        return
+    if project_id is None:
+        raise MemoryPolicyError("a strategy decision belongs to a project")
+    refs = [str(ref) for ref in (body.get("evidence_refs") or [])]
+    blockers = decision_blockers(refs, resolve_evidence_refs(tenant_id=tenant_id, project_id=project_id, refs=refs))
+    if blockers:
+        raise MemoryPolicyError("strategy decision cites evidence that is not verified: " + ", ".join(blockers))
+
+
 # --------------------------------------------------------------------------
 # KnowledgeOps
 # --------------------------------------------------------------------------
@@ -250,6 +273,34 @@ def ingest_knowledge(*, tenant_id: str, document: SourceDocument, project_id: Op
         )
         row = db.execute(f"SELECT * FROM {table('knowledge_items')} WHERE item_id = ?", (item_id,)).fetchone()
     return _knowledge(row)
+
+
+def acquisition_method(db: Any, *, tenant_id: str, project_id: str, item_id: str) -> Optional[str]:
+    row = db.execute(
+        f"SELECT body FROM {table('memory_records')} WHERE tenant_id = ? AND project_id = ? AND subject_key = ? AND status = 'ACTIVE'",
+        (tenant_id, project_id, f"{ACQUISITION_SUBJECT_PREFIX}{item_id}"),
+    ).fetchone()
+    return _dict(normalize_record(row)["body"]).get("method") if row is not None else None
+
+
+def resolve_evidence_refs(*, tenant_id: str, project_id: str, refs: Iterable[str]) -> dict[str, EvidenceRefStatus]:
+    """Resolve ``knowledge:<item>`` refs inside one tenant AND project. A ref to
+    another project's (or tenant's) capsule is MISSING here, never borrowed."""
+    statuses: dict[str, EvidenceRefStatus] = {}
+    with transaction() as db:
+        for ref in refs:
+            item_id = parse_evidence_ref(ref)
+            if item_id is None:
+                statuses[ref] = EvidenceRefStatus.MALFORMED
+                continue
+            row = db.execute(
+                f"SELECT * FROM {table('knowledge_items')} WHERE item_id = ? AND tenant_id = ? AND project_id = ?",
+                (item_id, tenant_id, project_id),
+            ).fetchone()
+            capsule = _knowledge(row) if row is not None else None
+            method = acquisition_method(db, tenant_id=tenant_id, project_id=project_id, item_id=item_id) if capsule else None
+            statuses[ref] = classify_evidence(capsule, method)
+    return statuses
 
 
 def list_knowledge(*, tenant_id: str, project_id: Optional[str], status: Optional[str] = None) -> list[KnowledgeCapsuleMeta]:

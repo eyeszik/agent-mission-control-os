@@ -204,7 +204,7 @@
     },
     {
       "path": "packages/shared/src/index.ts",
-      "git_blob_sha": "85ceae395a2e1b310a33d0f5262a1caad4898e2c"
+      "git_blob_sha": "b732b356773aed01fd55ba78080c241012617eeb"
     },
     {
       "path": "packages/shared/src/schemas/ace-fixtures.json",
@@ -996,7 +996,7 @@
     },
     {
       "path": "services/langgraph/api/routes/portfolio.py",
-      "git_blob_sha": "7be915a3b183a30a11c552397538eab11cf00761"
+      "git_blob_sha": "f71921d367e0fb0eedd34ab7b302a6a30e8488cf"
     },
     {
       "path": "services/langgraph/api/routes/project_ops.py",
@@ -1156,7 +1156,11 @@
     },
     {
       "path": "services/langgraph/persistence/project_knowledge.py",
-      "git_blob_sha": "ff7a99fbf0728edd549718f40723de60721b89d8"
+      "git_blob_sha": "c4a3906577ea5d47415d3ed7bdfa06b2886651e4"
+    },
+    {
+      "path": "services/langgraph/persistence/project_research.py",
+      "git_blob_sha": "e86d9e0eea44505f69a1912d51cd5ffdc7abaadb"
     },
     {
       "path": "services/langgraph/persistence/project_media.py",
