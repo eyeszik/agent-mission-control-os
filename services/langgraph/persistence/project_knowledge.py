@@ -204,10 +204,9 @@ def promote_memory(*, memory_id: str, to_authority: str, actor: str, project_id:
 
 def invalidate_memory(*, memory_id: str, project_id: Optional[str]) -> None:
     with transaction(write=True) as db:
-        cursor = db.execute(
-            f"UPDATE {table('memory_records')} SET status = 'INVALIDATED' WHERE memory_id = ? AND (project_id = ? OR (? IS NULL AND project_id IS NULL))",
-            (memory_id, project_id, project_id),
-        )
+        # Choose the predicate here: an untyped "? IS NULL" parameter is rejected by PostgreSQL.
+        scope, params = ("project_id IS NULL", (memory_id,)) if project_id is None else ("project_id = ?", (memory_id, project_id))
+        cursor = db.execute(f"UPDATE {table('memory_records')} SET status = 'INVALIDATED' WHERE memory_id = ? AND {scope}", params)
         if cursor.rowcount != 1:
             raise ProjectNotFoundError("memory record not found in this scope")
 
