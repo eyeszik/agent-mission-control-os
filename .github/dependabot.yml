@@ -78,6 +78,10 @@ updates:
       # only together with the opentelemetry 1.x release that requires it, then lift this.
       - dependency-name: "opentelemetry-exporter-otlp-common"
         versions: [">=0.67"]
+      # crewai 1.15.52 requires portalocker~=2.7.0 (<2.8), so #404 (portalocker 4.4.2) made the
+      # council extra unresolvable. Remove this entry when the crewai pin accepts portalocker 2.8+.
+      - dependency-name: "portalocker"
+        versions: [">=2.8"]
     # psycopg pins its compiled twin exactly (psycopg 3.3.8 requires psycopg-binary==3.3.8), so a
     # bump of one without the other is unresolvable (#266). Update them in one pull request.
     # crewai pins crewai-cli and crewai-core to its own exact version (crewai 1.15.44 requires
@@ -92,6 +96,12 @@ updates:
           - "crewai"
           - "crewai-cli"
           - "crewai-core"
+      # The opentelemetry exporters pin each other exactly (opentelemetry-exporter-otlp-proto-http
+      # 1.45.2 requires opentelemetry-exporter-otlp-proto-common==1.45.2), so #406 bumping
+      # proto-common alone made the council extra unresolvable. Update the family in one PR.
+      opentelemetry:
+        patterns:
+          - "opentelemetry-*"
 
   # =========================================================
   # 3. PNPM — ROOT MONOREPO
