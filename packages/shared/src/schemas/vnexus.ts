@@ -196,6 +196,20 @@ export const ImpactSchema = z.object({
   affected: z.array(z.object({ node_id: z.string(), kind: VnexusNodeKindSchema, label: z.string(), path: z.array(z.string()) }).strict()),
 }).strict();
 
+// GET /vnexus/brands/{id}/research/regeneration: research cited by an approved genome that no longer resolves (A13).
+export const StaleResearchSchema = z.object({
+  evidence_node_id: z.string(), ref: z.string(), project_id: z.string(), status: z.string(), genome_version_node_id: z.string(),
+  genome_version_id: z.string(), keys: z.array(z.string()),
+}).strict();
+
+export const ResearchRegenerationSchema = z.object({
+  brand_id: z.string(),
+  status: z.enum(['CURRENT', 'REGENERATION_REQUIRED']),
+  checked: z.number().int(),
+  stale_evidence: z.array(StaleResearchSchema),
+  impact: ImpactSchema,
+}).strict();
+
 export const ProviderSchema = z.object({
   provider_id: z.string(), kind: z.enum(['LOCAL', 'HOSTED', 'MOCK']), version: z.string(), description: z.string(),
   capabilities: z.array(VnexusCapabilitySchema), status: VnexusProviderStatusSchema, blockers: z.array(z.string()),
@@ -263,6 +277,7 @@ export type BranchComparison = z.infer<typeof BranchComparisonSchema>;
 export type GraphView = z.infer<typeof GraphViewSchema>;
 export type GraphNode = z.infer<typeof GraphNodeSchema>;
 export type Impact = z.infer<typeof ImpactSchema>;
+export type ResearchRegeneration = z.infer<typeof ResearchRegenerationSchema>;
 export type MediaProvider = z.infer<typeof ProviderSchema>;
 export type MediaJob = z.infer<typeof MediaJobSchema>;
 export type ImmuneScan = z.infer<typeof ImmuneScanSchema>;

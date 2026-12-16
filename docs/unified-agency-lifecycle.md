@@ -35,7 +35,7 @@ The repository reported `knowledge_fetching: NOT_AVAILABLE`: a restricted fetch 
 | A10 durable workers | `agency/durable` (`RuntimeActive` false; no deployed worker) | not re-verified | — |
 | A11 governed distribution | ACE gateway, outbox; publication dry-run only | PROVIDER_GAP by design | — |
 | A12 measurements → learning | `LearningLedger`, `NOT_MEASURED` stance | not re-verified | — |
-| A13 selective regeneration | Foundry genome invalidation | not re-verified | Add research-evidence revision to the invalidation closure once A03 reaches the genome |
+| A13 selective regeneration | Foundry genome invalidation; VNEXUS brand graph `impact` | PARTIAL (slice 3): a research revision reaches the approved VNEXUS genome that cites it and the graph-linked outputs derived from it; new production from that genome is refused | Brand-book freshness and Foundry artifact invalidation do not yet consume research revisions; regeneration itself stays a human-started run |
 | A14 security | this slice adds E/H tests above | PARTIAL | — |
 | A15 CI evidence | GitHub Actions on the PR head | see PR | — |
 
@@ -47,6 +47,17 @@ The repository reported `knowledge_fetching: NOT_AVAILABLE`: a restricted fetch 
 | Drift during review | `settle_version` (unchanged path, readiness re-run) | Approval of a version whose cited decision was invalidated is refused to DRAFT with reason "cited research evidence no longer resolves" | `::test_decision_invalidated_during_review_sends_the_version_back` | VERIFIED |
 | Campaign research claims | `intelligence_service._require_research` | RESEARCHED segments / proof points citing project research must resolve (422 otherwise); other citations unchanged | `::test_researched_segments_must_resolve` | VERIFIED |
 | Contract + UI | `ReadinessSchema.evidence_findings`, `EvidenceFindingSchema`, VNEXUS Studio readiness list | Fixture gains one key | `test_vnexus_contracts.py`, `@amc/shared` vitest, `@amc/web` typecheck, `verify:ui` | VERIFIED |
+
+## Slice 3 — A13: research revision → genome → derived outputs
+
+| Requirement | Owner / path | Implementation | Evidence | Status |
+|---|---|---|---|---|
+| Approved genome records its research | `creative_service.record_genome_decision` → `_link_research` | On approval, `GenomeVersion -SUPPORTED_BY-> Evidence` for each cited `knowledge:` / `strategy.decision:` ref; the Evidence node keeps the ref and the version's project. Existing edge kinds and node kinds only; no migration | `test_vnexus_research_regeneration.py::test_approved_genome_records_the_research_it_cites` | VERIFIED |
+| Regeneration plan | `creative_service.research_regeneration`, `GET /vnexus/brands/{id}/research/regeneration` | Re-resolves every current research citation in its own project; anything not VERIFIED/APPROVED is listed with the genome version and keys, and the existing `Graph.impact` names every output derived from that version. Read-only: nothing approved, revoked or regenerated | `::test_research_revision_plans_regeneration_and_blocks_new_production`, `::test_a_revised_genome_clears_the_plan` | VERIFIED |
+| Fail closed on stale research | `production._require_current_research` (inside `approved_projection`) | Identity, experience, video, art direction, campaigns and directions that start from an approved genome whose cited research no longer resolves get `VNEXUS_BLOCKED`; the approved version itself is not revoked | same | VERIFIED |
+| Contract + security | `ResearchRegenerationSchema`, `StaleResearchSchema`; route sweep | Fixture gains one key, captured from the real route | `test_vnexus_contracts.py`, `test_vnexus_security.py`, `@amc/shared` vitest | VERIFIED |
+
+Not covered yet: brand-book `freshness` and Foundry `depends_on` invalidation do not consume research revisions, and outputs produced before this slice have no `SUPPORTED_BY` path (their genome versions predate it).
 
 ## Completion levels (this slice)
 

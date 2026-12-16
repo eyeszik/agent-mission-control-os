@@ -408,6 +408,12 @@ def node_evidence(node_id: str, as_of: Optional[str] = None, principal: Principa
     return creative_service.evidence(principal, node_id, as_of=as_of)
 
 
+@router.get("/brands/{brand_id}/research/regeneration")
+@vnexus_errors
+def research_regeneration(brand_id: str, principal: Principal = Depends(get_principal)) -> dict:
+    return {"plan": creative_service.research_regeneration(principal, brand_id)}
+
+
 @router.post("/brands/{brand_id}/graph/impact")
 @vnexus_errors
 def graph_impact(brand_id: str, req: ImpactRequest, principal: Principal = Depends(get_principal)) -> dict:

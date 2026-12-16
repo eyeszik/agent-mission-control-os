@@ -206,3 +206,9 @@ A provenance entry whose `source_ref` is `knowledge:<id>` or `strategy.decision:
 VERIFIED / APPROVED as `evidence_findings`; such a version cannot be submitted, and `settle_version` returns it to
 DRAFT if the evidence stops resolving while it is in review. Campaign plans apply the same rule to RESEARCHED
 segments and proof points. Other `source_ref` values keep their previous meaning. See `docs/memory-knowledge.md`.
+
+When such a version is approved, the brand graph records `GenomeVersion -SUPPORTED_BY-> Evidence` for each cited
+ref. `GET /vnexus/brands/{id}/research/regeneration` re-resolves those refs: anything that stopped resolving is
+listed with the genome version and keys it supports, and `impact` names the outputs derived from that version.
+Production from an approved genome whose cited research no longer resolves is refused (`VNEXUS_BLOCKED`) until a
+revised version is approved. The plan is read-only; it revokes nothing and regenerates nothing.
