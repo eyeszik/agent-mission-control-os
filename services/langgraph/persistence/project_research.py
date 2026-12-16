@@ -14,7 +14,7 @@ from __future__ import annotations
 import hashlib
 import os
 from datetime import datetime, timezone
-from typing import Any, Callable, Mapping, Optional
+from typing import Any, Callable, Iterable, Mapping, Optional
 
 from services.langgraph.agency.project_os.knowledge import SourceDocument
 from services.langgraph.agency.project_os.models import KnowledgeCapsuleMeta
@@ -219,3 +219,29 @@ def assert_not_reserved_subject(subject_key: str) -> None:
     not forge one (e.g. relabel a FIXTURE as PUBLIC_FETCH)."""
     if subject_key.startswith(ACQUISITION_SUBJECT_PREFIX):
         raise ProjectConflictError("research.acquisition:* memory is written only by research acquisition")
+
+
+def _decision_status(tenant_id: str, project_id: str, key: str) -> str:
+    """APPROVED only for an active APPROVED_PROJECT_DECISION whose evidence still
+    resolves; a proposal is PROPOSED; an approved decision whose evidence no
+    longer verifies is STALE_EVIDENCE."""
+    subject = f"{DECISION_SUBJECT_PREFIX}{key}"
+    active = [r for r in list_memory(tenant_id=tenant_id, project_id=project_id, scope="M2_PROJECT", status="ACTIVE")
+              if r.subject_key == subject]
+    approved = [r for r in active if r.authority.value == "APPROVED_PROJECT_DECISION"]
+    if not approved:
+        return "PROPOSED" if active else "MISSING"
+    refs = [str(ref) for ref in approved[0].body.get("evidence_refs") or []]
+    statuses = resolve_evidence_refs(tenant_id=tenant_id, project_id=project_id, refs=refs)
+    return "STALE_EVIDENCE" if decision_blockers(refs, statuses) else "APPROVED"
+
+
+def resolve_research_refs(*, tenant_id: str, project_id: str, refs: Iterable[str]) -> dict[str, str]:
+    """``knowledge:`` and ``strategy.decision:`` refs, resolved inside one project."""
+    refs = list(dict.fromkeys(refs))
+    knowledge = [r for r in refs if not r.startswith(DECISION_SUBJECT_PREFIX)]
+    out = {ref: status.value for ref, status in resolve_evidence_refs(tenant_id=tenant_id, project_id=project_id, refs=knowledge).items()}
+    for ref in refs:
+        if ref.startswith(DECISION_SUBJECT_PREFIX):
+            out[ref] = _decision_status(tenant_id, project_id, ref[len(DECISION_SUBJECT_PREFIX):])
+    return out

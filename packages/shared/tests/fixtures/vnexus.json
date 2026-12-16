@@ -1223,6 +1223,7 @@
     "blocking_findings": [],
     "conflicts": [],
     "content_hash": "c1a82fa1da510ac0dee0acf76d831ca1f5c86ee4073dedcb40efa86827536c12",
+    "evidence_findings": [],
     "ready": true,
     "resolution_hash": "2649fc40346a9ba1e65ed9b927ae6f221debfcd31a1acca6e5e0406ac833cfc2",
     "self_findings": [],

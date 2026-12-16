@@ -100,9 +100,15 @@ export const ResolveResponseSchema = z.object({
   }).strict()),
 }).strict();
 
+// Research claims in genome provenance (`knowledge:` / `strategy.decision:`) that do not resolve in the version's project.
+export const EvidenceFindingSchema = z.object({
+  key: z.string(), ref: z.string().max(300), status: z.string(), detail: z.string(),
+}).strict();
+
 export const ReadinessSchema = z.object({
   version_id: z.string(), content_hash: z.string(), resolution_hash: z.string(), conflicts: z.array(GenomeConflictSchema),
-  blocking_findings: z.array(ConstraintFindingSchema), self_findings: z.array(ConstraintFindingSchema), ready: z.boolean(),
+  blocking_findings: z.array(ConstraintFindingSchema), self_findings: z.array(ConstraintFindingSchema),
+  evidence_findings: z.array(EvidenceFindingSchema), ready: z.boolean(),
 }).strict();
 
 export const ValueChangeSchema = z.object({ key: z.string(), before: GenomeValueSchema, after: GenomeValueSchema }).strict();

@@ -198,3 +198,11 @@ Chromium, Pillow and FFmpeg tests are skipped, and verification reports `NOT_RUN
 ## Brand book
 
 The 24-page brand book, its incremental build and its approval flow are documented in [`vnexus-brandbook.md`](vnexus-brandbook.md).
+
+## Research evidence in genome provenance
+
+A provenance entry whose `source_ref` is `knowledge:<id>` or `strategy.decision:<key>` is a research claim
+(`agency/vnexus/evidence.py`). `readiness` resolves it in the version's own project and reports anything not
+VERIFIED / APPROVED as `evidence_findings`; such a version cannot be submitted, and `settle_version` returns it to
+DRAFT if the evidence stops resolving while it is in review. Campaign plans apply the same rule to RESEARCHED
+segments and proof points. Other `source_ref` values keep their previous meaning. See `docs/memory-knowledge.md`.

@@ -26,7 +26,7 @@ The repository reported `knowledge_fetching: NOT_AVAILABLE`: a restricted fetch 
 |---|---|---|---|
 | A01 intake → persistent project | `agency/intake`, Project OS | not re-verified | Have intake emit research questions through `define_question` |
 | A02 research acquisition | this slice | PARTIAL: fixture-broker VERIFIED; live public fetch BLOCKED here | Run the acquisition test on a host whose egress admits IP-pinned CONNECT; add a search/discovery provider (none is approved: PROVIDER_GAP) |
-| A03 research → strategy → genome | this slice + VNEXUS genome `source_evidence_refs` | PARTIAL: research → decision VERIFIED; decision → genome not connected | Resolve VNEXUS `source_evidence_refs` and marketing `RESEARCHED` segments through `resolve_evidence_refs`; refuse genome approval on unverified refs |
+| A03 research → strategy → genome | `agency/vnexus/evidence.py`, `service.readiness`, `intelligence_service.plan_campaign` | VERIFIED (slice 2): a genome version citing `knowledge:` / `strategy.decision:` in provenance cannot be submitted or settled as APPROVED unless each resolves in its project; a decision invalidated during review returns the version to DRAFT; RESEARCHED segments and proof points citing research must resolve | Carry genome-property → derivative lineage into production outputs; feed research revisions into the invalidation closure (A13) |
 | A04 qualified skill execution | `agency/skills`, `compiled`, `role_os` | not re-verified | — |
 | A05/A06 identity, brand book, design system | Foundry, AVIC, VNEXUS brandbook, `ui_ux` DTCG compiler | not re-verified | — |
 | A07 workspace / deliverables | Project OS `workspace.py`, `foundry.studio.store` | not re-verified | — |
@@ -38,6 +38,15 @@ The repository reported `knowledge_fetching: NOT_AVAILABLE`: a restricted fetch 
 | A13 selective regeneration | Foundry genome invalidation | not re-verified | Add research-evidence revision to the invalidation closure once A03 reaches the genome |
 | A14 security | this slice adds E/H tests above | PARTIAL | — |
 | A15 CI evidence | GitHub Actions on the PR head | see PR | — |
+
+## Slice 2 — research → strategy → VNEXUS genome
+
+| Requirement | Owner / path | Implementation | Evidence | Status |
+|---|---|---|---|---|
+| Genome properties cite research | `agency/vnexus/evidence.py` (pure), `service._evidence_findings` | Provenance `source_ref` of `knowledge:<id>` must be VERIFIED and of `strategy.decision:<key>` must be an APPROVED decision whose evidence still verifies, both in the version's own project. Reported as `readiness.evidence_findings`; `ready` requires none. No genome schema change. | `test_vnexus_research_evidence.py` (7) | VERIFIED |
+| Drift during review | `settle_version` (unchanged path, readiness re-run) | Approval of a version whose cited decision was invalidated is refused to DRAFT with reason "cited research evidence no longer resolves" | `::test_decision_invalidated_during_review_sends_the_version_back` | VERIFIED |
+| Campaign research claims | `intelligence_service._require_research` | RESEARCHED segments / proof points citing project research must resolve (422 otherwise); other citations unchanged | `::test_researched_segments_must_resolve` | VERIFIED |
+| Contract + UI | `ReadinessSchema.evidence_findings`, `EvidenceFindingSchema`, VNEXUS Studio readiness list | Fixture gains one key | `test_vnexus_contracts.py`, `@amc/shared` vitest, `@amc/web` typecheck, `verify:ui` | VERIFIED |
 
 ## Completion levels (this slice)
 
