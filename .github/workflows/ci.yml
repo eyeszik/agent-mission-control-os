@@ -55,6 +55,13 @@ jobs:
       - name: Verify Source-to-AGM reconciliation and cross-stack parity
         run: python scripts/verify_source_reconciliation.py
 
+      # Offline: every exact pin in constraints-council.txt must satisfy what the other
+      # pinned packages require of it (snapshot in constraints-council.requires.json).
+      # Catches a Dependabot bump that breaks the council extra in under a second, naming
+      # the constraining package and the known-good pin; see docs/council-constraints.md.
+      - name: Verify council constraints are coherent
+        run: python scripts/verify_council_constraints.py
+
       - name: Compile Python sources
         run: python -m compileall -q services/langgraph scripts
 
@@ -91,8 +98,17 @@ jobs:
           retention-days: 7
 
   backend-postgres:
-    name: Backend on PostgreSQL (migrations + pytest)
+    name: Backend on PostgreSQL (migrations + pytest) (shard ${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
+    # The suite took 34-59 minutes in one job depending on runner load, against a
+    # 60-minute cap that had already been raised from 20 and 45. Two shards, each with
+    # its own disposable Postgres, halve the work per job instead of raising the cap
+    # again. .github/scripts/shard_tests.py balances by recorded timings and proves
+    # that the shards partition the test files exactly.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     services:
       postgres:
         image: postgres:16
@@ -139,7 +155,8 @@ jobs:
         # exists only to stop an unbounded lock wait from holding the job open.
         # 45 was then hit on a slow runner with no test failing: master run
         # 46064031670 (#313) was cut at 45:12 while #315's run took ~33. 60
-        # keeps that headroom without hiding a real hang.
+        # keeps that headroom without hiding a real hang. Sharded (see the job comment),
+        # each shard carries about half the suite, so 60 is now about double headroom.
         timeout-minutes: 60
         env:
           AMC_DATABASE_BACKEND: postgres
@@ -150,13 +167,17 @@ jobs:
           AMC_EXPORT_ROOT: /tmp/amc-exports-pg-${{ github.run_id }}
         run: |
           set -o pipefail
-          python -m pytest services/langgraph/tests -q -rf --junitxml=/tmp/junit-pg.xml 2>&1 | tee /tmp/pytest-pg.log
+          python .github/scripts/shard_tests.py --shards 2 --plan
+          python .github/scripts/shard_tests.py --shards 2 --index "${{ matrix.shard }}" > /tmp/pg-shard-files.txt
+          echo "shard ${{ matrix.shard }}/2: $(wc -l < /tmp/pg-shard-files.txt) test files"
+          mapfile -t shard_files < /tmp/pg-shard-files.txt
+          python -m pytest "${shard_files[@]}" -q -rf --junitxml=/tmp/junit-pg.xml 2>&1 | tee /tmp/pytest-pg.log
 
       - name: Summarize failing tests (last 100 lines of pytest output)
         if: failure()
         run: |
           {
-            echo "### backend-postgres pytest output (last 100 lines)"
+            echo "### backend-postgres shard ${{ matrix.shard }}/2 pytest output (last 100 lines)"
             echo '```'
             tail -n 100 /tmp/pytest-pg.log || true
             echo '```'
@@ -171,15 +192,33 @@ jobs:
           AMC_FAILURE_LOG: /tmp/pytest-pg.log
         run: python .github/scripts/annotate-junit-failures.py /tmp/junit-pg.xml
 
-      - name: Upload JUnit results on failure
-        if: failure()
+      # Always uploaded: besides failure evidence, the per-shard JUnit is the input for
+      # refreshing shard balance (shard_tests.py --update junit-pg-*.xml).
+      - name: Upload JUnit results
+        if: always()
         timeout-minutes: 3
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: backend-postgres-junit-${{ github.run_id }}-${{ github.run_attempt }}
+          name: backend-postgres-junit-shard${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: /tmp/junit-pg.xml
           if-no-files-found: warn
           retention-days: 7
+
+  backend-postgres-result:
+    # One stable check name for the sharded job, so it can be made a required check.
+    # Fails closed: anything but success in every shard (failure, cancelled, skipped) is red.
+    name: Backend on PostgreSQL (migrations + pytest)
+    needs: backend-postgres
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every PostgreSQL shard to succeed
+        env:
+          SHARDS_RESULT: ${{ needs.backend-postgres.result }}
+        run: |
+          echo "PostgreSQL shards: $SHARDS_RESULT"
+          test "$SHARDS_RESULT" = "success"
 
   backend-council:
     name: Mission Council engines (CrewAI + AutoGen + MCP, offline)
