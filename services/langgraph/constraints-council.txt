@@ -21,7 +21,7 @@ click==8.5.1
 crewai==1.15.52
 crewai-cli==1.15.52
 crewai-core==1.15.52
-cryptography==50.0.2
+cryptography==51.0.1
 deprecation==2.1.0
 distro==1.9.0
 docstring_parser==0.18.0
