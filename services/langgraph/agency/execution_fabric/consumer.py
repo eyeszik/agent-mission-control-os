@@ -45,7 +45,13 @@ from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.agency.execution.models import ExecutionReceipt, FailureFingerprint, ObservationReceipt
 from services.langgraph.agency.kernel.lifecycle import TransitionContext, release_guard_failures
 from services.langgraph.agency.kernel.roles import RoleContractError, assert_role_may_produce, get_role
-from services.langgraph.agency.project_os.storage import LocalStorageAdapter, StorageAdapter
+from services.langgraph.agency.project_os.storage import (
+    LocalStorageAdapter,
+    StorageAdapter,
+    StorageIntegrityError,
+    StorageUnavailable,
+)
+from services.langgraph.agency.project_os.models import ArtifactVersionRecord
 from services.langgraph.agency.project_os.vocabulary import ActivityType
 from services.langgraph.agency.skills.dispatcher import (
     SKILL_RUNTIME_VERSION,
@@ -54,10 +60,12 @@ from services.langgraph.agency.skills.dispatcher import (
     dispatch_skill,
 )
 from services.langgraph.persistence import idempotency as wal
-from services.langgraph.persistence.agency_kernel import StaleArtifactVersionError, get_artifact
+from services.langgraph.persistence.agency_kernel import StaleArtifactVersionError, ensure_artifact_dependency, get_artifact
 from services.langgraph.persistence.projects import (
     ProjectConflictError,
+    ProjectNotFoundError,
     append_project_event,
+    artifact_history,
     create_project_artifact,
     ensure_project_workspace,
     project_artifact_id,
@@ -191,14 +199,36 @@ def _ensure_run(run_id: str, context: ExecutionContext, schedule: MissionSchedul
                        "plan_hash": schedule.plan_hash, "mode": context.mode, "source": schedule.source})
 
 
-def _artifact_text(adapter: StorageAdapter, artifact_id: str) -> str | None:
-    record = get_artifact(artifact_id)
-    location = (record or {}).get("content_location")
-    if not location:
+def _split_ref(artifact_ref: str) -> tuple[str, int] | None:
+    artifact_id, sep, version = artifact_ref.rpartition(":v")
+    return (artifact_id, int(version)) if sep and version.isdigit() else None
+
+
+def _version_record(project_id: str, artifact_id: str, version: int) -> ArtifactVersionRecord | None:
+    """The recorded history entry for one exact version, scoped to the project; None when absent."""
+    try:
+        history = artifact_history(project_id, artifact_id)
+    except ProjectNotFoundError:
+        return None
+    return next((v for v in history if v.version == version), None)
+
+
+def _artifact_text(adapter: StorageAdapter, project_id: str, artifact_ref: str) -> str | None:
+    """The bytes of exactly ``artifact_ref`` (``<id>:v<n>``), verified against that version's recorded hash.
+
+    Never the current head: a later revision must not be substituted silently. Missing, unreadable,
+    corrupt or hash-mismatched bytes return None, and the caller blocks rather than runs without them.
+    """
+    parsed = _split_ref(artifact_ref)
+    record = _version_record(project_id, *parsed) if parsed else None
+    if record is None or not record.content_location or not record.content_hash:
         return None
     try:
-        return adapter.get_bytes(location).decode("utf-8")
-    except (FileNotFoundError, UnicodeDecodeError):
+        data = adapter.get_bytes(record.content_location)
+        if hashlib.sha256(data).hexdigest() != record.content_hash:
+            return None
+        return data.decode("utf-8")
+    except (FileNotFoundError, UnicodeDecodeError, StorageIntegrityError, StorageUnavailable):
         return None
 
 
@@ -289,13 +319,8 @@ class _Consumer:
             payload["brand"] = self.brand.model_dump(mode="json")
         if self.ctx.client_inputs:
             payload["client"] = dict(self.ctx.client_inputs)
-        upstream: dict[str, str] = {}
-        for up in self._upstream_cells(cp):
-            outcome = self.outcomes.get(up)
-            if outcome and outcome.artifact_ref:
-                text = _artifact_text(self.adapter, outcome.artifact_ref.rsplit(":v", 1)[0])
-                if text is not None:
-                    upstream[self.s.cells[up].artifact_type or up] = text
+        upstream, upstream_blockers = self._upstream_inputs(cp)
+        reasons += upstream_blockers
         if upstream:
             payload["upstream"] = upstream
         capsules = [capsule_for("server_inputs", {"inputs": payload["inputs"], "brand": payload.get("brand")}, "SERVER_INPUT")]
@@ -310,6 +335,41 @@ class _Consumer:
         if package is not None:
             payload["instruction_package"] = package.model_dump(mode="json")
         return reasons, skill_id, payload
+
+    def _upstream_inputs(self, cp: CellPlan) -> tuple[dict[str, str], list[str]]:
+        """Exact-version upstream bytes keyed as before (by artifact type), or blockers. Never omitted silently."""
+        upstream: dict[str, str] = {}
+        blockers: list[str] = []
+        for up in self._upstream_cells(cp):
+            outcome = self.outcomes.get(up)
+            if outcome is None or outcome.state is not ExecutionState.SUCCEEDED:
+                continue  # already reported as UPSTREAM_NOT_SUCCEEDED
+            key = self.s.cells[up].artifact_type or up
+            text = _artifact_text(self.adapter, self.ctx.project_id, outcome.artifact_ref or "")
+            if text is None:
+                blockers.append(f"UPSTREAM_BYTES_UNAVAILABLE:{up}")
+            elif key in upstream:
+                blockers.append(f"CONTRACT_AMBIGUOUS_UPSTREAM_TYPE:{key}")
+            else:
+                upstream[key] = text
+        return upstream, blockers
+
+    def _upstream_artifact_ids(self, cp: CellPlan) -> list[str]:
+        refs = (self.outcomes[up].artifact_ref for up in self._upstream_cells(cp) if up in self.outcomes)
+        return sorted({parsed[0] for parsed in (_split_ref(r) for r in refs if r) if parsed})
+
+    def _link_upstreams(self, p: _Prepared) -> list[str]:
+        """Durable N4 dependency edges, so an upstream revision reaches this artifact's affected closure.
+
+        Returns the refused edges (cycle or engagement boundary); the caller blocks on any of them.
+        """
+        refused: list[str] = []
+        for upstream_id in self._upstream_artifact_ids(p.plan):
+            try:
+                ensure_artifact_dependency(p.artifact_id, upstream_id)
+            except ValueError:
+                refused.append(f"DEPENDENCY_EDGE_REFUSED:{upstream_id}")
+        return refused
 
     def _prepare(self, cp: CellPlan, wave: int) -> _Prepared | None:
         reasons, skill_id, payload = self._eligibility(cp)
@@ -345,6 +405,11 @@ class _Consumer:
             self._block(p.plan, wave, ["IDEMPOTENCY_CONFLICT"], state=ExecutionState.FAILED, idempotency_key=key)
             return False
         if state == "in_progress" and self._reconcile(p, wave, res["record"]) is not True:
+            return False
+        landed = self._own_landed_head(p) if state == "new" else None
+        if landed is not None:
+            # The record expired or was failed after our write had landed: adopt, never dispatch again.
+            self._adopt_landed(p, wave, landed)
             return False
         now = self.clock()
         p.permit = issue_permit(
@@ -390,13 +455,10 @@ class _Consumer:
                 if ref.startswith(f"target:{p.artifact_id}@v"):
                     pre_image = int(ref.rsplit("@v", 1)[1])
         head = get_artifact(p.artifact_id)
-        provenance = ((head or {}).get("metadata") or {}).get("v2", {}).get("provenance_ref")
-        if head is not None and provenance == f"execution:{key}":
+        landed = self._own_landed_head(p)
+        if landed is not None:
             # Our commit landed before the crash: adopt it, never write a second version.
-            result = {"artifact_ref": f"{p.artifact_id}:v{head['version']}", "content_hash": head.get("content_hash")}
-            self._write_receipts(p, head, attempts=1, reconciled=True)
-            wal.complete_idempotency(self.scope, key, result)
-            self._succeeded(p, wave, result, reconciled=True)
+            self._adopt_landed(p, wave, landed)
             return None
         head_version = int(head["version"]) if head else 0
         if pre_image is not None and head_version == pre_image:
@@ -534,12 +596,58 @@ class _Consumer:
         self._hook("after_artifact", p.plan.cell.cell_id, {"artifact_id": p.artifact_id})
         observed = self._write_receipts(p, head, attempts=p.attempts)
         if not observed:
-            wal.fail_idempotency(self.scope, key, "OBSERVATION_MISMATCH")
-            self._block(p.plan, wave, ["OBSERVATION_MISMATCH"], state=ExecutionState.FAILED, idempotency_key=key)
+            # EFFECT_LANDED + OBSERVATION_FAIL: the version exists, so the reservation stays 'executing'.
+            # Failing it would let the next run re-reserve it as new and write a duplicate version;
+            # instead the next run reconciles (after the lease) and adopts only on a passing read-back.
+            self._block(p.plan, wave, ["OBSERVATION_MISMATCH"], state=ExecutionState.NEEDS_HUMAN, idempotency_key=key)
+            return
+        refused = self._link_upstreams(p)
+        if refused:
+            # The version landed and was observed; keep the reservation 'executing' like any unfinished landed effect.
+            self._block(p.plan, wave, refused, state=ExecutionState.NEEDS_HUMAN, idempotency_key=key)
             return
         out = {"artifact_ref": f"{p.artifact_id}:v{head['version']}", "content_hash": head.get("content_hash")}
-        wal.complete_idempotency(self.scope, key, out)
-        self._succeeded(p, wave, out)
+        self._complete(p, wave, out)
+
+    def _own_landed_head(self, p: _Prepared) -> dict | None:
+        """The head iff this execution wrote it: provenance names our key AND the version's author is our actor.
+
+        Provenance metadata is carried forward by later revisions, so a human edit on top of our write
+        keeps our provenance_ref; the author check stops that edit being adopted as our result.
+        """
+        head = get_artifact(p.artifact_id)
+        provenance = ((head or {}).get("metadata") or {}).get("v2", {}).get("provenance_ref")
+        if head is None or provenance != f"execution:{p.request.idempotency_key}":
+            return None
+        record = _version_record(self.ctx.project_id, p.artifact_id, int(head["version"]))
+        return head if record is not None and record.created_by == self.ctx.actor else None
+
+    def _adopt_landed(self, p: _Prepared, wave: int, head: dict) -> None:
+        """EXACT_EFFECT_LANDED: adopt only on a passing independent read-back; otherwise keep the reservation
+        'executing' (so it is never re-reserved as new and redispatched) and hand it to a human."""
+        key = p.request.idempotency_key
+        if not self._write_receipts(p, head, attempts=max(1, p.attempts), reconciled=True):
+            self._block(p.plan, wave, ["RECONCILE_OBSERVATION_FAILED"], state=ExecutionState.NEEDS_HUMAN, idempotency_key=key)
+            return
+        refused = self._link_upstreams(p)
+        if refused:
+            self._block(p.plan, wave, refused, state=ExecutionState.NEEDS_HUMAN, idempotency_key=key)
+            return
+        result = {"artifact_ref": f"{p.artifact_id}:v{head['version']}", "content_hash": head.get("content_hash")}
+        self._complete(p, wave, result, reconciled=True)
+
+    def _complete(self, p: _Prepared, wave: int, result: dict, *, reconciled: bool = False) -> None:
+        """Durable completion, verified: a lost transition is accepted only if the stored record agrees."""
+        key = p.request.idempotency_key
+        if not wal.complete_idempotency(self.scope, key, result):
+            record = wal.get_idempotency_record(self.scope, key)
+            stored = (record or {}).get("result") or {}
+            if not (record and record["status"] == "completed" and stored.get("artifact_ref") == result["artifact_ref"]
+                    and stored.get("content_hash") == result["content_hash"]):
+                self._block(p.plan, wave, ["IDEMPOTENCY_COMPLETION_CONFLICT"], state=ExecutionState.NEEDS_HUMAN,
+                            idempotency_key=key)
+                return
+        self._succeeded(p, wave, result, reconciled=reconciled)
 
     def _write_receipts(self, p: _Prepared, head: dict, *, attempts: int, reconciled: bool = False) -> bool:
         now = self.clock()

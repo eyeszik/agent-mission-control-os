@@ -94,7 +94,7 @@ For each wave the planner emitted:
 1. **Freshness.** The wave plan is recomputed with the same scheduler. A different `wave_hash` refuses the whole mission (`STALE_WAVE_PLAN`), and nothing is written. Each cell's recorded input hashes are rechecked against the graph (`STALE_INPUT`).
 2. **Eligibility.** The fabric checks, in turn:
    - planner and work-order blockers, and held cells;
-   - upstream outcomes;
+   - upstream outcomes, read at the **exact committed version** each upstream reported (`<artifact>:v<n>`), never the current head. The bytes must match that version's recorded hash. Missing, unreadable or corrupt bytes block the cell with `UPSTREAM_BYTES_UNAVAILABLE:<cell>` instead of running without them, and two upstreams of one artifact type block with `CONTRACT_AMBIGUOUS_UPSTREAM_TYPE:<type>`;
    - server-issued authority;
    - the N3 role contract and the skill's capability;
    - the skill binding (its declared output must equal the cell's contract);
@@ -113,7 +113,10 @@ For each wave the planner emitted:
      2. persist the artifact with `provenance_ref = execution:<key>`;
      3. write the `ExecutionReceipt`;
      4. read the stored bytes back and compare SHA-256 for the `ObservationReceipt`;
-     5. complete the reservation.
+     5. register a durable N4 dependency edge to each upstream artifact, so a later upstream revision puts this artifact in its affected closure;
+     6. complete the reservation, then reread the stored record if the transition was lost. A completion is accepted only if the record agrees; otherwise the cell is `NEEDS_HUMAN` (`IDEMPOTENCY_COMPLETION_CONFLICT`).
+
+   A failed read-back after the version has landed is `NEEDS_HUMAN` (`OBSERVATION_MISMATCH`), and the reservation stays `executing`. Failing it would let the next run reserve the key afresh and write a duplicate version; instead the next run reconciles it.
 
    Object writes are content-addressed and atomic (temporary file plus rename) in the existing `LocalStorageAdapter`.
 5. **Reconcile before retry (EC5).** An uncommitted reservation older than `lease_seconds` is compared with the permit's pre-image. Inside the lease it is left alone (`EXECUTION_IN_PROGRESS_ELSEWHERE`).
@@ -121,8 +124,10 @@ For each wave the planner emitted:
    | What the reconciler finds | Action |
    | --- | --- |
    | Head version still equals the pre-image | Nothing landed: release the reservation, record `RECOVERING`, retry. |
-   | Head's provenance names this key | The write landed: adopt it. No second version is written. |
-   | Anything else | Halt with `RECONCILE_DIVERGENT`. |
+   | Head's provenance names this key and the head version's author is the fabric actor | The write landed: adopt it only if an independent read-back matches. No second version is written. A failed read-back is `NEEDS_HUMAN` (`RECONCILE_OBSERVATION_FAILED`) and the reservation stays `executing`. |
+   | Anything else (including a human revision on top of the landed write, which carries the provenance forward) | Halt with `RECONCILE_DIVERGENT`. |
+
+   The same adoption check runs when a key is reserved afresh, after its completed record expired or was failed: if the head is this key's own landed write, it is adopted, never dispatched again.
 
 **Bounded control.** At most `min(work-order max_attempts, 3)` attempts are made. The same failure fingerprint twice trips the circuit breaker and goes to a human (`NEEDS_HUMAN`). A validation failure is `FAILED` and is not retried: the producer must change. Output size and invocation count are budgeted (`BUDGET_EXCEEDED:*`).
 
