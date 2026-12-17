@@ -62,7 +62,7 @@ kubernetes==37.0.3
 lance-namespace==0.13.0
 lance-namespace-urllib3-client==0.13.0
 lancedb==0.41.0
-langchain-core==1.7.6
+langchain-core==1.7.7
 langchain-openai==1.7.4
 langchain-protocol==0.0.21
 langgraph==1.2.20
