@@ -56,7 +56,7 @@ lance-namespace-urllib3-client==0.13.0
 lancedb==0.41.0
 langchain-core==1.7.7
 langchain-openai==1.7.4
-langchain-protocol==0.0.21
+langchain-protocol==0.0.22
 langgraph==1.2.25
 langgraph-checkpoint==4.3.2
 langgraph-checkpoint-postgres==3.3.0
