@@ -1,0 +1,119 @@
+{
+  "lineage": {
+    "approval_blockers": [
+      "knowledge:kn-00000000000000000000:AWAITING_REVIEW"
+    ],
+    "approved": false,
+    "decision": {
+      "authority": "WORKING_CONTEXT",
+      "body": {
+        "alternatives": [],
+        "evidence_refs": [
+          "knowledge:kn-00000000000000000000"
+        ],
+        "rationale": "Curators protect pigments",
+        "statement": "Conservation-grade studio"
+      },
+      "content_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "created_at": "2026-12-16T00:00:00+00:00",
+      "created_by": "researcher-1",
+      "fresh_until": null,
+      "memory_id": "mem-0",
+      "project_id": "prj-test-000000000000",
+      "scope": "M2_PROJECT",
+      "source_refs": [
+        "knowledge:kn-00000000000000000000"
+      ],
+      "status": "ACTIVE",
+      "subject_key": "strategy.decision:positioning",
+      "supersedes": null,
+      "tenant_id": "tenant-events-test",
+      "thread_id": null
+    },
+    "evidence": [
+      {
+        "capsule": {
+          "claims": [
+            {
+              "contradicted_by": [],
+              "corroborating_sources": [],
+              "observed_date": "2026-12-16T00:00:00+00:00",
+              "text": "Museum curators require lighting that protects pigments from ultraviolet damage over many decades."
+            }
+          ],
+          "content_hash": "bc39348e0d4ca7bea977a212d26bb9cd56eb2c719aff6000cb01f1bb75d847d2",
+          "created_at": "2026-12-16T00:00:00+00:00",
+          "domain": "audience",
+          "evidence_score": 0.4,
+          "fetched_at": "2026-12-16T00:00:00+00:00",
+          "item_id": "kn-00000000000000000000",
+          "project_id": "prj-test-000000000000",
+          "rejection_reasons": [
+            "RIGHTS_UNKNOWN_SUMMARY_ONLY"
+          ],
+          "rights_class": "SUMMARY_ONLY",
+          "source_uri": "https://lumen.example/",
+          "stage": "REVIEW",
+          "status": "AWAITING_REVIEW",
+          "tenant_id": "tenant-events-test",
+          "updated_at": "2026-12-16T00:00:00+00:00"
+        },
+        "receipt": {
+          "body_stored": false,
+          "extractor": "stdlib-html.parser/v1",
+          "final_url": "https://lumen.example/",
+          "http_requests": 2,
+          "method": "PUBLIC_FETCH",
+          "requested_url": "https://lumen.example/",
+          "retrieved_at": "2026-12-16T00:00:00+00:00",
+          "robots_checked": true,
+          "source_sha256": "3718ee34c7c6ebe1f53ad7be188e518b519157ae2f9643b385b5b4f4266530ce",
+          "title": "Lighting buyers",
+          "truncated": false,
+          "untrusted_content": true
+        },
+        "ref": "knowledge:kn-00000000000000000000",
+        "status": "AWAITING_REVIEW"
+      }
+    ],
+    "questions": [
+      "audience-needs"
+    ]
+  },
+  "status": {
+    "project_id": "prj-test-000000000000",
+    "public_fetch_enabled": true,
+    "questions": [
+      {
+        "area": "audience",
+        "consequential": true,
+        "evidence": {
+          "knowledge:kn-00000000000000000000": "AWAITING_REVIEW"
+        },
+        "evidence_refs": [
+          "knowledge:kn-00000000000000000000"
+        ],
+        "not_applicable_reason": null,
+        "question_id": "audience-needs",
+        "status": "PROVISIONAL",
+        "text": "What do museum lighting buyers require?"
+      }
+    ],
+    "sufficiency": {
+      "blocking_questions": [
+        "audience-needs"
+      ],
+      "counts": {
+        "NOT_APPLICABLE": 0,
+        "PROVISIONAL": 1,
+        "SUPPORTED": 0,
+        "UNRESOLVED": 0
+      },
+      "questions": 1,
+      "reasons": [
+        "UNRESOLVED:audience-needs"
+      ],
+      "release_blocked": true
+    }
+  }
+}

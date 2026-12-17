@@ -100,9 +100,15 @@ export const ResolveResponseSchema = z.object({
   }).strict()),
 }).strict();
 
+// Research claims in genome provenance (`knowledge:` / `strategy.decision:`) that do not resolve in the version's project.
+export const EvidenceFindingSchema = z.object({
+  key: z.string(), ref: z.string().max(300), status: z.string(), detail: z.string(),
+}).strict();
+
 export const ReadinessSchema = z.object({
   version_id: z.string(), content_hash: z.string(), resolution_hash: z.string(), conflicts: z.array(GenomeConflictSchema),
-  blocking_findings: z.array(ConstraintFindingSchema), self_findings: z.array(ConstraintFindingSchema), ready: z.boolean(),
+  blocking_findings: z.array(ConstraintFindingSchema), self_findings: z.array(ConstraintFindingSchema),
+  evidence_findings: z.array(EvidenceFindingSchema), ready: z.boolean(),
 }).strict();
 
 export const ValueChangeSchema = z.object({ key: z.string(), before: GenomeValueSchema, after: GenomeValueSchema }).strict();
@@ -190,6 +196,20 @@ export const ImpactSchema = z.object({
   affected: z.array(z.object({ node_id: z.string(), kind: VnexusNodeKindSchema, label: z.string(), path: z.array(z.string()) }).strict()),
 }).strict();
 
+// GET /vnexus/brands/{id}/research/regeneration: research cited by an approved genome that no longer resolves (A13).
+export const StaleResearchSchema = z.object({
+  evidence_node_id: z.string(), ref: z.string(), project_id: z.string(), status: z.string(), genome_version_node_id: z.string(),
+  genome_version_id: z.string(), keys: z.array(z.string()),
+}).strict();
+
+export const ResearchRegenerationSchema = z.object({
+  brand_id: z.string(),
+  status: z.enum(['CURRENT', 'REGENERATION_REQUIRED']),
+  checked: z.number().int(),
+  stale_evidence: z.array(StaleResearchSchema),
+  impact: ImpactSchema,
+}).strict();
+
 export const ProviderSchema = z.object({
   provider_id: z.string(), kind: z.enum(['LOCAL', 'HOSTED', 'MOCK']), version: z.string(), description: z.string(),
   capabilities: z.array(VnexusCapabilitySchema), status: VnexusProviderStatusSchema, blockers: z.array(z.string()),
@@ -257,6 +277,7 @@ export type BranchComparison = z.infer<typeof BranchComparisonSchema>;
 export type GraphView = z.infer<typeof GraphViewSchema>;
 export type GraphNode = z.infer<typeof GraphNodeSchema>;
 export type Impact = z.infer<typeof ImpactSchema>;
+export type ResearchRegeneration = z.infer<typeof ResearchRegenerationSchema>;
 export type MediaProvider = z.infer<typeof ProviderSchema>;
 export type MediaJob = z.infer<typeof MediaJobSchema>;
 export type ImmuneScan = z.infer<typeof ImmuneScanSchema>;

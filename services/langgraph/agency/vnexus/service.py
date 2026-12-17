@@ -194,6 +194,21 @@ def resolve_scope(principal: Principal, brand_id: str, *, scope: Scope, scope_re
     return resolve(layers, preview_ref=scope_ref if preview else None), layers
 
 
+def _evidence_findings(row: dict, doc: GenomeDocument) -> list:
+    """Research claims in provenance must resolve in this version's own project.
+    Checked at submit and again at settle, so evidence that stops resolving
+    during review sends the version back to DRAFT."""
+    from services.langgraph.persistence.project_research import resolve_research_refs
+
+    from .evidence import cited_research, evidence_findings
+
+    cited = cited_research(doc)
+    if not cited:
+        return []
+    statuses = resolve_research_refs(tenant_id=row["tenant_id"], project_id=row["project_id"], refs=[ref for _, ref in cited])
+    return evidence_findings(cited, statuses)
+
+
 def readiness(row: dict, *, principal: Principal) -> dict:
     """What would block this version, subject to access to its approved ancestors."""
     brand = brand_for(principal, row["brand_id"])
@@ -206,11 +221,13 @@ def readiness(row: dict, *, principal: Principal) -> dict:
     own = [c for c in resolution.conflicts if c.scope_ref == row["scope_ref"] and c.reason is not ConflictReason.UNAPPROVED_OVERRIDE]
     blocking_findings = [f for f in resolution.findings if not f.passed and f.severity is Severity.BLOCKING]
     self_findings = [f for f in self_check(doc) if f.severity in (Severity.BLOCKING, Severity.ERROR)]
+    evidence = _evidence_findings(row, doc)
     report = {"version_id": row["version_id"], "content_hash": doc.content_hash, "resolution_hash": resolution.resolution_hash,
               "conflicts": [c.model_dump(mode="json") for c in own],
               "blocking_findings": [f.model_dump(mode="json") for f in blocking_findings],
-              "self_findings": [f.model_dump(mode="json") for f in self_findings]}
-    report["ready"] = not (own or blocking_findings or self_findings)
+              "self_findings": [f.model_dump(mode="json") for f in self_findings],
+              "evidence_findings": [f.model_dump(mode="json") for f in evidence]}
+    report["ready"] = not (own or blocking_findings or self_findings or evidence)
     return report
 
 
@@ -287,7 +304,8 @@ def settle_version(principal: Principal, version_id: str) -> dict:
         if not report["ready"]:
             # An ancestor changed while this version was in review; it can no longer be approved as is.
             return db.transition_version(version_id, from_status="IN_REVIEW", to_status="DRAFT", actor="system", action="refuse",
-                                         detail={"reason": "ancestor genome changed during review", "readiness": report})
+                                         detail={"reason": "cited research evidence no longer resolves" if report["evidence_findings"]
+                                                 else "ancestor genome changed during review", "readiness": report})
     settled = db.transition_version(version_id, from_status="IN_REVIEW", to_status=target.value, actor=reviewer or "unknown",
                                     action=action, detail={"approval_id": approval["approval_id"]},
                                     decided_by=reviewer, decided_at=approval.get("decided_at") or db.now_iso())

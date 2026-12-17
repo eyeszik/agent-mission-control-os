@@ -38,11 +38,24 @@ def approved_projection(principal: Principal, brand_id: str, *, scope: Scope, sc
     if resolution.blocking:
         raise service.GenomeBlocked("the approved genome has blocking findings",
                                     {"blocking": [f.model_dump(mode="json") for f in resolution.blocking]})
+    _require_current_research(layers)
     narrowest = layers[-1]
     p = GenomeProjection(resolution, brand_name=brand["display_name"], genome_ref=narrowest.version_id or narrowest.scope_ref)
     meta = {"brand": brand, "layers": [{"scope": layer.scope.value, "scope_ref": layer.scope_ref, "version_id": layer.version_id}
                                        for layer in layers], "constraints": [c.model_dump(mode="json") for c in resolution.constraints]}
     return p, meta
+
+
+def _require_current_research(layers: list) -> None:
+    """Approved layers whose cited research has since stopped resolving do not produce (A13)."""
+    findings = []
+    for layer in layers:
+        row = db.get_version(layer.version_id) if layer.version_id else None
+        if row is not None:
+            findings += [f.model_dump(mode="json") for f in service._evidence_findings(row, layer.document)]
+    if findings:
+        raise service.GenomeBlocked("the approved genome cites research that no longer resolves; revise it before producing",
+                                    {"evidence_findings": findings})
 
 
 def approved_master(principal: Principal, values: dict[str, Any], projects: set[str]) -> dict[str, Any]:
