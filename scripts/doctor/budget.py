@@ -38,8 +38,11 @@ def read_cap(workflow_text: str, step_name: str) -> Optional[int]:
     start = next((i for i, line in enumerate(lines) if marker.match(line)), None)
     if start is None:
         return None
+    dash = len(lines[start]) - len(lines[start].lstrip())
     for line in lines[start + 1:]:
-        if re.match(r"^\s*-\s+(name|uses|run):", line):
+        # The step block is every line indented deeper than its "- name:" dash; the next step or
+        # job starts at the dash's indentation or less, so a later job's cap is never read.
+        if line.strip() and len(line) - len(line.lstrip()) <= dash:
             return None
         found = re.match(r"^\s*timeout-minutes:\s*(\d+)", line)
         if found:
@@ -59,7 +62,8 @@ def analyze(job: str, step: str, cap: Optional[int], samples: list[Sample]) -> B
                              p50_success_minutes=None, timed_out_runs=timed_out, headroom_ratio=None,
                              verdict="EXCEEDED" if timed_out else "NO_DATA", recommended_cap_minutes=None)
     slowest = passing[-1]
-    headroom = round(cap / slowest, 3) if cap else None
+    # A step can finish within the timestamp resolution: zero minutes has no meaningful ratio.
+    headroom = round(cap / slowest, 3) if cap and slowest > 0 else None
     verdict = _verdict(cap, slowest, headroom, timed_out)
     return BudgetFinding(
         job=job, step=step, cap_minutes=cap, samples=len(samples), max_success_minutes=round(slowest, 1),

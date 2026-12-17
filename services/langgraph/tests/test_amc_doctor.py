@@ -17,7 +17,8 @@ from scripts.doctor.graph import CheckSpec, GraphError, ProbeOutcome, execute, t
 from scripts.doctor.knowledge import REMEDIATIONS, SIGNATURES, classify
 from scripts.doctor.pipeline import (ReportInvalid, apply, compile_report, derive_verdict, diagnose, digest,
                                      drift_from, plan, reason, render_markdown, validate)
-from scripts.doctor.probes import Context, Proc, default_checks, probe_git_history, probe_provider
+from scripts.doctor.probes import (Context, Proc, default_checks, probe_database, probe_git_history,
+                                   probe_provider)
 from scripts.doctor.redact import MASK, find_secrets, redact
 from scripts.doctor.schema import SCHEMA_ID, CheckResult, Remediation
 
@@ -423,3 +424,36 @@ def test_markdown_names_the_verdict_and_every_check():
     markdown = render_markdown(good_report())
     assert markdown.startswith("# AMC doctor: **DEGRADED**")
     assert all(f"`{c}`" in markdown for c in ("a", "b", "c"))
+
+
+# --- review regressions -----------------------------------------------------------------------------------
+
+def test_read_cap_stops_at_the_end_of_the_last_step_of_a_job():
+    workflow = ("jobs:\n  a:\n    steps:\n      - name: Last\n        run: x\n"
+                "  b:\n    timeout-minutes: 15\n    steps:\n      - name: Other\n        run: y\n")
+    assert read_cap(workflow, "Last") is None
+    real = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert read_cap(real, "Publish failing council tests as annotations") is None
+
+
+def test_budget_survives_zero_minute_samples():
+    finding = analyze("j", "s", 10, [Sample("1", "success", 0.0)])
+    assert finding.verdict == "OK" and finding.headroom_ratio is None
+
+
+def test_unknown_provider_is_a_failure_not_a_pass():
+    result = probe_provider(Context(root=ROOT, env={"AMC_LLM_PROVIDER": "openaai"}))
+    assert (result.status, result.classification) == ("FAIL", "ENVIRONMENTAL")
+    assert "INVALID_PROVIDER_SELECTION" in result.evidence
+    assert probe_provider(Context(root=ROOT, env={"AMC_LLM_PROVIDER": "ollama"})).status == "PASS"
+
+
+def test_a_corrupt_sqlite_file_fails_the_database_probe(tmp_path):
+    corrupt = tmp_path / "amc.db"
+    corrupt.write_text("this is not a database", encoding="utf-8")
+    env = {"AMC_DATABASE_BACKEND": "sqlite", "AMC_DB_PATH": str(corrupt)}
+    result = probe_database(Context(root=ROOT, env=env))
+    assert result.status == "FAIL" and "not a database" in result.evidence
+    healthy = tmp_path / "ok.db"
+    __import__("sqlite3").connect(healthy).close()
+    assert probe_database(Context(root=ROOT, env={**env, "AMC_DB_PATH": str(healthy)})).status == "PASS"

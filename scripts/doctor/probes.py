@@ -195,9 +195,13 @@ def probe_database(ctx: Context) -> ProbeOutcome:
         status = "PASS" if writable else "FAIL"
         return ProbeOutcome(status, "" if writable else f"{path.parent} is not writable",
                             {"backend": "sqlite", "file": "created on first start"})
-    with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as db:
-        ok = db.execute("SELECT 1").fetchone() == (1,)
-    return ProbeOutcome("PASS" if ok else "FAIL", facts={"backend": "sqlite", "file": "present"})
+    facts = {"backend": "sqlite", "file": "present"}
+    try:  # SELECT 1 never reads the file; the schema header does, so a corrupt file fails here
+        with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as db:
+            db.execute("PRAGMA schema_version").fetchone()
+    except sqlite3.DatabaseError as exc:
+        return ProbeOutcome("FAIL", f"{path.name}: {exc}", facts, "ENVIRONMENTAL")
+    return ProbeOutcome("PASS", facts=facts)
 
 
 def _ping_postgres() -> ProbeOutcome:
@@ -223,10 +227,13 @@ def probe_migrations(ctx: Context) -> ProbeOutcome:
 
 
 def probe_provider(ctx: Context) -> ProbeOutcome:
-    from services.langgraph.agency.model_profiles import CREDENTIAL_ENV, credential
+    from services.langgraph.agency.model_profiles import CREDENTIAL_ENV, PROVIDERS, credential
 
     provider = (ctx.env.get("AMC_LLM_PROVIDER") or "openai").strip().lower()
     facts = {"provider": provider}
+    if provider not in PROVIDERS:  # the router refuses it, so generation would silently degrade
+        return ProbeOutcome("FAIL", f"INVALID_PROVIDER_SELECTION: unknown provider {provider!r}; "
+                            f"expected one of {', '.join(PROVIDERS)}", facts, "ENVIRONMENTAL")
     if not CREDENTIAL_ENV.get(provider):
         return ProbeOutcome("PASS", facts={**facts, "credential": "not required"})
     present = credential(provider, ctx.env) is not None
