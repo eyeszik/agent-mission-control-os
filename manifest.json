@@ -884,11 +884,11 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/brandbook/service.py",
-      "git_blob_sha": "a4ae7ca8fed685a8a3b76226272c88581543a2f7"
+      "git_blob_sha": "82ae761d003c180f388cfc4832b3a8d3436ed99c"
     },
     {
       "path": "services/langgraph/agency/vnexus/creative_service.py",
-      "git_blob_sha": "b3977f8bc258f56d7a43752109550dd82a78aa36"
+      "git_blob_sha": "5cdbfe6a2e5c8aba9db99a8f8474ddca5d9d1683"
     },
     {
       "path": "services/langgraph/agency/vnexus/directions/providers.py",
@@ -912,7 +912,7 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/production.py",
-      "git_blob_sha": "901a867b7629c95ca6b37a258c163acde9e9899a"
+      "git_blob_sha": "66f9258d5391244c0290eed8e886e999e8c6e7d6"
     },
     {
       "path": "services/langgraph/agency/vnexus/service.py",
@@ -1020,7 +1020,7 @@
     },
     {
       "path": "services/langgraph/api/routes/vnexus.py",
-      "git_blob_sha": "01121cd0933e093d65f9c94ff13b23f782b0b2f8"
+      "git_blob_sha": "647d3762c9524e4aaf70f2d1cb6961abfe717df6"
     },
     {
       "path": "services/langgraph/app/config.py",
@@ -1176,7 +1176,7 @@
     },
     {
       "path": "services/langgraph/persistence/projects.py",
-      "git_blob_sha": "a9c3e23c3898aade940997b438d9f070854ede51"
+      "git_blob_sha": "a60dd22955fb7ee11693dcd031f0e02e24b6c150"
     },
     {
       "path": "services/langgraph/persistence/runs.py",

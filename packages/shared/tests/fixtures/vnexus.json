@@ -1229,6 +1229,14 @@
     "self_findings": [],
     "version_id": "gv-31dcfe3fd1184ae1aa4aff10af043184"
   },
+  "research_invalidation": {
+    "brand_id": "brand-fa8ee5eb",
+    "invalidated": [],
+    "remediation_requests": [],
+    "review_required": [],
+    "stale_refs": [],
+    "status": "CURRENT"
+  },
   "research_regeneration": {
     "brand_id": "brand-fa8ee5eb",
     "checked": 0,
