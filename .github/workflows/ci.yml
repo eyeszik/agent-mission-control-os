@@ -207,9 +207,20 @@ jobs:
   backend-postgres-result:
     # One stable check name for the sharded job, so it can be made a required check.
     # Fails closed: anything but success in every shard (failure, cancelled, skipped) is red.
+    #
+    # Except when the whole run was cancelled. A newer push to the same ref supersedes
+    # this run (the workflow's concurrency group), or someone cancels it by hand. Then this
+    # job is skipped, a grey result instead of a red X on a commit nobody is testing
+    # any more. cancelled() is true only for a run-level cancellation. A shard cancelled
+    # inside a live run, for example by the 360-minute default job timeout, does not set
+    # it, so that case still reaches the test below and fails.
+    #
+    # If this becomes a required check: GitHub counts a skipped required check as passing.
+    # A run cancelled by hand on a PR's head would then not block the merge, so re-run it
+    # before merging. A superseded run is on an older SHA and never gates a merge.
     name: Backend on PostgreSQL (migrations + pytest)
     needs: backend-postgres
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
