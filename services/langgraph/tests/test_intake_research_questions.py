@@ -81,3 +81,27 @@ def test_simulation_and_unbound_missions_write_no_questions(export_root):
     unknown = run_mission(principal, f"something nice for {project}", export_root=export_root, now=NOW)
     assert sim.research_questions == () and unknown.research_questions == ()
     assert _questions(tenant, project) == []
+
+
+def test_replaying_a_mission_keeps_a_persons_disposition_and_edits(export_root):
+    from services.langgraph.agency.project_os.research import ResearchQuestion
+    from services.langgraph.persistence.project_research import define_question
+
+    tenant = _tenant()
+    project = _project(tenant, "Kept Research", export_root=export_root)
+    principal = _principal(tenant, project)
+    run_mission(principal, f"svg logo for {project}", export_root=export_root, now=NOW)
+    audience = question_id(Deliverable.VECTOR_MARK, ResearchArea.AUDIENCE)
+    competitors = question_id(Deliverable.VECTOR_MARK, ResearchArea.COMPETITORS)
+    define_question(tenant_id=tenant, project_id=project, actor="reviewer", question=ResearchQuestion(
+        question_id=audience, area=ResearchArea.AUDIENCE, text="Edited by a person.",
+        not_applicable_reason="internal-only mark"))
+    define_question(tenant_id=tenant, project_id=project, actor="reviewer", question=ResearchQuestion(
+        question_id=competitors, area=ResearchArea.COMPETITORS, text="Edited too.", consequential=False))
+    before = {r.subject_key: r.memory_id for r in _questions(tenant, project)}
+    outcome = run_mission(principal, f"svg logo for {project}", export_root=export_root, now=NOW)
+    assert outcome.research_questions == tuple(sorted((audience, competitors)))
+    assert {r.subject_key: r.memory_id for r in _questions(tenant, project)} == before
+    rows = {row["question_id"]: row for row in research_status(tenant_id=tenant, project_id=project)["questions"]}
+    assert rows[audience]["status"] == "NOT_APPLICABLE" and rows[audience]["text"] == "Edited by a person."
+    assert rows[competitors]["consequential"] is False and rows[competitors]["text"] == "Edited too."
