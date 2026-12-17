@@ -735,3 +735,165 @@ def test_a_hung_handler_times_out_without_blocking_the_mission(registry, tmp_pat
     release.set()
     assert out.state is ExecutionState.FAILED and out.reasons == ("SKILL_TIMEOUT",)
     assert list_project_artifacts(ctx.project_id) == []
+
+
+# =========================================================================== ECME R01-R06: landed effects, completion, exact versions
+
+def _object_path(ctx, location):
+    from services.langgraph.agency.project_os.storage import LocalStorageAdapter
+
+    adapter = LocalStorageAdapter(ctx.export_root)
+    tenant_id, project_id, content_hash = adapter._parse(location)
+    return adapter._path(tenant_id, project_id, content_hash)
+
+
+def _dependent_schedule(registry, project_id):
+    """TOKENS -> SYSTEM with a real graph edge, waves recomputed by the same scheduler (no wave plan is invented)."""
+    from services.langgraph.agency.compiled.execution import schedule_waves
+
+    base = _schedule(registry, project_id)
+    up, down = "work:design_token_set", "work:design_system_spec"
+    nodes = dict(base.graph.nodes)
+    nodes[down] = nodes[down].model_copy(update={"dependencies": tuple(nodes[down].dependencies) + (up,)})
+    order = sorted(base.graph.topological_order, key=lambda n: (not n.startswith("ref:"), "design_system_spec" in n or n == "deliverable:system"))
+    graph = base.graph.model_copy(update={"nodes": nodes, "topological_order": tuple(order)})
+    cells = {cid: cp.cell for cid, cp in base.cells.items()}
+
+    def recompute():
+        return schedule_waves(graph, cells, cell_for_node=base.cell_for_node)
+
+    return dataclasses.replace(base, graph=graph, wave_plan=recompute(), recompute_waves=recompute)
+
+
+def _versions(project_id, artifact_type):
+    return [a.version for a in list_project_artifacts(project_id) if a.artifact_type == artifact_type]
+
+
+def test_r01_reconcile_refuses_a_landed_effect_it_cannot_observe(registry, tmp_path):
+    ctx = _ctx(tmp_path, lease_seconds=0)
+    schedule = _schedule(registry, ctx.project_id, (TOKENS,))
+    with pytest.raises(SimulatedCrash):
+        execute_mission(schedule, ctx, brand=BRAND, hooks=_crash("after_artifact"))
+    (artifact,) = list_project_artifacts(ctx.project_id)
+    path = _object_path(ctx, get_artifact(artifact.artifact_id)["content_location"])
+    path.write_bytes(b"corrupt")
+    out = execute_mission(schedule, ctx, brand=BRAND).cells["cell:design_token_set"]
+    assert out.state is ExecutionState.NEEDS_HUMAN and "RECONCILE_OBSERVATION_FAILED" in out.reasons
+    assert _versions(ctx.project_id, "design_token_set") == [1]
+    assert wal.get_idempotency_record(wal_scope(ctx), out.idempotency_key)["status"] == "executing"
+
+
+def test_r02_a_landed_but_unobserved_commit_is_reconciled_never_redispatched(registry, tmp_path):
+    ctx = _ctx(tmp_path, lease_seconds=0)
+    schedule = _schedule(registry, ctx.project_id, (TOKENS,))
+    saved: dict = {}
+
+    def corrupt(cell_id, data):
+        path = _object_path(ctx, get_artifact(data["artifact_id"])["content_location"])
+        saved["path"], saved["bytes"] = path, path.read_bytes()
+        path.write_bytes(b"transient read failure")
+
+    first = execute_mission(schedule, ctx, brand=BRAND, hooks={"after_artifact": corrupt}).cells["cell:design_token_set"]
+    assert first.state is ExecutionState.NEEDS_HUMAN and "OBSERVATION_MISMATCH" in first.reasons
+    saved["path"].write_bytes(saved["bytes"])  # storage recovers
+    out = execute_mission(schedule, ctx, brand=BRAND).cells["cell:design_token_set"]
+    assert out.state is ExecutionState.SUCCEEDED and out.reconciled and out.artifact_ref.endswith(":v1")
+    assert _versions(ctx.project_id, "design_token_set") == [1]
+
+
+def test_r03_an_expired_completion_record_never_causes_a_second_version(registry, tmp_path):
+    from services.langgraph.persistence.database import table, transaction
+
+    ctx = _ctx(tmp_path)
+    schedule = _schedule(registry, ctx.project_id, (TOKENS,))
+    first = execute_mission(schedule, ctx, brand=BRAND).cells["cell:design_token_set"]
+    with transaction(write=True) as db:
+        db.execute(f"UPDATE {table('idempotency_records')} SET expires_at = ? WHERE key = ?",
+                   ("2000-01-01T00:00:00+00:00", first.idempotency_key))
+    out = execute_mission(schedule, ctx, brand=BRAND).cells["cell:design_token_set"]
+    assert out.state is ExecutionState.SUCCEEDED and out.reconciled and out.artifact_ref.endswith(":v1")
+    assert _versions(ctx.project_id, "design_token_set") == [1]
+
+
+def test_r04_a_downstream_consumes_the_exact_upstream_revision_not_the_head(registry, tmp_path, monkeypatch):
+    from services.langgraph.agency.execution_fabric import consumer
+    from services.langgraph.agency.project_os.storage import LocalStorageAdapter
+
+    ctx = _ctx(tmp_path)
+    schedule = _dependent_schedule(registry, ctx.project_id)
+    seen: dict = {"upstream": []}
+    real = consumer.dispatch_skill
+
+    def spy(role_id, skill_id, payload):
+        if payload.get("upstream"):
+            seen["upstream"].append(payload["upstream"])
+        return real(role_id, skill_id, payload)
+
+    def human_edit_after_commit(cell_id, data):
+        if cell_id == "cell:design_token_set":
+            adapter = LocalStorageAdapter(ctx.export_root)
+            seen["v1"] = adapter.get_bytes(get_artifact(data["artifact_id"])["content_location"]).decode()
+            revise_project_artifact(project_id=ctx.project_id, artifact_id=data["artifact_id"], actor="human:editor",
+                                    adapter=adapter, expected_version=1, content_text="manual edit")
+
+    monkeypatch.setattr(consumer, "dispatch_skill", spy)
+    report = execute_mission(schedule, ctx, brand=BRAND, hooks={"after_artifact": human_edit_after_commit})
+    assert report.cells["cell:design_token_set"].artifact_ref.endswith(":v1")
+    assert seen["upstream"] == [{"design_token_set": seen["v1"]}]  # the committed v1, never the later head
+
+
+@pytest.mark.parametrize("damage", ["delete", "corrupt"])
+def test_r05_missing_or_corrupt_upstream_bytes_block_the_downstream(registry, tmp_path, damage):
+    ctx = _ctx(tmp_path)
+    schedule = _dependent_schedule(registry, ctx.project_id)
+    first = execute_mission(schedule, ctx, brand=BRAND)
+    assert first.cells["cell:design_system_spec"].state is ExecutionState.SUCCEEDED
+    upstream_id = first.cells["cell:design_token_set"].artifact_ref.rsplit(":v", 1)[0]
+    path = _object_path(ctx, get_artifact(upstream_id)["content_location"])
+    path.unlink() if damage == "delete" else path.write_bytes(b"corrupt")
+    out = execute_mission(schedule, ctx, brand=BRAND).cells["cell:design_system_spec"]
+    assert out.state is not ExecutionState.SUCCEEDED
+    assert "UPSTREAM_BYTES_UNAVAILABLE:cell:design_token_set" in out.reasons
+    assert _versions(ctx.project_id, "design_system_spec") == [1]
+
+
+def test_r06_fabric_artifacts_register_durable_dependency_edges(registry, tmp_path):
+    from services.langgraph.agency.project_os.storage import LocalStorageAdapter
+
+    ctx = _ctx(tmp_path)
+    report = execute_mission(_dependent_schedule(registry, ctx.project_id), ctx, brand=BRAND)
+    upstream_id = report.cells["cell:design_token_set"].artifact_ref.rsplit(":v", 1)[0]
+    downstream_id = report.cells["cell:design_system_spec"].artifact_ref.rsplit(":v", 1)[0]
+    result = revise_project_artifact(project_id=ctx.project_id, artifact_id=upstream_id, actor="human:editor",
+                                     adapter=LocalStorageAdapter(ctx.export_root), expected_version=1, content_text="manual edit")
+    assert downstream_id in {a["artifact_id"] for a in result["blast_radius"]["affected"]}
+
+
+def test_r07_a_human_edit_on_top_of_a_landed_write_is_never_adopted(registry, tmp_path):
+    from services.langgraph.agency.project_os.storage import LocalStorageAdapter
+
+    ctx = _ctx(tmp_path, lease_seconds=0)
+    schedule = _schedule(registry, ctx.project_id, (TOKENS,))
+    with pytest.raises(SimulatedCrash):
+        execute_mission(schedule, ctx, brand=BRAND, hooks=_crash("after_artifact"))
+    (artifact,) = list_project_artifacts(ctx.project_id)
+    revise_project_artifact(project_id=ctx.project_id, artifact_id=artifact.artifact_id, actor="human:editor",
+                            adapter=LocalStorageAdapter(ctx.export_root), expected_version=1, content_text="manual edit")
+    out = execute_mission(schedule, ctx, brand=BRAND).cells["cell:design_token_set"]
+    assert out.state is not ExecutionState.SUCCEEDED and "RECONCILE_DIVERGENT" in out.reasons
+    assert _versions(ctx.project_id, "design_token_set") == [2]  # the human edit, untouched and unclaimed
+
+
+def test_r08_a_lost_completion_transition_is_reread_not_assumed(registry, tmp_path, monkeypatch):
+    ctx = _ctx(tmp_path)
+    schedule = _schedule(registry, ctx.project_id, (TOKENS,))
+    monkeypatch.setattr(wal, "complete_idempotency", lambda scope, key, result: False)
+    out = execute_mission(schedule, ctx, brand=BRAND).cells["cell:design_token_set"]
+    assert out.state is ExecutionState.NEEDS_HUMAN and out.reasons == ("IDEMPOTENCY_COMPLETION_CONFLICT",)
+    assert wal.get_idempotency_record(wal_scope(ctx), out.idempotency_key)["status"] == "executing"
+
+
+def wal_scope(ctx):
+    from services.langgraph.agency.execution_fabric.contracts import reservation_scope
+
+    return reservation_scope(ctx.tenant_id)
