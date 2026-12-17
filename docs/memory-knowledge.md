@@ -30,7 +30,18 @@ DISCOVER → FETCH → SANITIZE → INJECTION_SCAN → RIGHTS_CLASSIFY → CLAIM
 → CAPSULE → REVIEW → PROMOTE
 ```
 
-`POST /projects/{id}/knowledge` runs the stages from SANITIZE through REVIEW on text the caller has already fetched. **Fetching is NOT_AVAILABLE** inside AMC: it is an external action and has no adapter.
+`POST /projects/{id}/knowledge` runs the stages from SANITIZE through REVIEW on text the caller has already fetched.
+
+**Research execution** (`agency/project_os/research.py`, `persistence/project_research.py`) connects acquisition to these stages without a new store:
+
+- `POST /projects/{id}/research/questions` records a research question (M2 memory, `research.question:<id>`): area, text, `consequential`, or a stated `not_applicable_reason`.
+- `POST /projects/{id}/research/acquire` fetches one public page through the existing restricted broker (`agency/obscura_egress.retrieve`: HTTPS 443, public IPs only, pinned connection per hop, robots.txt, 256 KiB, 8 requests, killable subprocess). It is **off** unless `AMC_OBSCURA_PUBLIC_ENABLED=1`; off returns `503 PROVIDER_GAP` and writes nothing. Extraction is stdlib `html.parser` (scripts, styles, iframes, `<head>` dropped); the bytes must match the broker's SHA-256 or the source is refused. The result goes through KnowledgeOps unchanged, so unknown rights stay `SUMMARY_ONLY` and the body is never stored.
+- `POST /projects/{id}/research/sources` records lawful `IMPORTED` (user-reported) or `FIXTURE` (synthetic) text. A FIXTURE capsule is `SYNTHETIC` everywhere and never supports a question or a decision.
+- Every acquisition writes a receipt (M4 memory, `research.acquisition:<item>`): method, final URL, retrieval time, source SHA-256, robots check. The generic memory route refuses that prefix, so a receipt cannot be forged.
+- `GET /projects/{id}/research` reports each question as SUPPORTED / PROVISIONAL / UNRESOLVED / NOT_APPLICABLE and `release_blocked` while a consequential question lacks VERIFIED evidence (promoted, score ≥ 0.6, uncontradicted, not synthetic, same project). An empty plan is blocked too.
+- `POST /projects/{id}/strategy/decisions` records a decision **proposal** citing `knowledge:<item>` refs. It becomes `APPROVED_PROJECT_DECISION` only through the existing approver promotion, and `write_memory` refuses that authority for `strategy.decision:*` unless every cited ref is VERIFIED in this project. `GET …/strategy/decisions/{key}/lineage` walks decision → capsule → receipt → source and the questions citing it.
+
+In practice unlicensed public text scores 0.4 alone; only corroboration by an independent source lifts it over the floor.
 
 - **Injection scan:** prompt-injection patterns reject the source outright.
 - **Rights:** open licences and licensed sources keep short claims. A source with unknown rights is kept as `SUMMARY_ONLY` (claims only). For a source whose rights prohibit copying (`PROPRIETARY_NO_COPY`), no text is kept at all. The source body is never stored; at most 20 claims of up to 280 characters each are. This is the design corpus's provenance rule applied to research.
