@@ -139,8 +139,12 @@ jobs:
         # exists only to stop an unbounded lock wait from holding the job open.
         # 45 was then hit on a slow runner with no test failing: master run
         # 46064031670 (#313) was cut at 45:12 while #315's run took ~33. 60
-        # keeps that headroom without hiding a real hang.
-        timeout-minutes: 60
+        # then became the ordinary runtime: passing runs 49978830678 (59.4),
+        # 49978710424 (58.8) and 49978976018 (58.5) finished just under it, and
+        # #440's run 50073408304 was cut at 60:12 with no test failing (its
+        # re-run passed in ~37). 90 is ~50% over the slowest passing run and
+        # still stops a real hang.
+        timeout-minutes: 90
         env:
           AMC_DATABASE_BACKEND: postgres
           DATABASE_URL: postgresql://amc:amc@127.0.0.1:5432/amc_test
