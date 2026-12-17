@@ -21,6 +21,7 @@ from .production import approved_projection, link_output
 def plan_campaign(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, project_id: str,
                   request: marketing.CampaignRequest) -> dict[str, Any]:
     service.authorize(principal, project_id, write=True)
+    _require_research(principal, project_id, request)
     p, _ = approved_projection(principal, brand_id, scope=scope, scope_ref=scope_ref)
     plan = marketing.compile_campaign(p, request)
     from services.langgraph.agency.foundry.studio import store
@@ -34,6 +35,25 @@ def plan_campaign(principal: Principal, brand_id: str, *, scope: Scope, scope_re
                        job_id=None)
     _link_audiences(principal, brand_id, node, plan)
     return {"plan": plan, "artifact_id": head["artifact_id"], "version": head["version"], "graph_node": node}
+
+
+def _require_research(principal: Principal, project_id: str, request: marketing.CampaignRequest) -> None:
+    """A RESEARCHED segment or a proof point that cites project research
+    (``knowledge:`` / ``strategy.decision:``) must resolve in the campaign's
+    project. Other citations keep their existing meaning."""
+    from services.langgraph.persistence.project_research import resolve_research_refs
+
+    from .evidence import RESEARCH_PREFIXES, evidence_findings
+
+    cited = [(f"segment:{s.segment_id}", r) for s in request.segments if s.evidence is marketing.EvidenceKind.RESEARCHED
+             for r in s.evidence_refs if r.startswith(RESEARCH_PREFIXES)]
+    cited += [("proof_point", pp.source_ref) for pp in request.proof_points if pp.source_ref.startswith(RESEARCH_PREFIXES)]
+    if not cited:
+        return
+    statuses = resolve_research_refs(tenant_id=principal.tenant_id, project_id=project_id, refs=[r for _, r in cited])
+    findings = evidence_findings(cited, statuses)
+    if findings:
+        raise ValueError("campaign cites research that does not resolve: " + "; ".join(f.detail for f in findings))
 
 
 def _link_audiences(principal: Principal, brand_id: str, campaign_node: str, plan: dict[str, Any]) -> None:

@@ -178,6 +178,7 @@ def record_genome_decision(version: dict, approval: dict) -> None:
             db.insert_edge(tenant_id=tenant_id, brand_id=brand_id, kind=EdgeKind.SUPERSEDES.value, src=node["node_id"],
                            dst=prev.node_id, provenance={"reason": "genome version approved"}, actor="system", db=conn)
             db.close_node(conn, node_id=prev.node_id, superseded_by=node["node_id"], actor="system")
+        _link_research(conn, graph, version, node["node_id"])
         origin_branch = version.get("origin_ref") if version.get("origin") == "BRANCH_PROMOTION" else None
         branch_node = next((n for n in graph.nodes.values() if n.kind is NodeKind.BRANCH and n.attributes.get("ref") == origin_branch),
                            None) if origin_branch else None
@@ -185,6 +186,78 @@ def record_genome_decision(version: dict, approval: dict) -> None:
             db.insert_edge(tenant_id=tenant_id, brand_id=brand_id, kind=EdgeKind.DERIVED_FROM.value, src=node["node_id"],
                            dst=branch_node.node_id, provenance={"reason": "promoted branch"}, actor="system", db=conn)
 
+
+
+def _link_research(conn: Any, graph: Graph, version: dict, gv_node_id: str) -> None:
+    """GenomeVersion -SUPPORTED_BY-> Evidence for each research ref the approved version cites.
+
+    The Evidence node carries the ref and the version's project, so a later
+    revision of that research can be resolved where it was cited.
+    """
+    from .evidence import cited_research
+
+    keys: dict[str, list[str]] = {}
+    for key, ref in cited_research(GenomeDocument.model_validate(version["document"])):
+        keys.setdefault(ref, []).append(key)
+    current = {(n.attributes.get("ref"), n.attributes.get("project_id")): n.node_id for n in graph.nodes.values()
+               if n.kind is NodeKind.EVIDENCE}
+    tenant_id, brand_id, project_id = version["tenant_id"], version["brand_id"], version["project_id"]
+    for ref, cited_keys in sorted(keys.items()):
+        node_id = current.get((ref, project_id))
+        if node_id is None:
+            attrs = {"ref": ref, "project_id": project_id, "source": "research"}
+            node_id = db.insert_node(tenant_id=tenant_id, brand_id=brand_id, kind=NodeKind.EVIDENCE.value, label=ref, attributes=attrs,
+                                     content_hash=node_hash(NodeKind.EVIDENCE, ref, attrs), actor="system", db=conn)["node_id"]
+        db.insert_edge(tenant_id=tenant_id, brand_id=brand_id, kind=EdgeKind.SUPPORTED_BY.value, src=gv_node_id, dst=node_id,
+                       provenance={"keys": cited_keys, "genome_version_id": version["version_id"]}, actor="system", db=conn)
+
+
+def _research_supports(g: Graph) -> list[tuple[Edge, Node, Node]]:
+    """(edge, genome version, evidence) for every current research citation in the graph."""
+    out = []
+    for e in sorted(g.edges, key=lambda e: e.edge_id):
+        src, dst = g.nodes.get(e.src_node_id), g.nodes.get(e.dst_node_id)
+        if (e.kind is EdgeKind.SUPPORTED_BY and src is not None and dst is not None and src.kind is NodeKind.GENOME_VERSION
+                and dst.kind is NodeKind.EVIDENCE and dst.attributes.get("source") == "research"):
+            out.append((e, src, dst))
+    return out
+
+
+def _resolve_by_project(principal: Principal, evidence: list[Node]) -> dict[tuple[str, str], str]:
+    from services.langgraph.persistence.project_research import resolve_research_refs
+
+    refs: dict[str, set[str]] = {}
+    for n in evidence:
+        refs.setdefault(str(n.attributes.get("project_id")), set()).add(str(n.attributes.get("ref")))
+    statuses: dict[tuple[str, str], str] = {}
+    for project_id, project_refs in sorted(refs.items()):
+        resolved = resolve_research_refs(tenant_id=principal.tenant_id, project_id=project_id, refs=sorted(project_refs))
+        statuses.update({(project_id, r): resolved.get(r, "MISSING") for r in project_refs})
+    return statuses
+
+
+def research_regeneration(principal: Principal, brand_id: str) -> dict[str, Any]:
+    """Selective regeneration plan: research cited by an approved genome that no longer resolves, and what derives from it.
+
+    Read-only. It names the genome versions to revise and the outputs that
+    would need regenerating; it changes no approval and regenerates nothing.
+    """
+    from .evidence import OK_STATUSES
+
+    _brand_access(principal, brand_id)
+    g = _graph(brand_id)
+    supports = _research_supports(g)
+    statuses = _resolve_by_project(principal, [ev for _, _, ev in supports])
+    stale = []
+    for edge, gv, ev in supports:
+        status = statuses[(str(ev.attributes.get("project_id")), str(ev.attributes.get("ref")))]
+        if status not in OK_STATUSES:
+            stale.append({"evidence_node_id": ev.node_id, "ref": ev.attributes.get("ref"), "project_id": ev.attributes.get("project_id"),
+                          "status": status, "genome_version_node_id": gv.node_id, "genome_version_id": gv.attributes.get("ref"),
+                          "keys": list(edge.provenance.get("keys", []))})
+    changed = sorted({s["genome_version_node_id"] for s in stale})
+    return {"brand_id": brand_id, "status": "REGENERATION_REQUIRED" if stale else "CURRENT",
+            "checked": len({ev.node_id for _, _, ev in supports}), "stale_evidence": stale, "impact": g.impact(changed)}
 
 # --------------------------------------------------------------------------- branches
 
@@ -393,5 +466,5 @@ def archive(principal: Principal, branch_id: str) -> dict:
 
 
 __all__ = ["MergeConflict", "add_edge", "add_node", "archive", "compare", "compare_two", "edit", "evaluate", "evidence", "fork",
-           "get_branch", "graph_view", "impact", "list_branches", "merge", "rebase_branch", "record_feedback", "record_genome_decision",
+           "get_branch", "graph_view", "impact", "research_regeneration", "list_branches", "merge", "rebase_branch", "record_feedback", "record_genome_decision",
            "retire_edge", "settle", "snapshot_diff", "submit", "supersede_node"]

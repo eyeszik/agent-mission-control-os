@@ -17,6 +17,7 @@ import {
   PromptInventorySchema,
   ProviderSchema,
   ReadinessSchema,
+  ResearchRegenerationSchema,
   ResolveResponseSchema,
   TwinSnapshotSchema,
 } from '../src/schemas/vnexus';
@@ -36,6 +37,7 @@ describe('VNEXUS Zod twins parse real backend responses', () => {
     ['branch comparison', BranchComparisonSchema, fixture.branch_comparison],
     ['graph', GraphViewSchema, fixture.graph],
     ['impact', ImpactSchema, fixture.impact],
+    ['research regeneration', ResearchRegenerationSchema, fixture.research_regeneration],
     ['media job', MediaJobSchema, fixture.media_job],
     ['immune scan', ImmuneScanSchema, fixture.immune_scan],
     ['twin', TwinSnapshotSchema, fixture.twin],

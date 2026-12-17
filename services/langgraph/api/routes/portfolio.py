@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from services.langgraph.agency.project_os.knowledge import SourceDocument
+from services.langgraph.agency.project_os.research import DECISION_SUBJECT_PREFIX, AcquisitionMethod, ResearchArea, ResearchQuestion
 from services.langgraph.agency.project_os.models import ObservedMetric
 from services.langgraph.agency.project_os.reliability import reliability_contracts
 from services.langgraph.agency.project_os.router import RouteRequest, route
@@ -39,6 +40,18 @@ from services.langgraph.persistence.project_knowledge import (
     start_promotion,
     upsert_provider_profile,
     write_memory,
+)
+from services.langgraph.persistence.project_research import (
+    AcquisitionFailed,
+    AcquisitionUnavailable,
+    acquire_public_source,
+    assert_not_reserved_subject,
+    decision_lineage,
+    define_question,
+    import_source,
+    link_evidence,
+    public_fetch_enabled,
+    research_status,
 )
 from services.langgraph.security.approval_authority import approver_roles
 from services.langgraph.security.auth import Principal, get_principal
@@ -173,7 +186,8 @@ def project_os_status(principal: Principal = Depends(get_principal)):
             "paid_media": CapabilityStatus.IMPLEMENTED_FAIL_CLOSED.value,
             "memory": CapabilityStatus.IMPLEMENTED.value,
             "knowledge_ops": CapabilityStatus.IMPLEMENTED.value,
-            "knowledge_fetching": CapabilityStatus.NOT_AVAILABLE.value,
+            # The restricted broker is wired into KnowledgeOps; it stays off until enabled.
+            "knowledge_fetching": (CapabilityStatus.IMPLEMENTED if public_fetch_enabled() else CapabilityStatus.IMPLEMENTED_FAIL_CLOSED).value,
             "video_render": CapabilityStatus.LOCAL_ONLY.value,
             "provider_routing": CapabilityStatus.IMPLEMENTED.value,
             "brand_stewardship": CapabilityStatus.IMPLEMENTED.value,
@@ -205,6 +219,7 @@ def add_memory(project_id: str, req: MemoryRequest, principal: Principal = Depen
         raise HTTPException(status_code=422, detail="agency (M0) memory is written through /agency-memory, not a project")
     if req.authority in _APPROVER_AUTHORITIES:
         require_approver(principal, f"Writing {req.authority.value} memory")
+    assert_not_reserved_subject(req.subject_key)
     result = write_memory(
         tenant_id=workspace.tenant_id, actor=principal.user_id, scope=req.scope.value, authority=req.authority.value,
         subject_key=req.subject_key, body=req.body, project_id=project_id, thread_id=req.thread_id,
@@ -271,6 +286,112 @@ def knowledge_review(project_id: str, item_id: str, req: ReviewRequest, principa
     workspace = authorize_project_access(principal, project_id)
     require_approver(principal, "Reviewing knowledge for promotion")
     return review_knowledge(item_id=item_id, tenant_id=workspace.tenant_id, project_id=project_id, reviewer=principal.user_id, accept=req.accept)
+
+
+# --------------------------------------------------------------------------
+# Research execution and strategy evidence lineage
+# --------------------------------------------------------------------------
+
+_CLIENT_BROKER_ERRORS = {"URL_REJECTED", "EGRESS_DENIED", "ROBOTS_DENIED"}
+
+
+class ResearchQuestionRequest(BaseModel):
+    question_id: str = Field(min_length=1, max_length=63)
+    area: ResearchArea
+    text: str = Field(min_length=8, max_length=500)
+    consequential: bool = True
+    not_applicable_reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class EvidenceLinkRequest(BaseModel):
+    item_id: str = Field(pattern=r"^kn-[0-9a-f]{20}$")
+
+
+class AcquireRequest(BaseModel):
+    url: str = Field(min_length=9, max_length=2048)
+    domain: str = Field(min_length=1, max_length=60)
+    question_id: Optional[str] = Field(default=None, max_length=63)
+
+
+class ImportSourceRequest(KnowledgeRequest):
+    method: Literal["IMPORTED", "FIXTURE"]
+    question_id: Optional[str] = Field(default=None, max_length=63)
+
+
+class StrategyDecisionRequest(BaseModel):
+    decision_key: str = Field(pattern=r"^[a-z0-9][a-z0-9_.-]{0,62}$")
+    statement: str = Field(min_length=8, max_length=1000)
+    rationale: str = Field(min_length=8, max_length=2000)
+    alternatives: list[str] = Field(default_factory=list, max_length=8)
+    evidence_refs: list[str] = Field(default_factory=list, max_length=40)
+
+
+@router.get("/projects/{project_id}/research")
+@domain_errors
+def research(project_id: str, principal: Principal = Depends(get_principal)):
+    workspace = authorize_project_access(principal, project_id)
+    return research_status(tenant_id=workspace.tenant_id, project_id=project_id)
+
+
+@router.post("/projects/{project_id}/research/questions", status_code=201)
+@domain_errors
+def research_question(project_id: str, req: ResearchQuestionRequest, principal: Principal = Depends(get_principal)):
+    workspace = authorize_project_access(principal, project_id)
+    question = ResearchQuestion(question_id=req.question_id, area=req.area, text=req.text, consequential=req.consequential,
+                                not_applicable_reason=req.not_applicable_reason)
+    return define_question(tenant_id=workspace.tenant_id, project_id=project_id, actor=principal.user_id, question=question)
+
+
+@router.post("/projects/{project_id}/research/questions/{question_id}/evidence")
+@domain_errors
+def research_link(project_id: str, question_id: str, req: EvidenceLinkRequest, principal: Principal = Depends(get_principal)):
+    workspace = authorize_project_access(principal, project_id)
+    return link_evidence(tenant_id=workspace.tenant_id, project_id=project_id, actor=principal.user_id,
+                         question_id=question_id, item_id=req.item_id)
+
+
+@router.post("/projects/{project_id}/research/acquire", status_code=201)
+@domain_errors
+def research_acquire(project_id: str, req: AcquireRequest, principal: Principal = Depends(get_principal)):
+    workspace = authorize_project_access(principal, project_id)
+    try:
+        return acquire_public_source(tenant_id=workspace.tenant_id, project_id=project_id, actor=principal.user_id,
+                                     url=req.url, domain=req.domain, question_id=req.question_id)
+    except AcquisitionUnavailable as exc:
+        raise HTTPException(status_code=503, detail={"status": "PROVIDER_GAP", "reason": str(exc)}) from exc
+    except AcquisitionFailed as exc:
+        status = 422 if exc.code in _CLIENT_BROKER_ERRORS else 502
+        raise HTTPException(status_code=status, detail={"status": "BLOCKED", "code": exc.code}) from exc
+
+
+@router.post("/projects/{project_id}/research/sources", status_code=201)
+@domain_errors
+def research_import(project_id: str, req: ImportSourceRequest, principal: Principal = Depends(get_principal)):
+    workspace = authorize_project_access(principal, project_id)
+    document = SourceDocument(**req.model_dump(exclude={"method", "question_id"}))
+    return import_source(tenant_id=workspace.tenant_id, project_id=project_id, actor=principal.user_id, document=document,
+                         method=AcquisitionMethod(req.method), question_id=req.question_id)
+
+
+@router.post("/projects/{project_id}/strategy/decisions", status_code=201)
+@domain_errors
+def strategy_decision(project_id: str, req: StrategyDecisionRequest, principal: Principal = Depends(get_principal)):
+    """A proposal only. Approval is the existing memory promotion by an
+    approver, which refuses unless every cited reference is VERIFIED."""
+    workspace = authorize_project_access(principal, project_id)
+    body = req.model_dump(exclude={"decision_key"})
+    result = write_memory(tenant_id=workspace.tenant_id, actor=principal.user_id, scope="M2_PROJECT", authority="WORKING_CONTEXT",
+                          subject_key=f"{DECISION_SUBJECT_PREFIX}{req.decision_key}", body=body, project_id=project_id,
+                          source_refs=req.evidence_refs)
+    lineage = decision_lineage(tenant_id=workspace.tenant_id, project_id=project_id, decision_key=req.decision_key)
+    return {"status": result["status"], "memory": _dump(result["memory"]), "approval_blockers": lineage["approval_blockers"]}
+
+
+@router.get("/projects/{project_id}/strategy/decisions/{decision_key}/lineage")
+@domain_errors
+def strategy_lineage(project_id: str, decision_key: str, principal: Principal = Depends(get_principal)):
+    workspace = authorize_project_access(principal, project_id)
+    return decision_lineage(tenant_id=workspace.tenant_id, project_id=project_id, decision_key=decision_key)
 
 
 # --------------------------------------------------------------------------

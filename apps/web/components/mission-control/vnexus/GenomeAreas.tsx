@@ -184,7 +184,8 @@ export function GenomeEditorArea() {
         <div className="text-xs flex flex-col gap-1">
           <p><Badge value={readiness.ready ? 'PASSED' : 'BLOCKING'} label={readiness.ready ? 'Ready to submit' : 'Blocked'} /></p>
           {[...readiness.conflicts.map((c) => `${c.reason}: ${c.key} (${c.detail})`), ...readiness.blocking_findings.map((f) => `${f.kind}: ${f.key} — ${f.detail}`),
-            ...readiness.self_findings.map((f) => `${f.kind}: ${f.key} — ${f.detail}`)].map((m) => <p key={m} className="text-red-300">{m}</p>)}
+            ...readiness.self_findings.map((f) => `${f.kind}: ${f.key} — ${f.detail}`),
+            ...readiness.evidence_findings.map((f) => `EVIDENCE ${f.status}: ${f.detail}`)].map((m) => <p key={m} className="text-red-300">{m}</p>)}
         </div>
       )}
       {preview && <p className="text-[11px] text-zinc-500">Preview (not authoritative): {Object.keys(preview.resolution.values).length} resolved values, hash {short(preview.resolution_hash)}</p>}

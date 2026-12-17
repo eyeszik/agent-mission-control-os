@@ -204,7 +204,7 @@
     },
     {
       "path": "packages/shared/src/index.ts",
-      "git_blob_sha": "85ceae395a2e1b310a33d0f5262a1caad4898e2c"
+      "git_blob_sha": "b732b356773aed01fd55ba78080c241012617eeb"
     },
     {
       "path": "packages/shared/src/schemas/ace-fixtures.json",
@@ -888,7 +888,7 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/creative_service.py",
-      "git_blob_sha": "355c19e576054d496ffbda09d28507c592fb2489"
+      "git_blob_sha": "b3977f8bc258f56d7a43752109550dd82a78aa36"
     },
     {
       "path": "services/langgraph/agency/vnexus/directions/providers.py",
@@ -904,7 +904,7 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/intelligence_service.py",
-      "git_blob_sha": "910f745fcb60eb579c0648cfebd49299d39fc089"
+      "git_blob_sha": "c02a45b18fcda4e56e691b61f590433c71920133"
     },
     {
       "path": "services/langgraph/agency/vnexus/media_fabric.py",
@@ -912,11 +912,11 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/production.py",
-      "git_blob_sha": "fb5e0874063fa89dc397c0aec27e0218b0b65d9c"
+      "git_blob_sha": "901a867b7629c95ca6b37a258c163acde9e9899a"
     },
     {
       "path": "services/langgraph/agency/vnexus/service.py",
-      "git_blob_sha": "2919a3ceca3fc31ff4403acd4bcc291f59a46e2d"
+      "git_blob_sha": "1fde997098011c562f2f64ce789d97f0e6154b36"
     },
     {
       "path": "services/langgraph/agency/vnexus/timeline_render.py",
@@ -996,7 +996,7 @@
     },
     {
       "path": "services/langgraph/api/routes/portfolio.py",
-      "git_blob_sha": "7be915a3b183a30a11c552397538eab11cf00761"
+      "git_blob_sha": "f71921d367e0fb0eedd34ab7b302a6a30e8488cf"
     },
     {
       "path": "services/langgraph/api/routes/project_ops.py",
@@ -1020,7 +1020,7 @@
     },
     {
       "path": "services/langgraph/api/routes/vnexus.py",
-      "git_blob_sha": "87306a27056b64a0b5e6c04e88b8eaad39966bd3"
+      "git_blob_sha": "01121cd0933e093d65f9c94ff13b23f782b0b2f8"
     },
     {
       "path": "services/langgraph/app/config.py",
@@ -1156,7 +1156,11 @@
     },
     {
       "path": "services/langgraph/persistence/project_knowledge.py",
-      "git_blob_sha": "ff7a99fbf0728edd549718f40723de60721b89d8"
+      "git_blob_sha": "6a99919b641645285ccddf045258bd8d0000dff7"
+    },
+    {
+      "path": "services/langgraph/persistence/project_research.py",
+      "git_blob_sha": "994d78127a188455de6e72a99d4ea52657e26944"
     },
     {
       "path": "services/langgraph/persistence/project_media.py",
