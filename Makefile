@@ -1,4 +1,4 @@
-.PHONY: help check-env tokens-build tokens-check ui-ux-compile prompt-family compiled-plan compiled-twin fabric-run creative-run brand-plan brand-roles prompt-compile guidance-validate brand-validate setup-agent gates
+.PHONY: help check-env tokens-build tokens-check ui-ux-compile prompt-family compiled-plan compiled-twin fabric-run creative-run brand-plan brand-roles prompt-compile guidance-validate brand-validate setup-agent gates doctor
 
 help:
 	@echo "Available commands:"
@@ -18,6 +18,7 @@ help:
 	@echo "  make brand-validate             - Run the kernel's structural self-checks"
 	@echo "  make setup-agent                - Run workspace setup script"
 	@echo "  make gates                      - Run every CI verifier gate"
+	@echo "  make doctor [ARGS=...]          - Diagnose the environment: probes, root causes, fix plan (read-only; ARGS=--apply runs LOCAL_SAFE fixes)"
 
 # === Added by Brand Orchestration System ===
 check-env:
@@ -69,6 +70,9 @@ brand-validate:
 
 setup-agent:
 	@bash ./setup-workspace-v5.sh
+
+doctor:
+	@python3 scripts/amc_doctor.py run $(ARGS)
 
 gates:
 	@python3 scripts/verify_repository_invariants.py

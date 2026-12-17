@@ -21,6 +21,7 @@ The slice adds typed receipts, an independent verifier and a fail-closed release
 | Execution | `runner.run_mission` | `execution_fabric.execute_mission` (LOCAL mode): permits, idempotency, Project OS persistence, storage read-back |
 | Verification | `runner.verify_artifact` | `execution_fabric.verifiers.svg_safety`, `palette_conformance`, `StorageAdapter.get_bytes` |
 | Approval | `runner.request_release_approval` | `persistence.approvals`, `persistence.runs`; decided through the existing `/approvals/{id}/decide` route |
+| Research questions | `research.open_research_questions` | `persistence.project_research.define_question` (M2 WORKING_CONTEXT); fixed questions per deliverable family, opened with no evidence, never in simulation |
 | Events | `runner._event` | `persistence.projects.append_project_event` with existing `ActivityType` values |
 
 ## Rules the slice enforces
@@ -66,6 +67,7 @@ The slice adds typed receipts, an independent verifier and a fail-closed release
   - the reviewer is not the initiator (unless the local self-approval switch is on).
 
   The gate never performs a release or any external effect.
+- **Research is opened, never answered.** A real mission bound to a project writes its deliverable family's research questions (for a vector mark: competitor marks and audience) through `define_question`. They carry no evidence and stay `UNRESOLVED` until a person links verified evidence through the research routes. Ids are stable per family and area, so a replay writes nothing; a simulated or unbound mission opens none. The outcome lists the ids in `research_questions`, and the `WORK_STARTED` payload in `research_question_ids`.
 - **External effects are never dispatched.** Publish, spend and send each produce a `NonActionReceipt` and a `NEEDS_HUMAN` predicate. The receipt records the project's publication-attempt and scheduled-job counts before and after, and states that it does not prove no other system acted. Safe local work in the same request still proceeds.
 
 ## Supplying approved foundations before a design-token mission

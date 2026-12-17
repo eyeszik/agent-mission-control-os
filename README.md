@@ -158,6 +158,8 @@ NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000 pnpm --filter @amc/web dev --host
 
 ## Validation
 
+Start with `make doctor` (or `python scripts/amc_doctor.py run`). It probes the toolchain, dependencies, the pinned Chromium, the database, FFmpeg *inside* the UCPO sandbox and the provider credential (presence only). It maps each failure to a known root cause, classified as environmental, repository defect or expected degraded, and prints a fix plan. `--apply` runs only the fixed local-safe fixes. `explain` classifies a CI log and `budget` checks a CI step's timeout against measured runs. See [`docs/amc-doctor.md`](docs/amc-doctor.md).
+
 ```bash
 python scripts/verify_repository_invariants.py
 python scripts/verify_production_readiness.py
