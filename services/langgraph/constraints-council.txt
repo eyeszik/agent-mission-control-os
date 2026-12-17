@@ -54,7 +54,7 @@ jmespath==1.1.0
 json5==0.17.3
 json_repair==0.60.1
 jsonpatch==1.46
-jsonpointer==3.10
+jsonpointer==3.12
 jsonref==1.1.0
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
