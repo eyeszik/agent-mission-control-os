@@ -256,6 +256,7 @@ class MissionOutcome(_Strict):
     simulation: bool = False
     production_eligible: bool = False
     release_eligible: bool = False
+    research_questions: tuple[str, ...] = ()  # research question ids this mission opened on the project
     reasons: tuple[str, ...] = ()
 
 
