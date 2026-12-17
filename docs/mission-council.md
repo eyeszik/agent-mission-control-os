@@ -207,15 +207,17 @@ E2E_BASE_URL=http://127.0.0.1:3000 pnpm --filter @amc/web test:e2e -- missions.s
 
 ## Dependency advisories
 
-CI's `Dependency audit` job runs `pip-audit` over the `council` extra as well as the base install. CrewAI 1.15.28 is the latest release, and it pins `chromadb~=1.5.9`, `mcp~=1.28.1` and, through `crewai-cli`, `uv~=0.11.6`. While CrewAI is installed, these advisories cannot be upgraded away, so the job ignores exactly these IDs. Any other advisory in the tree fails it.
+CI's `Dependency audit` job runs `pip-audit` over the `council` extra as well as the base install, and ignores no advisory: any known vulnerability in either tree fails the job.
 
-| Package | Advisory | Affects | Why the council is not exposed |
-| --- | --- | --- | --- |
-| chromadb 1.5.9 | PYSEC-2026-311, -3813, -3814, -3815 (no fix released) | The Chroma **server**: HTTP API code injection, RBAC tenant checks | Chroma is only imported by CrewAI. No Chroma server runs, and the crew sets no memory, knowledge or embedder. |
-| mcp 1.28.1 | CVE-2026-59951 (fixed in 1.30.0) | Streamable HTTP **server** session cleanup | The council uses only the stdio **client**, to operator-allowlisted servers. |
-| uv 0.11.33 | PYSEC-2026-4321 (fixed in 0.13.4) | The `uv` CLI's TLS root bundle | Nothing in the council runs `uv`. It is a `crewai-cli` dependency. |
+Earlier versions of the job ignored six IDs. All six are gone:
 
-Remove an ID from the workflow once CrewAI lifts the pin. Without CrewAI, `mcp` resolves to a patched version.
+| Package | Advisory | Why it no longer needs an ignore |
+| --- | --- | --- |
+| mcp | CVE-2026-59951 (fixed in 1.30.0) | `constraints-council.txt` pins `mcp==1.30.0`, and CrewAI 1.15.52 requires `mcp>=1.30.0`. |
+| uv | PYSEC-2026-4321 (fixed in 0.13.4) | `constraints-council.txt` pins `uv==0.13.15`, and `crewai-cli` requires `uv>=0.13.4`. |
+| chromadb | PYSEC-2026-311, -3813, -3814, -3815 | chromadb is no longer installed: CrewAI lists it only under its optional `chromadb` extra, which the council does not enable. |
+
+If a pin change brings any of these versions back, the audit fails instead of passing silently. Fix it by lifting the pin, not by restoring an ignore; an ignore needs a written reason that the council cannot reach the vulnerable code.
 
 ## Build plan (what is next)
 
