@@ -45,10 +45,14 @@ the gate when replayed, and a compatible bump (jsonpointer 3.12 → 3.13) passes
   Edges *out of* the new version are checked by the Mission Council job's real install.
   `--strict` turns a stale entry into a failure.
 - **Availability.** Whether a version exists on PyPI for the target platform is pip's job.
-- **Unresolved pins.** 19 pins (chromadb, kubernetes, onnxruntime, …) are not installed by the
-  current council resolve at all, because nothing requires them. They are recorded under
-  `unresolved` and listed in every report. Removing them is a separate cleanup; the audit
-  job's chromadb advisory ignores may be removable with them.
+- **Unresolved pins.** A pin that the council install never resolves has no effect: pip only
+  applies a constraint to a package it installs. The regenerated snapshot records such pins under
+  `unresolved`, and the gate lists them in every report (a failure under `--strict`). Remove them
+  rather than keep them. The constraints file once carried 19, all reachable only through extras
+  nothing enables (crewai's `chromadb`, uvicorn's `standard`, cryptography's `ssh`); they were
+  removed after a fresh install with and without them gave the same 151 packages. Since chromadb
+  is no longer installed, the Dependency audit job's four chromadb advisory ignores suppress
+  nothing.
 
 ## Regenerating the snapshot
 
