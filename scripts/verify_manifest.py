@@ -52,6 +52,9 @@ def main() -> None:
         # an unreviewed edit to one can silence every failure in the suite.
         ".github/scripts/annotate-junit-failures.py",
         ".github/scripts/annotate-playwright-junit.py",
+        # Decides which test files each PostgreSQL shard runs; its partition proof is
+        # what guarantees no file is dropped, so it is pinned like the annotators.
+        ".github/scripts/shard_tests.py",
         ".env.example",
         "README.md",
         "docs/production-activation.md",
@@ -131,6 +134,7 @@ def main() -> None:
         "scripts/verify_repository_invariants.py",
         "scripts/verify_production_readiness.py",
         "scripts/verify_manifest.py",
+        "scripts/verify_council_constraints.py",
     }
     missing = sorted(required - seen)
     if missing:
