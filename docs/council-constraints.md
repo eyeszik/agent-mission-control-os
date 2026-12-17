@@ -50,8 +50,8 @@ the gate when replayed, and a compatible bump (jsonpointer 3.12 → 3.13) passes
   `unresolved`, and the gate lists them in every report (a failure under `--strict`). Remove them
   rather than keep them. The constraints file once carried 19, all reachable only through extras
   nothing enables (crewai's `chromadb`, uvicorn's `standard`, cryptography's `ssh`); they were
-  removed after a fresh install with and without them gave the same 151 packages. With chromadb no
-  longer installed, the Dependency audit job no longer ignores its advisories.
+  removed after a fresh install with and without them gave the same 151 packages. The Dependency audit
+  job ignores no advisory, so a pin that brings a vulnerable version back fails it.
 
 ## Regenerating the snapshot
 
