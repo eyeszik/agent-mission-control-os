@@ -883,25 +883,20 @@ jobs:
           python -m pip_audit
 
       # The optional council extra (CrewAI, AutoGen, MCP), resolved through
-      # constraints-council.txt. CrewAI 1.15.37 pins chromadb~=1.5.9, so the four chromadb
-      # advisories cannot be upgraded away while CrewAI is installed. None is reachable
-      # from the council (docs/mission-council.md, "Dependency advisories"):
-      #   PYSEC-2026-311/3813/3814/3815  chromadb server API/RBAC; no Chroma server runs
+      # constraints-council.txt. Two advisory IDs are ignored; neither is reachable from the
+      # council (docs/mission-council.md, "Dependency advisories"):
       #   CVE-2026-59951                 mcp Streamable HTTP server; council uses stdio client
       #   PYSEC-2026-4321                uv CLI TLS roots; nothing runs uv
-      # The constraints now resolve mcp 1.30.0 and uv 0.13.7, which carry neither advisory,
-      # so those two IDs currently suppress nothing. They are kept so the list stays stable
-      # if a resolver change lowers either pin again.
+      # CrewAI 1.15.52 requires mcp>=1.30.0 and uv>=0.13.4, the fixed versions, so both IDs
+      # currently suppress nothing. They are kept in case a CrewAI downgrade lowers either
+      # pin again. chromadb is only in CrewAI's optional chromadb extra
+      # and is not installed, so its four advisory ignores were removed.
       # Any other advisory in this tree fails the job. Remove an ID once its pin lifts.
       - name: Audit the optional council extra
         run: |
           python -m pip install -e "./services/langgraph[dev,council]" -c services/langgraph/constraints-council.txt
           python -m pip install --upgrade "setuptools>=83.0.0"
           python -m pip_audit \
-            --ignore-vuln PYSEC-2026-311 \
-            --ignore-vuln PYSEC-2026-3813 \
-            --ignore-vuln PYSEC-2026-3814 \
-            --ignore-vuln PYSEC-2026-3815 \
             --ignore-vuln CVE-2026-59951 \
             --ignore-vuln PYSEC-2026-4321
 
