@@ -82,16 +82,6 @@ updates:
       # when the crewai pin moves to a release that accepts json-repair 0.61 or later.
       - dependency-name: "json-repair"
         versions: [">=0.61"]
-      # crewai 1.15.52 requires json5~=0.10.0 (>=0.10.0,<0.11), so #426 (json5 0.17.3) made the
-      # council extra unresolvable and broke the Mission Council and Dependency audit jobs.
-      # Remove this entry when the crewai pin moves to a release that accepts json5 0.11 or later.
-      - dependency-name: "json5"
-        versions: [">=0.11"]
-      # crewai 1.15.52 requires openai>=2.30.0,<3, so #430 (openai 3.68.0) made the council extra
-      # unresolvable. Releases within 2.x stay eligible. Remove this entry when the crewai pin
-      # moves to a release that accepts openai 3.
-      - dependency-name: "openai"
-        versions: [">=3"]
       # pydantic pins its compiled core exactly (pydantic 2.12.5 requires pydantic-core==2.41.5),
       # so #398 moving pydantic-core alone to 2.50.5 made the council extra unresolvable. Move
       # pydantic-core only together with the pydantic release that requires it, then lift this.
