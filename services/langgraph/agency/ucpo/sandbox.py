@@ -28,7 +28,11 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 WEB_NODE_MODULES = REPO_ROOT / "apps" / "web" / "node_modules"
 ROOT_NODE_MODULES = REPO_ROOT / "node_modules"
 LIMITS = {"fsize_bytes": 256 * 1024 * 1024, "nofile": 4096, "nproc": 128, "core": 0}
-_SYSTEM_DIRS = ("/usr", "/bin", "/lib", "/lib64", "/etc/fonts")
+# /etc/alternatives is read-only and holds only symlinks. Debian and Ubuntu route
+# shared libraries through it (libblas.so.3 and liblapack.so.3, which ffmpeg
+# links), so without it those links dangle inside the chroot and every sandboxed
+# encode, probe and mux fails to start with "cannot open shared object file".
+_SYSTEM_DIRS = ("/usr", "/bin", "/lib", "/lib64", "/etc/fonts", "/etc/alternatives")
 # /dev/shm is required, not optional: Chromium backs the print-to-PDF pipeline
 # with shared memory, and Page.printToPDF fails with a bare "Printing failed"
 # when there is none. The mount is a fresh tmpfs owned by this namespace, never

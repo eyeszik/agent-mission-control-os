@@ -836,7 +836,7 @@
     },
     {
       "path": "services/langgraph/agency/ucpo/sandbox.py",
-      "git_blob_sha": "30e73fa640cd1f80e7fdd99f3086bebb3b67e827"
+      "git_blob_sha": "27bee0ad9be3f597bdad36075a11c0528990b9a9"
     },
     {
       "path": "services/langgraph/agency/ucpo/semantic.py",
