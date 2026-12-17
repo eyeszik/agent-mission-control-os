@@ -12,7 +12,7 @@
       "task_type": "research",
       "role_id": "design_lead",
       "specialist_role_id": "creative.art-direction.art-director",
-      "policy_hash": "b0d511df711bcdaf5446ceea84c44096a619241d31aa8807b7d5cd522611432e",
+      "policy_hash": "7ac4025ff6ab565b4aeb935f2fb11bad61da5062b892bac013c297063db2d898",
       "guidance_hash": "4c64f361c329a5c831757d4c90b711ede879f08b072bec58aac02631e9fe3bd5",
       "adapter_id": "deterministic:text",
       "adapter_version": "1",
@@ -242,7 +242,7 @@
         "pg.branding.core: relevance=0.333; family=1.000, dependency_of=pg.studio_identity.v4, dependency_of=pg.ui_ux.core, dependency_of=pg.web_experience.v1",
         "pg.web_experience.v1: relevance=0.300; family=1.000"
       ],
-      "content_hash": "359a0b102b967d441e06f6593d944f64a663c1849f3cce3dfb3c157474da9ab4"
+      "content_hash": "6c07365e0c1f8a14282b6235548e47e408bb21186dcda96e87f104e3878129cf"
     },
     {
       "schema_version": "amc.instruction-package/v1",
@@ -256,7 +256,7 @@
       "task_type": "architecture",
       "role_id": "design_lead",
       "specialist_role_id": "creative.art-direction.art-director",
-      "policy_hash": "b0d511df711bcdaf5446ceea84c44096a619241d31aa8807b7d5cd522611432e",
+      "policy_hash": "7ac4025ff6ab565b4aeb935f2fb11bad61da5062b892bac013c297063db2d898",
       "guidance_hash": "4c64f361c329a5c831757d4c90b711ede879f08b072bec58aac02631e9fe3bd5",
       "adapter_id": "deterministic:text",
       "adapter_version": "1",
@@ -486,7 +486,7 @@
         "pg.branding.core: relevance=0.333; family=1.000, dependency_of=pg.studio_identity.v4, dependency_of=pg.ui_ux.core, dependency_of=pg.web_experience.v1",
         "pg.web_experience.v1: relevance=0.300; family=1.000"
       ],
-      "content_hash": "ddd0607b6968f3832d137d9069a5a2e3e226b71745cf9a0176766c1d55733b95"
+      "content_hash": "13cd4b7eed71b0365ffba78f05454b06e424bcc3d4a2fd2ad2b6fafe0bf20afb"
     },
     {
       "schema_version": "amc.instruction-package/v1",
@@ -500,7 +500,7 @@
       "task_type": "implementation",
       "role_id": "design_lead",
       "specialist_role_id": "creative.art-direction.art-director",
-      "policy_hash": "b0d511df711bcdaf5446ceea84c44096a619241d31aa8807b7d5cd522611432e",
+      "policy_hash": "7ac4025ff6ab565b4aeb935f2fb11bad61da5062b892bac013c297063db2d898",
       "guidance_hash": "4c64f361c329a5c831757d4c90b711ede879f08b072bec58aac02631e9fe3bd5",
       "adapter_id": "deterministic:text",
       "adapter_version": "1",
@@ -730,7 +730,7 @@
         "pg.branding.core: relevance=0.333; family=1.000, dependency_of=pg.studio_identity.v4, dependency_of=pg.ui_ux.core, dependency_of=pg.web_experience.v1",
         "pg.web_experience.v1: relevance=0.300; family=1.000"
       ],
-      "content_hash": "c3f078bbbcc90308ac85f5b840254e47d709f87a9199b1174d21ca03895bfa3d"
+      "content_hash": "28e2ba6a03f784d438ad94b6b3628e10202b4b6d5b60cfabea7ed8cbd0800449"
     },
     {
       "schema_version": "amc.instruction-package/v1",
@@ -744,7 +744,7 @@
       "task_type": "validation",
       "role_id": "design_lead",
       "specialist_role_id": "creative.art-direction.art-director",
-      "policy_hash": "b0d511df711bcdaf5446ceea84c44096a619241d31aa8807b7d5cd522611432e",
+      "policy_hash": "7ac4025ff6ab565b4aeb935f2fb11bad61da5062b892bac013c297063db2d898",
       "guidance_hash": "4c64f361c329a5c831757d4c90b711ede879f08b072bec58aac02631e9fe3bd5",
       "adapter_id": "deterministic:text",
       "adapter_version": "1",
@@ -974,7 +974,7 @@
         "pg.branding.core: relevance=0.333; family=1.000, dependency_of=pg.studio_identity.v4, dependency_of=pg.ui_ux.core, dependency_of=pg.web_experience.v1",
         "pg.web_experience.v1: relevance=0.300; family=1.000"
       ],
-      "content_hash": "fd9471d48d34ee1d4eaf8819d51352914ba42ffcbea6cee38d23c9226e94050d"
+      "content_hash": "488a96f11bb67f936b1506be983106d46ff316c3d46374cbf246fb053be4b6f4"
     },
     {
       "schema_version": "amc.instruction-package/v1",
@@ -988,7 +988,7 @@
       "task_type": "delivery",
       "role_id": "design_lead",
       "specialist_role_id": "creative.art-direction.art-director",
-      "policy_hash": "b0d511df711bcdaf5446ceea84c44096a619241d31aa8807b7d5cd522611432e",
+      "policy_hash": "7ac4025ff6ab565b4aeb935f2fb11bad61da5062b892bac013c297063db2d898",
       "guidance_hash": "4c64f361c329a5c831757d4c90b711ede879f08b072bec58aac02631e9fe3bd5",
       "adapter_id": "deterministic:text",
       "adapter_version": "1",
@@ -1218,7 +1218,7 @@
         "pg.branding.core: relevance=0.333; family=1.000, dependency_of=pg.studio_identity.v4, dependency_of=pg.ui_ux.core, dependency_of=pg.web_experience.v1",
         "pg.web_experience.v1: relevance=0.300; family=1.000"
       ],
-      "content_hash": "e4de43b8c5eebe10474dd2612cf4ec79301039f60c51a23f33e4202f4690a2ee"
+      "content_hash": "1b0aa0403412261c090359608adc399242573eefe1239fc799947fd1f19cf69b"
     }
   ],
   "delivery": {

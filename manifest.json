@@ -552,7 +552,7 @@
     },
     {
       "path": "services/langgraph/agency/execution_fabric/consumer.py",
-      "git_blob_sha": "7004b06f6a7ad53ab0b092de6d4c762377bafbfe"
+      "git_blob_sha": "0737a5d0aa4e009989b17501326c962f01781c7c"
     },
     {
       "path": "services/langgraph/agency/execution_fabric/contracts.py",
