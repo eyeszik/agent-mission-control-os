@@ -58,6 +58,17 @@ updates:
         versions: [">=0.29"]
       - dependency-name: "instructor"
         versions: [">=1.16"]
+      # autogen-core 0.7.5 requires protobuf~=5.29.3, so #420 (protobuf 7.37.0) made the council
+      # extra unresolvable and broke the Mission Council, Dependency audit and Backend jobs.
+      # Patch releases within 5.29.x stay eligible. Remove this entry when autogen-core accepts
+      # a newer protobuf major.
+      - dependency-name: "protobuf"
+        versions: [">=5.30"]
+      # instructor 1.15.4 (required by crewai 1.15.52) requires rich<15, so #419 (rich 15.0.0)
+      # made the council extra unresolvable. Remove this entry when the crewai pin moves to a
+      # release whose instructor accepts rich 15.
+      - dependency-name: "rich"
+        versions: [">=15"]
       # crewai 1.15.51 requires json-repair~=0.60.1 (>=0.60.1,<0.61), so #380 (json-repair
       # 0.64.10) made the council extra unresolvable and broke the Mission Council and
       # Dependency audit jobs. Patch releases within 0.60.x stay eligible. Remove this entry
