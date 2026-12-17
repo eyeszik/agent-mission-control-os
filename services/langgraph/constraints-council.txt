@@ -51,7 +51,7 @@ instructor==1.15.4
 Jinja2==3.1.6
 jiter==0.14.0
 jmespath==1.1.0
-json5==0.10.0
+json5==0.17.3
 json_repair==0.60.1
 jsonpatch==1.46
 jsonpointer==3.10
