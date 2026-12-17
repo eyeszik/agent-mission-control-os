@@ -16,7 +16,17 @@ from services.langgraph.agency.ucpo import sandbox
 ALTERNATIVES = Path("/etc/alternatives")
 
 
+@pytest.fixture
+def node_modules(tmp_path, monkeypatch):
+    """wrap() always binds the workspace node_modules; a backend-only checkout has none."""
+    for name in ("ROOT_NODE_MODULES", "WEB_NODE_MODULES"):
+        path = tmp_path / "nm" / name
+        path.mkdir(parents=True)
+        monkeypatch.setattr(sandbox, name, path)
+
+
 @pytest.mark.skipif(not ALTERNATIVES.is_dir(), reason="host has no /etc/alternatives")
+@pytest.mark.usefixtures("node_modules")
 def test_wrap_binds_etc_alternatives_read_only(tmp_path):
     argv = sandbox.wrap(["true"], cwd=tmp_path, home=tmp_path / "home", node="/usr/bin/true", timeout_s=5)
     script = argv[-1]
@@ -26,6 +36,7 @@ def test_wrap_binds_etc_alternatives_read_only(tmp_path):
     assert f"mount -o remount,bind,ro,nosuid,nodev {target}" in script
 
 
+@pytest.mark.usefixtures("node_modules")
 def test_system_dirs_missing_on_a_host_are_not_mounted(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "_SYSTEM_DIRS", (*sandbox._SYSTEM_DIRS, "/amc-no-such-system-dir"))
     argv = sandbox.wrap(["true"], cwd=tmp_path, home=tmp_path / "home", node="/usr/bin/true", timeout_s=5)
