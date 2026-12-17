@@ -12,9 +12,10 @@ What it will not do:
 * invent a source, a statistic or a finding. The question texts are fixed,
   per deliverable family, and say what is unknown, not what is true;
 * write in SIMULATION, for an unbound project or an unnamed deliverable;
-* create duplicates. Question ids are stable per family and area, and
-  ``define_question`` keeps evidence already linked; identical content is a
-  ``DUPLICATE`` write, so a replayed mission changes nothing.
+* overwrite a question the project already holds. Question ids are stable per
+  family and area, and an active question with the same id is left as it is,
+  so a person's later edits (text, ``consequential``, a NOT_APPLICABLE
+  disposition, linked evidence) survive a replayed mission.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from __future__ import annotations
 from typing import Optional
 
 from services.langgraph.agency.project_os.research import ResearchArea, ResearchQuestion
+from services.langgraph.persistence.project_knowledge import list_memory
 from services.langgraph.persistence.project_research import define_question
 
 from .contracts import CompiledIntent, Deliverable, ExecutionMode
@@ -65,11 +67,17 @@ def open_research_questions(*, tenant_id: str, project_id: Optional[str], actor:
     """Write the intent's questions to a bound project; returns their ids, sorted."""
     if project_id is None:
         return ()
-    ids = []
-    for question in intake_research_questions(intent):
-        define_question(tenant_id=tenant_id, project_id=project_id, actor=actor, question=question)
-        ids.append(question.question_id)
-    return tuple(sorted(ids))
+    questions = intake_research_questions(intent)
+    held = _active_subjects(tenant_id, project_id) if questions else frozenset()
+    for question in questions:
+        if question.subject_key not in held:
+            define_question(tenant_id=tenant_id, project_id=project_id, actor=actor, question=question)
+    return tuple(sorted(q.question_id for q in questions))
+
+
+def _active_subjects(tenant_id: str, project_id: str) -> frozenset[str]:
+    records = list_memory(tenant_id=tenant_id, project_id=project_id, scope="M2_PROJECT", status="ACTIVE")
+    return frozenset(r.subject_key for r in records)
 
 
 __all__ = ["intake_research_questions", "open_research_questions", "question_id"]

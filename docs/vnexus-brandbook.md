@@ -96,7 +96,7 @@ The identity system's `brand_guidelines` deliverable is now rendered by the same
 * **Resume.** Page records are written page by page and the build record last, so an interrupted build resumes from the pages already stored.
 * **Provenance rebinding.** The build record (`vbb-<digest>-build`) always binds the current genome version and resolution hash, even when every page's bytes were reused. An identical rebuild leaves it `reused_unchanged`.
 * **Process cache.** Compiled page packages are cached in memory, keyed `(tenant, project, dependency hash)` and read only after authorization; at most 2,048 entries. It holds pure compiler output, never approvals or release decisions.
-* **Freshness.** `GET …/builds/current` re-resolves the genome. A changed genome (`GENOME_CHANGED`) or changed book bytes block approval and release until the book is rebuilt. An old approval can never release new bytes.
+* **Freshness.** `GET …/builds/current` re-resolves the genome and the research it cites. A changed genome (`GENOME_CHANGED`), cited research that no longer resolves (`RESEARCH_STALE`, plus one `RESEARCH_STALE:<ref>` per ref), or changed book bytes block approval and release. A rebuild clears the first and last; stale research needs a revised, approved genome. An old approval can never release new bytes.
 * **Key length.** Artifact keys are short digests because Project OS slugs keys to 64 characters. Long keys collided during development, and `_put` now refuses any key that would be truncated.
 
 Concurrent identical requests are deduplicated by the existing `Idempotency-Key` reservation. There is no second scheduler: a build runs synchronously in its request with one batched Chromium run for the body pages and one for contents, handoff and release.

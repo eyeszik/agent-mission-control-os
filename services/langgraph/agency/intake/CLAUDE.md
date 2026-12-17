@@ -21,7 +21,7 @@ _Guidance for this directory, moved verbatim from the root `CLAUDE.md` so it loa
 - **Verification.** `verify_artifact` re-reads the stored bytes and checks the SHA-256 against the recorded hash, the version binding, SVG structure, `svg_safety` and palette conformance. A type with no verifier is `INCONCLUSIVE`, never `PASSED`.
 - **Approval.** It uses the existing `approvals` table and a run with `needs_approval` and `initiated_by`, so `/approvals/{id}/decide` enforces the approver role and separation of duties. The subject hash is the verified content hash.
 - **Release.** `release_gate` fails closed on simulation, a stale verification, or an approval that is missing, pending, rejected, stale, mismatched or self-approved. It never performs an effect.
-- **Research.** A bound, real mission opens its deliverable family's fixed research questions on the project through `project_research.define_question` (no evidence, stable ids, none in simulation). Intake never answers or sources them.
+- **Research.** A bound, real mission opens its deliverable family's fixed research questions on the project through `project_research.define_question` (no evidence, stable ids, none in simulation). A question already on the project is left untouched, so a replay never resets a person's disposition or edits. Intake never answers or sources them.
 - **External effects.** Publish, spend and send are never dispatched. Each gets a `NonActionReceipt` that states its own limits.
 
 The slice adds no route, UI, table, event type or migration. It is Python-only; the tests drive the real approval route. Details: `docs/intake-mission.md`.

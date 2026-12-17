@@ -610,7 +610,14 @@ def read_output(principal: Principal, brand_id: str, *, scope: Scope, scope_ref:
 
 
 def freshness(principal: Principal, record: dict[str, Any]) -> dict[str, Any]:
-    """Is the build still bound to the current approved genome and its stored bytes? Hashes prove identity, not approval."""
+    """Is the build still bound to the current approved genome, the research it cites, and its stored bytes?
+
+    Hashes prove identity, not approval. Research is re-resolved on every read (A13): a cited
+    ``knowledge:`` item or ``strategy.decision:`` that stopped resolving makes the book stale even
+    though the genome itself did not change, so approval and release refuse it until the genome is revised.
+    """
+    from ..production import research_findings
+
     reasons = []
     try:
         resolution, layers = genome_service.resolve_scope(principal, record["brand_id"], scope=Scope(record["scope"]),
@@ -618,6 +625,8 @@ def freshness(principal: Principal, record: dict[str, Any]) -> dict[str, Any]:
         current_ref = layers[-1].version_id if layers else "no-approved-genome"
         if resolution.resolution_hash != record["resolution_hash"] or current_ref != record["genome_ref"]:
             reasons.append("GENOME_CHANGED")
+        stale = sorted({f"RESEARCH_STALE:{f['ref']}" for f in research_findings(layers)})
+        reasons += ["RESEARCH_STALE", *stale] if stale else []
     except genome_service.GenomeBlocked:
         reasons.append("GENOME_BLOCKED")
     stored = _read(record["project_id"], f"{_base(record['brand_id'], Scope(record['scope']), record['scope_ref'], Mode(record['mode']))}-book-html")

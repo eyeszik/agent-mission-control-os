@@ -35,7 +35,7 @@ The repository reported `knowledge_fetching: NOT_AVAILABLE`: a restricted fetch 
 | A10 durable workers | `agency/durable` (`RuntimeActive` false; no deployed worker) | not re-verified | — |
 | A11 governed distribution | ACE gateway, outbox; publication dry-run only | PROVIDER_GAP by design | — |
 | A12 measurements → learning | `LearningLedger`, `NOT_MEASURED` stance | not re-verified | — |
-| A13 selective regeneration | Foundry genome invalidation; VNEXUS brand graph `impact` | PARTIAL (slice 3): a research revision reaches the approved VNEXUS genome that cites it and the graph-linked outputs derived from it; new production from that genome is refused | Brand-book freshness and Foundry artifact invalidation do not yet consume research revisions; regeneration itself stays a human-started run |
+| A13 selective regeneration | Foundry genome invalidation; VNEXUS brand graph `impact`; Project OS dependency invalidation | VERIFIED locally (slices 3 + 5): a research revision reaches the approved genome that cites it, refuses new production, marks the brand book `RESEARCH_STALE` (approval and release refused) and, on request, invalidates the stored outputs derived from that genome and their `depends_on` descendants | Regeneration stays a human-started run; outputs produced before slice 3 have no `SUPPORTED_BY` path; invalidation is applied on request, not by a background worker (no durable worker is deployed, A10) |
 | A14 security | this slice adds E/H tests above | PARTIAL | — |
 | A15 CI evidence | GitHub Actions on the PR head | see PR | — |
 
@@ -57,7 +57,7 @@ The repository reported `knowledge_fetching: NOT_AVAILABLE`: a restricted fetch 
 | Fail closed on stale research | `production._require_current_research` (inside `approved_projection`) | Identity, experience, video, art direction, campaigns and directions that start from an approved genome whose cited research no longer resolves get `VNEXUS_BLOCKED`; the approved version itself is not revoked | same | VERIFIED |
 | Contract + security | `ResearchRegenerationSchema`, `StaleResearchSchema`; route sweep | Fixture gains one key, captured from the real route | `test_vnexus_contracts.py`, `test_vnexus_security.py`, `@amc/shared` vitest | VERIFIED |
 
-Not covered yet: brand-book `freshness` and Foundry `depends_on` invalidation do not consume research revisions, and outputs produced before this slice have no `SUPPORTED_BY` path (their genome versions predate it).
+Slice 5 closes the brand-book and stored-output gaps. Outputs produced before slice 3 still have no `SUPPORTED_BY` path (their genome versions predate it).
 
 ## Slice 4 — A01: intake → research questions
 
@@ -66,6 +66,17 @@ Not covered yet: brand-book `freshness` and Foundry `depends_on` invalidation do
 | Intake opens research on the project | `agency/intake/research.py`, called from `runner.run_mission` | Once the project is BOUND and the deliverable is named, each family's fixed questions are written through `persistence.project_research.define_question` (M2 WORKING_CONTEXT, `research.question:intake-<family>-<area>`). They open with no evidence and stay UNRESOLVED until a person links verified evidence; nothing is answered or sourced by intake | `test_intake_research_questions.py::test_a_real_mission_records_open_questions_on_its_project` | VERIFIED |
 | Idempotent, fail closed | same | Stable ids plus `write_memory` duplicate detection: a replay writes nothing. SIMULATION, an unbound project or an unnamed deliverable opens nothing. The mission identity and capsule hash are unchanged (questions are outside the capsule's subjects) | `::test_replaying_a_mission_does_not_duplicate_questions`, `::test_simulation_and_unbound_missions_write_no_questions`, existing `test_intake_mission.py` | VERIFIED |
 | Receipt | `MissionOutcome.research_questions`; `research_question_ids` on the existing `WORK_STARTED` payload | No new event type, table, route or migration; intake stays Python-only, so no Zod twin | same | VERIFIED |
+
+## Slice 5 — A13: research revision → brand book and stored (Foundry) outputs
+
+| Requirement | Owner / path | Implementation | Evidence | Status |
+|---|---|---|---|---|
+| Brand-book freshness consumes research | `brandbook.service.freshness` → `production.research_findings` | Freshness re-resolves the research the genome layers cite on every read. Anything not VERIFIED/APPROVED adds `RESEARCH_STALE` and `RESEARCH_STALE:<ref>` to the existing `reasons` list. `request_approval` and `release` already refuse on any freshness reason, so no approval or release code changed. The Zod contract is unchanged (reasons stay strings) | `test_vnexus_research_invalidation.py::test_brand_book_goes_stale_when_its_genome_research_stops_resolving` | VERIFIED |
+| Stored outputs are invalidated | `creative_service.apply_research_invalidation`, `POST /vnexus/brands/{id}/research/invalidate` | Turns the read-only plan into a write: the graph nodes the plan names are resolved to Project OS artifacts. Every touched project must allow writing, or nothing is written | `::test_stale_research_invalidates_derived_outputs_and_their_descendants` | VERIFIED |
+| One invalidation semantics | `persistence.projects.invalidate_project_artifacts` | Reuses `affected_closure` + `dependents_reader` (the revision blast-radius rules: hard → `invalidated`, soft → `review_required`) and `_open_remediation` (one edit request per newly invalidated artifact), plus one `ARTIFACT_UPDATED` event (`change_kind: upstream_invalidated`). Runs in one `atomic_transaction`, with a per-project advisory lock on PostgreSQL. Roots must belong to the project | `::test_soft_dependents_are_flagged_for_review_not_invalidated`, `::test_persistence_refuses_roots_from_another_project` | VERIFIED |
+| Release fails closed | existing `intake.release.artifact_release_verdict` | An invalidated head is refused; no release code changed | `::test_stale_research_invalidates_derived_outputs_and_their_descendants` | VERIFIED |
+| Idempotent, authorized, honest | same | A repeat call writes nothing; a CURRENT plan writes nothing; viewers get 403; the route-security sweep covers the new route. A regenerated output (new genome) is a new artifact and is clean, while the stale one stays invalidated | `::test_a_current_plan_writes_nothing_and_viewers_cannot_invalidate`, `::test_regeneration_after_a_genome_revision_is_clean_and_the_stale_output_stays_invalidated`, `test_vnexus_security.py` | VERIFIED |
+| Contract | `packages/shared/src/schemas/vnexus.ts` | `ResearchInvalidationSchema`; fixture key `research_invalidation` captured from the real route | `test_vnexus_contracts.py`, `@amc/shared` vitest | VERIFIED |
 
 ## Completion levels (this slice)
 

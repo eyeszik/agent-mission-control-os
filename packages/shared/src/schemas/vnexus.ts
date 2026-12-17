@@ -210,6 +210,16 @@ export const ResearchRegenerationSchema = z.object({
   impact: ImpactSchema,
 }).strict();
 
+// POST /vnexus/brands/{id}/research/invalidate: stored outputs of a stale-research genome marked invalidated (A13).
+export const ResearchInvalidationSchema = z.object({
+  brand_id: z.string(),
+  status: z.enum(['CURRENT', 'REGENERATION_REQUIRED']),
+  stale_refs: z.array(z.string()),
+  invalidated: z.array(z.string()),
+  review_required: z.array(z.string()),
+  remediation_requests: z.array(z.string()),
+}).strict();
+
 export const ProviderSchema = z.object({
   provider_id: z.string(), kind: z.enum(['LOCAL', 'HOSTED', 'MOCK']), version: z.string(), description: z.string(),
   capabilities: z.array(VnexusCapabilitySchema), status: VnexusProviderStatusSchema, blockers: z.array(z.string()),

@@ -52,7 +52,9 @@ from services.langgraph.agency.project_os.workspace import (
 )
 from services.langgraph.persistence.agency_kernel import (
     StaleArtifactVersionError,
+    affected_closure,
     create_artifact,
+    dependents_reader,
     create_engagement,
     ensure_artifact_dependency,
     get_artifact,
@@ -891,6 +893,60 @@ def _revise_in_scope(
             "certificate": revision["certificate"],
         },
     }
+
+
+UPSTREAM_INVALIDATION = "upstream_invalidated"
+
+
+def _invalidation_severity(db: Any, project_id: str, roots: list[str]) -> dict[str, str]:
+    """Roots are invalidated; their same-project descendants take the one propagation semantics (hard → invalidated)."""
+    severity = {root: "invalidated" for root in roots}
+    for root in roots:
+        for dependent, level in affected_closure(root, dependents_reader(db)).severity.items():
+            if severity.get(dependent) != "invalidated":
+                severity[dependent] = level
+    return {aid: level for aid, level in severity.items()
+            if (head := get_artifact(aid)) is not None and head["project_id"] == project_id}
+
+
+def invalidate_project_artifacts(*, project_id: str, artifact_ids: Iterable[str], actor: str, reason_ref: str,
+                                 reason: str) -> dict[str, Any]:
+    """Invalidate artifacts because something upstream that is not an artifact changed (e.g. cited research, A13).
+
+    Same semantics as a revision's blast radius, without a new version: each root and its hard
+    descendants become ``invalidated`` (soft ones ``review_required``), one edit request opens per
+    newly invalidated artifact, and one ``ARTIFACT_UPDATED`` event records it, all in one atomic
+    transaction serialized per project. Idempotent: an artifact already at that status is left alone
+    and gets no second request. Release refuses invalidated heads (``intake.release``). A new version of the
+    artifact clears it; outputs keyed by the genome they read are regenerated as new artifacts instead.
+    """
+    requested = sorted(set(artifact_ids))
+    for artifact_id in requested:
+        _scoped_artifact(artifact_id, project_id)  # every root must belong to this project
+    with atomic_transaction() as db:
+        if is_postgres():
+            db.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"amc-artifact-invalidation|{project_id}",))
+        roots = [aid for aid in requested if get_artifact(aid)["status"] != "invalidated"]
+        severity = _invalidation_severity(db, project_id, roots) if roots else {}
+        changed = [{"artifact_id": aid, "status": level} for aid, level in sorted(severity.items())
+                   if get_artifact(aid)["status"] not in {level, "invalidated"}]
+        remediation = _apply_invalidation(db, project_id=project_id, actor=actor, reason_ref=reason_ref, reason=reason,
+                                          changed=changed) if changed else []
+    return {"project_id": project_id, "affected": changed, "remediation_requests": remediation}
+
+
+def _apply_invalidation(db: Any, *, project_id: str, actor: str, reason_ref: str, reason: str, changed: list[dict]) -> list[str]:
+    tenant_id = get_artifact(changed[0]["artifact_id"])["tenant_id"]
+    now = _now()
+    for item in changed:
+        db.execute(f"UPDATE {table('agency_artifacts')} SET status = ?, updated_at = ? WHERE artifact_id = ? AND project_id = ?",
+                   (item["status"], now, item["artifact_id"], project_id))
+    remediation = _open_remediation(db, project_id=project_id, tenant_id=tenant_id,
+                                    revision={"affected": changed, "changed_version_ref": reason_ref})
+    _append_event(db, tenant_id=tenant_id, project_id=project_id, event_type=ActivityType.ARTIFACT_UPDATED, actor=actor,
+                  subject_ref=reason_ref, payload={"change_kind": UPSTREAM_INVALIDATION, "reason": reason,
+                                                   "affected": changed, "remediation_requests": remediation})
+    return remediation
 
 
 def _version_row(artifact_id: str, version: int) -> dict:
