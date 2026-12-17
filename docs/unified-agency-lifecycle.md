@@ -24,7 +24,7 @@ The repository reported `knowledge_fetching: NOT_AVAILABLE`: a restricted fetch 
 
 | Acceptance | Existing owner (per repo docs) | State after this session | Next dependency-ordered work |
 |---|---|---|---|
-| A01 intake → persistent project | `agency/intake`, Project OS | not re-verified | Have intake emit research questions through `define_question` |
+| A01 intake → persistent project | `agency/intake`, Project OS | PARTIAL (slice 4): a real mission bound to a project opens its deliverable family's research questions there through `define_question`; the project binding, context and approval path were already owned by intake | Intake still routes only the four media/token families; briefs for strategy, campaigns or sites do not enter through intake yet |
 | A02 research acquisition | this slice | PARTIAL: fixture-broker VERIFIED; live public fetch BLOCKED here | Run the acquisition test on a host whose egress admits IP-pinned CONNECT; add a search/discovery provider (none is approved: PROVIDER_GAP) |
 | A03 research → strategy → genome | `agency/vnexus/evidence.py`, `service.readiness`, `intelligence_service.plan_campaign` | VERIFIED (slice 2): a genome version citing `knowledge:` / `strategy.decision:` in provenance cannot be submitted or settled as APPROVED unless each resolves in its project; a decision invalidated during review returns the version to DRAFT; RESEARCHED segments and proof points citing research must resolve | Carry genome-property → derivative lineage into production outputs; feed research revisions into the invalidation closure (A13) |
 | A04 qualified skill execution | `agency/skills`, `compiled`, `role_os` | not re-verified | — |
@@ -58,6 +58,14 @@ The repository reported `knowledge_fetching: NOT_AVAILABLE`: a restricted fetch 
 | Contract + security | `ResearchRegenerationSchema`, `StaleResearchSchema`; route sweep | Fixture gains one key, captured from the real route | `test_vnexus_contracts.py`, `test_vnexus_security.py`, `@amc/shared` vitest | VERIFIED |
 
 Not covered yet: brand-book `freshness` and Foundry `depends_on` invalidation do not consume research revisions, and outputs produced before this slice have no `SUPPORTED_BY` path (their genome versions predate it).
+
+## Slice 4 — A01: intake → research questions
+
+| Requirement | Owner / path | Implementation | Evidence | Status |
+|---|---|---|---|---|
+| Intake opens research on the project | `agency/intake/research.py`, called from `runner.run_mission` | Once the project is BOUND and the deliverable is named, each family's fixed questions are written through `persistence.project_research.define_question` (M2 WORKING_CONTEXT, `research.question:intake-<family>-<area>`). They open with no evidence and stay UNRESOLVED until a person links verified evidence; nothing is answered or sourced by intake | `test_intake_research_questions.py::test_a_real_mission_records_open_questions_on_its_project` | VERIFIED |
+| Idempotent, fail closed | same | Stable ids plus `write_memory` duplicate detection: a replay writes nothing. SIMULATION, an unbound project or an unnamed deliverable opens nothing. The mission identity and capsule hash are unchanged (questions are outside the capsule's subjects) | `::test_replaying_a_mission_does_not_duplicate_questions`, `::test_simulation_and_unbound_missions_write_no_questions`, existing `test_intake_mission.py` | VERIFIED |
+| Receipt | `MissionOutcome.research_questions`; `research_question_ids` on the existing `WORK_STARTED` payload | No new event type, table, route or migration; intake stays Python-only, so no Zod twin | same | VERIFIED |
 
 ## Completion levels (this slice)
 

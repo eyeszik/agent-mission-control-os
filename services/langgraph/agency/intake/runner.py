@@ -50,6 +50,7 @@ from .contracts import (
 from .intent import compile_intent
 from .planning import PlanningInputs
 from .release import approval_run_id, artifact_release_verdict, open_artifact_approval
+from .research import open_research_questions
 from .resolver import resolve_project
 
 RUN_PIPELINE = "intake_mission"
@@ -272,6 +273,8 @@ def run_mission(
         planning_inputs.tenant_id != principal.tenant_id or planning_inputs.project_id != project_id
     ):
         return MissionOutcome(status="BLOCKED", reasons=("PLANNING_INPUT_SCOPE_MISMATCH",), **base)
+    base["research_questions"] = open_research_questions(tenant_id=principal.tenant_id, project_id=project_id,
+                                                         actor=principal.user_id, intent=intent)
     planning_hash = planning_inputs.content_hash if planning_inputs else None
     store = adapter or LocalStorageAdapter(export_root)
     counts_before = _observed_counts(project_id)
@@ -318,6 +321,7 @@ def run_mission(
         "context_hash": capsule.capsule_hash,
         "planning_inputs_hash": planning_hash,
         "planning_source_refs": list(planning_inputs.source_refs) if planning_inputs else [],
+        "research_question_ids": list(base["research_questions"]),
     })
 
     def non_actions() -> tuple[NonActionReceipt, ...]:

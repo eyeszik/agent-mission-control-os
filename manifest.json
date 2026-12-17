@@ -676,7 +676,7 @@
     },
     {
       "path": "services/langgraph/agency/intake/runner.py",
-      "git_blob_sha": "d7dea8a6eb3eb59b56c828fa88cc346a04ed3d8e"
+      "git_blob_sha": "c05cd2e3eb9e6bfaf92aa5116e13661ccccce4da"
     },
     {
       "path": "services/langgraph/agency/kernel/__init__.py",
