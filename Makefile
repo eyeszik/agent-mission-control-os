@@ -80,3 +80,4 @@ gates:
 	@python3 scripts/verify_guidance_registry.py
 	@python3 scripts/acceptance/discover.py > /dev/null
 	@python3 scripts/verify_source_reconciliation.py
+	@python3 scripts/verify_council_constraints.py

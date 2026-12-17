@@ -1,0 +1,1779 @@
+{
+ "environment": {
+  "implementation_name": "cpython",
+  "implementation_version": "3.11.18",
+  "os_name": "posix",
+  "platform_machine": "x86_64",
+  "platform_python_implementation": "CPython",
+  "platform_release": "6.18.44-fc-v2771",
+  "platform_system": "Linux",
+  "platform_version": "#1 SMP PREEMPT_DYNAMIC @0",
+  "python_full_version": "3.11.18",
+  "python_version": "3.11",
+  "sys_platform": "linux"
+ },
+ "generated_by": "scripts/verify_council_constraints.py --regenerate",
+ "packages": {
+  "aiofiles": {
+   "requires": [],
+   "version": "24.1.0"
+  },
+  "aiohappyeyeballs": {
+   "requires": [],
+   "version": "2.7.1"
+  },
+  "aiohttp": {
+   "requires": [
+    "Brotli>=1.2; (platform_python_implementation == \"CPython\" and sys_platform != \"android\" and sys_platform != \"ios\") and extra == \"speedups\"",
+    "aiodns>=3.3.0; (sys_platform != \"android\" and sys_platform != \"ios\") and extra == \"speedups\"",
+    "aiohappyeyeballs>=2.5.0",
+    "aiosignal>=1.4.0",
+    "async-timeout<6.0,>=4.0; python_version < \"3.11\"",
+    "attrs>=17.3.0",
+    "backports.zstd; (platform_python_implementation == \"CPython\" and python_version < \"3.14\" and sys_platform != \"android\" and sys_platform != \"ios\") and extra == \"speedups\"",
+    "brotlicffi>=1.2; platform_python_implementation != \"CPython\" and extra == \"speedups\"",
+    "frozenlist>=1.1.1",
+    "multidict<8.0,>=4.5",
+    "propcache>=0.2.0",
+    "typing_extensions>=4.4; python_version < \"3.13\"",
+    "yarl<2.0,>=1.25.1"
+   ],
+   "version": "3.14.5"
+  },
+  "aiosignal": {
+   "requires": [
+    "frozenlist>=1.1.0",
+    "typing-extensions>=4.2; python_version < \"3.13\""
+   ],
+   "version": "1.4.0"
+  },
+  "aiosqlite": {
+   "requires": [
+    "attribution==1.7.1 ; extra == \"dev\"",
+    "black==24.3.0 ; extra == \"dev\"",
+    "build>=1.2 ; extra == \"dev\"",
+    "coverage[toml]==7.6.10 ; extra == \"dev\"",
+    "flake8-bugbear==24.12.12 ; extra == \"dev\"",
+    "flake8==7.0.0 ; extra == \"dev\"",
+    "flit==3.10.1 ; extra == \"dev\"",
+    "mypy==1.14.1 ; extra == \"dev\"",
+    "sphinx-mdinclude==0.6.1 ; extra == \"docs\"",
+    "sphinx==8.1.3 ; extra == \"docs\"",
+    "typing_extensions >= 4.0",
+    "ufmt==2.5.1 ; extra == \"dev\"",
+    "usort==1.0.8.post1 ; extra == \"dev\""
+   ],
+   "version": "0.21.0"
+  },
+  "annotated-doc": {
+   "requires": [],
+   "version": "0.0.6"
+  },
+  "annotated-types": {
+   "requires": [],
+   "version": "0.8.0"
+  },
+  "anyio": {
+   "requires": [
+    "exceptiongroup>=1.0.2; python_version < \"3.11\"",
+    "idna>=2.8",
+    "trio>=0.32.0; extra == \"trio\"",
+    "typing_extensions>=4.16.0; python_version < \"3.15\""
+   ],
+   "version": "4.16.0"
+  },
+  "appdirs": {
+   "requires": [],
+   "version": "1.4.4"
+  },
+  "attrs": {
+   "requires": [],
+   "version": "26.1.0"
+  },
+  "autogen-agentchat": {
+   "requires": [
+    "autogen-core==0.7.5"
+   ],
+   "version": "0.7.5"
+  },
+  "autogen-core": {
+   "requires": [
+    "jsonref~=1.1.0",
+    "opentelemetry-api>=1.34.1",
+    "pillow>=11.0.0",
+    "protobuf~=5.29.3",
+    "pydantic<3.0.0,>=2.10.0",
+    "typing-extensions>=4.0.0"
+   ],
+   "version": "0.7.5"
+  },
+  "cel-python": {
+   "requires": [
+    "google-re2>=1.1.20240702",
+    "google-re2>=1.1.20250722; python_version == '3.13'",
+    "jmespath>=1.0.1",
+    "lark>=1.2.2",
+    "pendulum>=3.1.0",
+    "pyyaml>=6.0.2",
+    "tomli>=1.1.0; python_version < '3.11'"
+   ],
+   "version": "0.5.0"
+  },
+  "certifi": {
+   "requires": [],
+   "version": "2026.11.20"
+  },
+  "cffi": {
+   "requires": [
+    "pycparser; implementation_name != \"PyPy\""
+   ],
+   "version": "2.1.1"
+  },
+  "charset-normalizer": {
+   "requires": [],
+   "version": "3.5.3"
+  },
+  "click": {
+   "requires": [],
+   "version": "8.5.1"
+  },
+  "crewai": {
+   "requires": [
+    "a2a-sdk~=0.3.10; extra == 'a2a'",
+    "aiobotocore~=3.8.0; extra == 'aws'",
+    "aiobotocore~=3.8.0; extra == 'bedrock'",
+    "aiocache[memcached,redis]~=0.12.3; extra == 'a2a'",
+    "aiofiles~=24.1.0",
+    "aiosqlite~=0.21.0",
+    "anthropic~=0.73.0; extra == 'anthropic'",
+    "appdirs~=1.4.4",
+    "azure-ai-inference~=1.0.0b9; extra == 'azure-ai-inference'",
+    "azure-identity<2,>=1.17.0; extra == 'azure-ai-inference'",
+    "boto3~=1.43.46; extra == 'aws'",
+    "boto3~=1.43.46; extra == 'bedrock'",
+    "cel-python<0.6,>=0.5.0",
+    "chromadb~=1.5.9; extra == 'chromadb'",
+    "click<9,>=8.1.7",
+    "crewai-cli==1.15.52",
+    "crewai-core==1.15.52",
+    "crewai-files==1.15.52; extra == 'file-processing'",
+    "crewai-files[spreadsheets]==1.15.52; extra == 'spreadsheets'",
+    "crewai-tools==1.15.52; extra == 'spreadsheets'",
+    "crewai-tools==1.15.52; extra == 'tools'",
+    "docling-core[chunking]<3,>=2.98.0; extra == 'docling'",
+    "docling~=2.132.0; extra == 'docling'",
+    "google-genai~=1.65.0; extra == 'google-genai'",
+    "httpx-auth~=0.23.1; extra == 'a2a'",
+    "httpx-sse~=0.4.0; extra == 'a2a'",
+    "httpx~=0.28.1",
+    "ibm-watsonx-ai~=1.3.39; extra == 'watson'",
+    "instructor<1.16,>=1.3.3",
+    "json-repair~=0.60.1",
+    "json5~=0.10.0",
+    "jsonref~=1.1.0",
+    "lancedb<1.0.0,>=0.33.0",
+    "litellm<1.105.4,>=1.105.3; extra == 'litellm'",
+    "markdown-it-py<5,>=3.0.0; extra == 'pdf'",
+    "mcp<2,>=1.30.0",
+    "mem0ai<3,>=2.0.0; extra == 'mem0'",
+    "oauthlib<5,>=4.0.0",
+    "openai<3,>=2.30.0",
+    "openpyxl~=3.1.5",
+    "openpyxl~=3.1.5; extra == 'openpyxl'",
+    "opentelemetry-api<2,>=1.45.2",
+    "opentelemetry-exporter-otlp-proto-http<2,>=1.45.2",
+    "opentelemetry-sdk<2,>=1.45.2",
+    "pandas~=2.2.3; extra == 'pandas'",
+    "pdfplumber~=0.11.4",
+    "portalocker~=2.7.0",
+    "pydantic-settings<3,>=2.14.2",
+    "pydantic<2.13,>=2.11.9",
+    "pyjwt<3,>=2.15.0",
+    "python-dotenv<2,>=1.2.2",
+    "pyyaml~=6.0",
+    "qdrant-client[fastembed]~=1.14.3; extra == 'qdrant'",
+    "qdrant-client~=1.14.3",
+    "qdrant-edge-py>=0.6.0; extra == 'qdrant-edge'",
+    "regex~=2026.1.15",
+    "tiktoken<0.13,>=0.8.0; extra == 'embeddings'",
+    "tokenizers<1,>=0.21",
+    "tomli-w~=1.1.0",
+    "tomli~=2.0.2",
+    "voyageai~=0.3.5; extra == 'voyageai'",
+    "weasyprint~=70.0; extra == 'pdf'"
+   ],
+   "version": "1.15.52"
+  },
+  "crewai-cli": {
+   "requires": [
+    "appdirs~=1.4.4",
+    "certifi>=2026.10.18",
+    "click<9,>=8.1.7",
+    "crewai-core==1.15.52",
+    "cryptography>=42.0",
+    "httpx~=0.28.1",
+    "packaging>=23.0",
+    "pydantic-settings<3,>=2.14.2",
+    "pydantic<2.13,>=2.11.9",
+    "pyjwt<3,>=2.15.0",
+    "python-dotenv<2,>=1.2.2",
+    "rich>=13.7.1",
+    "textual>=7.5.0",
+    "tomli-w~=1.1.0",
+    "tomli~=2.0.2",
+    "uv<1,>=0.13.4"
+   ],
+   "version": "1.15.52"
+  },
+  "crewai-core": {
+   "requires": [
+    "appdirs~=1.4.4",
+    "cryptography>=42.0",
+    "httpx~=0.28.1",
+    "opentelemetry-api<2,>=1.45.2",
+    "opentelemetry-exporter-otlp-proto-http<2,>=1.45.2",
+    "opentelemetry-sdk<2,>=1.45.2",
+    "packaging>=23.0",
+    "portalocker~=2.7.0",
+    "pydantic<2.13,>=2.11.9",
+    "pyjwt<3,>=2.15.0",
+    "rich>=13.7.1",
+    "tomli~=2.0.2"
+   ],
+   "version": "1.15.52"
+  },
+  "cryptography": {
+   "requires": [
+    "bcrypt>=3.1.5 ; extra == 'ssh'",
+    "cffi>=2.0.0 ; platform_python_implementation != 'PyPy'",
+    "cffi>=2.1.1 ; python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
+    "typing-extensions>=4.13.2 ; python_full_version < '3.11'"
+   ],
+   "version": "51.0.1"
+  },
+  "deprecation": {
+   "requires": [
+    "packaging"
+   ],
+   "version": "2.1.0"
+  },
+  "distro": {
+   "requires": [],
+   "version": "1.9.0"
+  },
+  "docstring-parser": {
+   "requires": [
+    "pre-commit>=2.16.0; (python_version >= '3.9') and extra == 'dev'",
+    "pydoctor>=25.4.0; extra == 'dev'",
+    "pydoctor>=25.4.0; extra == 'docs'",
+    "pytest; extra == 'dev'",
+    "pytest; extra == 'test'"
+   ],
+   "version": "0.18.0"
+  },
+  "et-xmlfile": {
+   "requires": [],
+   "version": "2.0.0"
+  },
+  "fastapi": {
+   "requires": [
+    "annotated-doc>=0.0.2",
+    "anyio>=4.1.0",
+    "email-validator>=2.0.0; extra == \"all\"",
+    "email-validator>=2.0.0; extra == \"standard\"",
+    "email-validator>=2.0.0; extra == \"standard-no-fastapi-cloud-cli\"",
+    "fastapi-cli[standard-no-fastapi-cloud-cli]>=0.0.32; extra == \"standard-no-fastapi-cloud-cli\"",
+    "fastapi-cli[standard]>=0.0.32; extra == \"all\"",
+    "fastapi-cli[standard]>=0.0.32; extra == \"standard\"",
+    "fastar>=0.9.0; extra == \"standard\"",
+    "httpx2>=2.0.0; extra == \"all\"",
+    "httpx2>=2.0.0; extra == \"standard\"",
+    "httpx2>=2.0.0; extra == \"standard-no-fastapi-cloud-cli\"",
+    "httpx<1.0.0,>=0.23.0; extra == \"all\"",
+    "httpx<1.0.0,>=0.23.0; extra == \"standard\"",
+    "httpx<1.0.0,>=0.23.0; extra == \"standard-no-fastapi-cloud-cli\"",
+    "itsdangerous>=1.1.0; extra == \"all\"",
+    "jinja2>=3.1.5; extra == \"all\"",
+    "jinja2>=3.1.5; extra == \"standard\"",
+    "jinja2>=3.1.5; extra == \"standard-no-fastapi-cloud-cli\"",
+    "opentelemetry-api>=1.44.0",
+    "opentelemetry-exporter-otlp-proto-http>=1.44.0; extra == \"all\"",
+    "opentelemetry-exporter-otlp-proto-http>=1.44.0; extra == \"opentelemetry\"",
+    "opentelemetry-exporter-otlp-proto-http>=1.44.0; extra == \"standard\"",
+    "opentelemetry-exporter-otlp-proto-http>=1.44.0; extra == \"standard-no-fastapi-cloud-cli\"",
+    "opentelemetry-sdk>=1.44.0; extra == \"all\"",
+    "opentelemetry-sdk>=1.44.0; extra == \"opentelemetry\"",
+    "opentelemetry-sdk>=1.44.0; extra == \"standard\"",
+    "opentelemetry-sdk>=1.44.0; extra == \"standard-no-fastapi-cloud-cli\"",
+    "pydantic-extra-types>=2.0.0; extra == \"all\"",
+    "pydantic-extra-types>=2.0.0; extra == \"standard\"",
+    "pydantic-extra-types>=2.0.0; extra == \"standard-no-fastapi-cloud-cli\"",
+    "pydantic-settings>=2.0.0; extra == \"all\"",
+    "pydantic-settings>=2.0.0; extra == \"standard\"",
+    "pydantic-settings>=2.0.0; extra == \"standard-no-fastapi-cloud-cli\"",
+    "pydantic>=2.9.0",
+    "python-multipart>=0.0.18; extra == \"all\"",
+    "python-multipart>=0.0.18; extra == \"standard\"",
+    "python-multipart>=0.0.18; extra == \"standard-no-fastapi-cloud-cli\"",
+    "pyyaml>=5.3.1; extra == \"all\"",
+    "starlette>=0.46.0",
+    "typing-extensions>=4.8.0",
+    "typing-inspection>=0.4.2",
+    "uvicorn[standard]>=0.12.0; extra == \"all\"",
+    "uvicorn[standard]>=0.12.0; extra == \"standard\"",
+    "uvicorn[standard]>=0.12.0; extra == \"standard-no-fastapi-cloud-cli\""
+   ],
+   "version": "0.162.5"
+  },
+  "filelock": {
+   "requires": [],
+   "version": "4.3.3"
+  },
+  "frozenlist": {
+   "requires": [],
+   "version": "1.8.0"
+  },
+  "fsspec": {
+   "requires": [
+    "adlfs; extra == 'abfs'",
+    "adlfs; extra == 'adl'",
+    "adlfs; extra == 'full'",
+    "adlfs; extra == 'test-full'",
+    "aiobotocore<3.0.0,>=2.5.4; extra == 'test-downstream'",
+    "aiohttp!=4.0.0a0,!=4.0.0a1; extra == 'full'",
+    "aiohttp!=4.0.0a0,!=4.0.0a1; extra == 'http'",
+    "aiohttp!=4.0.0a0,!=4.0.0a1; extra == 'test'",
+    "aiohttp!=4.0.0a0,!=4.0.0a1; extra == 'test-full'",
+    "backports-zstd; (python_version < '3.14') and extra == 'test-full'",
+    "cloudpickle; extra == 'test-full'",
+    "dask; extra == 'dask'",
+    "dask; extra == 'full'",
+    "dask; extra == 'test-full'",
+    "dask[dataframe,test]; extra == 'test-downstream'",
+    "distributed; extra == 'dask'",
+    "distributed; extra == 'full'",
+    "distributed; extra == 'test-full'",
+    "dropbox; extra == 'dropbox'",
+    "dropbox; extra == 'full'",
+    "dropbox; extra == 'test-full'",
+    "dropboxdrivefs; extra == 'dropbox'",
+    "dropboxdrivefs; extra == 'full'",
+    "dropboxdrivefs; extra == 'test-full'",
+    "fastparquet; extra == 'test-full'",
+    "fusepy; extra == 'full'",
+    "fusepy; extra == 'fuse'",
+    "fusepy; extra == 'test-full'",
+    "gcsfs>=2026.4.0; extra == 'full'",
+    "gcsfs>=2026.4.0; extra == 'gcs'",
+    "gcsfs>=2026.4.0; extra == 'gs'",
+    "gcsfs>=2026.4.0; extra == 'test-full'",
+    "jinja2; extra == 'test-full'",
+    "kerchunk; extra == 'test-full'",
+    "libarchive-c; extra == 'full'",
+    "libarchive-c; extra == 'libarchive'",
+    "libarchive-c; extra == 'test-full'",
+    "lz4; extra == 'test-full'",
+    "moto[server]<5,>4; extra == 'test-downstream'",
+    "notebook; extra == 'test-full'",
+    "numpy; extra == 'test'",
+    "numpy; extra == 'test-full'",
+    "numpydoc; extra == 'doc'",
+    "ocifs; extra == 'full'",
+    "ocifs; extra == 'oci'",
+    "ocifs; extra == 'test-full'",
+    "pandas<3.0.0; extra == 'test-full'",
+    "panel; extra == 'full'",
+    "panel; extra == 'gui'",
+    "panel; extra == 'test-full'",
+    "paramiko; extra == 'full'",
+    "paramiko; extra == 'sftp'",
+    "paramiko; extra == 'ssh'",
+    "paramiko; extra == 'test-full'",
+    "pre-commit; extra == 'dev'",
+    "pyarrow>=1; extra == 'arrow'",
+    "pyarrow>=1; extra == 'full'",
+    "pyarrow>=1; extra == 'hdfs'",
+    "pyarrow>=1; extra == 'test-full'",
+    "pyftpdlib; extra == 'test-full'",
+    "pygit2; extra == 'full'",
+    "pygit2; extra == 'git'",
+    "pygit2; extra == 'test-full'",
+    "pytest-asyncio!=0.22.0; extra == 'test'",
+    "pytest-asyncio!=0.22.0; extra == 'test-full'",
+    "pytest-benchmark; extra == 'test'",
+    "pytest-benchmark; extra == 'test-full'",
+    "pytest-cov; extra == 'test'",
+    "pytest-cov; extra == 'test-full'",
+    "pytest-mock; extra == 'test'",
+    "pytest-mock; extra == 'test-full'",
+    "pytest-recording; extra == 'test'",
+    "pytest-recording; extra == 'test-full'",
+    "pytest-rerunfailures; extra == 'test'",
+    "pytest-rerunfailures; extra == 'test-full'",
+    "pytest-timeout; extra == 'test-downstream'",
+    "pytest; extra == 'test'",
+    "pytest; extra == 'test-full'",
+    "python-snappy; extra == 'test-full'",
+    "requests; extra == 'dropbox'",
+    "requests; extra == 'full'",
+    "requests; extra == 'github'",
+    "requests; extra == 'test'",
+    "requests; extra == 'test-full'",
+    "ruff>=0.5; extra == 'dev'",
+    "s3fs>=2026.6.0; extra == 'full'",
+    "s3fs>=2026.6.0; extra == 's3'",
+    "s3fs>=2026.6.0; extra == 'test-full'",
+    "smbprotocol; extra == 'full'",
+    "smbprotocol; extra == 'smb'",
+    "smbprotocol; extra == 'test-full'",
+    "sphinx-design; extra == 'doc'",
+    "sphinx-rtd-theme; extra == 'doc'",
+    "sphinx; extra == 'doc'",
+    "tqdm; extra == 'full'",
+    "tqdm; extra == 'test-full'",
+    "tqdm; extra == 'tqdm'",
+    "urllib3; extra == 'test-full'",
+    "xarray; extra == 'test-downstream'",
+    "yarl; extra == 'doc'",
+    "zarr; extra == 'test-downstream'",
+    "zarr<3.2.0; extra == 'test-full'",
+    "zstandard; (python_version < '3.14') and extra == 'test-full'"
+   ],
+   "version": "2026.9.0"
+  },
+  "google-re2": {
+   "requires": [],
+   "version": "1.1.20251105"
+  },
+  "googleapis-common-protos": {
+   "requires": [
+    "grpcio<2.0.0,>=1.44.0; extra == \"grpc\"",
+    "protobuf<8.0.0,>=4.25.8"
+   ],
+   "version": "1.75.0"
+  },
+  "grpcio": {
+   "requires": [
+    "grpcio-tools>=1.86.0; extra == \"protobuf\"",
+    "typing-extensions~=4.12"
+   ],
+   "version": "1.86.0"
+  },
+  "h11": {
+   "requires": [],
+   "version": "0.16.0"
+  },
+  "hf-xet": {
+   "requires": [
+    "pytest ; extra == 'tests'"
+   ],
+   "version": "1.8.2"
+  },
+  "httpcore": {
+   "requires": [
+    "anyio<5.0,>=4.0; extra == 'asyncio'",
+    "certifi",
+    "h11>=0.16",
+    "h2<5,>=3; extra == 'http2'",
+    "socksio==1.*; extra == 'socks'",
+    "trio<1.0,>=0.22.0; extra == 'trio'"
+   ],
+   "version": "1.0.9"
+  },
+  "httpcore2": {
+   "requires": [
+    "anyio<5.0,>=4.5.0; extra == 'asyncio'",
+    "h11>=0.16",
+    "h2<5,>=3; extra == 'http2'",
+    "socksio==1.*; extra == 'socks'",
+    "trio<1.0,>=0.34.0; extra == 'trio'",
+    "truststore>=0.10"
+   ],
+   "version": "2.16.0"
+  },
+  "httpx": {
+   "requires": [
+    "anyio",
+    "brotli; (platform_python_implementation == 'CPython') and extra == 'brotli'",
+    "brotlicffi; (platform_python_implementation != 'CPython') and extra == 'brotli'",
+    "certifi",
+    "click==8.*; extra == 'cli'",
+    "h2<5,>=3; extra == 'http2'",
+    "httpcore==1.*",
+    "idna",
+    "pygments==2.*; extra == 'cli'",
+    "rich<14,>=10; extra == 'cli'",
+    "socksio==1.*; extra == 'socks'",
+    "zstandard>=0.18.0; extra == 'zstd'"
+   ],
+   "version": "0.28.1"
+  },
+  "httpx-sse": {
+   "requires": [],
+   "version": "0.4.3"
+  },
+  "httpx2": {
+   "requires": [
+    "anyio>=4.10; sys_platform != 'emscripten'",
+    "backports-zstd>=1.0.0; (python_version <= '3.13') and extra == 'zstd'",
+    "brotli>=1.2.0; (platform_python_implementation == 'CPython') and extra == 'brotli'",
+    "brotlicffi>=1.2.0.2; (platform_python_implementation != 'CPython') and extra == 'brotli'",
+    "click>=8.4.2; extra == 'cli'",
+    "h2<5,>=3; extra == 'http2'",
+    "httpcore2==2.16.0; sys_platform != 'emscripten'",
+    "httpx2-jsfetch; sys_platform == 'emscripten' and python_version >= '3.12'",
+    "idna>=3.18",
+    "pygments==2.*; extra == 'cli'",
+    "rich<16,>=10; extra == 'cli'",
+    "socksio==1.*; extra == 'socks'",
+    "truststore>=0.10; sys_platform != 'emscripten'",
+    "typing-extensions>=4.5.0; python_version < '3.13'",
+    "wsproto>=1.2; extra == 'ws'"
+   ],
+   "version": "2.16.0"
+  },
+  "huggingface-hub": {
+   "requires": [
+    "Jinja2; extra == \"all\"",
+    "Jinja2; extra == \"dev\"",
+    "Jinja2; extra == \"testing\"",
+    "Pillow; extra == \"all\"",
+    "Pillow; extra == \"dev\"",
+    "Pillow; extra == \"testing\"",
+    "authlib>=1.8.0; extra == \"all\"",
+    "authlib>=1.8.0; extra == \"dev\"",
+    "authlib>=1.8.0; extra == \"oauth\"",
+    "authlib>=1.8.0; extra == \"testing\"",
+    "click<9.0.0,>=8.4.2",
+    "duckdb; python_version < \"3.15\" and extra == \"all\"",
+    "duckdb; python_version < \"3.15\" and extra == \"dev\"",
+    "duckdb; python_version < \"3.15\" and extra == \"testing\"",
+    "fastai>=2.4; extra == \"fastai\"",
+    "fastapi; extra == \"all\"",
+    "fastapi; extra == \"all\"",
+    "fastapi; extra == \"dev\"",
+    "fastapi; extra == \"dev\"",
+    "fastapi; extra == \"oauth\"",
+    "fastapi; extra == \"testing\"",
+    "fastapi; extra == \"testing\"",
+    "fastcore>=1.3.27; extra == \"fastai\"",
+    "filelock>=3.10.0",
+    "fsspec>=2023.5.0",
+    "gradio>=5.0.0; extra == \"gradio\"",
+    "hf-xet<2.0.0,>=1.6.0; extra == \"hf-xet\"",
+    "hf-xet<2.0.0,>=1.6.0; platform_machine == \"x86_64\" or platform_machine == \"amd64\" or platform_machine == \"AMD64\" or platform_machine == \"arm64\" or platform_machine == \"ARM64\" or platform_machine == \"aarch64\"",
+    "httpx2<3,>=2.0.0",
+    "itsdangerous; extra == \"all\"",
+    "itsdangerous; extra == \"dev\"",
+    "itsdangerous; extra == \"oauth\"",
+    "itsdangerous; extra == \"testing\"",
+    "jedi; extra == \"all\"",
+    "jedi; extra == \"dev\"",
+    "jedi; extra == \"testing\"",
+    "libcst>=1.4.0; extra == \"all\"",
+    "libcst>=1.4.0; extra == \"dev\"",
+    "libcst>=1.4.0; extra == \"quality\"",
+    "mcp<2.0.0,>=1.9.4; extra == \"mcp\"",
+    "mypy==1.15.0; extra == \"all\"",
+    "mypy==1.15.0; extra == \"dev\"",
+    "mypy==1.15.0; extra == \"quality\"",
+    "numpy; extra == \"all\"",
+    "numpy; extra == \"dev\"",
+    "numpy; extra == \"testing\"",
+    "packaging>=20.9",
+    "pytest-asyncio; extra == \"all\"",
+    "pytest-asyncio; extra == \"dev\"",
+    "pytest-asyncio; extra == \"testing\"",
+    "pytest-cov; extra == \"all\"",
+    "pytest-cov; extra == \"dev\"",
+    "pytest-cov; extra == \"testing\"",
+    "pytest-env; extra == \"all\"",
+    "pytest-env; extra == \"dev\"",
+    "pytest-env; extra == \"testing\"",
+    "pytest-mock; extra == \"all\"",
+    "pytest-mock; extra == \"dev\"",
+    "pytest-mock; extra == \"testing\"",
+    "pytest-rerunfailures>=16.2; extra == \"all\"",
+    "pytest-rerunfailures>=16.2; extra == \"dev\"",
+    "pytest-rerunfailures>=16.2; extra == \"testing\"",
+    "pytest-vcr; extra == \"all\"",
+    "pytest-vcr; extra == \"dev\"",
+    "pytest-vcr; extra == \"testing\"",
+    "pytest-xdist; extra == \"all\"",
+    "pytest-xdist; extra == \"dev\"",
+    "pytest-xdist; extra == \"testing\"",
+    "pytest>=8.4.2; extra == \"all\"",
+    "pytest>=8.4.2; extra == \"dev\"",
+    "pytest>=8.4.2; extra == \"testing\"",
+    "pyyaml>=5.1",
+    "requests; extra == \"gradio\"",
+    "ruff>=0.9.0; extra == \"all\"",
+    "ruff>=0.9.0; extra == \"dev\"",
+    "ruff>=0.9.0; extra == \"quality\"",
+    "safetensors[torch]; extra == \"torch\"",
+    "soundfile; extra == \"all\"",
+    "soundfile; extra == \"dev\"",
+    "soundfile; extra == \"testing\"",
+    "tomli>=1.1.0; python_version < \"3.11\"",
+    "torch; extra == \"torch\"",
+    "tqdm>=4.42.1",
+    "ty; extra == \"all\"",
+    "ty; extra == \"dev\"",
+    "ty; extra == \"quality\"",
+    "types-PyYAML; extra == \"all\"",
+    "types-PyYAML; extra == \"dev\"",
+    "types-PyYAML; extra == \"typing\"",
+    "types-simplejson; extra == \"all\"",
+    "types-simplejson; extra == \"dev\"",
+    "types-simplejson; extra == \"typing\"",
+    "types-tqdm; extra == \"all\"",
+    "types-tqdm; extra == \"dev\"",
+    "types-tqdm; extra == \"typing\"",
+    "types-urllib3; extra == \"all\"",
+    "types-urllib3; extra == \"dev\"",
+    "types-urllib3; extra == \"typing\"",
+    "typing-extensions>=4.1.0",
+    "typing-extensions>=4.8.0; extra == \"all\"",
+    "typing-extensions>=4.8.0; extra == \"dev\"",
+    "typing-extensions>=4.8.0; extra == \"typing\""
+   ],
+   "version": "2.5.0"
+  },
+  "idna": {
+   "requires": [
+    "coverage >= 7.10.0 ; extra == \"all\"",
+    "hypothesis >= 6.141.1 ; extra == \"all\"",
+    "mypy >= 1.11.2 ; extra == \"all\"",
+    "pytest >= 8.3.2 ; extra == \"all\"",
+    "ruff >= 0.16.0 ; extra == \"all\"",
+    "ty >= 0.0.37 ; extra == \"all\""
+   ],
+   "version": "3.20"
+  },
+  "iniconfig": {
+   "requires": [],
+   "version": "2.3.1"
+  },
+  "instructor": {
+   "requires": [
+    "aiohttp<4.0.0,>=3.9.1",
+    "anthropic==0.93.0; extra == 'anthropic'",
+    "anthropic==0.93.0; extra == 'dev'",
+    "boto3<2.0.0,>=1.34.0; extra == 'bedrock'",
+    "cerebras-cloud-sdk<2.0.0,>=1.5.0; extra == 'cerebras-cloud-sdk'",
+    "cohere<6.0.0,>=5.1.8; extra == 'cohere'",
+    "coverage<8.0.0,>=7.3.2; extra == 'dev'",
+    "datasets<5.0.0,>=3.0.1; extra == 'datasets'",
+    "diskcache<6.0.0,>=5.6.3; extra == 'diskcache'",
+    "diskcache<6.0.0,>=5.6.3; extra == 'test-docs'",
+    "docstring-parser<1.0,>=0.16",
+    "fastapi<0.129.0,>=0.109.2; extra == 'test-docs'",
+    "fireworks-ai<1.0.0,>=0.15.4; extra == 'fireworks-ai'",
+    "google-cloud-aiplatform<2.0.0,>=1.53.0; extra == 'vertexai'",
+    "google-genai>=1.5.0; extra == 'google-genai'",
+    "graphviz<1.0.0,>=0.20.3; extra == 'graphviz'",
+    "groq<1.1.0,>=0.4.2; extra == 'groq'",
+    "jinja2<4.0.0,>=3.1.4",
+    "jiter<0.15,>=0.6.1",
+    "jsonref<2.0.0,>=1.1.0; extra == 'dev'",
+    "jsonref<2.0.0,>=1.1.0; extra == 'google-genai'",
+    "jsonref<2.0.0,>=1.1.0; extra == 'vertexai'",
+    "litellm<=1.83.7,>=1.35.31; extra == 'litellm'",
+    "litellm<=1.83.7,>=1.35.31; extra == 'test-docs'",
+    "mistralai<2.0.0,>=1.5.1; extra == 'mistral'",
+    "mistralai<2.0.0,>=1.5.1; extra == 'test-docs'",
+    "mkdocs-jupyter<0.27.0,>=0.24.6; extra == 'docs'",
+    "mkdocs-llmstxt<0.6.0,>=0.5.0; (python_version >= '3.10') and extra == 'docs'",
+    "mkdocs-material-extensions>=1.3.1; extra == 'docs'",
+    "mkdocs-material>=9.6.14; extra == 'docs'",
+    "mkdocs-material[imaging]<10.0.0,>=9.5.9; extra == 'docs'",
+    "mkdocs-minify-plugin<1.0.0,>=0.8.0; extra == 'docs'",
+    "mkdocs-redirects<2.0.0,>=1.2.1; extra == 'docs'",
+    "mkdocs-rss-plugin<2.0.0,>=1.12.0; extra == 'docs'",
+    "mkdocs<2.0.0,>=1.6.1; extra == 'docs'",
+    "mkdocstrings-python<2.0.0,>=1.12.2; extra == 'docs'",
+    "mkdocstrings<0.31.0,>=0.27.1; extra == 'docs'",
+    "openai<3.0.0,>=2.0.0",
+    "openai<3.0.0,>=2.0.0; extra == 'perplexity'",
+    "pandas<3.0.0,>=2.2.0; extra == 'test-docs'",
+    "phonenumbers<10.0.0,>=8.13.33; extra == 'phonenumbers'",
+    "pre-commit>=4.2.0; extra == 'dev'",
+    "pydantic-core<3.0.0,>=2.18.0",
+    "pydantic-extra-types<3.0.0,>=2.6.0; extra == 'test-docs'",
+    "pydantic<3.0.0,>=2.8.0",
+    "pydub<1.0.0,>=0.25.1; extra == 'pydub'",
+    "pytest-asyncio<2.0.0,>=0.24.0; extra == 'dev'",
+    "pytest-examples>=0.0.15; extra == 'dev'",
+    "pytest-examples>=0.0.15; extra == 'docs'",
+    "pytest-xdist>=3.8.0; extra == 'dev'",
+    "pytest<9.0.0,>=8.3.3; extra == 'dev'",
+    "python-dotenv>=1.0.1; extra == 'dev'",
+    "redis<8.0.0,>=5.0.1; extra == 'test-docs'",
+    "requests<3.0.0,>=2.32.3",
+    "rich<15.0.0,>=13.7.0",
+    "sqlmodel<1.0.0,>=0.0.22; extra == 'sqlmodel'",
+    "tabulate<1.0.0,>=0.9.0; extra == 'test-docs'",
+    "tenacity<10.0.0,>=8.2.3",
+    "trafilatura<3.0.0,>=1.12.2; extra == 'trafilatura'",
+    "ty==0.0.44; extra == 'dev'",
+    "typer<1.0.0,>=0.9.0",
+    "writer-sdk<3.0.0,>=2.2.0; extra == 'writer'",
+    "xai-sdk>=0.2.0; (python_version >= '3.10') and extra == 'xai'",
+    "xmltodict<1.1,>=0.13; extra == 'anthropic'",
+    "xmltodict<1.1,>=0.13; extra == 'dev'"
+   ],
+   "version": "1.15.4"
+  },
+  "jinja2": {
+   "requires": [
+    "Babel>=2.7 ; extra == \"i18n\"",
+    "MarkupSafe>=2.0"
+   ],
+   "version": "3.1.6"
+  },
+  "jiter": {
+   "requires": [],
+   "version": "0.14.0"
+  },
+  "jmespath": {
+   "requires": [],
+   "version": "1.1.0"
+  },
+  "json-repair": {
+   "requires": [
+    "jsonschema>=4.21; (python_full_version < \"3.15.0a0\" or python_full_version >= \"3.15.0\") and extra == \"schema\"",
+    "pydantic>=2; (python_full_version < \"3.15.0a0\" or python_full_version >= \"3.15.0\") and extra == \"schema\""
+   ],
+   "version": "0.60.1"
+  },
+  "json5": {
+   "requires": [
+    "build ==1.2.2.post1 ; extra == 'dev'",
+    "coverage ==7.5.3 ; extra == 'dev'",
+    "mypy ==1.13.0 ; extra == 'dev'",
+    "pip ==24.3.1 ; extra == 'dev'",
+    "pylint ==3.2.3 ; extra == 'dev'",
+    "ruff ==0.7.3 ; extra == 'dev'",
+    "twine ==5.1.1 ; extra == 'dev'",
+    "uv ==0.5.1 ; extra == 'dev'"
+   ],
+   "version": "0.10.0"
+  },
+  "jsonpatch": {
+   "requires": [
+    "jsonpointer>=3.8"
+   ],
+   "version": "1.46"
+  },
+  "jsonpointer": {
+   "requires": [],
+   "version": "3.12"
+  },
+  "jsonref": {
+   "requires": [],
+   "version": "1.1.0"
+  },
+  "jsonschema": {
+   "requires": [
+    "attrs>=22.2.0",
+    "fqdn; extra == 'format'",
+    "fqdn; extra == 'format-nongpl'",
+    "idna; extra == 'format'",
+    "idna; extra == 'format-nongpl'",
+    "isoduration; extra == 'format'",
+    "isoduration; extra == 'format-nongpl'",
+    "jsonpointer>1.13; extra == 'format'",
+    "jsonpointer>1.13; extra == 'format-nongpl'",
+    "jsonschema-specifications>=2023.03.6",
+    "referencing>=0.28.4",
+    "rfc3339-validator; extra == 'format'",
+    "rfc3339-validator; extra == 'format-nongpl'",
+    "rfc3986-validator>0.1.0; extra == 'format-nongpl'",
+    "rfc3987-syntax>=1.1.0; extra == 'format-nongpl'",
+    "rfc3987; extra == 'format'",
+    "rpds-py>=0.25.0",
+    "uri-template; extra == 'format'",
+    "uri-template; extra == 'format-nongpl'",
+    "webcolors>=1.11; extra == 'format'",
+    "webcolors>=24.6.0; extra == 'format-nongpl'"
+   ],
+   "version": "4.26.0"
+  },
+  "jsonschema-specifications": {
+   "requires": [
+    "referencing>=0.31.0"
+   ],
+   "version": "2025.9.1"
+  },
+  "lance-namespace": {
+   "requires": [
+    "lance-namespace-urllib3-client==0.13.0"
+   ],
+   "version": "0.13.0"
+  },
+  "lance-namespace-urllib3-client": {
+   "requires": [
+    "pydantic>=2",
+    "python-dateutil>=2.8.2",
+    "typing-extensions>=4.7.1",
+    "urllib3<3.0.0,>=1.25.3"
+   ],
+   "version": "0.13.0"
+  },
+  "lancedb": {
+   "requires": [
+    "adlfs>=2024.2.0 ; extra == 'azure'",
+    "aiohttp>=3.9.0 ; extra == 'tests'",
+    "awscli>=1.44.38 ; extra == 'embeddings'",
+    "boto3>=1.28.57 ; extra == 'embeddings'",
+    "boto3>=1.28.57 ; extra == 'tests'",
+    "botocore>=1.31.57 ; extra == 'embeddings'",
+    "cohere>=4.0 ; extra == 'embeddings'",
+    "colpali-engine>=0.3.10 ; extra == 'embeddings'",
+    "datafusion>=54,<55 ; extra == 'tests'",
+    "deprecation>=2.1.0",
+    "duckdb>=0.9.0 ; extra == 'tests'",
+    "google-genai>=1.0.0 ; extra == 'embeddings'",
+    "huggingface-hub>=0.19.0 ; extra == 'embeddings'",
+    "ibm-watsonx-ai>=1.1.2 ; python_full_version >= '3.10' and extra == 'embeddings'",
+    "instructorembedding>=1.0.1 ; extra == 'embeddings'",
+    "lance-namespace>=0.13.0",
+    "maturin>=1.10 ; extra == 'dev'",
+    "mkdocs ; extra == 'docs'",
+    "mkdocs-jupyter ; extra == 'docs'",
+    "mkdocs-material ; extra == 'docs'",
+    "mkdocstrings-python ; extra == 'docs'",
+    "numpy>=1.24.0",
+    "ollama>=0.3.0 ; extra == 'embeddings'",
+    "open-clip-torch ; extra == 'clip'",
+    "open-clip-torch>=2.20.0 ; extra == 'embeddings'",
+    "openai>=1.6.1 ; extra == 'embeddings'",
+    "opentelemetry-api ; extra == 'otel'",
+    "opentelemetry-sdk>=1.30.0 ; extra == 'tests'",
+    "overrides>=0.7 ; python_full_version < '3.12'",
+    "packaging>=23.0",
+    "pandas>=1.4 ; extra == 'tests'",
+    "pillow>=12.1.1 ; extra == 'clip'",
+    "pillow>=12.1.1 ; extra == 'embeddings'",
+    "pillow>=12.1.1 ; extra == 'siglip'",
+    "polars>=0.19,<=1.32.3 ; extra == 'tests'",
+    "pre-commit>=3.5.0 ; extra == 'dev'",
+    "pyarrow-stubs>=16.0 ; extra == 'tests'",
+    "pyarrow<25 ; extra == 'tests'",
+    "pyarrow>=16",
+    "pydantic>=2.7.4,<3",
+    "pylance==14.0.2 ; extra == 'tests'",
+    "pylance>=14.0.2 ; extra == 'pylance'",
+    "pyright>=1.1.350 ; extra == 'dev'",
+    "pytest-asyncio>=0.21 ; extra == 'tests'",
+    "pytest-mock>=3.10 ; extra == 'tests'",
+    "pytest>=7.0 ; extra == 'tests'",
+    "pytz>=2023.3 ; extra == 'tests'",
+    "requests>=2.31.0 ; extra == 'embeddings'",
+    "requests>=2.31.0 ; extra == 'tests'",
+    "ruff>=0.3.0 ; extra == 'dev'",
+    "sentence-transformers>=2.2.0 ; extra == 'embeddings'",
+    "sentencepiece ; extra == 'siglip'",
+    "sentencepiece>=0.1.99 ; extra == 'embeddings'",
+    "torch ; extra == 'clip'",
+    "torch ; extra == 'siglip'",
+    "torch>=2.0.0 ; extra == 'embeddings'",
+    "tqdm>=4.27.0",
+    "transformers>=4.41.0 ; extra == 'siglip'",
+    "typing-extensions>=4.0.0 ; python_full_version < '3.11' and extra == 'dev'"
+   ],
+   "version": "0.41.0"
+  },
+  "langchain-core": {
+   "requires": [
+    "certifi>=2026.10.19",
+    "httpx>=0.23.0",
+    "jsonpatch>=1.33.0",
+    "langchain-protocol>=0.0.20",
+    "langsmith<1.0.0,>=0.14.9",
+    "packaging>=23.2.0",
+    "pydantic<3.0.0,>=2.7.4",
+    "pyyaml>=5.3.0",
+    "tenacity!=8.4.0,>=8.1.0",
+    "typing-extensions>=4.7.0",
+    "uuid-utils>=0.12.0"
+   ],
+   "version": "1.7.6"
+  },
+  "langchain-openai": {
+   "requires": [
+    "aiohttp>=3.11.0; extra == 'azure-identity'",
+    "azure-identity>=1.25.0; extra == 'azure-identity'",
+    "certifi>=2024.6.2",
+    "langchain-core<2.0.0,>=1.7.5",
+    "openai>=2.45.0",
+    "tiktoken>=0.7.0"
+   ],
+   "version": "1.7.4"
+  },
+  "langchain-protocol": {
+   "requires": [
+    "typing-extensions<5.0.0,>=4.13.0"
+   ],
+   "version": "0.0.21"
+  },
+  "langgraph": {
+   "requires": [
+    "langchain-core<2,>=1.4.7",
+    "langgraph-checkpoint<5.0.0,>=4.3.0",
+    "langgraph-prebuilt<1.2.0,>=1.1.0",
+    "langgraph-sdk<0.5.0,>=0.4.6",
+    "pydantic>=2.7.4",
+    "xxhash>=3.5.0"
+   ],
+   "version": "1.2.20"
+  },
+  "langgraph-checkpoint": {
+   "requires": [
+    "langchain-core>=0.2.38",
+    "ormsgpack>=1.12.0"
+   ],
+   "version": "4.3.2"
+  },
+  "langgraph-checkpoint-postgres": {
+   "requires": [
+    "langgraph-checkpoint<5.0.0,>=4.3.0",
+    "meteorjson>=3.13.0",
+    "psycopg-pool>=3.2.0",
+    "psycopg>=3.2.0"
+   ],
+   "version": "3.3.0"
+  },
+  "langgraph-checkpoint-sqlite": {
+   "requires": [
+    "aiosqlite>=0.20",
+    "langgraph-checkpoint<5.0.0,>=4.3.1",
+    "sqlite-vec>=0.1.6"
+   ],
+   "version": "3.1.3"
+  },
+  "langgraph-prebuilt": {
+   "requires": [
+    "langchain-core>=1.3.1",
+    "langgraph-checkpoint<5.0.0,>=2.1.0"
+   ],
+   "version": "1.1.3"
+  },
+  "langgraph-sdk": {
+   "requires": [
+    "httpx>=0.25.2",
+    "langchain-core<2,>=1.4.0",
+    "langchain-protocol>=0.0.15",
+    "meteorjson>=3.13.0",
+    "websockets>=14"
+   ],
+   "version": "0.4.16"
+  },
+  "langsmith": {
+   "requires": [
+    "aiohttp<4,>=3.14.3; extra == 'aiohttp'",
+    "anyio<5,>=3.5.0",
+    "cachetools>=5.0.0; extra == 'livekit'",
+    "cachetools>=5.0.0; extra == 'pipecat'",
+    "claude-agent-sdk>=0.1.0; extra == 'claude-agent-sdk'",
+    "distro<2,>=1.7.0",
+    "google-adk>=1.0.0; extra == 'google-adk'",
+    "google-adk>=2.3.0; extra == 'google-adk-live'",
+    "google-genai>=1.75; extra == 'gemini-live'",
+    "httpx-aiohttp>=0.1.9; extra == 'aiohttp'",
+    "httpx2<3,>=2",
+    "langsmith-pyo3>=0.1.0rc2; extra == 'langsmith-pyo3'",
+    "livekit-agents<2,>=1.9.0; extra == 'livekit'",
+    "meteorjson>=3.13.0; platform_python_implementation != 'PyPy'",
+    "openai-agents>=0.0.3; extra == 'openai-agents'",
+    "openai-agents>=0.0.3; extra == 'openai-realtime'",
+    "openai>=1.50; extra == 'openai-realtime'",
+    "opentelemetry-api>=1.45.2; extra == 'livekit'",
+    "opentelemetry-api>=1.45.2; extra == 'otel'",
+    "opentelemetry-api>=1.45.2; extra == 'pipecat'",
+    "opentelemetry-api>=1.45.2; extra == 'strands-agents'",
+    "opentelemetry-exporter-otlp-proto-http>=1.30.0; extra == 'livekit'",
+    "opentelemetry-exporter-otlp-proto-http>=1.30.0; extra == 'otel'",
+    "opentelemetry-exporter-otlp-proto-http>=1.30.0; extra == 'pipecat'",
+    "opentelemetry-exporter-otlp-proto-http>=1.30.0; extra == 'strands-agents'",
+    "opentelemetry-sdk>=1.30.0; extra == 'livekit'",
+    "opentelemetry-sdk>=1.30.0; extra == 'otel'",
+    "opentelemetry-sdk>=1.30.0; extra == 'pipecat'",
+    "opentelemetry-sdk>=1.30.0; extra == 'strands-agents'",
+    "packaging>=23.2",
+    "pipecat-ai>=1.0; extra == 'pipecat'",
+    "pydantic<3,>=2",
+    "pyjwt[crypto]>=2.8.0; extra == 'sandbox-auth'",
+    "pytest>=7.0.0; extra == 'pytest'",
+    "requests-toolbelt>=1.0.0",
+    "requests>=2.0.0",
+    "rich>=13.9.4; extra == 'pytest'",
+    "sniffio",
+    "strands-agents-tools<0.10,>=0.2.0; extra == 'strands-agents'",
+    "strands-agents>=0.1.0; extra == 'strands-agents'",
+    "typing-extensions<5,>=4.14",
+    "uuid-utils<1.0,>=0.12.0",
+    "vcrpy>=7.0.0; extra == 'pytest'",
+    "vcrpy>=7.0.0; extra == 'vcr'",
+    "websockets>=15.0",
+    "wrapt>=1.16.0; extra == 'google-adk'",
+    "xxhash>=3.0.0",
+    "zstandard>=0.23.0"
+   ],
+   "version": "0.16.12"
+  },
+  "lark": {
+   "requires": [
+    "atomicwrites; extra == \"atomic-cache\"",
+    "interegular<0.4.0,>=0.3.1; extra == \"interegular\"",
+    "js2py; extra == \"nearley\"",
+    "regex; extra == \"regex\""
+   ],
+   "version": "1.3.1"
+  },
+  "linkify-it-py": {
+   "requires": [
+    "black; extra == \"dev\"",
+    "coverage; extra == \"test\"",
+    "flake8; extra == \"dev\"",
+    "isort; extra == \"dev\"",
+    "myst-parser; extra == \"doc\"",
+    "pre-commit; extra == \"dev\"",
+    "pyproject-flake8; extra == \"dev\"",
+    "pytest-benchmark; extra == \"benchmark\"",
+    "pytest-cov; extra == \"test\"",
+    "pytest-timeout; extra == \"test\"",
+    "pytest; extra == \"benchmark\"",
+    "pytest; extra == \"test\"",
+    "sphinx; extra == \"doc\"",
+    "sphinx_book_theme; extra == \"doc\""
+   ],
+   "version": "2.2.0"
+  },
+  "markdown-it-py": {
+   "requires": [
+    "coverage ; extra == \"coverage\"",
+    "flit_core>=3.4,<5 ; extra == \"testing\"",
+    "gprof2dot ; extra == \"profiling\"",
+    "ipykernel ; extra == \"rtd\"",
+    "jupyter_sphinx ; extra == \"rtd\"",
+    "linkify-it-py>=1,<3 ; extra == \"linkify\"",
+    "markdown-it-pyrs ; extra == \"compare\"",
+    "markdown~=3.4 ; extra == \"compare\"",
+    "mdit-py-plugins>=0.5.0 ; extra == \"plugins\"",
+    "mdit-py-plugins>=0.5.0 ; extra == \"rtd\"",
+    "mdurl~=0.1",
+    "mistletoe~=1.0 ; extra == \"compare\"",
+    "mistune~=3.0 ; extra == \"compare\"",
+    "myst-parser ; extra == \"rtd\"",
+    "panflute~=2.3 ; extra == \"compare\"",
+    "psutil ; extra == \"benchmarking\"",
+    "pytest ; extra == \"benchmarking\"",
+    "pytest ; extra == \"testing\"",
+    "pytest-benchmark ; extra == \"benchmarking\"",
+    "pytest-cov ; extra == \"coverage\"",
+    "pytest-regressions ; extra == \"testing\"",
+    "pytest-timeout ; extra == \"testing\"",
+    "pyyaml ; extra == \"rtd\"",
+    "requests ; extra == \"testing\"",
+    "sphinx ; extra == \"rtd\"",
+    "sphinx-book-theme~=1.0 ; extra == \"rtd\"",
+    "sphinx-copybutton ; extra == \"rtd\"",
+    "sphinx-design ; extra == \"rtd\""
+   ],
+   "version": "4.3.0"
+  },
+  "markupsafe": {
+   "requires": [],
+   "version": "3.0.4"
+  },
+  "mcp": {
+   "requires": [
+    "anyio>=4.5",
+    "httpx-sse>=0.4",
+    "httpx<1.0.0,>=0.27.1",
+    "jsonschema>=4.20.0",
+    "pydantic-settings>=2.5.2",
+    "pydantic<3.0.0,>=2.11.0; python_version < '3.14'",
+    "pydantic<3.0.0,>=2.12.0; python_version >= '3.14'",
+    "pyjwt[crypto]>=2.10.1",
+    "python-dotenv>=1.0.0; extra == 'cli'",
+    "python-multipart>=0.0.9",
+    "pywin32>=310; sys_platform == 'win32' and python_version < '3.14'",
+    "pywin32>=311; sys_platform == 'win32' and python_version >= '3.14'",
+    "rich>=13.9.4; extra == 'rich'",
+    "sse-starlette>=1.6.1",
+    "starlette>=0.27; python_version < '3.14'",
+    "starlette>=0.48.0; python_version >= '3.14'",
+    "typer>=0.16.0; extra == 'cli'",
+    "typing-extensions>=4.9.0",
+    "typing-inspection>=0.4.1",
+    "uvicorn>=0.31.1; sys_platform != 'emscripten'",
+    "websockets>=15.0.1; extra == 'ws'"
+   ],
+   "version": "1.30.0"
+  },
+  "mdit-py-plugins": {
+   "requires": [
+    "coverage ; extra == \"testing\"",
+    "markdown-it-py>=3.0.0,<5.0.0",
+    "myst-parser ; extra == \"rtd\"",
+    "pre-commit ; extra == \"code-style\"",
+    "pytest ; extra == \"testing\"",
+    "pytest-cov ; extra == \"testing\"",
+    "pytest-regressions ; extra == \"testing\"",
+    "pytest-timeout ; extra == \"testing\"",
+    "sphinx-book-theme ; extra == \"rtd\""
+   ],
+   "version": "0.7.0"
+  },
+  "mdurl": {
+   "requires": [],
+   "version": "0.1.2"
+  },
+  "meteorjson": {
+   "requires": [
+    "meteorjson-orjson~=0.1.0 ; extra == 'orjson'"
+   ],
+   "version": "3.13.0"
+  },
+  "multidict": {
+   "requires": [],
+   "version": "7.2.1"
+  },
+  "numpy": {
+   "requires": [],
+   "version": "2.4.6"
+  },
+  "oauthlib": {
+   "requires": [
+    "blinker>=1.4.0; extra == \"signals\"",
+    "cryptography>=3.0.0; extra == \"rsa\"",
+    "cryptography>=3.0.0; extra == \"signedtoken\"",
+    "pyjwt<3,>=2.0.0; extra == \"signedtoken\""
+   ],
+   "version": "4.0.1"
+  },
+  "openai": {
+   "requires": [
+    "aiohttp>=3.14.1; extra == 'aiohttp'",
+    "anyio<5,>=3.5.0",
+    "anyio<5,>=4.10.0; extra == 'httpx2'",
+    "botocore<2,>=1.40.0; extra == 'bedrock'",
+    "distro<2,>=1.7.0",
+    "httpx-aiohttp>=0.1.9; extra == 'aiohttp'",
+    "httpx2<3,>=2.7.0; extra == 'httpx2'",
+    "httpx<1,>=0.23.0",
+    "httpx<1,>=0.25.1; extra == 'httpx2'",
+    "jiter<1,>=0.10.0",
+    "numpy>=1; extra == 'datalib'",
+    "numpy>=2.0.2; extra == 'voice-helpers'",
+    "pandas-stubs>=1.1.0.11; extra == 'datalib'",
+    "pandas>=1.2.3; extra == 'datalib'",
+    "pydantic<3,>=1.9.0",
+    "sniffio",
+    "sounddevice>=0.5.1; extra == 'voice-helpers'",
+    "tqdm>4",
+    "typing-extensions<5,>=4.14",
+    "websockets<16,>=13; extra == 'realtime'"
+   ],
+   "version": "2.54.0"
+  },
+  "openpyxl": {
+   "requires": [
+    "et-xmlfile"
+   ],
+   "version": "3.1.5"
+  },
+  "opentelemetry-api": {
+   "requires": [
+    "typing-extensions>=4.5.0"
+   ],
+   "version": "1.46.1"
+  },
+  "opentelemetry-exporter-http-transport": {
+   "requires": [
+    "opentelemetry-api~=1.15",
+    "requests~=2.25; extra == 'requests'",
+    "urllib3>=1.26; extra == 'urllib3'"
+   ],
+   "version": "0.67b1"
+  },
+  "opentelemetry-exporter-otlp-common": {
+   "requires": [
+    "opentelemetry-exporter-http-transport==0.67b1; extra == 'http'",
+    "opentelemetry-sdk~=1.46.1"
+   ],
+   "version": "0.67b1"
+  },
+  "opentelemetry-exporter-otlp-proto-common": {
+   "requires": [
+    "opentelemetry-proto==1.46.1"
+   ],
+   "version": "1.46.1"
+  },
+  "opentelemetry-exporter-otlp-proto-http": {
+   "requires": [
+    "googleapis-common-protos~=1.52",
+    "opentelemetry-api~=1.15",
+    "opentelemetry-exporter-credential-provider-gcp>=0.59b0; extra == 'gcp-auth'",
+    "opentelemetry-exporter-http-transport[requests]==0.67b1",
+    "opentelemetry-exporter-http-transport[requests]==0.67b1; extra == 'requests'",
+    "opentelemetry-exporter-otlp-common==0.67b1",
+    "opentelemetry-exporter-otlp-proto-common==1.46.1",
+    "opentelemetry-proto==1.46.1",
+    "opentelemetry-sdk~=1.46.1",
+    "requests~=2.7",
+    "requests~=2.7; extra == 'requests'",
+    "typing-extensions>=4.5.0"
+   ],
+   "version": "1.46.1"
+  },
+  "opentelemetry-proto": {
+   "requires": [
+    "protobuf<8.0,>=5.0"
+   ],
+   "version": "1.46.1"
+  },
+  "opentelemetry-sdk": {
+   "requires": [
+    "opentelemetry-api==1.46.1",
+    "opentelemetry-configuration==0.67b1; extra == 'file-configuration'",
+    "opentelemetry-semantic-conventions==0.67b1",
+    "typing-extensions>=4.5.0"
+   ],
+   "version": "1.46.1"
+  },
+  "opentelemetry-semantic-conventions": {
+   "requires": [
+    "opentelemetry-api==1.46.1",
+    "typing-extensions>=4.5.0"
+   ],
+   "version": "0.67b1"
+  },
+  "ormsgpack": {
+   "requires": [],
+   "version": "1.13.0"
+  },
+  "overrides": {
+   "requires": [
+    "typing ; python_version < \"3.5\""
+   ],
+   "version": "7.7.0"
+  },
+  "packaging": {
+   "requires": [],
+   "version": "26.3"
+  },
+  "pdfminer-six": {
+   "requires": [
+    "Pillow; extra == \"image\"",
+    "charset-normalizer>=2.0.0",
+    "cryptography>=36.0.0"
+   ],
+   "version": "20260107"
+  },
+  "pdfplumber": {
+   "requires": [
+    "Pillow>=12.2.0",
+    "pdfminer.six==20260107",
+    "pypdfium2>=5.9.0"
+   ],
+   "version": "0.11.10"
+  },
+  "pendulum": {
+   "requires": [
+    "python-dateutil>=2.6",
+    "time-machine>=3.0.0,<4.0.0 ; implementation_name != 'pypy' and extra == 'test'",
+    "tzdata>=2020.1"
+   ],
+   "version": "3.3.0"
+  },
+  "pillow": {
+   "requires": [
+    "arro3-compute; extra == \"test-arrow\"",
+    "arro3-core; extra == \"test-arrow\"",
+    "coverage>=7.4.2; extra == \"tests\"",
+    "defusedxml; extra == \"tests\"",
+    "defusedxml; extra == \"xmp\"",
+    "furo; extra == \"docs\"",
+    "markdown2; extra == \"tests\"",
+    "nanoarrow; extra == \"test-arrow\"",
+    "olefile; extra == \"docs\"",
+    "olefile; extra == \"fpx\"",
+    "olefile; extra == \"mic\"",
+    "olefile; extra == \"tests\"",
+    "packaging; extra == \"tests\"",
+    "psutil; (sys_platform == \"linux\" or sys_platform == \"darwin\") and extra == \"tests\"",
+    "pyarrow; extra == \"test-arrow\"",
+    "pytest-cov; extra == \"tests\"",
+    "pytest-timeout; extra == \"tests\"",
+    "pytest-xdist; extra == \"tests\"",
+    "pytest; extra == \"tests\"",
+    "setuptools; extra == \"tests\"",
+    "sphinx-autobuild; extra == \"docs\"",
+    "sphinx-copybutton; extra == \"docs\"",
+    "sphinx-inline-tabs; extra == \"docs\"",
+    "sphinx>=8.2; extra == \"docs\"",
+    "sphinxext-opengraph; extra == \"docs\"",
+    "trove-classifiers>=2024.10.12; extra == \"tests\""
+   ],
+   "version": "13.0.0"
+  },
+  "platformdirs": {
+   "requires": [],
+   "version": "4.14.5"
+  },
+  "pluggy": {
+   "requires": [],
+   "version": "1.7.0"
+  },
+  "portalocker": {
+   "requires": [
+    "pytest (>=5.4.1) ; extra == 'tests'",
+    "pytest-cov (>=2.8.1) ; extra == 'tests'",
+    "pytest-mypy (>=0.8.0) ; extra == 'tests'",
+    "pytest-timeout (>=2.1.0) ; extra == 'tests'",
+    "pywin32 (>=226) ; platform_system == \"Windows\"",
+    "redis ; extra == 'redis'",
+    "redis ; extra == 'tests'",
+    "sphinx (>=1.7.1) ; extra == 'docs'",
+    "sphinx (>=6.0.0) ; extra == 'tests'"
+   ],
+   "version": "2.7.0"
+  },
+  "propcache": {
+   "requires": [],
+   "version": "0.5.4"
+  },
+  "protobuf": {
+   "requires": [],
+   "version": "5.29.6"
+  },
+  "psycopg": {
+   "requires": [
+    "Sphinx>=9.1; extra == \"docs\"",
+    "anyio>=4.0; extra == \"test\"",
+    "ast-comments>=1.1.2; extra == \"dev\"",
+    "black>=26.1.0; extra == \"dev\"",
+    "codespell>=2.2; extra == \"dev\"",
+    "cython-lint>=0.21; extra == \"dev\"",
+    "dnspython>=2.1; extra == \"dev\"",
+    "flake8>=4.0; extra == \"dev\"",
+    "furo==2025.12.19; extra == \"docs\"",
+    "isort-psycopg>=0.0.3; extra == \"dev\"",
+    "isort[colors]>=6.0; extra == \"dev\"",
+    "mypy>=2.1.0; extra == \"dev\"",
+    "mypy>=2.1.0; implementation_name != \"pypy\" and extra == \"test\"",
+    "pproxy>=2.7; extra == \"test\"",
+    "pre-commit>=4.0.1; extra == \"dev\"",
+    "psycopg-binary==3.3.10; implementation_name != \"pypy\" and extra == \"binary\"",
+    "psycopg-c==3.3.10; implementation_name != \"pypy\" and extra == \"c\"",
+    "psycopg-pool; extra == \"pool\"",
+    "pytest-cov>=3.0; extra == \"test\"",
+    "pytest-randomly>=3.5; extra == \"test\"",
+    "pytest>=6.2.5; extra == \"test\"",
+    "sphinx-autobuild>=2025.8.25; extra == \"docs\"",
+    "types-setuptools>=57.4; extra == \"dev\"",
+    "types-shapely>=2.0; extra == \"dev\"",
+    "typing-extensions>=4.6; python_version < \"3.13\"",
+    "tzdata; sys_platform == \"win32\"",
+    "wheel>=0.37; extra == \"dev\""
+   ],
+   "version": "3.3.10"
+  },
+  "psycopg-binary": {
+   "requires": [],
+   "version": "3.3.10"
+  },
+  "psycopg-pool": {
+   "requires": [
+    "anyio>=4.0; extra == \"test\"",
+    "mypy>=2.1.0; extra == \"test\"",
+    "pproxy>=2.7; extra == \"test\"",
+    "pytest-cov>=3.0; extra == \"test\"",
+    "pytest-randomly>=3.5; extra == \"test\"",
+    "pytest>=6.2.5; extra == \"test\"",
+    "typing-extensions>=4.6"
+   ],
+   "version": "3.3.4"
+  },
+  "pyarrow": {
+   "requires": [],
+   "version": "26.0.1"
+  },
+  "pycparser": {
+   "requires": [],
+   "version": "3.12"
+  },
+  "pydantic": {
+   "requires": [
+    "annotated-types>=0.6.0",
+    "email-validator>=2.0.0; extra == 'email'",
+    "pydantic-core==2.41.5",
+    "typing-extensions>=4.14.1",
+    "typing-inspection>=0.4.2",
+    "tzdata; (python_version >= '3.9' and platform_system == 'Windows') and extra == 'timezone'"
+   ],
+   "version": "2.12.5"
+  },
+  "pydantic-core": {
+   "requires": [
+    "typing-extensions>=4.14.1"
+   ],
+   "version": "2.41.5"
+  },
+  "pydantic-settings": {
+   "requires": [
+    "azure-identity>=1.16.0; extra == 'azure-key-vault'",
+    "azure-keyvault-secrets>=4.8.0; extra == 'azure-key-vault'",
+    "boto3>=1.35.0; extra == 'aws-secrets-manager'",
+    "boto3>=1.35.0; extra == 'aws-systems-manager'",
+    "google-cloud-secret-manager>=2.23.1; extra == 'gcp-secret-manager'",
+    "pydantic>=2.7.0",
+    "python-dotenv>=1.2.2",
+    "pyyaml>=6.0.1; extra == 'yaml'",
+    "typing-extensions>=4.0.0",
+    "typing-inspection>=0.4.0"
+   ],
+   "version": "2.16.2"
+  },
+  "pygments": {
+   "requires": [
+    "colorama>=0.4.6; extra == 'windows-terminal'"
+   ],
+   "version": "2.21.0"
+  },
+  "pyjwt": {
+   "requires": [
+    "cryptography>=3.4.0; extra == \"crypto\"",
+    "typing_extensions>=4.0; python_version < \"3.11\""
+   ],
+   "version": "2.15.1"
+  },
+  "pypdfium2": {
+   "requires": [],
+   "version": "5.15.2"
+  },
+  "pytest": {
+   "requires": [
+    "argcomplete; extra == \"dev\"",
+    "asynctest; python_version < \"3.11\" and extra == \"dev\"",
+    "attrs>=23.1; extra == \"dev\"",
+    "colorama>=0.4; sys_platform == \"win32\"",
+    "coverage>=7.5; extra == \"dev\"",
+    "exceptiongroup>=1; python_version < \"3.11\"",
+    "hypothesis>=6.75; extra == \"dev\"",
+    "iniconfig>=2",
+    "mock; extra == \"dev\"",
+    "numpy>=1.26; extra == \"dev\"",
+    "packaging>=24",
+    "pexpect>=4.9; extra == \"dev\"",
+    "pluggy<2,>=1.6",
+    "pygments>=2.15",
+    "pytest-xdist>=3.5; extra == \"dev\"",
+    "pyyaml; extra == \"dev\"",
+    "requests; extra == \"dev\"",
+    "setuptools; extra == \"dev\"",
+    "tomli>=2; python_version < \"3.11\"",
+    "xmlschema; extra == \"dev\""
+   ],
+   "version": "9.2.0"
+  },
+  "python-dateutil": {
+   "requires": [
+    "tzdata"
+   ],
+   "version": "4.0.0"
+  },
+  "python-dotenv": {
+   "requires": [
+    "click>=5.0; extra == \"cli\""
+   ],
+   "version": "1.2.4"
+  },
+  "python-multipart": {
+   "requires": [],
+   "version": "0.0.33"
+  },
+  "pyyaml": {
+   "requires": [],
+   "version": "6.0.3"
+  },
+  "referencing": {
+   "requires": [
+    "attrs>=22.2.0",
+    "rpds-py>=0.7.0",
+    "typing-extensions>=4.4.0; python_version < '3.13'"
+   ],
+   "version": "0.37.0"
+  },
+  "regex": {
+   "requires": [],
+   "version": "2026.1.15"
+  },
+  "requests": {
+   "requires": [
+    "PySocks!=1.5.7,>=1.5.6; extra == \"socks\"",
+    "certifi>=2023.5.7",
+    "chardet<8,>=3.0.2; extra == \"use-chardet-on-py3\"",
+    "charset_normalizer<4,>=2",
+    "idna<4,>=2.5",
+    "urllib3<3,>=1.26"
+   ],
+   "version": "2.34.2"
+  },
+  "requests-toolbelt": {
+   "requires": [
+    "requests (<3.0.0,>=2.0.1)"
+   ],
+   "version": "1.0.0"
+  },
+  "rich": {
+   "requires": [
+    "ipywidgets (>=7.5.1,<9) ; extra == \"jupyter\"",
+    "markdown-it-py (>=2.2.0)",
+    "pygments (>=2.13.0,<3.0.0)"
+   ],
+   "version": "14.3.4"
+  },
+  "rpds-py": {
+   "requires": [],
+   "version": "2026.9.1"
+  },
+  "shellingham": {
+   "requires": [],
+   "version": "1.5.4"
+  },
+  "sniffio": {
+   "requires": [],
+   "version": "1.3.1"
+  },
+  "sqlite-vec": {
+   "requires": [],
+   "version": "0.1.9"
+  },
+  "sse-starlette": {
+   "requires": [
+    "aiosqlite>=0.21.0; extra == \"examples-db\"",
+    "anyio>=4.7.0",
+    "daphne>=4.2.0; extra == \"daphne\"",
+    "fastapi>=0.115.12; extra == \"examples\"",
+    "granian>=2.3.1; extra == \"granian\"",
+    "pydantic>=2; extra == \"examples\"",
+    "sqlalchemy[asyncio]>=2.0.41; extra == \"examples-db\"",
+    "starlette>=0.49.1",
+    "uvicorn>=0.34.0; extra == \"examples\"",
+    "uvicorn>=0.34.0; extra == \"uvicorn\""
+   ],
+   "version": "3.7.0"
+  },
+  "starlette": {
+   "requires": [
+    "anyio<5,>=4.0.0",
+    "httpx2>=2.0.0; extra == 'full'",
+    "httpx<0.29.0,>=0.27.0; extra == 'full'",
+    "itsdangerous; extra == 'full'",
+    "jinja2; extra == 'full'",
+    "opentelemetry-api; extra == 'full'",
+    "python-multipart>=0.0.18; extra == 'full'",
+    "pyyaml; extra == 'full'",
+    "typing-extensions>=4.10.0; python_version < '3.13'"
+   ],
+   "version": "1.10.0"
+  },
+  "tenacity": {
+   "requires": [
+    "pytest; extra == 'test'",
+    "reno; extra == 'doc'",
+    "sphinx; extra == 'doc'",
+    "tornado>=6.0; extra == 'test'"
+   ],
+   "version": "9.2.1"
+  },
+  "textual": {
+   "requires": [
+    "markdown-it-py[linkify] (>=2.1.0)",
+    "mdit-py-plugins",
+    "platformdirs (>=3.6.0,<5)",
+    "pygments (>=2.19.2,<3.0.0)",
+    "rich (>=14.2.0)",
+    "tree-sitter (>=0.25.0) ; (python_version >= \"3.10\") and (extra == \"syntax\")",
+    "tree-sitter-bash (>=0.23.0) ; (python_version >= \"3.10\") and (extra == \"syntax\")",
+    "tree-sitter-css (>=0.23.0) ; (python_version >= \"3.10\") and (extra == \"syntax\")",
+    "tree-sitter-go (>=0.23.0) ; (python_version >= \"3.10\") and (extra == \"syntax\")",
+    "tree-sitter-html (>=0.23.0) ; (python_version >= \"3.10\") and (extra == \"syntax\")",
+    "tree-sitter-java (>=0.23.0) ; (python_version >= \"3.10\") and (extra == \"syntax\")",
+    "tree-sitter-javascript (>=0.23.0) ; (python_version >= \"3.10\") and (extra == \"syntax\")",
+    "tree-sitter-json (>=0.24.0) ; (python_version >= \"3.10\") and (extra == \"syntax\")",
+    "tree-sitter-markdown (>=0.3.0) ; (python_version >= \"3.10\") and (extra == \"syntax\")",
+    "tree-sitter-python (>=0.23.0) ; (python_version >= \"3.10\") and (extra == \"syntax\")",
+    "tree-sitter-regex (>=0.24.0) ; (python_version >= \"3.10\") and (extra == \"syntax\")",
+    "tree-sitter-rust (>=0.23.0) ; (python_version >= \"3.10\") and (extra == \"syntax\")",
+    "tree-sitter-sql (>=0.3.11) ; (python_version >= \"3.10\") and (extra == \"syntax\")",
+    "tree-sitter-toml (>=0.6.0) ; (python_version >= \"3.10\") and (extra == \"syntax\")",
+    "tree-sitter-xml (>=0.7.0) ; (python_version >= \"3.10\") and (extra == \"syntax\")",
+    "tree-sitter-yaml (>=0.6.0) ; (python_version >= \"3.10\") and (extra == \"syntax\")",
+    "typing-extensions (>=4.4.0,<5.0.0)"
+   ],
+   "version": "8.2.8"
+  },
+  "tiktoken": {
+   "requires": [
+    "blobfile>=3; extra == \"blobfile\"",
+    "regex",
+    "requests"
+   ],
+   "version": "0.14.0"
+  },
+  "tokenizers": {
+   "requires": [
+    "datasets ; extra == 'testing'",
+    "huggingface-hub>=0.16.4,<3.0",
+    "numpy ; extra == 'testing'",
+    "pytest ; extra == 'testing'",
+    "pytest-asyncio ; extra == 'testing'",
+    "requests ; extra == 'testing'",
+    "ruff ; extra == 'testing'",
+    "setuptools-rust ; extra == 'docs'",
+    "sphinx ; extra == 'docs'",
+    "sphinx-rtd-theme ; extra == 'docs'",
+    "tokenizers[testing] ; extra == 'dev'",
+    "ty ; extra == 'testing'"
+   ],
+   "version": "0.23.3"
+  },
+  "tomli": {
+   "requires": [],
+   "version": "2.0.2"
+  },
+  "tomli-w": {
+   "requires": [],
+   "version": "1.1.0"
+  },
+  "tqdm": {
+   "requires": [
+    "colorama; platform_system == \"Windows\"",
+    "envwrap; extra == \"discord\"",
+    "envwrap; extra == \"slack\"",
+    "envwrap; extra == \"telegram\"",
+    "ipywidgets>=6; extra == \"notebook\"",
+    "requests; extra == \"discord\"",
+    "requests; extra == \"telegram\"",
+    "slack-sdk; extra == \"slack\""
+   ],
+   "version": "4.70.1"
+  },
+  "truststore": {
+   "requires": [],
+   "version": "0.10.5"
+  },
+  "typer": {
+   "requires": [
+    "annotated-doc>=0.0.2",
+    "colorama; platform_system == \"Windows\"",
+    "pydantic>=2.5.3",
+    "rich>=13.8.0",
+    "shellingham>=1.3.0"
+   ],
+   "version": "0.29.1"
+  },
+  "typing-extensions": {
+   "requires": [],
+   "version": "4.16.0"
+  },
+  "typing-inspection": {
+   "requires": [
+    "typing-extensions>=4.15.0"
+   ],
+   "version": "0.4.5"
+  },
+  "tzdata": {
+   "requires": [],
+   "version": "2026.6"
+  },
+  "urllib3": {
+   "requires": [
+    "backports-zstd>=1.0.0; (python_version < '3.14') and extra == 'zstd'",
+    "brotli>=1.2.0; (platform_python_implementation == 'CPython') and extra == 'brotli'",
+    "brotlicffi>=1.2.0.0; (platform_python_implementation != 'CPython') and extra == 'brotli'",
+    "h2<5,>=4; extra == 'h2'",
+    "pysocks!=1.5.7,<2.0,>=1.5.6; extra == 'socks'"
+   ],
+   "version": "2.8.0"
+  },
+  "uuid-utils": {
+   "requires": [],
+   "version": "0.19.0"
+  },
+  "uv": {
+   "requires": [],
+   "version": "0.13.15"
+  },
+  "uvicorn": {
+   "requires": [
+    "click>=7.0",
+    "h11>=0.8",
+    "httptools>=0.8.0; extra == 'standard'",
+    "python-dotenv>=0.13; extra == 'standard'",
+    "pyyaml>=5.1; extra == 'standard'",
+    "typing-extensions>=4.0; python_version < '3.11'",
+    "uvloop>=0.15.1; (sys_platform != 'win32' and (sys_platform != 'cygwin' and platform_python_implementation != 'PyPy')) and extra == 'standard'",
+    "watchfiles>=0.20; extra == 'standard'",
+    "websockets>=13.0; extra == 'standard'"
+   ],
+   "version": "0.54.0"
+  },
+  "vadersentiment": {
+   "requires": [
+    "requests"
+   ],
+   "version": "3.3.2"
+  },
+  "websockets": {
+   "requires": [],
+   "version": "17.4"
+  },
+  "xxhash": {
+   "requires": [],
+   "version": "4.1.0"
+  },
+  "yarl": {
+   "requires": [
+    "idna>=2.0",
+    "multidict>=4.0",
+    "propcache>=0.2.1"
+   ],
+   "version": "1.25.1"
+  },
+  "zstandard": {
+   "requires": [
+    "cffi>=2.0.0b; (platform_python_implementation != \"PyPy\" and python_version >= \"3.14\") and extra == \"cffi\"",
+    "cffi~=1.17; (platform_python_implementation != \"PyPy\" and python_version < \"3.14\") and extra == \"cffi\""
+   ],
+   "version": "0.25.0"
+  }
+ },
+ "schema": "amc-council-requires/v1",
+ "unresolved": {
+  "bcrypt": "5.1.0",
+  "build": "1.6.1",
+  "chromadb": "1.5.9",
+  "durationpy": "0.12",
+  "flatbuffers": "25.12.19",
+  "httptools": "0.9.0",
+  "importlib-resources": "7.1.0",
+  "kubernetes": "37.0.3",
+  "mmh3": "5.3.2",
+  "onnxruntime": "1.31.1",
+  "opentelemetry-exporter-otlp-proto-grpc": "1.46.1",
+  "pybase64": "1.5.1",
+  "pypika": "0.51.1",
+  "pyproject-hooks": "1.3.3",
+  "requests-oauthlib": "2.0.0",
+  "six": "1.17.0",
+  "uvloop": "0.23.0",
+  "watchfiles": "1.3.0",
+  "websocket-client": "1.9.2"
+ }
+}

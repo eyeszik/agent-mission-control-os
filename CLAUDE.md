@@ -42,6 +42,8 @@ E2E_BASE_URL=http://127.0.0.1:3000 pnpm --filter @amc/web test:e2e  # needs back
 ```
 
 - **Postgres CI.** CI runs the whole backend suite on SQLite *and* on PostgreSQL, so a test that passes locally can still fail there (see the row-access rule under Coding standards).
+- **Sharded PostgreSQL job.** CI splits the PostgreSQL run into two shards (`.github/scripts/shard_tests.py --plan` shows the split). It balances by `.github/test-timings.json` and proves that every test file lands in exactly one shard. A test that passes alone but needs another file to run first will fail in one shard, so keep test files independent.
+- **Council pins.** `python scripts/verify_council_constraints.py` checks offline that every pin in `constraints-council.txt` satisfies the other pins (`--apply` restores known-good pins). After an intentional constraints change, reinstall the council extra and run it with `--regenerate`; see `docs/council-constraints.md`.
 - **Excluding a file.** To leave out one file locally (e.g. `test_ucpo_build.py` when its pinned Chromium is absent), use `--ignore=<path>`; `--deselect` takes test ids and does not exclude a file.
 - **E2E local principal.** For e2e, start the backend with the local-principal env from the "Start local stack" step in `.github/workflows/ci.yml` (`AMC_LOCAL_USER_ID`, `AMC_LOCAL_TENANT_ID`, `AMC_LOCAL_PROJECT_IDS`, `AMC_LOCAL_ROLE`). Without it, `POST /projects` returns 503 and the specs fail in `beforeAll`.
 - **Stopping servers.** Kill local servers by explicit PID from `ps -eo pid=,args=` filtered on the exact argv. Never use `pkill -f` or a grep pattern that also appears in your own command line; it kills the shell running it.
