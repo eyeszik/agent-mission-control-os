@@ -69,6 +69,13 @@ updates:
       # release whose instructor accepts rich 15.
       - dependency-name: "rich"
         versions: [">=15"]
+      # crewai 1.15.52 requires json5~=0.10.0 and openai>=2.30,<3, so #426 (json5 0.17.3) and
+      # #430 (openai 3.68.0) made the council extra unresolvable. Remove both entries when the
+      # crewai pin moves to a release that accepts them.
+      - dependency-name: "json5"
+        versions: [">=0.11"]
+      - dependency-name: "openai"
+        versions: [">=3"]
       # crewai 1.15.51 requires json-repair~=0.60.1 (>=0.60.1,<0.61), so #380 (json-repair
       # 0.64.10) made the council extra unresolvable and broke the Mission Council and
       # Dependency audit jobs. Patch releases within 0.60.x stay eligible. Remove this entry
