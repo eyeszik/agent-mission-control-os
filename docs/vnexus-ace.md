@@ -227,6 +227,7 @@ revision reaches all brands that cite it in one call. It needs tenant-wide write
 non-read-only role: the same access a brand-wide graph needs), so viewers and project-scoped editors get 403. Each
 brand goes through `apply_research_invalidation` unchanged, so the sweep is idempotent and adds no store, table,
 approval path or invalidation semantics. `results` lists only brands whose research went stale; a brand that cannot
-be processed (access revoked, deleted, blocked) is reported in `skipped` with its reason and the others still run,
+be processed (access revoked, deleted, blocked) is reported in `skipped` with a fixed reason code (`FORBIDDEN`,
+`NOT_FOUND`, `BLOCKED`; never exception text) and the others still run,
 giving `PARTIAL`; any other error stops the sweep. Another tenant's sweep sees zero brands. It is applied on request;
 no background worker calls it yet (none is deployed), but a future worker can call it unchanged.

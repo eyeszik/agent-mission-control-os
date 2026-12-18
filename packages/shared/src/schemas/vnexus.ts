@@ -221,12 +221,13 @@ export const ResearchInvalidationSchema = z.object({
 }).strict();
 
 // POST /vnexus/research/sweep: the A13 invalidation run for every brand of the tenant (tenant-wide writers only).
-// results holds only brands whose approved genome cites stale research; skipped names brands that could not be processed.
+// results holds only brands whose approved genome cites stale research; skipped names brands that could not be processed,
+// with a fixed reason code (never exception text).
 export const ResearchSweepSchema = z.object({
   status: z.enum(['CURRENT', 'REGENERATION_REQUIRED', 'PARTIAL']),
   checked_brands: z.number().int(),
   results: z.array(ResearchInvalidationSchema),
-  skipped: z.array(z.object({ brand_id: z.string(), reason: z.string() }).strict()),
+  skipped: z.array(z.object({ brand_id: z.string(), reason: z.enum(['FORBIDDEN', 'NOT_FOUND', 'BLOCKED']) }).strict()),
 }).strict();
 
 export const ProviderSchema = z.object({

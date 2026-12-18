@@ -127,7 +127,8 @@ def test_a_brand_that_cannot_be_processed_is_skipped_and_the_rest_still_run(worl
     monkeypatch.setattr(creative_service, "apply_research_invalidation", refuse_second)
     sweep = _sweep().json()["result"]
     assert sweep["status"] == "PARTIAL" and sweep["checked_brands"] == 2
-    assert sweep["skipped"] == [{"brand_id": second, "reason": "PermissionError: access revoked mid-sweep"}]
+    assert sweep["skipped"] == [{"brand_id": second, "reason": "FORBIDDEN"}]
+    assert "access revoked" not in str(sweep)  # exception text never reaches the response
     assert [r["brand_id"] for r in sweep["results"]] == [world["brand"]]
     assert get_artifact(art_id)["status"] == "invalidated"
 

@@ -304,7 +304,15 @@ def apply_research_invalidation(principal: Principal, brand_id: str) -> dict[str
             "remediation_requests": sorted(rid for r in results for rid in r["remediation_requests"])}
 
 
-SWEEP_SKIPPABLE = (PermissionError, db.VnexusNotFound, service.GenomeBlocked)
+# Brands the sweep skips and reports, as a fixed code: exception text is never returned in a bulk response.
+# The per-brand route (POST /brands/{id}/research/invalidate) gives the full, mapped error for one brand.
+SWEEP_SKIP_REASONS: tuple[tuple[type[Exception], str], ...] = (
+    (PermissionError, "FORBIDDEN"), (db.VnexusNotFound, "NOT_FOUND"), (service.GenomeBlocked, "BLOCKED"))
+SWEEP_SKIPPABLE = tuple(error_type for error_type, _ in SWEEP_SKIP_REASONS)
+
+
+def _skip_reason(exc: Exception) -> str:
+    return next(code for error_type, code in SWEEP_SKIP_REASONS if isinstance(exc, error_type))
 
 
 def _require_tenant_writer(principal: Principal) -> None:
@@ -321,7 +329,8 @@ def research_sweep(principal: Principal) -> dict[str, Any]:
     One call instead of one ``POST /research/invalidate`` per brand: each brand goes through
     ``apply_research_invalidation`` unchanged (same authorization, same idempotent Project OS
     invalidation), so a repeat sweep writes nothing new. A brand that cannot be processed (access
-    revoked, deleted, blocked) is reported in ``skipped`` with its reason and the others still run;
+    revoked, deleted, blocked) is reported in ``skipped`` with a fixed reason code (``FORBIDDEN``,
+    ``NOT_FOUND``, ``BLOCKED``; never exception text) and the others still run;
     any other error stops the sweep. It approves, revokes and regenerates nothing. Status:
     ``CURRENT`` (no brand cites stale research), ``REGENERATION_REQUIRED`` (some do, all processed),
     ``PARTIAL`` (some brand was skipped).
@@ -333,7 +342,7 @@ def research_sweep(principal: Principal) -> dict[str, Any]:
         try:
             outcome = apply_research_invalidation(principal, brand_id)
         except SWEEP_SKIPPABLE as exc:
-            skipped.append({"brand_id": brand_id, "reason": f"{type(exc).__name__}: {exc}"[:300]})
+            skipped.append({"brand_id": brand_id, "reason": _skip_reason(exc)})
             continue
         if outcome["status"] == "REGENERATION_REQUIRED":
             results.append(outcome)

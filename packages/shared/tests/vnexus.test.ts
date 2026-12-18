@@ -68,11 +68,13 @@ describe('VNEXUS Zod twins parse real backend responses', () => {
       ...fixture.research_sweep,
       status: 'PARTIAL',
       results: [fixture.research_invalidation],
-      skipped: [{ brand_id: 'brand-x', reason: 'PermissionError: access revoked' }],
+      skipped: [{ brand_id: 'brand-x', reason: 'FORBIDDEN' }],
     };
     expect(() => ResearchSweepSchema.parse(populated)).not.toThrow();
     expect(() => ResearchSweepSchema.parse({ ...populated, status: 'APPROVED' })).toThrow();
     expect(() => ResearchSweepSchema.parse({ ...populated, skipped: [{ brand_id: 'brand-x' }] })).toThrow();
+    // Free-text reasons (exception messages) are not part of the contract.
+    expect(() => ResearchSweepSchema.parse({ ...populated, skipped: [{ brand_id: 'brand-x', reason: 'PermissionError: x' }] })).toThrow();
   });
 
   it('records what the contract means, not only its shape', () => {
