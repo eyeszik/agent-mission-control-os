@@ -104,6 +104,23 @@ Every write is compare-and-set on `version`. A stale version is 409 `STALE_VERSI
 
 `POST …/revalidate` re-resolves every verified or approved task. Tasks whose evidence has drifted move to `INVALIDATED`, and their pending approvals, plus pending review-record approvals whose candidates changed, are marked stale.
 
+## Qualified local execution (UALO A04)
+
+`POST …/tasks/{task_id}/execute` runs a task's qualified local method over stored input artifacts and attaches the result. Code: `agency/operating_framework/execution.py`.
+
+- **Qualified per task, not per module.** Execution needs both a `LOCAL_AVAILABLE` module binding and an entry for the task itself in `LOCAL_METHODS`. Today two tasks qualify:
+
+  | Task | Method (execution-fabric skill) | What it checks | What it does not |
+  | --- | --- | --- | --- |
+  | AGM-11-004 Audit title, heading, internal-link and content hierarchy | `seo_audit` | titles, meta descriptions, a single h1, canonical, lang, viewport, image alt, internal links within the supplied pages | content quality, rankings, search demand (`GAP_NO_SEARCH_PROVIDER`) |
+  | AGM-11-010 Inspect accessibility and image/video discoverability | `uiux_dom_audit` | static-DOM alt text, lang, contrast, viewport, target size, reflow | video discoverability, assistive-technology testing |
+
+  Any other task is refused: `NOT_LOCALLY_EXECUTABLE` when its module is not `LOCAL_AVAILABLE`, `NO_QUALIFIED_METHOD` otherwise. AGM-24-001 (jurisdiction) is not answered by an accessibility audit just because its module has one.
+- **Authority.** The skill runs through `dispatch_skill` under the module's bound N3 role, so a role without the skill's capability is refused before the handler runs (`ROLE_LACKS_CAPABILITY`). A viewer cannot execute. Only an `ACTIVE` task runs, at its current `version`.
+- **Inputs.** One to twenty artifact refs of this project, each pinned to its current version and read back against its recorded SHA-256 (`INPUT_REJECTED` otherwise). Each is UTF-8 text, at most 512 KiB, and 2 MiB together. A page's path is its artifact key.
+- **Output.** A failed handler (`EXECUTION_FAILED`) or validator (`VALIDATION_FAILED`) stores nothing and changes no task. Otherwise the report is a `qa_report` written through `foundry.studio.store` with `depends_on` its inputs, read back, and attached to the task as an artifact ref. A synthetic input makes the report synthetic. The report name is stable per task, method and input set, so a re-run reuses an unchanged report and a re-run over a revised input revises the same report.
+- **Not verification.** The task stays `ACTIVE`. The author moves it to review, and a different approver's `/verify` re-checks the report like any other ref. A report whose own verdict is `passed: false` is still a real execution: the verdict is evidence for the verifier. Each execution appends an `agency_framework.executed` event with the method, role, scope, inputs, output ref, hash and validator verdicts.
+
 ## Evidence references
 
 | Ref | Resolves against | Attachable when |
@@ -242,7 +259,7 @@ All routes require authentication and are tenant- and project-scoped. A plan in 
 | POST, GET | `/plans` (POST is idempotent per project + catalog version) |
 | GET | `/plans/{id}`, `/plans/{id}/tasks`, `/plans/{id}/tasks/{task}`, `/plans/{id}/gates`, `/plans/{id}/audit`, `/plans/{id}/metrics` |
 | POST | `/plans/{id}/applicability`, `/plans/{id}/revalidate`, `/plans/{id}/decisions`, `/plans/{id}/measurements` |
-| POST | `/plans/{id}/tasks/{task}/transition`, `…/unblock`, `…/verify`, `…/request-approval`, `…/settle` |
+| POST | `/plans/{id}/tasks/{task}/transition`, `…/unblock`, `…/execute`, `…/verify`, `…/request-approval`, `…/settle` |
 | PUT | `/plans/{id}/tasks/{task}/refs` |
 | POST | `/plans/{id}/gates/{gate}/request-approval` |
 | GET, POST | `/plans/{id}/assurance`, `/plans/{id}/assurance/{record_id}`, `/plans/{id}/assurance/{kind}` |
@@ -352,5 +369,6 @@ The target is WCAG 2.2 AA. `apps/web/e2e/framework.spec.ts` checks it in two way
 - The framework never seals or releases: a Review can bind delivery's sealed candidate (above), and release eligibility stays with `agency/delivery`. The browser suite cannot show a bound candidate, because CI's stack runs without `AMC_CONTRACT_MODE=enforce` and without a model key. That rendering is covered by the backend tests and the Zod fixture instead.
 - No external effect is executed for any module. Modules with publish, spend, send or outreach effects stay planning-only or dry-run, as their existing owners are.
 - Many catalog tasks are `HUMAN_ONLY`: the repository records and verifies the evidence, but a person does the work.
+- Only two tasks have a qualified local method (above). Other `LOCAL_AVAILABLE` modules have local tooling, but no task-level qualification yet, so their tasks are still done outside the ledger and attached as refs.
 - `CLAIM_CHANGED` misses claims that carry no signal word (see Assurance records). The claim lexicon is English-only.
 - Ownership for the five modules without an N3 role is proposed, not activated: see `docs/role-ownership-decisions.md`. Rollout and rollback for the hosting setup are in `docs/agency-framework-rollout.md`.
