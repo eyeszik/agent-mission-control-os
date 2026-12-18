@@ -19,7 +19,7 @@ _Guidance for this directory, moved verbatim from the root `CLAUDE.md` so it loa
   autonomous merge.
 - **Production.** `production.approved_projection` refuses without an approved, non-blocking genome. Outputs go
   through the foundry `studio.store`/`observe` and link `DERIVED_FROM` the GenomeVersion node.
-- **Research (A13).** `research/regeneration` is the read-only plan; `research/invalidate` applies it through Project OS `invalidate_project_artifacts` (idempotent, no new store). Don't add another invalidation path.
+- **Research (A13).** `research/regeneration` is the read-only plan; `research/invalidate` applies it through Project OS `invalidate_project_artifacts` (idempotent, no new store); `POST /vnexus/research/sweep` runs that same per-brand call for every brand of the tenant (tenant-wide writers only, skipped brands reported). Don't add another invalidation path.
 - **Media fabric.** `media_fabric.py` providers implement identify/capabilities/estimate/validate/submit/status/
   retrieve. Hosted providers are DISABLED with no network code; `mock.simulated` needs
   `AMC_VNEXUS_MOCK_PROVIDERS=1` outside production and its output is never claimable as generated

@@ -220,6 +220,15 @@ export const ResearchInvalidationSchema = z.object({
   remediation_requests: z.array(z.string()),
 }).strict();
 
+// POST /vnexus/research/sweep: the A13 invalidation run for every brand of the tenant (tenant-wide writers only).
+// results holds only brands whose approved genome cites stale research; skipped names brands that could not be processed.
+export const ResearchSweepSchema = z.object({
+  status: z.enum(['CURRENT', 'REGENERATION_REQUIRED', 'PARTIAL']),
+  checked_brands: z.number().int(),
+  results: z.array(ResearchInvalidationSchema),
+  skipped: z.array(z.object({ brand_id: z.string(), reason: z.string() }).strict()),
+}).strict();
+
 export const ProviderSchema = z.object({
   provider_id: z.string(), kind: z.enum(['LOCAL', 'HOSTED', 'MOCK']), version: z.string(), description: z.string(),
   capabilities: z.array(VnexusCapabilitySchema), status: VnexusProviderStatusSchema, blockers: z.array(z.string()),
@@ -288,6 +297,8 @@ export type GraphView = z.infer<typeof GraphViewSchema>;
 export type GraphNode = z.infer<typeof GraphNodeSchema>;
 export type Impact = z.infer<typeof ImpactSchema>;
 export type ResearchRegeneration = z.infer<typeof ResearchRegenerationSchema>;
+export type ResearchInvalidation = z.infer<typeof ResearchInvalidationSchema>;
+export type ResearchSweep = z.infer<typeof ResearchSweepSchema>;
 export type MediaProvider = z.infer<typeof ProviderSchema>;
 export type MediaJob = z.infer<typeof MediaJobSchema>;
 export type ImmuneScan = z.infer<typeof ImmuneScanSchema>;

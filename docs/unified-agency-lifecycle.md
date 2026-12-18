@@ -35,7 +35,7 @@ The repository reported `knowledge_fetching: NOT_AVAILABLE`: a restricted fetch 
 | A10 durable workers | `agency/durable` (`RuntimeActive` false; no deployed worker) | not re-verified | — |
 | A11 governed distribution | ACE gateway, outbox; publication dry-run only | PROVIDER_GAP by design | — |
 | A12 measurements → learning | `LearningLedger`, `NOT_MEASURED` stance | not re-verified | — |
-| A13 selective regeneration | Foundry genome invalidation; VNEXUS brand graph `impact`; Project OS dependency invalidation | VERIFIED locally (slices 3 + 5): a research revision reaches the approved genome that cites it, refuses new production, marks the brand book `RESEARCH_STALE` (approval and release refused) and, on request, invalidates the stored outputs derived from that genome and their `depends_on` descendants | Regeneration stays a human-started run; outputs produced before slice 3 have no `SUPPORTED_BY` path; invalidation is applied on request, not by a background worker (no durable worker is deployed, A10) |
+| A13 selective regeneration | Foundry genome invalidation; VNEXUS brand graph `impact`; Project OS dependency invalidation | VERIFIED locally (slices 3, 5 + 6): a research revision reaches the approved genome that cites it, refuses new production, marks the brand book `RESEARCH_STALE` (approval and release refused) and, on request, invalidates the stored outputs derived from that genome and their `depends_on` descendants, per brand or for every brand of the tenant in one sweep | Regeneration stays a human-started run; outputs produced before slice 3 have no `SUPPORTED_BY` path; invalidation (and the sweep) is applied on request, not by a background worker (no durable worker is deployed, A10) |
 | A14 security | this slice adds E/H tests above | PARTIAL | — |
 | A15 CI evidence | GitHub Actions on the PR head | see PR | — |
 
@@ -77,6 +77,17 @@ Slice 5 closes the brand-book and stored-output gaps. Outputs produced before sl
 | Release fails closed | existing `intake.release.artifact_release_verdict` | An invalidated head is refused; no release code changed | `::test_stale_research_invalidates_derived_outputs_and_their_descendants` | VERIFIED |
 | Idempotent, authorized, honest | same | A repeat call writes nothing; a CURRENT plan writes nothing; viewers get 403; the route-security sweep covers the new route. A regenerated output (new genome) is a new artifact and is clean, while the stale one stays invalidated | `::test_a_current_plan_writes_nothing_and_viewers_cannot_invalidate`, `::test_regeneration_after_a_genome_revision_is_clean_and_the_stale_output_stays_invalidated`, `test_vnexus_security.py` | VERIFIED |
 | Contract | `packages/shared/src/schemas/vnexus.ts` | `ResearchInvalidationSchema`; fixture key `research_invalidation` captured from the real route | `test_vnexus_contracts.py`, `@amc/shared` vitest | VERIFIED |
+
+## Slice 6 — A13: tenant-wide research sweep
+
+| Requirement | Owner / path | Implementation | Evidence | Status |
+|---|---|---|---|---|
+| One call reaches every brand | `creative_service.research_sweep`, `POST /vnexus/research/sweep` | Runs `apply_research_invalidation` unchanged for every brand of the caller's tenant (`service.list_brands`). `results` lists only brands that went `REGENERATION_REQUIRED`; current brands are counted in `checked_brands` and untouched | `test_vnexus_research_sweep.py::test_sweep_invalidates_every_stale_brand_and_leaves_current_ones_alone`, `::test_a_current_tenant_sweeps_clean_and_writes_nothing` | VERIFIED |
+| Idempotent, no new store | same | A repeat sweep writes nothing new (the per-brand invalidation is idempotent). No table, migration, approval path or invalidation semantics added | `::test_sweep_invalidates_every_stale_brand_and_leaves_current_ones_alone` | VERIFIED |
+| Authorized | `creative_service._require_tenant_writer` | Tenant-wide writers only: `*` project access and a non-read-only role, the same access every brand graph needs. Viewers and project-scoped editors get 403; another tenant sweeps zero brands. The route is classified with the tenant-scoped listings in the route-security sweep, whose leak check still applies | `::test_only_tenant_wide_writers_may_sweep`, `::test_another_tenant_sees_and_touches_nothing`, `test_vnexus_security.py` | VERIFIED |
+| Partial failure is reported, not hidden | same | A brand raising `PermissionError`, `VnexusNotFound` or `GenomeBlocked` is listed in `skipped` with its reason and the sweep reports `PARTIAL`; the other brands still run. Any other error stops the sweep | `::test_a_brand_that_cannot_be_processed_is_skipped_and_the_rest_still_run`, `::test_an_unexpected_error_stops_the_sweep_instead_of_being_reported_as_skipped` | VERIFIED |
+| Contract | `packages/shared/src/schemas/vnexus.ts` | `ResearchSweepSchema` (nests `ResearchInvalidationSchema`); fixture key `research_sweep` captured from the real route; vitest also parses a populated sweep built from the recorded invalidation | `test_vnexus_contracts.py`, `@amc/shared` vitest | VERIFIED |
+| Scheduling | — | Not added: no durable worker is deployed (A10), so the sweep runs on request. A CLI target was not added because the agency CLI has no authenticated principal; the route is the entry point | — | NOT_RUN |
 
 ## Completion levels (this slice)
 

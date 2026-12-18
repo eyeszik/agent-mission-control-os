@@ -303,6 +303,43 @@ def apply_research_invalidation(principal: Principal, brand_id: str) -> dict[str
             "review_required": sorted(a["artifact_id"] for r in results for a in r["affected"] if a["status"] == "review_required"),
             "remediation_requests": sorted(rid for r in results for rid in r["remediation_requests"])}
 
+
+SWEEP_SKIPPABLE = (PermissionError, db.VnexusNotFound, service.GenomeBlocked)
+
+
+def _require_tenant_writer(principal: Principal) -> None:
+    """The sweep reads every brand graph, so it needs what each brand-wide graph needs: tenant-wide write access."""
+    if "*" not in principal.allowed_project_ids:
+        raise PermissionError("the research sweep requires tenant-wide project access")
+    if principal.role.strip().lower() in service.READ_ONLY_ROLES:
+        raise PermissionError(f"role {principal.role!r} is read-only")
+
+
+def research_sweep(principal: Principal) -> dict[str, Any]:
+    """Run the A13 research invalidation across every brand of the tenant, after research changed anywhere.
+
+    One call instead of one ``POST /research/invalidate`` per brand: each brand goes through
+    ``apply_research_invalidation`` unchanged (same authorization, same idempotent Project OS
+    invalidation), so a repeat sweep writes nothing new. A brand that cannot be processed (access
+    revoked, deleted, blocked) is reported in ``skipped`` with its reason and the others still run;
+    any other error stops the sweep. It approves, revokes and regenerates nothing. Status:
+    ``CURRENT`` (no brand cites stale research), ``REGENERATION_REQUIRED`` (some do, all processed),
+    ``PARTIAL`` (some brand was skipped).
+    """
+    _require_tenant_writer(principal)
+    brands = sorted(b["brand_id"] for b in service.list_brands(principal))
+    results, skipped = [], []
+    for brand_id in brands:
+        try:
+            outcome = apply_research_invalidation(principal, brand_id)
+        except SWEEP_SKIPPABLE as exc:
+            skipped.append({"brand_id": brand_id, "reason": f"{type(exc).__name__}: {exc}"[:300]})
+            continue
+        if outcome["status"] == "REGENERATION_REQUIRED":
+            results.append(outcome)
+    status = "PARTIAL" if skipped else ("REGENERATION_REQUIRED" if results else "CURRENT")
+    return {"status": status, "checked_brands": len(brands), "results": results, "skipped": skipped}
+
 # --------------------------------------------------------------------------- branches
 
 
@@ -510,5 +547,5 @@ def archive(principal: Principal, branch_id: str) -> dict:
 
 
 __all__ = ["MergeConflict", "add_edge", "add_node", "archive", "compare", "compare_two", "edit", "evaluate", "evidence", "fork",
-           "apply_research_invalidation", "get_branch", "graph_view", "impact", "research_regeneration", "list_branches", "merge", "rebase_branch", "record_feedback", "record_genome_decision",
+           "apply_research_invalidation", "get_branch", "graph_view", "impact", "research_regeneration", "research_sweep", "list_branches", "merge", "rebase_branch", "record_feedback", "record_genome_decision",
            "retire_edge", "settle", "snapshot_diff", "submit", "supersede_node"]
