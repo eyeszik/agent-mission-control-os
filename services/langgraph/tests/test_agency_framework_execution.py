@@ -91,7 +91,7 @@ def test_registration_is_not_qualification_and_refusals_store_nothing(afw):
     project_id = create_project()
     plan_id = instantiate(project_id)["plan"]["plan_id"]
     page = artifact(project_id, "home", "app_build_spec", HOME)
-    for task_id, code in (("AGM-01-001", "NOT_LOCALLY_EXECUTABLE"), ("AGM-11-001", "NO_QUALIFIED_METHOD"),
+    for task_id, code in (("AGM-01-001", "NOT_LOCALLY_EXECUTABLE"), ("AGM-11-003", "NO_QUALIFIED_METHOD"),
                           ("AGM-24-001", "NO_QUALIFIED_METHOD")):
         _active(plan_id, task_id)
         response = _execute(plan_id, task_id, [page])
@@ -153,3 +153,64 @@ def test_a_role_without_the_capability_or_a_failing_handler_changes_nothing(afw,
     response = _execute(plan_id, SEO_TASK, [page])
     assert response.status_code == 422 and response.json()["error"]["code"] == "EXECUTION_FAILED"
     assert _foundry_count(project_id) == 0 and task(plan_id, SEO_TASK)["instance"]["artifact_refs"] == []
+
+
+def test_every_qualified_task_maps_to_a_registered_skill_its_module_role_may_run():
+    from services.langgraph.agency.execution_fabric.skills import FABRIC_SKILLS
+    from services.langgraph.agency.kernel.roles import get_role
+    from services.langgraph.agency.operating_framework import service
+    from services.langgraph.agency.operating_framework.bindings import binding
+
+    assert sorted(execution.LOCAL_METHODS) == ["AGM-11-001", "AGM-11-002", "AGM-11-004", "AGM-11-005", "AGM-11-006",
+                                               "AGM-11-010"]
+    for task_id, method in execution.LOCAL_METHODS.items():
+        bound = binding(service._catalog().task(task_id).module_id)
+        spec = FABRIC_SKILLS[method.skill_id]
+        assert bound.capability == "LOCAL_AVAILABLE" and spec.skill.provider_requirement is None
+        assert spec.skill.capability in get_role(bound.n3_role).capabilities
+        assert spec.skill.validator_ids and method.scope.count(" not ") + method.scope.count("; not") >= 1
+
+
+def test_indexability_task_reads_a_robots_txt_input_and_never_claims_index_coverage(afw):
+    project_id, plan_id = _setup("AGM-11-001")
+    home = artifact(project_id, "home", "app_build_spec", HOME)
+    hidden = artifact(project_id, "about", "app_build_spec", ABOUT.replace("<head>", "<head><meta name='robots' content='noindex'>"))
+    robots = artifact(project_id, "robots.txt", "app_build_spec", "User-agent: *\nDisallow: /home\n")
+    receipt = ok(_execute(plan_id, "AGM-11-001", [home, hidden, robots]))["execution"]
+    assert receipt["skill"] == "seo_indexability_audit" and all(v["passed"] for v in receipt["validators"])
+    report = _report(project_id, receipt["output_ref"])
+    assert report["robots_txt"] == "SUPPLIED" and report["pages"] == ["/about", "/home"]
+    rules = {(f["page"], f["rule"]) for f in report["findings"]}
+    assert {("/home", "robots-txt-disallow"), ("/about", "robots-noindex"), ("/home", "orphan-page")} <= rules
+    assert report["index_status"]["status"] == "NOT_MEASURED"
+    second = artifact(project_id, "extra/robots.txt", "app_build_spec", "User-agent: *\n")
+    response = _execute(plan_id, "AGM-11-001", [home, robots, second])
+    assert response.status_code == 422 and response.json()["error"]["code"] == "ONE_ROBOTS_TXT"
+
+
+def test_canonical_and_structured_data_tasks_run_their_own_checks(afw):
+    project_id, plan_id = _setup("AGM-11-002")
+    _active(plan_id, "AGM-11-006")
+    copy = HOME.replace("<link rel='canonical' href='/home'>", "")
+    lamp = HOME.replace("</head>", "<script type='application/ld+json'>{\"@context\": \"https://schema.org\", "
+                                   "\"@type\": \"Product\", \"name\": \"Light for rooms\", \"offers\": {\"price\": \"99\"}}</script></head>")
+    home = artifact(project_id, "home", "app_build_spec", lamp)
+    dup = artifact(project_id, "home-copy", "app_build_spec", copy)
+    canon = ok(_execute(plan_id, "AGM-11-002", [home, dup]))["execution"]
+    assert canon["skill"] == "seo_canonical_inventory"
+    rules = {(f["page"], f["rule"]) for f in _report(project_id, canon["output_ref"])["findings"]}
+    assert {("/home-copy", "canonical-missing"), ("/home", "duplicate-visible-text")} <= rules
+    data = ok(_execute(plan_id, "AGM-11-006", [home]))["execution"]
+    assert data["skill"] == "structured_data_audit" and data["report_passed"] is False
+    findings = _report(project_id, data["output_ref"])["findings"]
+    assert [f["detail"] for f in findings if f["rule"] == "jsonld-not-visible"] == [
+        "JSON-LD item 1 offers.price = '99' does not appear in the visible page text"]
+    assert canon["output_ref"] != data["output_ref"]
+
+
+def test_mobile_usability_task_uses_the_dom_audit_with_its_own_scope(afw):
+    project_id, plan_id = _setup("AGM-11-005")
+    page = artifact(project_id, "wide", "app_build_spec", ABOUT.replace("<h1>", "<h1 style='width:900px'>"))
+    receipt = ok(_execute(plan_id, "AGM-11-005", [page]))["execution"]
+    assert receipt["skill"] == "uiux_dom_audit" and "Core Web Vitals" in receipt["scope"]
+    assert any(f["rule"] == "fixed-width" for f in _report(project_id, receipt["output_ref"])["findings"])

@@ -19,7 +19,7 @@ Nothing else runs here:
 
 A report whose own verdict is ``passed: false`` is still a real execution and is
 attached; the verdict is evidence for the verifier, not a pass or a fail of the
-task. No external effect is possible: both methods are pure local checks.
+task. No external effect is possible: every method is a pure local check.
 """
 
 from __future__ import annotations
@@ -38,6 +38,7 @@ from .refs import read_artifact_bytes, resolve_ref
 MAX_INPUT_BYTES = 512 * 1024
 MAX_TOTAL_BYTES = 2 * 1024 * 1024
 _WRITE_ROLES_DENIED = frozenset({"viewer"})
+ROBOTS_TXT = "robots.txt"
 
 
 @dataclass(frozen=True)
@@ -45,20 +46,45 @@ class LocalMethod:
     skill_id: str
     single_input: bool
     scope: str
+    reads_robots_txt: bool = False
 
     def payload(self, pages: dict[str, str]) -> dict[str, Any]:
         if self.single_input:
             return {"inputs": {"html": next(iter(pages.values()))}}
-        return {"inputs": {"pages": pages}}
+        if not self.reads_robots_txt:
+            return {"inputs": {"pages": pages}}
+        robots = {p: t for p, t in pages.items() if p.rsplit("/", 1)[-1].lower() == ROBOTS_TXT}
+        if len(robots) > 1:
+            raise FrameworkError("ONE_ROBOTS_TXT", "at most one robots.txt input is read", 422, {"inputs": sorted(robots)})
+        html = {p: t for p, t in pages.items() if p not in robots}
+        return {"inputs": {"pages": html, **({"robots_txt": next(iter(robots.values()))} if robots else {})}}
 
 
 # Task -> qualified local method, only where the check answers the task itself.
 # A module-wide mapping would run an accessibility audit for a jurisdiction task.
 LOCAL_METHODS: dict[str, LocalMethod] = {
+    "AGM-11-001": LocalMethod(
+        "seo_indexability_audit", single_input=False, reads_robots_txt=True,
+        scope="robots meta noindex/nofollow, a supplied robots.txt (an input whose artifact key is robots.txt), "
+              "canonicals pointing away and pages no other supplied page links to; not HTTP status, X-Robots-Tag "
+              "headers, the live robots.txt or actual index coverage (NOT_MEASURED)"),
+    "AGM-11-002": LocalMethod(
+        "seo_canonical_inventory", single_input=False,
+        scope="each page's canonical, missing or conflicting canonicals, and titles, descriptions, h1s or visible text "
+              "duplicated across the supplied pages; not HTTP redirects, URL variants, hreflang or canonical hosts"),
     "AGM-11-004": LocalMethod(
         "seo_audit", single_input=False,
         scope="titles, meta descriptions, a single h1, canonical, lang, viewport, image alt and internal links "
               "within the supplied pages; not content quality, rankings or search demand"),
+    "AGM-11-005": LocalMethod(
+        "uiux_dom_audit", single_input=True,
+        scope="static-DOM mobile usability: responsive viewport, target size and fixed-width reflow, with contrast, "
+              "lang and alt; not Core Web Vitals, field data, HTTPS, interstitials or a rendered layout"),
+    "AGM-11-006": LocalMethod(
+        "structured_data_audit", single_input=False,
+        scope="JSON-LD that does not parse, lacks @type or a schema.org context, and checked values (name, headline, "
+              "description, price, rating, telephone, address) absent from the visible page text; not microdata/RDFa, "
+              "per-type required properties or rich-result eligibility"),
     "AGM-11-010": LocalMethod(
         "uiux_dom_audit", single_input=True,
         scope="static-DOM accessibility: image alt text, lang, contrast, viewport, target size and reflow; "
