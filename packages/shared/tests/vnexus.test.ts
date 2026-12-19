@@ -19,6 +19,7 @@ import {
   ReadinessSchema,
   ResearchInvalidationSchema,
   ResearchRegenerationSchema,
+  ResearchSweepSchema,
   ResolveResponseSchema,
   TwinSnapshotSchema,
 } from '../src/schemas/vnexus';
@@ -40,6 +41,7 @@ describe('VNEXUS Zod twins parse real backend responses', () => {
     ['impact', ImpactSchema, fixture.impact],
     ['research regeneration', ResearchRegenerationSchema, fixture.research_regeneration],
     ['research invalidation', ResearchInvalidationSchema, fixture.research_invalidation],
+    ['research sweep', ResearchSweepSchema, fixture.research_sweep],
     ['media job', MediaJobSchema, fixture.media_job],
     ['immune scan', ImmuneScanSchema, fixture.immune_scan],
     ['twin', TwinSnapshotSchema, fixture.twin],
@@ -59,6 +61,20 @@ describe('VNEXUS Zod twins parse real backend responses', () => {
     expect(() => GenomeVersionSchema.parse({ ...fixture.version, tenant_secret: 'x' })).toThrow();
     expect(() => MediaJobSchema.parse({ ...fixture.media_job, state: 'GENERATED' })).toThrow();
     expect(() => GenomeDocumentSchema.parse({ ...fixture.version.document, schema_version: 'v0' })).toThrow();
+  });
+
+  it('a populated research sweep nests per-brand invalidation results and skipped brands', () => {
+    const populated = {
+      ...fixture.research_sweep,
+      status: 'PARTIAL',
+      results: [fixture.research_invalidation],
+      skipped: [{ brand_id: 'brand-x', reason: 'FORBIDDEN' }],
+    };
+    expect(() => ResearchSweepSchema.parse(populated)).not.toThrow();
+    expect(() => ResearchSweepSchema.parse({ ...populated, status: 'APPROVED' })).toThrow();
+    expect(() => ResearchSweepSchema.parse({ ...populated, skipped: [{ brand_id: 'brand-x' }] })).toThrow();
+    // Free-text reasons (exception messages) are not part of the contract.
+    expect(() => ResearchSweepSchema.parse({ ...populated, skipped: [{ brand_id: 'brand-x', reason: 'PermissionError: x' }] })).toThrow();
   });
 
   it('records what the contract means, not only its shape', () => {
