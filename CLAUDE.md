@@ -12,6 +12,8 @@ Read `README.md` first — it is current and states the real implementation stat
 
 ### Install
 
+`python3 scripts/dev_bootstrap.py --with-browser --doctor` (or `make bootstrap`) runs the steps below plus the pinned Chromium, then reports the doctor's verdict; it is also the cloud Setup script. Status, recovery and cloud settings: `docs/dev-environment.md`.
+
 ```bash
 pnpm install --frozen-lockfile
 pnpm --filter @amc/shared build      # must run before typecheck/build elsewhere — apps/web imports @amc/shared's dist output
