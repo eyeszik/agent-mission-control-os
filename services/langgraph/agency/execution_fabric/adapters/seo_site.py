@@ -37,6 +37,7 @@ _HIDDEN = frozenset({"script", "style", "template", "head", "noscript"})
 _CHECKED_KEYS = frozenset({"name", "headline", "description", "price", "ratingValue", "reviewCount", "telephone",
                            "streetAddress"})
 _MAX_DEPTH = 4
+_SCHEMA_ORG_HOSTS = frozenset({"schema.org", "www.schema.org"})
 _WS = re.compile(r"\s+")
 
 
@@ -247,13 +248,21 @@ def _leaves(node: Any, prefix: str = "", depth: int = 0) -> list[tuple[str, str]
     return out
 
 
+def _schema_org(context: Any) -> bool:
+    """A schema.org context by parsed host, not substring (``https://evil.test/schema.org`` is not one)."""
+    if not isinstance(context, str):
+        return False
+    parts = urlsplit(context.strip())
+    return parts.scheme in {"http", "https"} and (parts.hostname or "") in _SCHEMA_ORG_HOSTS
+
+
 def _check_item(path: str, index: int, item: Any, context: Any, seen: str) -> list[dict[str, str]]:
     where = f"JSON-LD item {index}"
     if not isinstance(item, dict) or not item.get("@type"):
         return [_finding(path, "jsonld-type-missing", "error", f"{where} has no @type")]
     out = []
     ctx = item.get("@context", context)
-    if not (isinstance(ctx, str) and "schema.org" in ctx):
+    if not _schema_org(ctx):
         out.append(_finding(path, "jsonld-context", "warning", f"{where} ({item['@type']}) has no schema.org @context"))
     for key, value in _leaves(item):
         if _norm(value) not in seen:

@@ -124,3 +124,15 @@ def test_malformed_inputs_are_refused(payload):
     for skill_id in ("seo_indexability_audit", "seo_canonical_inventory", "structured_data_audit"):
         with pytest.raises(ValueError):
             FABRIC_SKILLS[skill_id].skill.handler(payload)
+
+
+@pytest.mark.parametrize(("context", "accepted"), [
+    ("https://schema.org", True), ("http://schema.org/", True), ("https://www.schema.org", True),
+    ("https://evil.test/schema.org", False), ("https://schema.org.evil.test", False), ("schema.org", False),
+    ("javascript:schema.org", False), (None, False),
+])
+def test_a_schema_org_context_is_recognised_by_its_host_not_a_substring(context, accepted):
+    ld = {"@type": "Organization", "name": "Northwind", **({"@context": context} if context is not None else {})}
+    head = f"<script type='application/ld+json'>{json.dumps(ld)}</script>"
+    report, _ = _run("structured_data_audit", {"inputs": {"pages": {"/": _page("Northwind", "", head)}}})
+    assert any(f["rule"] == "jsonld-context" for f in report["findings"]) is not accepted
