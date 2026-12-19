@@ -221,13 +221,47 @@ def assert_not_reserved_subject(subject_key: str) -> None:
         raise ProjectConflictError("research.acquisition:* memory is written only by research acquisition")
 
 
+# Written by promotion (promote_memory), not by the decision maker: excluded from a decision's substance so
+# re-approving an identical statement is not a revision.
+_PROMOTION_FIELDS = frozenset({"promoted_from", "promoted_by"})
+
+
+def _active_decisions(tenant_id: str, project_id: str, key: str) -> list[Any]:
+    subject = f"{DECISION_SUBJECT_PREFIX}{key}"
+    return [r for r in list_memory(tenant_id=tenant_id, project_id=project_id, scope="M2_PROJECT", status="ACTIVE")
+            if r.subject_key == subject]
+
+
+def decision_substance_hash(body: Mapping[str, Any]) -> str:
+    """Hash of what a decision says (statement, rationale, evidence refs, ...), without promotion bookkeeping."""
+    from services.langgraph.agency.execution.canonical import canonical_hash
+
+    return canonical_hash({k: v for k, v in body.items() if k not in _PROMOTION_FIELDS})
+
+
+def decision_heads(*, tenant_id: str, project_id: str, refs: Iterable[str]) -> dict[str, dict[str, str]]:
+    """The active approved decision behind each ``strategy.decision:`` ref: its memory id and substance hash.
+
+    Refs with no active approved decision (and ``knowledge:`` refs, which are already
+    pinned by item id) are absent. A genome version pins these at approval (A13), so a
+    later revision of the decision is detected even though the subject still resolves.
+    """
+    heads: dict[str, dict[str, str]] = {}
+    for ref in dict.fromkeys(refs):
+        if not ref.startswith(DECISION_SUBJECT_PREFIX):
+            continue
+        approved = [r for r in _active_decisions(tenant_id, project_id, ref[len(DECISION_SUBJECT_PREFIX):])
+                    if r.authority.value == "APPROVED_PROJECT_DECISION"]
+        if approved:
+            heads[ref] = {"memory_id": approved[0].memory_id, "substance_hash": decision_substance_hash(approved[0].body)}
+    return heads
+
+
 def _decision_status(tenant_id: str, project_id: str, key: str) -> str:
     """APPROVED only for an active APPROVED_PROJECT_DECISION whose evidence still
     resolves; a proposal is PROPOSED; an approved decision whose evidence no
     longer verifies is STALE_EVIDENCE."""
-    subject = f"{DECISION_SUBJECT_PREFIX}{key}"
-    active = [r for r in list_memory(tenant_id=tenant_id, project_id=project_id, scope="M2_PROJECT", status="ACTIVE")
-              if r.subject_key == subject]
+    active = _active_decisions(tenant_id, project_id, key)
     approved = [r for r in active if r.authority.value == "APPROVED_PROJECT_DECISION"]
     if not approved:
         return "PROPOSED" if active else "MISSING"

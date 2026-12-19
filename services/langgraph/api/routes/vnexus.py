@@ -421,6 +421,13 @@ def research_invalidate(brand_id: str, principal: Principal = Depends(get_princi
     return {"result": creative_service.apply_research_invalidation(principal, brand_id)}
 
 
+@router.post("/research/sweep")
+@vnexus_errors
+def research_sweep(principal: Principal = Depends(get_principal)) -> dict:
+    """Invalidate stale-research outputs for every brand of the tenant (A13). Tenant-wide writers only; idempotent."""
+    return {"result": creative_service.research_sweep(principal)}
+
+
 @router.post("/brands/{brand_id}/graph/impact")
 @vnexus_errors
 def graph_impact(brand_id: str, req: ImpactRequest, principal: Principal = Depends(get_principal)) -> dict:
