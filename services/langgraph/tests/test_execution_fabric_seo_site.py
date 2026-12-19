@@ -136,3 +136,66 @@ def test_a_schema_org_context_is_recognised_by_its_host_not_a_substring(context,
     head = f"<script type='application/ld+json'>{json.dumps(ld)}</script>"
     report, _ = _run("structured_data_audit", {"inputs": {"pages": {"/": _page("Northwind", "", head)}}})
     assert any(f["rule"] == "jsonld-context" for f in report["findings"]) is not accepted
+
+
+def _jsonld(data) -> str:
+    return f"<script type='application/ld+json'>{json.dumps(data)}</script>"
+
+
+def test_relative_canonicals_resolve_against_their_own_page_not_the_site_root():
+    same = "<p>Identical copy in two folders.</p>"
+    pages = {"/a/index.html": _page("Same", same, "<link rel='canonical' href='index.html'>"),
+             "/b/index.html": _page("Same", same, "<link rel='canonical' href='index.html'>")}
+    report, _ = _run("seo_canonical_inventory", {"inputs": {"pages": pages}})
+    assert [c["resolved_path"] for c in report["canonicals"]] == ["/a/index.html", "/b/index.html"]
+    assert {(f["page"], f["severity"]) for f in report["findings"] if f["rule"] == "duplicate-visible-text"} == {
+        ("/a/index.html", "error"), ("/b/index.html", "error")}
+    assert report["passed"] is False
+    pages = {"/a/index.html": _page("A", "<a href='page.html'>p</a>", "<link rel='canonical' href='index.html'>"),
+             "/a/page.html": _page("P", "<a href='index.html'>i</a>", "<link rel='canonical' href='page.html'>")}
+    report, _ = _run("seo_indexability_audit", {"inputs": {"pages": pages}})
+    assert report["findings"] == []
+
+
+def test_numbers_match_whole_tokens_not_substrings_of_other_numbers():
+    item = {"@context": "https://schema.org", "@type": "Product", "name": "Lamp",
+            "offers": {"@type": "Offer", "price": "4.9"},
+            "aggregateRating": {"@type": "AggregateRating", "ratingValue": 4.9, "reviewCount": 12}}
+    page = _page("Lamp", "<p>Price: 14.99; 120 reviews; rating: 3.5</p>" + _jsonld(item))
+    report, _ = _run("structured_data_audit", {"inputs": {"pages": {"/": page}}})
+    flagged = {f["detail"].split(" = ")[0].split(" ")[-1] for f in report["findings"] if f["rule"] == "jsonld-not-visible"}
+    assert flagged == {"offers.price", "aggregateRating.ratingValue", "aggregateRating.reviewCount"}
+    assert report["passed"] is False
+    page = _page("Lamp", "<p>Price: 4.90, 1,200 reviews, rating 4.9</p>" + _jsonld(
+        {"@context": "https://schema.org", "@type": "Product", "name": "Lamp", "offers": {"price": "4.9"},
+         "aggregateRating": {"ratingValue": "4.9", "reviewCount": "1200"}}))
+    report, _ = _run("structured_data_audit", {"inputs": {"pages": {"/": page}}})
+    assert report["findings"] == [] and report["passed"] is True
+
+
+def test_a_name_matches_a_whole_word_not_part_of_another_word():
+    page = _page("Lampshades", "" + _jsonld({"@context": "https://schema.org", "@type": "Product", "name": "Lamp"}))
+    report, _ = _run("structured_data_audit", {"inputs": {"pages": {"/": page}}})
+    assert [f["rule"] for f in report["findings"]] == ["jsonld-not-visible"]
+
+
+def test_nested_offers_in_a_list_are_checked_and_too_deep_markup_fails_instead_of_passing():
+    listing = {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [
+        {"@type": "ListItem", "item": {"@type": "Product", "name": "Lamp", "offers": [{"@type": "Offer", "price": "999"}]}}]}
+    report, _ = _run("structured_data_audit", {"inputs": {"pages": {"/": _page("Lamp", "<p>price 49</p>" + _jsonld(listing))}}})
+    assert any(f["rule"] == "jsonld-not-visible" and "price" in f["detail"] for f in report["findings"])
+    deep: dict = {"@type": "Thing"}
+    node = deep
+    for _ in range(12):
+        node["about"] = {"@type": "Thing"}
+        node = node["about"]
+    node["name"] = "Hidden"
+    deep["@context"] = "https://schema.org"
+    report, _ = _run("structured_data_audit", {"inputs": {"pages": {"/": _page("Hidden", _jsonld(deep))}}})
+    assert [f["rule"] for f in report["findings"]] == ["jsonld-too-deep"] and report["passed"] is False
+
+
+def test_a_graph_inside_an_array_keeps_its_own_context():
+    block = [{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "name": "Northwind"}]}]
+    report, _ = _run("structured_data_audit", {"inputs": {"pages": {"/": _page("Northwind", _jsonld(block))}}})
+    assert report["findings"] == [] and report["items_per_page"] == {"/": 1}
