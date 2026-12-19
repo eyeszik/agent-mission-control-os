@@ -221,3 +221,23 @@ ones `review_required`, and one `ARTIFACT_UPDATED` event (`change_kind: upstream
 Release refuses an invalidated head. The call is idempotent, needs write access to every project it touches, and
 approves, revokes and regenerates nothing. A brand book built from such a genome reports
 `RESEARCH_STALE` in its freshness, so its approval and release are refused although the genome did not change.
+
+A *revised* decision counts too. A decision is cited by subject (`strategy.decision:<key>`), so after it is revised
+through the normal route (a new proposal promoted by an approver) the subject still resolves to an APPROVED decision.
+At approval each genome version therefore pins the substance of every decision it cites
+(`SUPPORTED_BY.provenance.decision_pin`: memory id plus a hash of the decision's statement, rationale and evidence,
+excluding promotion bookkeeping). A later approved decision whose substance differs is `REVISED`: the plan lists it,
+invalidation and the sweep act on it, production is refused and the brand book reports `RESEARCH_STALE:<ref>`.
+A pending proposal, or re-approving the identical statement, is not a revision. Approving a new genome version
+against the revised decision records a new pin and is current again. Edges recorded before pins existed carry no
+`decision_pin` and are not reported as revised (nothing to compare against).
+
+`POST /vnexus/research/sweep` runs that same invalidation for every brand of the caller's tenant, so one research
+revision reaches all brands that cite it in one call. It needs tenant-wide write access (`*` project access and a
+non-read-only role: the same access a brand-wide graph needs), so viewers and project-scoped editors get 403. Each
+brand goes through `apply_research_invalidation` unchanged, so the sweep is idempotent and adds no store, table,
+approval path or invalidation semantics. `results` lists only brands whose research went stale; a brand that cannot
+be processed (access revoked, deleted, blocked) is reported in `skipped` with a fixed reason code (`FORBIDDEN`,
+`NOT_FOUND`, `BLOCKED`; never exception text) and the others still run,
+giving `PARTIAL`; any other error stops the sweep. Another tenant's sweep sees zero brands. It is applied on request;
+no background worker calls it yet (none is deployed), but a future worker can call it unchanged.
