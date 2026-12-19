@@ -77,18 +77,48 @@ Runner = Callable[[Sequence[str], Path, int, Mapping[str, str]], Outcome]
 
 # ---------------------------------------------------------------- process control
 
+def _group_alive(proc: subprocess.Popen) -> bool:
+    """True while any member of the process group exists; reaps the leader so a zombie does not count."""
+    proc.poll()
+    try:
+        os.killpg(proc.pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:  # a member exists but changed credentials: still alive
+        return True
+    return True
+
+
+def _signal_group(proc: subprocess.Popen, sig: int) -> None:
+    try:
+        os.killpg(proc.pid, sig)
+    except ProcessLookupError:
+        pass
+
+
 def _stop_group(proc: subprocess.Popen) -> None:
-    """SIGTERM the whole process group, give it a grace period, then SIGKILL what remains."""
-    for sig, wait in ((signal.SIGTERM, GRACE_SECONDS), (signal.SIGKILL, 5)):
-        try:
-            os.killpg(proc.pid, sig)
-        except ProcessLookupError:
-            return
-        try:
-            proc.wait(timeout=wait)
-            return
-        except subprocess.TimeoutExpired:
-            continue
+    """SIGTERM the whole group, wait for every member (not only the leader), then SIGKILL what remains."""
+    _signal_group(proc, signal.SIGTERM)
+    deadline = time.monotonic() + GRACE_SECONDS
+    while _group_alive(proc) and time.monotonic() < deadline:
+        time.sleep(0.1)
+    if _group_alive(proc):
+        _signal_group(proc, signal.SIGKILL)
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        pass
+
+
+def _drain(proc: subprocess.Popen) -> str:
+    """Collect what is left on the pipe, bounded: a process that escaped the group may still hold it."""
+    try:
+        out, _ = proc.communicate(timeout=5)
+        return out or ""
+    except subprocess.TimeoutExpired as exc:
+        partial = exc.output or ""
+        partial = partial.decode(errors="replace") if isinstance(partial, bytes) else partial
+        return f"{partial}\n[output pipe still held by a process outside the group; stopped reading]"
 
 
 def run_bounded(argv: Sequence[str], cwd: Path, timeout: int, env: Mapping[str, str]) -> Outcome:
@@ -103,7 +133,7 @@ def run_bounded(argv: Sequence[str], cwd: Path, timeout: int, env: Mapping[str, 
         return Outcome(proc.returncode, out or "")
     except subprocess.TimeoutExpired:
         _stop_group(proc)
-        out = proc.stdout.read() if proc.stdout else ""
+        out = _drain(proc)
         return Outcome(124, f"{out}\n[timeout after {timeout}s; process group stopped]", timed_out=True)
 
 
@@ -234,7 +264,7 @@ def frontend(ctx: Context, phase: Phase, facts: dict) -> None:
     spec = pinned_pnpm(ctx.root)
     if not spec:
         return _set(phase, "BLOCKED", "package.json packageManager does not pin pnpm")
-    if not _pnpm_matches(ctx, spec):
+    if ctx.plan_only or not _pnpm_matches(ctx, spec):  # a corepack shim downloads pnpm when probed
         for argv in (["corepack", "enable"], ["corepack", "prepare", spec, "--activate"]):
             step = ctx.run(phase, argv, "frontend")
             if step.returncode != 0:
@@ -263,9 +293,12 @@ def venv_python(root: Path) -> Path:
 
 
 def _venv_version(ctx: Context) -> Optional[tuple[int, ...]]:
-    py = venv_python(ctx.root)
-    if not py.exists():
+    """None only when .venv is absent; () when it exists but its interpreter is missing or broken."""
+    if not os.path.lexists(ctx.root / ".venv"):
         return None
+    py = venv_python(ctx.root)
+    if not py.exists():  # e.g. a dangling symlink after the base interpreter was removed
+        return ()
     out = ctx.runner([str(py), "-c", "import sys; print('%d.%d' % sys.version_info[:2])"], ctx.root, 30, ctx.env)
     return _version(out.output) if out.returncode == 0 else ()
 

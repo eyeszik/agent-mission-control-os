@@ -169,6 +169,28 @@ def test_wrong_python_venv_is_reported_and_never_deleted(tmp_path):
     assert not [c for c in runner.calls if "uv" in c[0] or c[:2] == ["rm", "-rf"]]
 
 
+def test_venv_with_a_dangling_interpreter_is_reported_and_never_recreated(tmp_path):
+    env = make_repo(tmp_path)
+    venv = tmp_path / ".venv"
+    (venv / "bin").mkdir(parents=True)
+    (venv / "bin/python").symlink_to(tmp_path / "removed-base-interpreter")
+    (venv / "keep.txt").write_text("user data")
+    runner = FakeRunner()
+    report = run(tmp_path, env, runner)
+    assert phase(report, "backend")["status"] == "FAIL"
+    assert "mv .venv .venv.old" in phase(report, "backend")["detail"]
+    assert (venv / "keep.txt").read_text() == "user data"
+    assert not [c for c in runner.calls if c[:2] in (["uv", "venv"], ["python3.11", "-m"])]
+
+
+def test_plan_mode_does_not_probe_pnpm_and_shows_the_conditional_pin(tmp_path):
+    env = make_repo(tmp_path)
+    runner = FakeRunner()
+    report = run(tmp_path, env, runner, "--plan")
+    assert not [c for c in runner.calls if c[0] in ("pnpm", "corepack")]
+    assert ["corepack", "prepare", PNPM_SPEC, "--activate"] in phase(report, "frontend")["commands"]
+
+
 def test_doctor_verdict_is_separate_from_bootstrap_status(tmp_path):
     env = make_repo(tmp_path)
     for code, verdict in ((0, "READY"), (1, "DEGRADED"), (2, "BLOCKED"), (3, "UNVERIFIED")):
@@ -193,7 +215,7 @@ def test_plan_mode_executes_nothing_and_writes_nothing(tmp_path):
     env = make_repo(tmp_path)
     runner = FakeRunner()
     report = run(tmp_path, env, runner, "--plan", "--with-browser", "--doctor")
-    read_only = {("git",), ("node", "--version"), ("pnpm", "--version")}
+    read_only = {("git",), ("node", "--version")}
     assert all(tuple(c[:1]) in read_only or tuple(c[:2]) in read_only for c in runner.calls)
     assert report["bootstrap_status"] == "NOT_RUN"
     assert not [p for p in report["phases"][2:] if p["status"] == "PASS"]
@@ -216,6 +238,21 @@ def test_timeout_stops_the_whole_process_group(tmp_path):
     grandchild = int(pidfile.read_text())
     time.sleep(0.2)
     assert not _running(grandchild)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="process groups are POSIX")
+def test_timeout_still_stops_a_child_that_ignores_sigterm_after_the_leader_exits(tmp_path, monkeypatch):
+    monkeypatch.setattr(boot, "GRACE_SECONDS", 1)
+    pidfile = tmp_path / "stubborn.pid"
+    child = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(60)"
+    leader = (f"import subprocess, sys, time; p = subprocess.Popen([sys.executable, '-c', {child!r}]); "
+              f"open({str(pidfile)!r}, 'w').write(str(p.pid)); time.sleep(60)")
+    start = time.monotonic()
+    outcome = boot.run_bounded([sys.executable, "-c", leader], tmp_path, 1, dict(os.environ))
+    assert outcome.timed_out and outcome.returncode == 124
+    assert time.monotonic() - start < 15
+    time.sleep(0.2)
+    assert not _running(int(pidfile.read_text()))
 
 
 def _running(pid: int) -> bool:
