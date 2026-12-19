@@ -50,6 +50,9 @@ out/
 # Project export runner output (scripts/export_to_drive.py)
 .amc-export/
 
+# Development bootstrap evidence (scripts/dev_bootstrap.py: status.json, per-phase logs, doctor report)
+.amc-bootstrap/
+
 # AMCS runtime outputs (created by tests / preview server, never committed)
 amc_artifacts/
 apps/web/test-results/
