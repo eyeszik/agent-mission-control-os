@@ -19,7 +19,7 @@ from services.langgraph.agency.kernel.ontology import ArtifactType, Capability
 from services.langgraph.agency.skills.dispatcher import Skill, register_skill
 from services.langgraph.integrations.zo import zo_available
 
-from .adapters import brand, cinematic, code_sandbox, innovation, seo, uiux, obscura
+from .adapters import brand, cinematic, code_sandbox, innovation, seo, seo_site, uiux, obscura
 from .verifiers import Verdict
 
 
@@ -78,6 +78,8 @@ VALIDATORS: dict[str, Validator] = {
     "wcag_contrast_aa": uiux.validate_contrast,
     "report_wellformed": uiux.validate_report,
     "seo_no_fabricated_demand": seo.validate_no_fabricated_demand,
+    "report_declares_limits": seo_site.validate_declares_limits,
+    "seo_index_status_not_claimed": seo_site.validate_index_status_not_claimed,
     "sandbox_commands_passed": code_sandbox.validate_commands_passed,
     "video_render_checks": cinematic.validate_render,
 }
@@ -121,6 +123,19 @@ FABRIC_SKILLS: dict[str, SkillSpec] = {
         _spec("seo_audit", Capability.brand_safety_review, ArtifactType.qa_report, seo.seo_audit,
               "Deterministic on-page SEO checks over a supplied page set.",
               side_effect_class="DRAFT", validator_ids=("report_wellformed", "seo_no_fabricated_demand"), timeout_class="FAST"),
+        _spec("seo_indexability_audit", Capability.brand_safety_review, ArtifactType.qa_report,
+              seo_site.seo_indexability_audit,
+              "Robots meta, a supplied robots.txt, canonicals pointing away and orphan pages over a supplied page set.",
+              side_effect_class="DRAFT", timeout_class="FAST",
+              validator_ids=("report_wellformed", "report_declares_limits", "seo_index_status_not_claimed")),
+        _spec("seo_canonical_inventory", Capability.brand_safety_review, ArtifactType.qa_report,
+              seo_site.seo_canonical_inventory,
+              "Canonical inventory and cross-page duplicate titles, descriptions, h1s and visible text.",
+              side_effect_class="DRAFT", validator_ids=("report_wellformed", "report_declares_limits"), timeout_class="FAST"),
+        _spec("structured_data_audit", Capability.brand_safety_review, ArtifactType.qa_report,
+              seo_site.structured_data_audit,
+              "JSON-LD parse, @type and schema.org context, and checked values against the visible page text.",
+              side_effect_class="DRAFT", validator_ids=("report_wellformed", "report_declares_limits"), timeout_class="FAST"),
         _spec("seo_search_volume", Capability.brand_safety_review, ArtifactType.qa_report, seo.search_volume,
               "Search demand data (no provider installed).",
               side_effect_class="DRAFT", provider_requirement="search_volume"),
