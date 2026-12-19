@@ -67,3 +67,24 @@ def test_cli_index_output_covers_suite(capsys):
         assert shard.main(["--shards", "2", "--index", str(i)]) == 0
         lines += capsys.readouterr().out.split()
     assert sorted(lines) == shard.discover(shard.TESTS)
+
+
+def _ci_jobs() -> dict:
+    import yaml
+
+    return yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))["jobs"]
+
+
+def test_shard_aggregator_is_neutral_only_when_the_run_itself_is_cancelled():
+    """Skip (grey) on a run-level cancel; still run, and fail closed, on any shard outcome.
+
+    ``!cancelled()`` contains a status function, so GitHub drops the implicit ``success()``:
+    the aggregator runs after a failed or individually cancelled shard and its test is red.
+    ``always()`` would paint superseded runs red; a bare ``success()`` would hide failures.
+    """
+    job = _ci_jobs()["backend-postgres-result"]
+    assert job["needs"] == "backend-postgres"
+    assert job["if"].replace(" ", "") == "${{!cancelled()}}"
+    step = next(s for s in job["steps"] if s["name"] == "Require every PostgreSQL shard to succeed")
+    assert step["env"]["SHARDS_RESULT"] == "${{ needs.backend-postgres.result }}"
+    assert 'test "$SHARDS_RESULT" = "success"' in step["run"]

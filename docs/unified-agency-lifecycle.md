@@ -27,7 +27,7 @@ The repository reported `knowledge_fetching: NOT_AVAILABLE`: a restricted fetch 
 | A01 intake → persistent project | `agency/intake`, Project OS | PARTIAL (slice 4): a real mission bound to a project opens its deliverable family's research questions there through `define_question`; the project binding, context and approval path were already owned by intake | Intake still routes only the four media/token families; briefs for strategy, campaigns or sites do not enter through intake yet |
 | A02 research acquisition | this slice | PARTIAL: fixture-broker VERIFIED; live public fetch BLOCKED here | Run the acquisition test on a host whose egress admits IP-pinned CONNECT; add a search/discovery provider (none is approved: PROVIDER_GAP) |
 | A03 research → strategy → genome | `agency/vnexus/evidence.py`, `service.readiness`, `intelligence_service.plan_campaign` | VERIFIED (slice 2): a genome version citing `knowledge:` / `strategy.decision:` in provenance cannot be submitted or settled as APPROVED unless each resolves in its project; a decision invalidated during review returns the version to DRAFT; RESEARCHED segments and proof points citing research must resolve | Carry genome-property → derivative lineage into production outputs; feed research revisions into the invalidation closure (A13) |
-| A04 qualified skill execution | `agency/skills`, `compiled`, `role_os` | not re-verified | — |
+| A04 qualified skill execution | `agency/operating_framework/execution.py` over the fabric skills in `agency/skills` | PARTIAL (slice 6): a framework task with a task-level qualified local method (AGM-11-004 on-page SEO, AGM-11-010 static-DOM accessibility) is executed through `dispatch_skill` under its module's N3 role; the validated report is stored through `foundry.studio.store` with `depends_on` its inputs and feeds the unchanged second-person `/verify` | Qualify more tasks only where a local method answers them; most catalog tasks have no local executor (authored content is PROVIDER_GAP:llm_drafting) |
 | A05/A06 identity, brand book, design system | Foundry, AVIC, VNEXUS brandbook, `ui_ux` DTCG compiler | not re-verified | — |
 | A07 workspace / deliverables | Project OS `workspace.py`, `foundry.studio.store` | not re-verified | — |
 | A08 digital / marketing production | UCPO (browser QA historically BLOCKED on pinned Chromium) | not re-verified | — |
@@ -35,7 +35,7 @@ The repository reported `knowledge_fetching: NOT_AVAILABLE`: a restricted fetch 
 | A10 durable workers | `agency/durable` (`RuntimeActive` false; no deployed worker) | not re-verified | — |
 | A11 governed distribution | ACE gateway, outbox; publication dry-run only | PROVIDER_GAP by design | — |
 | A12 measurements → learning | `LearningLedger`, `NOT_MEASURED` stance | not re-verified | — |
-| A13 selective regeneration | Foundry genome invalidation; VNEXUS brand graph `impact`; Project OS dependency invalidation | VERIFIED locally (slices 3, 5, 6 + 7): a research revision reaches the approved genome that cites it, refuses new production, marks the brand book `RESEARCH_STALE` (approval and release refused) and, on request, invalidates the stored outputs derived from that genome and their `depends_on` descendants, per brand or for every brand of the tenant in one sweep. A decision revised through the normal route (still APPROVED under the same subject) is detected by the substance pinned at genome approval (`REVISED`) | Regeneration stays a human-started run; outputs produced before slice 3 have no `SUPPORTED_BY` path; genome versions approved before slice 7 carry no decision pin, so a later revision of their decisions is not detected until they are re-approved; invalidation (and the sweep) is applied on request, not by a background worker (no durable worker is deployed, A10) |
+| A13 selective regeneration | Foundry genome invalidation; VNEXUS brand graph `impact`; Project OS dependency invalidation | VERIFIED locally (slices 3, 5, 7 + 8): a research revision reaches the approved genome that cites it, refuses new production, marks the brand book `RESEARCH_STALE` (approval and release refused) and, on request, invalidates the stored outputs derived from that genome and their `depends_on` descendants, per brand or for every brand of the tenant in one sweep. A decision revised through the normal route (still APPROVED under the same subject) is detected by the substance pinned at genome approval (`REVISED`) | Regeneration stays a human-started run; outputs produced before slice 3 have no `SUPPORTED_BY` path; genome versions approved before slice 8 carry no decision pin, so a later revision of their decisions is not detected until they are re-approved; invalidation (and the sweep) is applied on request, not by a background worker (no durable worker is deployed, A10) |
 | A14 security | this slice adds E/H tests above | PARTIAL | — |
 | A15 CI evidence | GitHub Actions on the PR head | see PR | — |
 
@@ -78,7 +78,20 @@ Slice 5 closes the brand-book and stored-output gaps. Outputs produced before sl
 | Idempotent, authorized, honest | same | A repeat call writes nothing; a CURRENT plan writes nothing; viewers get 403; the route-security sweep covers the new route. A regenerated output (new genome) is a new artifact and is clean, while the stale one stays invalidated | `::test_a_current_plan_writes_nothing_and_viewers_cannot_invalidate`, `::test_regeneration_after_a_genome_revision_is_clean_and_the_stale_output_stays_invalidated`, `test_vnexus_security.py` | VERIFIED |
 | Contract | `packages/shared/src/schemas/vnexus.ts` | `ResearchInvalidationSchema`; fixture key `research_invalidation` captured from the real route | `test_vnexus_contracts.py`, `@amc/shared` vitest | VERIFIED |
 
-## Slice 6 — A13: tenant-wide research sweep
+## Slice 6 — A04: framework task → qualified local execution → verification
+
+The framework ledger recorded and verified evidence for all 295 tasks, but no task could be executed: "LOCAL_AVAILABLE" in a module binding was a description, and the fabric's local skills were unreachable from a task. Connected now; no table, migration, approval path or second store.
+
+| Requirement | Owner / path | Implementation | Evidence | Status |
+|---|---|---|---|---|
+| Registration ≠ qualification | `operating_framework/execution.py` `LOCAL_METHODS` | Keyed by task, not module: only AGM-11-004 (`seo_audit`) and AGM-11-010 (`uiux_dom_audit`) qualify, each with a stated scope. Other tasks are refused with `NOT_LOCALLY_EXECUTABLE` or `NO_QUALIFIED_METHOD`, storing nothing | `test_agency_framework_execution.py::test_registration_is_not_qualification_and_refusals_store_nothing` | VERIFIED |
+| Actual execution under N3 authority | `skills.dispatcher.dispatch_skill`, fabric `VALIDATORS` | The module's bound role must hold the skill's capability (checked before the handler runs); handler or validator failure stores nothing and leaves the task unchanged | `::test_a_role_without_the_capability_or_a_failing_handler_changes_nothing` | VERIFIED |
+| Inputs are this project's stored artifacts | `refs.resolve_ref` + byte read-back | Pinned to the current version, hash-checked, size-bounded, UTF-8; another project's artifact or a stale version is `INPUT_REJECTED` | `::test_inputs_must_be_current_readable_artifacts_of_this_project` | VERIFIED |
+| Persisted output feeds verification | `foundry.studio.store` / `observe`; unchanged `/verify` | `qa_report` stored with `depends_on` its inputs, read back, attached as an artifact ref with an `agency_framework.executed` event; the task stays ACTIVE, the submitter cannot verify, a second approver verifies | `::test_a_qualified_task_runs_its_local_method_and_the_stored_report_passes_a_second_persons_verify` | VERIFIED |
+| Idempotent re-runs, targeted revision | same | Report name is stable per task, method and input ids: unchanged inputs reuse the report, a revised input revises the same report and replaces the task's ref | `::test_rerun_reuses_unchanged_output_and_revised_input_revises_the_same_report` | VERIFIED |
+| Authority and contract | route `POST /agency-framework/plans/{plan}/tasks/{task}/execute`; `AfTaskExecutionSchema` | Only an ACTIVE task at its current version; viewers refused; Idempotency-Key required; fixture key `task_execution` recorded from the real route | `::test_only_an_active_task_runs_and_a_viewer_cannot_execute`, `test_agency_framework_contracts.py`, `@amc/shared` vitest | VERIFIED |
+
+## Slice 7 — A13: tenant-wide research sweep
 
 | Requirement | Owner / path | Implementation | Evidence | Status |
 |---|---|---|---|---|
@@ -89,7 +102,7 @@ Slice 5 closes the brand-book and stored-output gaps. Outputs produced before sl
 | Contract | `packages/shared/src/schemas/vnexus.ts` | `ResearchSweepSchema` (nests `ResearchInvalidationSchema`); fixture key `research_sweep` captured from the real route; vitest also parses a populated sweep built from the recorded invalidation | `test_vnexus_contracts.py`, `@amc/shared` vitest | VERIFIED |
 | Scheduling | — | Not added: no durable worker is deployed (A10), so the sweep runs on request. A CLI target was not added because the agency CLI has no authenticated principal; the route is the entry point | — | NOT_RUN |
 
-## Slice 7 — A13: a revised decision reaches the genome that cited it
+## Slice 8 — A13: a revised decision reaches the genome that cited it
 
 | Requirement | Owner / path | Implementation | Evidence | Status |
 |---|---|---|---|---|

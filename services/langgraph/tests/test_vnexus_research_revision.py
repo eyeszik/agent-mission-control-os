@@ -1,4 +1,4 @@
-"""A13 slice 7: a *revised* strategy decision reaches the genome that cited it.
+"""A13 slice 8: a *revised* strategy decision reaches the genome that cited it.
 
 Slices 3 and 5 react when cited research stops resolving (a decision whose
 evidence no longer verifies, a rejected capsule). The most common real change is
