@@ -152,6 +152,18 @@ class VersionedRequest(_Strict):
     expected_version: int = Field(ge=0)
 
 
+class ExecuteRequest(_Strict):
+    """Run the module's qualified local method over stored input artifacts (A04)."""
+
+    expected_version: int = Field(ge=0)
+    input_refs: list[str] = Field(min_length=1, max_length=20)
+
+    @field_validator("input_refs")
+    @classmethod
+    def _inputs(cls, v: list[str]) -> list[str]:
+        return _check(v, _ARTIFACT_REF, "artifact ref (artifact:<artifact_id>@v<version>)")
+
+
 class DecisionRecordRequest(_Strict):
     question: str = Field(min_length=3, max_length=500)
     alternatives: list[str] = Field(min_length=2, max_length=10)
@@ -220,6 +232,7 @@ __all__ = [
     "ApplicabilityRequest",
     "Archetype",
     "EvidenceOrigin",
+    "ExecuteRequest",
     "FrameworkError",
     "GateApprovalRequest",
     "GateStatus",

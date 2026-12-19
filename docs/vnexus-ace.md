@@ -212,3 +212,12 @@ ref. `GET /vnexus/brands/{id}/research/regeneration` re-resolves those refs: any
 listed with the genome version and keys it supports, and `impact` names the outputs derived from that version.
 Production from an approved genome whose cited research no longer resolves is refused (`VNEXUS_BLOCKED`) until a
 revised version is approved. The plan is read-only; it revokes nothing and regenerates nothing.
+
+Existing outputs react too. `POST /vnexus/brands/{id}/research/invalidate` acts on the plan through the existing
+Project OS dependency invalidation (`persistence.projects.invalidate_project_artifacts`, the same closure as a
+revision's blast radius). Each stored output the plan names is marked `invalidated` with one edit request, hard
+descendants (anything written with `depends_on`, as the foundry `studio.store` does) are marked `invalidated` and soft
+ones `review_required`, and one `ARTIFACT_UPDATED` event (`change_kind: upstream_invalidated`) records it.
+Release refuses an invalidated head. The call is idempotent, needs write access to every project it touches, and
+approves, revokes and regenerates nothing. A brand book built from such a genome reports
+`RESEARCH_STALE` in its freshness, so its approval and release are refused although the genome did not change.

@@ -259,6 +259,50 @@ def research_regeneration(principal: Principal, brand_id: str) -> dict[str, Any]
     return {"brand_id": brand_id, "status": "REGENERATION_REQUIRED" if stale else "CURRENT",
             "checked": len({ev.node_id for _, _, ev in supports}), "stale_evidence": stale, "impact": g.impact(changed)}
 
+def _plan_artifacts(principal: Principal, brand_id: str, plan: dict[str, Any]) -> dict[str, list[str]]:
+    """Project OS artifacts named by the plan's impacted graph nodes, grouped by project, write-authorized.
+
+    Only nodes whose ``ref`` is an artifact of this tenant count; any other ref (a job, a node of
+    another kind) is not an artifact and is skipped, never guessed at. Every project touched must
+    allow this principal to write, or nothing is written at all.
+    """
+    from services.langgraph.persistence.agency_kernel import get_artifact
+
+    g = _graph(brand_id)
+    by_project: dict[str, list[str]] = {}
+    for item in plan["impact"]["affected"]:
+        node = g.nodes.get(item["node_id"])
+        head = get_artifact(str(node.attributes.get("ref"))) if node is not None and node.attributes.get("ref") else None
+        if head is not None and head["tenant_id"] == principal.tenant_id:
+            by_project.setdefault(head["project_id"], []).append(head["artifact_id"])
+    for project_id in by_project:
+        service.authorize(principal, project_id, write=True)
+    return {project_id: sorted(set(ids)) for project_id, ids in sorted(by_project.items())}
+
+
+def apply_research_invalidation(principal: Principal, brand_id: str) -> dict[str, Any]:
+    """Act on the regeneration plan: invalidate the stored outputs derived from a genome whose research went stale.
+
+    Uses the existing Project OS dependency invalidation (``invalidate_project_artifacts``): each
+    output and its hard descendants become ``invalidated`` with one edit request each, so release
+    refuses them until they are regenerated. It approves, revokes and regenerates nothing, and a
+    repeat call changes nothing. A CURRENT plan writes nothing.
+    """
+    from services.langgraph.persistence.projects import invalidate_project_artifacts
+
+    _brand_access(principal, brand_id, write=True)
+    plan = research_regeneration(principal, brand_id)
+    targets = _plan_artifacts(principal, brand_id, plan) if plan["status"] == "REGENERATION_REQUIRED" else {}
+    refs = sorted({s["ref"] for s in plan["stale_evidence"]})
+    results = [invalidate_project_artifacts(project_id=project_id, artifact_ids=ids, actor=principal.user_id,
+                                            reason_ref=f"vnexus-research:{brand_id}",
+                                            reason=f"cited research no longer resolves: {', '.join(refs)}"[:500])
+               for project_id, ids in targets.items()]
+    return {"brand_id": brand_id, "status": plan["status"], "stale_refs": refs,
+            "invalidated": sorted(a["artifact_id"] for r in results for a in r["affected"] if a["status"] == "invalidated"),
+            "review_required": sorted(a["artifact_id"] for r in results for a in r["affected"] if a["status"] == "review_required"),
+            "remediation_requests": sorted(rid for r in results for rid in r["remediation_requests"])}
+
 # --------------------------------------------------------------------------- branches
 
 
@@ -466,5 +510,5 @@ def archive(principal: Principal, branch_id: str) -> dict:
 
 
 __all__ = ["MergeConflict", "add_edge", "add_node", "archive", "compare", "compare_two", "edit", "evaluate", "evidence", "fork",
-           "get_branch", "graph_view", "impact", "research_regeneration", "list_branches", "merge", "rebase_branch", "record_feedback", "record_genome_decision",
+           "apply_research_invalidation", "get_branch", "graph_view", "impact", "research_regeneration", "list_branches", "merge", "rebase_branch", "record_feedback", "record_genome_decision",
            "retire_edge", "settle", "snapshot_diff", "submit", "supersede_node"]

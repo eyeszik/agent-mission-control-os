@@ -414,6 +414,13 @@ def research_regeneration(brand_id: str, principal: Principal = Depends(get_prin
     return {"plan": creative_service.research_regeneration(principal, brand_id)}
 
 
+@router.post("/brands/{brand_id}/research/invalidate")
+@vnexus_errors
+def research_invalidate(brand_id: str, principal: Principal = Depends(get_principal)) -> dict:
+    """Invalidate stored outputs derived from a genome whose cited research went stale. Idempotent; regenerates nothing."""
+    return {"result": creative_service.apply_research_invalidation(principal, brand_id)}
+
+
 @router.post("/brands/{brand_id}/graph/impact")
 @vnexus_errors
 def graph_impact(brand_id: str, req: ImpactRequest, principal: Principal = Depends(get_principal)) -> dict:

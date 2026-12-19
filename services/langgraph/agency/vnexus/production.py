@@ -46,13 +46,19 @@ def approved_projection(principal: Principal, brand_id: str, *, scope: Scope, sc
     return p, meta
 
 
-def _require_current_research(layers: list) -> None:
-    """Approved layers whose cited research has since stopped resolving do not produce (A13)."""
-    findings = []
+def research_findings(layers: list) -> list[dict[str, Any]]:
+    """Research cited by these approved layers that no longer resolves in its own project (A13). Read-only."""
+    findings: list[dict[str, Any]] = []
     for layer in layers:
         row = db.get_version(layer.version_id) if layer.version_id else None
         if row is not None:
             findings += [f.model_dump(mode="json") for f in service._evidence_findings(row, layer.document)]
+    return findings
+
+
+def _require_current_research(layers: list) -> None:
+    """Approved layers whose cited research has since stopped resolving do not produce (A13)."""
+    findings = research_findings(layers)
     if findings:
         raise service.GenomeBlocked("the approved genome cites research that no longer resolves; revise it before producing",
                                     {"evidence_findings": findings})
@@ -366,4 +372,5 @@ def _mux(principal: Principal, project_id: str, brief: video.VideoBrief, master_
     return {"status": "MUXED", "artifact_id": stored["artifact_id"], "streams": kinds, "licence": brief.audio_licence}
 
 
-__all__ = ["approved_projection", "art_direction", "link_output", "produce_experience", "produce_identity", "produce_video"]
+__all__ = ["approved_projection", "art_direction", "link_output", "produce_experience", "produce_identity", "produce_video",
+           "research_findings"]
