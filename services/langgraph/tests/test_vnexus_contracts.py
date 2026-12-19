@@ -83,12 +83,13 @@ def capture(w) -> dict[str, Any]:
     impact = client.post(f"/vnexus/brands/{w['brand']}/graph/impact", json={"node_ids": [gv["node_id"]]}).json()
     regeneration = client.get(f"/vnexus/brands/{w['brand']}/research/regeneration").json()["plan"]
     invalidation = client.post(f"/vnexus/brands/{w['brand']}/research/invalidate", headers=headers()).json()["result"]
+    sweep = client.post("/vnexus/research/sweep", headers=headers()).json()["result"]
     scan = client.post(f"/vnexus/brands/{w['brand']}/immune/scan", json={"scope": "brand", "scope_ref": w["brand"]}).json()
     twin = client.get(f"/vnexus/brands/{w['brand']}/twin").json()
     prompts = client.get(f"/vnexus/brands/{w['brand']}/prompts").json()
     audit = client.get(f"/vnexus/brands/{w['brand']}/audit").json()
     return {"brand": brand, "version": version, "readiness": readiness, "resolve": resolve, "compare": compare, "audit": audit,
-            "branch": branch_full, "branch_comparison": comparison, "graph": graph, "impact": impact, "research_regeneration": regeneration, "research_invalidation": invalidation, "providers": providers,
+            "branch": branch_full, "branch_comparison": comparison, "graph": graph, "impact": impact, "research_regeneration": regeneration, "research_invalidation": invalidation, "research_sweep": sweep, "providers": providers,
             "media_job": job_full, "immune_scan": scan, "twin": twin, "art_direction_claims": art["brief"]["claims"],
             "prompt_inventory": prompts["inventory"]}
 
