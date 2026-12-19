@@ -17,10 +17,11 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Header, Query
 
-from services.langgraph.agency.operating_framework import assurance, metrics, service
+from services.langgraph.agency.operating_framework import assurance, execution, metrics, service
 from services.langgraph.agency.operating_framework.contracts import (
     ApplicabilityRequest,
     DecisionRecordRequest,
+    ExecuteRequest,
     FrameworkError,
     InstantiatePlan,
     MeasurementRequest,
@@ -151,6 +152,14 @@ def set_refs(plan_id: str, task_id: str, body: RefsRequest,
              idempotency_key: str = Header(..., alias="Idempotency-Key"), principal: Principal = Depends(get_principal)):
     return _idempotent(principal, f"agency-framework.refs:{plan_id}:{task_id}", idempotency_key,
                        body.model_dump(mode="json"), lambda: service.set_refs(principal, plan_id, task_id, body))
+
+
+@router.post("/plans/{plan_id}/tasks/{task_id}/execute")
+def execute(plan_id: str, task_id: str, body: ExecuteRequest,
+            idempotency_key: str = Header(..., alias="Idempotency-Key"), principal: Principal = Depends(get_principal)):
+    """Run the module's qualified local method over stored inputs; attach the stored report. Never verifies."""
+    return _idempotent(principal, f"agency-framework.execute:{plan_id}:{task_id}", idempotency_key,
+                       body.model_dump(mode="json"), lambda: execution.execute(principal, plan_id, task_id, body))
 
 
 @router.post("/plans/{plan_id}/tasks/{task_id}/verify")

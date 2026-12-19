@@ -724,11 +724,15 @@
     },
     {
       "path": "services/langgraph/agency/operating_framework/contracts.py",
-      "git_blob_sha": "b7e67c1057a15005a168ea0b13aa4e385c20df54"
+      "git_blob_sha": "7fce82d63ed26d312fa053f02e80d4a90912bdd6"
     },
     {
       "path": "services/langgraph/agency/operating_framework/data/catalog.seed-v1.json",
       "git_blob_sha": "5ae6266bc938f48066f37f6769c8a6ca30ec92ab"
+    },
+    {
+      "path": "services/langgraph/agency/operating_framework/execution.py",
+      "git_blob_sha": "02ec05910fd1bf430b82a5837f4113d1822d9620"
     },
     {
       "path": "services/langgraph/agency/operating_framework/refs.py",
@@ -944,7 +948,7 @@
     },
     {
       "path": "services/langgraph/api/routes/agency_framework.py",
-      "git_blob_sha": "47252002528f598aecdb83051b4f84de6f316ed6"
+      "git_blob_sha": "dc48c36056f1b80e5e2ba2d886178105a1e35f0c"
     },
     {
       "path": "services/langgraph/api/routes/agency_os.py",

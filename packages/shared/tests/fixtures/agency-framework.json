@@ -26,14 +26,14 @@
     "items": [
       {
         "author_actor_id": "afw-author",
-        "created_at": "2026-10-24T04:46:44.711531+00:00",
+        "created_at": "2026-12-18T23:19:35.514284+00:00",
         "is_head": true,
         "kind": "meaning",
-        "record_hash": "4e46f00e19c730ede3c37b5496aa8f0bccb51de8ce9c48c28b7e363421e2971b",
-        "record_id": "asr-d893f8343f5345a89dad",
+        "record_hash": "81d99f437c60451d194fe3003a95c0fd2e36d2f8a6baf61180d1220e1c265ac3",
+        "record_id": "asr-92c37e39c20e4ee3b197",
         "status": "COVERED",
         "subject_refs": [
-          "artifact:art-proj-afw-dd6be44ca1-pricing-page@v1"
+          "artifact:art-proj-afw-01c10c989e-pricing-page@v1"
         ],
         "supersedes_ref": null,
         "task_ids": [
@@ -42,36 +42,36 @@
       },
       {
         "author_actor_id": "afw-author",
-        "created_at": "2026-10-24T04:46:45.356665+00:00",
+        "created_at": "2026-12-18T23:19:36.155552+00:00",
         "is_head": true,
         "kind": "review",
-        "record_hash": "6b0bf6c79b0105579981ec988f6af2788396f571c0c8b4bf3e352c13d26099a1",
-        "record_id": "asr-c3e612491c644a75948a",
+        "record_hash": "d0e4cbc6c10bb75f4f978dbad4058d202cafdda03db2887d2883db4973ea9f37",
+        "record_id": "asr-cde9129259284c1e826d",
         "status": "NEEDS_HUMAN",
         "subject_refs": [
-          "artifact:art-proj-afw-dd6be44ca1-pricing-page@v1"
+          "artifact:art-proj-afw-01c10c989e-pricing-page@v1"
         ],
         "supersedes_ref": null,
         "task_ids": []
       },
       {
         "author_actor_id": "afw-inspector",
-        "created_at": "2026-10-24T04:46:59.556892+00:00",
+        "created_at": "2026-12-18T23:19:53.468142+00:00",
         "is_head": true,
         "kind": "review",
-        "record_hash": "89db60e29c15a4affdb2f91a922b96b59d05da0c311b1fd3df06cfdd74c28b80",
-        "record_id": "asr-30cb2c9fcf244c9c8d76",
+        "record_hash": "411a4c2e9dc9a8337d409bf0f7a14a6a682eb37c126831ad9e82dcd764e87c66",
+        "record_id": "asr-940b82fd238540d785f9",
         "status": "NEEDS_HUMAN",
         "subject_refs": [
-          "release-candidate:afa450df-65d4-4613-a5c0-098df7511584",
-          "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-asset_prompt_set@v1",
-          "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-brand_core@v1",
-          "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-business_model_spec@v1",
-          "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-campaign_package@v1",
-          "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-design_system_spec@v1",
-          "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-design_token_set@v1",
-          "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-website_lockup_spec@v1",
-          "artifact:art-protected-afa450df-65d4-4613-a5c0-098df7511584@v1"
+          "release-candidate:3c235ab0-da55-4d39-97d3-3d9fe555806f",
+          "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-asset_prompt_set@v1",
+          "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-brand_core@v1",
+          "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-business_model_spec@v1",
+          "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-campaign_package@v1",
+          "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_system_spec@v1",
+          "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_token_set@v1",
+          "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-website_lockup_spec@v1",
+          "artifact:art-protected-3c235ab0-da55-4d39-97d3-3d9fe555806f@v1"
         ],
         "supersedes_ref": null,
         "task_ids": [
@@ -81,9 +81,9 @@
     ]
   },
   "assurance_record": {
-    "artifact_id": "art-proj-afw-dd6be44ca1-assurance-review-asr-c3e612491c644a75948a",
+    "artifact_id": "art-proj-afw-01c10c989e-assurance-review-asr-cde9129259284c1e826d",
     "artifact_version": 1,
-    "content_hash": "19882908669f10302def27449aa67558481c22cd75664ea28bebe3ff13ee2abd",
+    "content_hash": "07de689f00602ef089c0cc44ad9b96d3babee361371011a0682212edcf8b1a51",
     "integrity": {
       "problems": [],
       "status": "VERIFIED"
@@ -99,7 +99,7 @@
             {
               "bytes_read": 97,
               "hash_verified": true,
-              "ref": "artifact:art-proj-afw-dd6be44ca1-pricing-page@v1",
+              "ref": "artifact:art-proj-afw-01c10c989e-pricing-page@v1",
               "source": "object storage"
             }
           ]
@@ -108,17 +108,17 @@
         "candidate_manifest_ref": null,
         "candidate_subject_refs": [
           {
-            "artifact_id": "art-proj-afw-dd6be44ca1-pricing-page",
+            "artifact_id": "art-proj-afw-01c10c989e-pricing-page",
             "content_hash": "e0f75bc00f323adb89d09d681a3307a0b6eeb9221ad0a1f5a56ffb5b66bad340",
-            "ref": "artifact:art-proj-afw-dd6be44ca1-pricing-page@v1",
+            "ref": "artifact:art-proj-afw-01c10c989e-pricing-page@v1",
             "status": "OK",
             "version": 1
           }
         ],
         "decision_ref": null,
-        "decision_subject_hash": "6ae74fb0c6f308f0727d6cc32225231c69094b1249c56e21e29470dd341c90c0",
+        "decision_subject_hash": "74d020c44a920c079ff10d2f22f32db855bebcb4991067712a2f98f33c91cb2c",
         "dependency_snapshot_hash": "0c74c85746865cfbb1726655ec2a29605342333dcc9ab41b53f4ba73796a0f9b",
-        "dependency_snapshot_ref": "graph-snapshot:d252e846b2ee7e65",
+        "dependency_snapshot_ref": "graph-snapshot:6d414f97be702ea9",
         "diff_refs": [],
         "native_approval_ref": null,
         "release_candidate": null,
@@ -129,26 +129,26 @@
         "unresolved_findings": []
       },
       "catalog_version_ref": "amc-agency-operating-framework/seed-v1@9a2c30e9e65c2a3a",
-      "created_at": "2026-10-24T04:46:45.356665+00:00",
-      "dependency_snapshot_hash": "d252e846b2ee7e65e2ee29eff95fe346ed621563618d7cb4e6fd5d53670b659a",
+      "created_at": "2026-12-18T23:19:36.155552+00:00",
+      "dependency_snapshot_hash": "6d414f97be702ea9dc5cd775c8b815663d6f811bcb652ee2d8cbba3ffec49b1a",
       "evidence_refs": [],
       "execution_receipt_ref": null,
       "kind": "review",
-      "mission_id": "afp-f81ad2687e6dbe4f1e678e9e",
-      "plan_id": "afp-f81ad2687e6dbe4f1e678e9e",
+      "mission_id": "afp-986ab85427c22e59a1d1ee31",
+      "plan_id": "afp-986ab85427c22e59a1d1ee31",
       "privacy_classification": "internal",
-      "project_id": "proj-afw-dd6be44ca1",
-      "record_hash": "6b0bf6c79b0105579981ec988f6af2788396f571c0c8b4bf3e352c13d26099a1",
-      "record_id": "asr-c3e612491c644a75948a",
+      "project_id": "proj-afw-01c10c989e",
+      "record_hash": "d0e4cbc6c10bb75f4f978dbad4058d202cafdda03db2887d2883db4973ea9f37",
+      "record_id": "asr-cde9129259284c1e826d",
       "retention_policy_ref": "project-retention-default",
       "schema_version": "amc-assurance/v1",
       "status": "NEEDS_HUMAN",
-      "subject_artifact_id": "art-proj-afw-dd6be44ca1-pricing-page",
+      "subject_artifact_id": "art-proj-afw-01c10c989e-pricing-page",
       "subject_content_hash": "e0f75bc00f323adb89d09d681a3307a0b6eeb9221ad0a1f5a56ffb5b66bad340",
       "subject_refs": [
-        "artifact:art-proj-afw-dd6be44ca1-pricing-page@v1"
+        "artifact:art-proj-afw-01c10c989e-pricing-page@v1"
       ],
-      "subject_version_ref": "artifact:art-proj-afw-dd6be44ca1-pricing-page@v1",
+      "subject_version_ref": "artifact:art-proj-afw-01c10c989e-pricing-page@v1",
       "supersedes_ref": null,
       "task_ids": [],
       "tenant_id": "tenant-events-test"
@@ -157,7 +157,7 @@
       "subject_current": true,
       "subjects": [
         {
-          "ref": "artifact:art-proj-afw-dd6be44ca1-pricing-page@v1",
+          "ref": "artifact:art-proj-afw-01c10c989e-pricing-page@v1",
           "status": "OK"
         }
       ]
@@ -168,97 +168,120 @@
     "events": [
       {
         "actor": "afw-author",
-        "created_at": "2026-10-24T04:46:44.129042+00:00",
-        "event_id": "pev-d0f47d819ddb41cab570660faa997eda",
+        "created_at": "2026-12-18T23:19:38.279272+00:00",
+        "event_id": "pev-86f35c1ebb994df79eb9d2b573da7c98",
+        "event_type": "COMMENT",
+        "payload": {
+          "content_hash": "42ddec75b17486cd404a6fc4af20ec0615f3b5f47493ee5b5df11bdd75a4c6fd",
+          "inputs": [
+            "artifact:art-proj-afw-01c10c989e-pricing-page@v1"
+          ],
+          "kind": "agency_framework.executed",
+          "module_id": "AGM-11",
+          "output_ref": "artifact:art-proj-afw-01c10c989e-foundry-afw-2cd31ce602dd0186674d5610@v1",
+          "plan_id": "afp-986ab85427c22e59a1d1ee31",
+          "report_passed": false,
+          "role": "brand_safety_reviewer",
+          "scope": "titles, meta descriptions, a single h1, canonical, lang, viewport, image alt and internal links within the supplied pages; not content quality, rankings or search demand",
+          "skill": "seo_audit",
+          "store_action": "created",
+          "task_id": "AGM-11-004",
+          "validators": [
+            {
+              "detail": "report carries findings and a verdict",
+              "passed": true,
+              "validator": "report_wellformed"
+            },
+            {
+              "detail": "search demand reported as a provider gap",
+              "passed": true,
+              "validator": "seo_no_fabricated_demand"
+            }
+          ],
+          "version": 4
+        },
+        "project_id": "proj-afw-01c10c989e",
+        "sequence": 22,
+        "subject_ref": "agency-task:afp-986ab85427c22e59a1d1ee31:AGM-11-004:v4",
+        "tenant_id": "tenant-events-test",
+        "thread_id": null
+      },
+      {
+        "actor": "afw-author",
+        "created_at": "2026-12-18T23:19:37.060697+00:00",
+        "event_id": "pev-713b2df533f64b7d968b25c853194532",
+        "event_type": "WORK_STARTED",
+        "payload": {
+          "from": "READY",
+          "kind": "agency_framework.transition",
+          "plan_id": "afp-986ab85427c22e59a1d1ee31",
+          "reason": "",
+          "task_id": "AGM-11-004",
+          "to": "ACTIVE",
+          "version": 3
+        },
+        "project_id": "proj-afw-01c10c989e",
+        "sequence": 20,
+        "subject_ref": "agency-task:afp-986ab85427c22e59a1d1ee31:AGM-11-004:v3",
+        "tenant_id": "tenant-events-test",
+        "thread_id": null
+      },
+      {
+        "actor": "afw-author",
+        "created_at": "2026-12-18T23:19:37.017714+00:00",
+        "event_id": "pev-70f18ddb995148cbaa93eefde6bc678f",
+        "event_type": "COMMENT",
+        "payload": {
+          "from": "BACKLOG",
+          "kind": "agency_framework.transition",
+          "plan_id": "afp-986ab85427c22e59a1d1ee31",
+          "reason": "",
+          "task_id": "AGM-11-004",
+          "to": "READY",
+          "version": 2
+        },
+        "project_id": "proj-afw-01c10c989e",
+        "sequence": 19,
+        "subject_ref": "agency-task:afp-986ab85427c22e59a1d1ee31:AGM-11-004:v2",
+        "tenant_id": "tenant-events-test",
+        "thread_id": null
+      },
+      {
+        "actor": "afw-author",
+        "created_at": "2026-12-18T23:19:36.974266+00:00",
+        "event_id": "pev-4f02c8583f054cc8b4b1d473c5ef4664",
+        "event_type": "COMMENT",
+        "payload": {
+          "applicability": "REQUIRED",
+          "kind": "agency_framework.applicability",
+          "plan_id": "afp-986ab85427c22e59a1d1ee31",
+          "reason": "site audit",
+          "task_id": "AGM-11-004",
+          "version": 1
+        },
+        "project_id": "proj-afw-01c10c989e",
+        "sequence": 18,
+        "subject_ref": "agency-task:afp-986ab85427c22e59a1d1ee31:AGM-11-004:v1",
+        "tenant_id": "tenant-events-test",
+        "thread_id": null
+      },
+      {
+        "actor": "afw-author",
+        "created_at": "2026-12-18T23:19:34.870955+00:00",
+        "event_id": "pev-80cfee15226246d59fa252f984958827",
         "event_type": "APPROVED",
         "payload": {
-          "approval_id": "9eb763ef-d487-4034-acce-205783ed8129",
+          "approval_id": "24911509-29cd-473b-aebd-f7f8380d13f7",
           "kind": "agency_framework.approved",
-          "plan_id": "afp-f81ad2687e6dbe4f1e678e9e",
+          "plan_id": "afp-986ab85427c22e59a1d1ee31",
           "reviewer": "afw-reviewer",
-          "subject_hash": "98869ae784a6c94bdcb546d7c470854b500383417494b3806142c31beb2d198d",
+          "subject_hash": "0201838dec9f1523e2ab8bbfd46217e71290f006154722f9f4b7ea1cf1ca8a6f",
           "task_id": "AGM-01-001",
           "version": 8
         },
-        "project_id": "proj-afw-dd6be44ca1",
+        "project_id": "proj-afw-01c10c989e",
         "sequence": 14,
-        "subject_ref": "agency-task:afp-f81ad2687e6dbe4f1e678e9e:AGM-01-001:v8",
-        "tenant_id": "tenant-events-test",
-        "thread_id": null
-      },
-      {
-        "actor": "afw-author",
-        "created_at": "2026-10-24T04:46:43.107374+00:00",
-        "event_id": "pev-aab8484573b44572874eea5a54957152",
-        "event_type": "COMMENT",
-        "payload": {
-          "approval_id": "9eb763ef-d487-4034-acce-205783ed8129",
-          "kind": "agency_framework.approval_requested",
-          "plan_id": "afp-f81ad2687e6dbe4f1e678e9e",
-          "subject_hash": "98869ae784a6c94bdcb546d7c470854b500383417494b3806142c31beb2d198d",
-          "task_id": "AGM-01-001",
-          "version": 7
-        },
-        "project_id": "proj-afw-dd6be44ca1",
-        "sequence": 12,
-        "subject_ref": "agency-task:afp-f81ad2687e6dbe4f1e678e9e:AGM-01-001:v7",
-        "tenant_id": "tenant-events-test",
-        "thread_id": null
-      },
-      {
-        "actor": "afw-author",
-        "created_at": "2026-10-24T04:46:43.102107+00:00",
-        "event_id": "pev-3006b9199fe94994861c81e596decdfc",
-        "event_type": "APPROVAL_REQUIRED",
-        "payload": {
-          "approval_id": "9eb763ef-d487-4034-acce-205783ed8129",
-          "mission_id": "afp-f81ad2687e6dbe4f1e678e9e:AGM-01-001:98869ae784a6c94b:6",
-          "subject_hash": "98869ae784a6c94bdcb546d7c470854b500383417494b3806142c31beb2d198d"
-        },
-        "project_id": "proj-afw-dd6be44ca1",
-        "sequence": 11,
-        "subject_ref": "agency-task:afp-f81ad2687e6dbe4f1e678e9e:AGM-01-001:v6",
-        "tenant_id": "tenant-events-test",
-        "thread_id": null
-      },
-      {
-        "actor": "afw-verifier",
-        "created_at": "2026-10-24T04:46:43.018699+00:00",
-        "event_id": "pev-74822e01fd724ed3aaf10760de9c21af",
-        "event_type": "VERIFIED",
-        "payload": {
-          "kind": "agency_framework.verified",
-          "origins": [
-            "SYNTHETIC"
-          ],
-          "plan_id": "afp-f81ad2687e6dbe4f1e678e9e",
-          "proof_hash": "98869ae784a6c94bdcb546d7c470854b500383417494b3806142c31beb2d198d",
-          "task_id": "AGM-01-001",
-          "version": 6
-        },
-        "project_id": "proj-afw-dd6be44ca1",
-        "sequence": 10,
-        "subject_ref": "agency-task:afp-f81ad2687e6dbe4f1e678e9e:AGM-01-001:v6",
-        "tenant_id": "tenant-events-test",
-        "thread_id": null
-      },
-      {
-        "actor": "afw-author",
-        "created_at": "2026-10-24T04:46:42.973081+00:00",
-        "event_id": "pev-cc132e52ec6041568f48174366275e5f",
-        "event_type": "COMMENT",
-        "payload": {
-          "from": "ACTIVE",
-          "kind": "agency_framework.transition",
-          "plan_id": "afp-f81ad2687e6dbe4f1e678e9e",
-          "reason": "",
-          "task_id": "AGM-01-001",
-          "to": "IN_REVIEW",
-          "version": 5
-        },
-        "project_id": "proj-afw-dd6be44ca1",
-        "sequence": 9,
-        "subject_ref": "agency-task:afp-f81ad2687e6dbe4f1e678e9e:AGM-01-001:v5",
+        "subject_ref": "agency-task:afp-986ab85427c22e59a1d1ee31:AGM-01-001:v8",
         "tenant_id": "tenant-events-test",
         "thread_id": null
       }
@@ -918,13 +941,13 @@
       }
     ]
   },
-  "decision_ref": "decision:dec-f1d7182ff84c4fcbaa24",
+  "decision_ref": "decision:dec-46e5550d272340cb9b11",
   "gates": {
     "gates": [
       {
         "approval_id": null,
         "criteria": "Reviewed research supporting segment and opportunity decisions; critical research voids explicitly blocked.",
-        "evaluation_hash": "572d190fac81e48b2d5ecfec7e4a3457de56e516e3d35b5912afbf7cc081e71d",
+        "evaluation_hash": "8251a1f3473b7e4cc464e709c209e24ada86b684f56e0fa4c9b0956b8d062695",
         "evidence_origins": [
           "SYNTHETIC"
         ],
@@ -988,7 +1011,7 @@
       {
         "approval_id": null,
         "criteria": "Approved positioning, offer, client scope, VNEXUS governance inputs and journey blueprint.",
-        "evaluation_hash": "59e0db7b15135a9cfc9328f0f1d152efdcbad9f3f093bddc703839ceb4a6de93",
+        "evaluation_hash": "b9ed574221854fbcc173e0684546e14382df35653ded51b3c8ec49b61a9df040",
         "evidence_origins": [],
         "no_required_tasks": false,
         "reasons": [],
@@ -1066,11 +1089,11 @@
       {
         "approval_id": null,
         "criteria": "Verified brand, content, website, analytics, CRM dry runs, AI controls, rights and accessibility.",
-        "evaluation_hash": "f7941d87b12905d786afc6a9ccc2c6e9b6d99c8bbc13bb6eea3ddfb4e99c35b3",
+        "evaluation_hash": "eddebc66d262bc25d7fee6dac649b4dd071749d134526b3f43f314dcb8d12f36",
         "evidence_origins": [],
         "no_required_tasks": false,
         "reasons": [],
-        "required_count": 0,
+        "required_count": 1,
         "stage_gate": "03_PRODUCTION",
         "status": "NOT_ASSESSED",
         "synthetic_only": false,
@@ -1108,7 +1131,6 @@
           "AGM-11-001",
           "AGM-11-002",
           "AGM-11-003",
-          "AGM-11-004",
           "AGM-11-005",
           "AGM-11-006",
           "AGM-11-007",
@@ -1184,12 +1206,18 @@
           "AGM-24-011",
           "AGM-24-012"
         ],
-        "unmet": []
+        "unmet": [
+          {
+            "reason": "not verified",
+            "state": "ACTIVE",
+            "task_id": "AGM-11-004"
+          }
+        ]
       },
       {
         "approval_id": null,
         "criteria": "Channel assets and launch operationally ready; exact action/approval boundaries respected; no implicit external dispatch.",
-        "evaluation_hash": "f12328730e50d1bfbde32c16cfd614c2a2948f555274a2b12620520b7b14dbb1",
+        "evaluation_hash": "d84c1e65484c9b2dd3a1aa40077e34ceb93a758383614dd53da802f28d1b3aa8",
         "evidence_origins": [],
         "no_required_tasks": false,
         "reasons": [],
@@ -1262,7 +1290,7 @@
       {
         "approval_id": null,
         "criteria": "Experiment and retention decisions evaluated against real baselines, cohorts, economics and adverse effects.",
-        "evaluation_hash": "e1138fa424e78601511653034979ee2d82ffe826cf20e992196827ad54288598",
+        "evaluation_hash": "081d49c7efb59055bada072711d1ebf2377ae33d7e1648f6fa17c0e049da4a21",
         "evidence_origins": [],
         "no_required_tasks": false,
         "reasons": [],
@@ -1536,8 +1564,8 @@
       {
         "category": "acquisition",
         "inputs": [
-          "evidence:msr-23eadfd5915d497c9811",
-          "evidence:msr-6304274beec943eebd7a"
+          "evidence:msr-9a52348b5bf14253aa71",
+          "evidence:msr-5be9f49f321d4e3c8afe"
         ],
         "label": "Conversion rate",
         "metric_id": "acquisition.conversion_rate",
@@ -1643,8 +1671,8 @@
       {
         "category": "delivery",
         "inputs": [
-          "agency-plan:afp-f81ad2687e6dbe4f1e678e9e:audit",
-          "agency-plan:afp-f81ad2687e6dbe4f1e678e9e:audit"
+          "agency-plan:afp-986ab85427c22e59a1d1ee31:audit",
+          "agency-plan:afp-986ab85427c22e59a1d1ee31:audit"
         ],
         "label": "Approval rework rate",
         "metric_id": "delivery.approval_rework_rate",
@@ -1659,7 +1687,7 @@
       }
     ],
     "not_measured": 11,
-    "plan_id": "afp-f81ad2687e6dbe4f1e678e9e"
+    "plan_id": "afp-986ab85427c22e59a1d1ee31"
   },
   "plan_list": {
     "items": [
@@ -1668,11 +1696,11 @@
         "catalog_id": "amc-agency-operating-framework-2026-2027",
         "catalog_sha256": "9a2c30e9e65c2a3a6de70245cc47bbeeea2c695b965c09a143935d8ce3df501a",
         "catalog_version": "amc-agency-operating-framework/seed-v1",
-        "created_at": "2026-10-24T04:46:42.599572+00:00",
+        "created_at": "2026-12-18T23:19:33.149175+00:00",
         "created_by": "afw-author",
         "engagement_scope": "Fictional SaaS onboarding engagement",
-        "plan_id": "afp-f81ad2687e6dbe4f1e678e9e",
-        "project_id": "proj-afw-dd6be44ca1",
+        "plan_id": "afp-986ab85427c22e59a1d1ee31",
+        "project_id": "proj-afw-01c10c989e",
         "tenant_id": "tenant-events-test"
       }
     ]
@@ -1688,7 +1716,7 @@
       {
         "approval_id": null,
         "criteria": "Reviewed research supporting segment and opportunity decisions; critical research voids explicitly blocked.",
-        "evaluation_hash": "572d190fac81e48b2d5ecfec7e4a3457de56e516e3d35b5912afbf7cc081e71d",
+        "evaluation_hash": "8251a1f3473b7e4cc464e709c209e24ada86b684f56e0fa4c9b0956b8d062695",
         "evidence_origins": [
           "SYNTHETIC"
         ],
@@ -1752,7 +1780,7 @@
       {
         "approval_id": null,
         "criteria": "Approved positioning, offer, client scope, VNEXUS governance inputs and journey blueprint.",
-        "evaluation_hash": "59e0db7b15135a9cfc9328f0f1d152efdcbad9f3f093bddc703839ceb4a6de93",
+        "evaluation_hash": "b9ed574221854fbcc173e0684546e14382df35653ded51b3c8ec49b61a9df040",
         "evidence_origins": [],
         "no_required_tasks": false,
         "reasons": [],
@@ -1830,11 +1858,11 @@
       {
         "approval_id": null,
         "criteria": "Verified brand, content, website, analytics, CRM dry runs, AI controls, rights and accessibility.",
-        "evaluation_hash": "f7941d87b12905d786afc6a9ccc2c6e9b6d99c8bbc13bb6eea3ddfb4e99c35b3",
+        "evaluation_hash": "eddebc66d262bc25d7fee6dac649b4dd071749d134526b3f43f314dcb8d12f36",
         "evidence_origins": [],
         "no_required_tasks": false,
         "reasons": [],
-        "required_count": 0,
+        "required_count": 1,
         "stage_gate": "03_PRODUCTION",
         "status": "NOT_ASSESSED",
         "synthetic_only": false,
@@ -1872,7 +1900,6 @@
           "AGM-11-001",
           "AGM-11-002",
           "AGM-11-003",
-          "AGM-11-004",
           "AGM-11-005",
           "AGM-11-006",
           "AGM-11-007",
@@ -1948,12 +1975,18 @@
           "AGM-24-011",
           "AGM-24-012"
         ],
-        "unmet": []
+        "unmet": [
+          {
+            "reason": "not verified",
+            "state": "ACTIVE",
+            "task_id": "AGM-11-004"
+          }
+        ]
       },
       {
         "approval_id": null,
         "criteria": "Channel assets and launch operationally ready; exact action/approval boundaries respected; no implicit external dispatch.",
-        "evaluation_hash": "f12328730e50d1bfbde32c16cfd614c2a2948f555274a2b12620520b7b14dbb1",
+        "evaluation_hash": "d84c1e65484c9b2dd3a1aa40077e34ceb93a758383614dd53da802f28d1b3aa8",
         "evidence_origins": [],
         "no_required_tasks": false,
         "reasons": [],
@@ -2026,7 +2059,7 @@
       {
         "approval_id": null,
         "criteria": "Experiment and retention decisions evaluated against real baselines, cohorts, economics and adverse effects.",
-        "evaluation_hash": "e1138fa424e78601511653034979ee2d82ffe826cf20e992196827ad54288598",
+        "evaluation_hash": "081d49c7efb59055bada072711d1ebf2377ae33d7e1648f6fa17c0e049da4a21",
         "evidence_origins": [],
         "no_required_tasks": false,
         "reasons": [],
@@ -2066,11 +2099,11 @@
       "catalog_id": "amc-agency-operating-framework-2026-2027",
       "catalog_sha256": "9a2c30e9e65c2a3a6de70245cc47bbeeea2c695b965c09a143935d8ce3df501a",
       "catalog_version": "amc-agency-operating-framework/seed-v1",
-      "created_at": "2026-10-24T04:46:42.599572+00:00",
+      "created_at": "2026-12-18T23:19:33.149175+00:00",
       "created_by": "afw-author",
       "engagement_scope": "Fictional SaaS onboarding engagement",
-      "plan_id": "afp-f81ad2687e6dbe4f1e678e9e",
-      "project_id": "proj-afw-dd6be44ca1",
+      "plan_id": "afp-986ab85427c22e59a1d1ee31",
+      "project_id": "proj-afw-01c10c989e",
       "tenant_id": "tenant-events-test"
     },
     "progress": {
@@ -2100,19 +2133,19 @@
           "verified": 0
         },
         "Build": {
-          "applicable": 0,
+          "applicable": 1,
           "approved": 0,
-          "backlog": 79,
+          "backlog": 78,
           "blocked": 0,
           "conditional": 0,
           "defined": 79,
-          "in_progress": 0,
+          "in_progress": 1,
           "in_review": 0,
           "not_applicable": 0,
-          "required": 0,
+          "required": 1,
           "required_verified": 0,
-          "required_verified_ratio": "NOT_MEASURED",
-          "unassessed": 79,
+          "required_verified_ratio": 0.0,
+          "unassessed": 78,
           "verified": 0
         },
         "Design": {
@@ -2342,19 +2375,19 @@
           "verified": 0
         },
         "AGM-11": {
-          "applicable": 0,
+          "applicable": 1,
           "approved": 0,
-          "backlog": 15,
+          "backlog": 14,
           "blocked": 0,
           "conditional": 0,
           "defined": 15,
-          "in_progress": 0,
+          "in_progress": 1,
           "in_review": 0,
           "not_applicable": 0,
-          "required": 0,
+          "required": 1,
           "required_verified": 0,
-          "required_verified_ratio": "NOT_MEASURED",
-          "unassessed": 15,
+          "required_verified_ratio": 0.0,
+          "unassessed": 14,
           "verified": 0
         },
         "AGM-12": {
@@ -2567,19 +2600,19 @@
         }
       },
       "overall": {
-        "applicable": 2,
+        "applicable": 3,
         "approved": 1,
-        "backlog": 293,
+        "backlog": 292,
         "blocked": 0,
         "conditional": 0,
         "defined": 295,
-        "in_progress": 0,
+        "in_progress": 1,
         "in_review": 0,
         "not_applicable": 1,
-        "required": 2,
+        "required": 3,
         "required_verified": 1,
-        "required_verified_ratio": 0.5,
-        "unassessed": 292,
+        "required_verified_ratio": 0.3333,
+        "unassessed": 291,
         "verified": 1
       },
       "stage_gates": {
@@ -2616,19 +2649,19 @@
           "verified": 0
         },
         "03_PRODUCTION": {
-          "applicable": 0,
+          "applicable": 1,
           "approved": 0,
-          "backlog": 108,
+          "backlog": 107,
           "blocked": 0,
           "conditional": 0,
           "defined": 108,
-          "in_progress": 0,
+          "in_progress": 1,
           "in_review": 0,
           "not_applicable": 0,
-          "required": 0,
+          "required": 1,
           "required_verified": 0,
-          "required_verified_ratio": "NOT_MEASURED",
-          "unassessed": 108,
+          "required_verified_ratio": 0.0,
+          "unassessed": 107,
           "verified": 0
         },
         "04_ACTIVATION": {
@@ -2672,16 +2705,16 @@
       "release_eligibility_owner": "delivery release predicate on a sealed candidate (agency/delivery)",
       "release_eligible": false,
       "required_approved": false,
-      "required_tasks": 2,
+      "required_tasks": 3,
       "required_verified": false,
       "synthetic_evidence_present": true,
       "tasks_specified": 295
     }
   },
   "release_candidate_review": {
-    "artifact_id": "art-proj-afw-dd6be44ca1-assurance-review-asr-30cb2c9fcf244c9c8d76",
+    "artifact_id": "art-proj-afw-01c10c989e-assurance-review-asr-940b82fd238540d785f9",
     "artifact_version": 1,
-    "content_hash": "35c202e5853045874d530a16923cb73fbb1d01a864f622c9f1fa53533c7f6355",
+    "content_hash": "7006a7b0f65deac6a4b50cb1b0ff99283a48e726f67fe72aef467f4f62adbe74",
     "integrity": {
       "problems": [],
       "status": "VERIFIED"
@@ -2697,168 +2730,168 @@
             {
               "bytes_read": 1065,
               "hash_verified": true,
-              "ref": "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-asset_prompt_set@v1",
+              "ref": "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-asset_prompt_set@v1",
               "source": "run payload"
             },
             {
               "bytes_read": 2201,
               "hash_verified": true,
-              "ref": "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-brand_core@v1",
+              "ref": "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-brand_core@v1",
               "source": "run payload"
             },
             {
               "bytes_read": 10923,
               "hash_verified": true,
-              "ref": "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-business_model_spec@v1",
+              "ref": "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-business_model_spec@v1",
               "source": "run payload"
             },
             {
               "bytes_read": 13088,
               "hash_verified": true,
-              "ref": "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-campaign_package@v1",
+              "ref": "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-campaign_package@v1",
               "source": "run payload"
             },
             {
               "bytes_read": 1791,
               "hash_verified": true,
-              "ref": "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-design_system_spec@v1",
+              "ref": "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_system_spec@v1",
               "source": "run payload"
             },
             {
               "bytes_read": 1393,
               "hash_verified": true,
-              "ref": "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-design_token_set@v1",
+              "ref": "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_token_set@v1",
               "source": "run payload"
             },
             {
               "bytes_read": 2996,
               "hash_verified": true,
-              "ref": "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-website_lockup_spec@v1",
+              "ref": "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-website_lockup_spec@v1",
               "source": "run payload"
             },
             {
               "bytes_read": 54523,
               "hash_verified": true,
-              "ref": "artifact:art-protected-afa450df-65d4-4613-a5c0-098df7511584@v1",
+              "ref": "artifact:art-protected-3c235ab0-da55-4d39-97d3-3d9fe555806f@v1",
               "source": "run payload"
             }
           ]
         },
         "blocking_findings": [],
-        "candidate_manifest_ref": "release-candidate:afa450df-65d4-4613-a5c0-098df7511584#d9067b4965c6253f3e4cbc7fdec00d8e819ddbf1b6a1e6db4332a81e9d65ce8e",
+        "candidate_manifest_ref": "release-candidate:3c235ab0-da55-4d39-97d3-3d9fe555806f#401c926b594abcd180bb005f57f4ea7037aefa1069fff6d04046c108a7dc762b",
         "candidate_subject_refs": [
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-asset_prompt_set",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-asset_prompt_set",
             "content_hash": "2391a8f33225218e23d687bb50afabaf6a454b5911831a6f0ebff80b4e715d5f",
-            "ref": "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-asset_prompt_set@v1",
+            "ref": "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-asset_prompt_set@v1",
             "status": "OK",
             "version": 1
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-brand_core",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-brand_core",
             "content_hash": "f4556c6bf0836bb7a054fc71105a633a62346e7ff59582f3e4d93c01f85ab6cd",
-            "ref": "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-brand_core@v1",
+            "ref": "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-brand_core@v1",
             "status": "OK",
             "version": 1
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-business_model_spec",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-business_model_spec",
             "content_hash": "b99c8f19e524182f688fe86181f8bdcf7522d459ccc67ca31b75cdcef1ab0da6",
-            "ref": "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-business_model_spec@v1",
+            "ref": "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-business_model_spec@v1",
             "status": "OK",
             "version": 1
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-campaign_package",
-            "content_hash": "933f13ac8d638b225d9faccb34eeca7685fc58c2c526477bedba771cff845f2c",
-            "ref": "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-campaign_package@v1",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-campaign_package",
+            "content_hash": "7d9e3718c770fe9e4f83a2fedbcd831286648ec11469776f32f4d243d65e1231",
+            "ref": "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-campaign_package@v1",
             "status": "OK",
             "version": 1
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-design_system_spec",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_system_spec",
             "content_hash": "73f0db0740d9e9b5409bd3a442dfb6cdaa593f0524a70a9dd4925d82414edffd",
-            "ref": "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-design_system_spec@v1",
+            "ref": "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_system_spec@v1",
             "status": "OK",
             "version": 1
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-design_token_set",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_token_set",
             "content_hash": "ad24e0a68140c81c786ffb8f5dcf85e6c8c3a30ab7d043894c6219d622b0d664",
-            "ref": "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-design_token_set@v1",
+            "ref": "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_token_set@v1",
             "status": "OK",
             "version": 1
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-website_lockup_spec",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-website_lockup_spec",
             "content_hash": "c9edd1b73601cd436e93a87e7b94a225794827ae2138e36996719e58ecb765a2",
-            "ref": "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-website_lockup_spec@v1",
+            "ref": "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-website_lockup_spec@v1",
             "status": "OK",
             "version": 1
           },
           {
-            "artifact_id": "art-protected-afa450df-65d4-4613-a5c0-098df7511584",
-            "content_hash": "6ec6e688c4f6786c5d6231d0e36258ee1f7ed20a98b444f3b9a9b6404abcd8aa",
-            "ref": "artifact:art-protected-afa450df-65d4-4613-a5c0-098df7511584@v1",
+            "artifact_id": "art-protected-3c235ab0-da55-4d39-97d3-3d9fe555806f",
+            "content_hash": "68fa2b917f64541c4de8373f9cd0527c43eb4de804a7ea108d37e613b138a893",
+            "ref": "artifact:art-protected-3c235ab0-da55-4d39-97d3-3d9fe555806f@v1",
             "status": "OK",
             "version": 1
           }
         ],
         "decision_ref": null,
-        "decision_subject_hash": "1155565e1d7fee6b83ee6d4dc6e6bb54b279728ac375a38f7981e714e34c147f",
-        "dependency_snapshot_hash": "3777c8e63a7ee85c9eb987cf69bcc338c016f5284bf1752f2f5885a44694e6cb",
-        "dependency_snapshot_ref": "graph-snapshot:59fae43094ff0a10",
+        "decision_subject_hash": "56857be54801cf40b0f41c48a25d11e4cfe5764be6e29c1b71f31a313f221a6a",
+        "dependency_snapshot_hash": "72f28c6175cea7bd089040bc498266361e8032b4df12ced83ff8a28a3ecc9969",
+        "dependency_snapshot_ref": "graph-snapshot:92822231af1589ec",
         "diff_refs": [],
-        "native_approval_ref": "28f4c83d-b1da-485c-818d-d62c74f78262",
+        "native_approval_ref": "8e58d971-e15b-4507-a785-c9dbfa75f74d",
         "release_candidate": {
-          "approval_subject_hash": "3743af6d67a6ae4aeebbe7459a0976e9145340717fb618bd54512dfcc23ef4c4",
+          "approval_subject_hash": "7a5b5c743b4795ae600bec64e0fd12d623e6e920bd74e6af438ba45d453bb77c",
           "artifact_refs": [
             {
-              "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-asset_prompt_set",
+              "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-asset_prompt_set",
               "content_hash": "2391a8f33225218e23d687bb50afabaf6a454b5911831a6f0ebff80b4e715d5f",
-              "version_ref": "art-afa450df-65d4-4613-a5c0-098df7511584-asset_prompt_set:v1"
+              "version_ref": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-asset_prompt_set:v1"
             },
             {
-              "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-brand_core",
+              "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-brand_core",
               "content_hash": "f4556c6bf0836bb7a054fc71105a633a62346e7ff59582f3e4d93c01f85ab6cd",
-              "version_ref": "art-afa450df-65d4-4613-a5c0-098df7511584-brand_core:v1"
+              "version_ref": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-brand_core:v1"
             },
             {
-              "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-business_model_spec",
+              "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-business_model_spec",
               "content_hash": "b99c8f19e524182f688fe86181f8bdcf7522d459ccc67ca31b75cdcef1ab0da6",
-              "version_ref": "art-afa450df-65d4-4613-a5c0-098df7511584-business_model_spec:v1"
+              "version_ref": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-business_model_spec:v1"
             },
             {
-              "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-campaign_package",
-              "content_hash": "933f13ac8d638b225d9faccb34eeca7685fc58c2c526477bedba771cff845f2c",
-              "version_ref": "art-afa450df-65d4-4613-a5c0-098df7511584-campaign_package:v1"
+              "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-campaign_package",
+              "content_hash": "7d9e3718c770fe9e4f83a2fedbcd831286648ec11469776f32f4d243d65e1231",
+              "version_ref": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-campaign_package:v1"
             },
             {
-              "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-design_system_spec",
+              "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_system_spec",
               "content_hash": "73f0db0740d9e9b5409bd3a442dfb6cdaa593f0524a70a9dd4925d82414edffd",
-              "version_ref": "art-afa450df-65d4-4613-a5c0-098df7511584-design_system_spec:v1"
+              "version_ref": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_system_spec:v1"
             },
             {
-              "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-design_token_set",
+              "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_token_set",
               "content_hash": "ad24e0a68140c81c786ffb8f5dcf85e6c8c3a30ab7d043894c6219d622b0d664",
-              "version_ref": "art-afa450df-65d4-4613-a5c0-098df7511584-design_token_set:v1"
+              "version_ref": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_token_set:v1"
             },
             {
-              "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-website_lockup_spec",
+              "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-website_lockup_spec",
               "content_hash": "c9edd1b73601cd436e93a87e7b94a225794827ae2138e36996719e58ecb765a2",
-              "version_ref": "art-afa450df-65d4-4613-a5c0-098df7511584-website_lockup_spec:v1"
+              "version_ref": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-website_lockup_spec:v1"
             },
             {
-              "artifact_id": "art-protected-afa450df-65d4-4613-a5c0-098df7511584",
-              "content_hash": "6ec6e688c4f6786c5d6231d0e36258ee1f7ed20a98b444f3b9a9b6404abcd8aa",
-              "version_ref": "art-protected-afa450df-65d4-4613-a5c0-098df7511584:v1"
+              "artifact_id": "art-protected-3c235ab0-da55-4d39-97d3-3d9fe555806f",
+              "content_hash": "68fa2b917f64541c4de8373f9cd0527c43eb4de804a7ea108d37e613b138a893",
+              "version_ref": "art-protected-3c235ab0-da55-4d39-97d3-3d9fe555806f:v1"
             }
           ],
           "blocking": [],
-          "candidate_manifest_hash": "d9067b4965c6253f3e4cbc7fdec00d8e819ddbf1b6a1e6db4332a81e9d65ce8e",
-          "contract_hash": "8cadad042bf58409650972d61ed8b2f51ba8937ac1925b9e709160833b6280ca",
+          "candidate_manifest_hash": "401c926b594abcd180bb005f57f4ea7037aefa1069fff6d04046c108a7dc762b",
+          "contract_hash": "fc9785d586e19dbcb98f8b39ac48f5c70bac955d4c4e29a599ccd9f2c69a73d8",
           "contract_mode": "enforce",
-          "dependency_snapshot_hash": "50c7e6e04ca36dee4a151af6bf0ac46476e41562d5f6353b1f0fcf901ab80026",
+          "dependency_snapshot_hash": "5042d3ee858a39127c2031bacd6a427f54f7300ca6c8240ed85f9f5f8c7f406c",
           "freshness": {
             "approval_subject_verified": true,
             "artifacts_current": true,
@@ -2866,67 +2899,67 @@
             "manifest_hash_verified": true
           },
           "native_approval": {
-            "approval_id": "28f4c83d-b1da-485c-818d-d62c74f78262",
-            "decide_route": "/approvals/28f4c83d-b1da-485c-818d-d62c74f78262/decide",
+            "approval_id": "8e58d971-e15b-4507-a785-c9dbfa75f74d",
+            "decide_route": "/approvals/8e58d971-e15b-4507-a785-c9dbfa75f74d/decide",
             "policy_version": "amc-release/v1",
             "status": "pending",
             "subject_bound": true
           },
           "payload_checks": [
             {
-              "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-asset_prompt_set",
+              "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-asset_prompt_set",
               "bytes_read": 1065,
               "detail": "hash recomputed from the stored payload",
               "hash_verified": true
             },
             {
-              "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-brand_core",
+              "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-brand_core",
               "bytes_read": 2201,
               "detail": "hash recomputed from the stored payload",
               "hash_verified": true
             },
             {
-              "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-business_model_spec",
+              "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-business_model_spec",
               "bytes_read": 10923,
               "detail": "hash recomputed from the stored payload",
               "hash_verified": true
             },
             {
-              "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-campaign_package",
+              "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-campaign_package",
               "bytes_read": 13088,
               "detail": "hash recomputed from the stored payload",
               "hash_verified": true
             },
             {
-              "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-design_system_spec",
+              "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_system_spec",
               "bytes_read": 1791,
               "detail": "hash recomputed from the stored payload",
               "hash_verified": true
             },
             {
-              "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-design_token_set",
+              "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_token_set",
               "bytes_read": 1393,
               "detail": "hash recomputed from the stored payload",
               "hash_verified": true
             },
             {
-              "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-website_lockup_spec",
+              "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-website_lockup_spec",
               "bytes_read": 2996,
               "detail": "hash recomputed from the stored payload",
               "hash_verified": true
             },
             {
-              "artifact_id": "art-protected-afa450df-65d4-4613-a5c0-098df7511584",
+              "artifact_id": "art-protected-3c235ab0-da55-4d39-97d3-3d9fe555806f",
               "bytes_read": 54523,
               "detail": "hash recomputed from the stored payload",
               "hash_verified": true
             }
           ],
           "policy_version": "amc-release/v1",
-          "recomputed_manifest_hash": "d9067b4965c6253f3e4cbc7fdec00d8e819ddbf1b6a1e6db4332a81e9d65ce8e",
-          "ref": "release-candidate:afa450df-65d4-4613-a5c0-098df7511584",
+          "recomputed_manifest_hash": "401c926b594abcd180bb005f57f4ea7037aefa1069fff6d04046c108a7dc762b",
+          "ref": "release-candidate:3c235ab0-da55-4d39-97d3-3d9fe555806f",
           "release_authority": "agency/delivery: evaluate_release_predicate when the run resumes after /approvals/{id}/decide",
-          "run_id": "afa450df-65d4-4613-a5c0-098df7511584",
+          "run_id": "3c235ab0-da55-4d39-97d3-3d9fe555806f",
           "status": "CURRENT"
         },
         "reviewer_authority_scope": "decided only at /approvals/{id}/decide (approver role, separation of duties)",
@@ -2936,34 +2969,34 @@
         "unresolved_findings": []
       },
       "catalog_version_ref": "amc-agency-operating-framework/seed-v1@9a2c30e9e65c2a3a",
-      "created_at": "2026-10-24T04:46:59.556892+00:00",
-      "dependency_snapshot_hash": "59fae43094ff0a1021c53d9e0dd5949ab0e2735ddfdc62e0f9ba1e5a244fdba2",
+      "created_at": "2026-12-18T23:19:53.468142+00:00",
+      "dependency_snapshot_hash": "92822231af1589ecd93626264d0672ac02b739f8f5b9513a1bcfca61859a105f",
       "evidence_refs": [],
       "execution_receipt_ref": null,
       "kind": "review",
-      "mission_id": "afp-f81ad2687e6dbe4f1e678e9e",
-      "plan_id": "afp-f81ad2687e6dbe4f1e678e9e",
+      "mission_id": "afp-986ab85427c22e59a1d1ee31",
+      "plan_id": "afp-986ab85427c22e59a1d1ee31",
       "privacy_classification": "internal",
-      "project_id": "proj-afw-dd6be44ca1",
-      "record_hash": "89db60e29c15a4affdb2f91a922b96b59d05da0c311b1fd3df06cfdd74c28b80",
-      "record_id": "asr-30cb2c9fcf244c9c8d76",
+      "project_id": "proj-afw-01c10c989e",
+      "record_hash": "411a4c2e9dc9a8337d409bf0f7a14a6a682eb37c126831ad9e82dcd764e87c66",
+      "record_id": "asr-940b82fd238540d785f9",
       "retention_policy_ref": "project-retention-default",
       "schema_version": "amc-assurance/v1",
       "status": "NEEDS_HUMAN",
-      "subject_artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-asset_prompt_set",
+      "subject_artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-asset_prompt_set",
       "subject_content_hash": "2391a8f33225218e23d687bb50afabaf6a454b5911831a6f0ebff80b4e715d5f",
       "subject_refs": [
-        "release-candidate:afa450df-65d4-4613-a5c0-098df7511584",
-        "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-asset_prompt_set@v1",
-        "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-brand_core@v1",
-        "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-business_model_spec@v1",
-        "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-campaign_package@v1",
-        "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-design_system_spec@v1",
-        "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-design_token_set@v1",
-        "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-website_lockup_spec@v1",
-        "artifact:art-protected-afa450df-65d4-4613-a5c0-098df7511584@v1"
+        "release-candidate:3c235ab0-da55-4d39-97d3-3d9fe555806f",
+        "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-asset_prompt_set@v1",
+        "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-brand_core@v1",
+        "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-business_model_spec@v1",
+        "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-campaign_package@v1",
+        "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_system_spec@v1",
+        "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_token_set@v1",
+        "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-website_lockup_spec@v1",
+        "artifact:art-protected-3c235ab0-da55-4d39-97d3-3d9fe555806f@v1"
       ],
-      "subject_version_ref": "artifact:art-afa450df-65d4-4613-a5c0-098df7511584-asset_prompt_set@v1",
+      "subject_version_ref": "artifact:art-3c235ab0-da55-4d39-97d3-3d9fe555806f-asset_prompt_set@v1",
       "supersedes_ref": null,
       "task_ids": [
         "AGM-20-001"
@@ -2972,54 +3005,54 @@
     },
     "subject_now": {
       "release_candidate": {
-        "approval_subject_hash": "3743af6d67a6ae4aeebbe7459a0976e9145340717fb618bd54512dfcc23ef4c4",
+        "approval_subject_hash": "7a5b5c743b4795ae600bec64e0fd12d623e6e920bd74e6af438ba45d453bb77c",
         "artifact_refs": [
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-asset_prompt_set",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-asset_prompt_set",
             "content_hash": "2391a8f33225218e23d687bb50afabaf6a454b5911831a6f0ebff80b4e715d5f",
-            "version_ref": "art-afa450df-65d4-4613-a5c0-098df7511584-asset_prompt_set:v1"
+            "version_ref": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-asset_prompt_set:v1"
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-brand_core",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-brand_core",
             "content_hash": "f4556c6bf0836bb7a054fc71105a633a62346e7ff59582f3e4d93c01f85ab6cd",
-            "version_ref": "art-afa450df-65d4-4613-a5c0-098df7511584-brand_core:v1"
+            "version_ref": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-brand_core:v1"
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-business_model_spec",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-business_model_spec",
             "content_hash": "b99c8f19e524182f688fe86181f8bdcf7522d459ccc67ca31b75cdcef1ab0da6",
-            "version_ref": "art-afa450df-65d4-4613-a5c0-098df7511584-business_model_spec:v1"
+            "version_ref": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-business_model_spec:v1"
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-campaign_package",
-            "content_hash": "933f13ac8d638b225d9faccb34eeca7685fc58c2c526477bedba771cff845f2c",
-            "version_ref": "art-afa450df-65d4-4613-a5c0-098df7511584-campaign_package:v1"
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-campaign_package",
+            "content_hash": "7d9e3718c770fe9e4f83a2fedbcd831286648ec11469776f32f4d243d65e1231",
+            "version_ref": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-campaign_package:v1"
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-design_system_spec",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_system_spec",
             "content_hash": "73f0db0740d9e9b5409bd3a442dfb6cdaa593f0524a70a9dd4925d82414edffd",
-            "version_ref": "art-afa450df-65d4-4613-a5c0-098df7511584-design_system_spec:v1"
+            "version_ref": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_system_spec:v1"
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-design_token_set",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_token_set",
             "content_hash": "ad24e0a68140c81c786ffb8f5dcf85e6c8c3a30ab7d043894c6219d622b0d664",
-            "version_ref": "art-afa450df-65d4-4613-a5c0-098df7511584-design_token_set:v1"
+            "version_ref": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_token_set:v1"
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-website_lockup_spec",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-website_lockup_spec",
             "content_hash": "c9edd1b73601cd436e93a87e7b94a225794827ae2138e36996719e58ecb765a2",
-            "version_ref": "art-afa450df-65d4-4613-a5c0-098df7511584-website_lockup_spec:v1"
+            "version_ref": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-website_lockup_spec:v1"
           },
           {
-            "artifact_id": "art-protected-afa450df-65d4-4613-a5c0-098df7511584",
-            "content_hash": "6ec6e688c4f6786c5d6231d0e36258ee1f7ed20a98b444f3b9a9b6404abcd8aa",
-            "version_ref": "art-protected-afa450df-65d4-4613-a5c0-098df7511584:v1"
+            "artifact_id": "art-protected-3c235ab0-da55-4d39-97d3-3d9fe555806f",
+            "content_hash": "68fa2b917f64541c4de8373f9cd0527c43eb4de804a7ea108d37e613b138a893",
+            "version_ref": "art-protected-3c235ab0-da55-4d39-97d3-3d9fe555806f:v1"
           }
         ],
         "blocking": [],
-        "candidate_manifest_hash": "d9067b4965c6253f3e4cbc7fdec00d8e819ddbf1b6a1e6db4332a81e9d65ce8e",
-        "contract_hash": "8cadad042bf58409650972d61ed8b2f51ba8937ac1925b9e709160833b6280ca",
+        "candidate_manifest_hash": "401c926b594abcd180bb005f57f4ea7037aefa1069fff6d04046c108a7dc762b",
+        "contract_hash": "fc9785d586e19dbcb98f8b39ac48f5c70bac955d4c4e29a599ccd9f2c69a73d8",
         "contract_mode": "enforce",
-        "dependency_snapshot_hash": "50c7e6e04ca36dee4a151af6bf0ac46476e41562d5f6353b1f0fcf901ab80026",
+        "dependency_snapshot_hash": "5042d3ee858a39127c2031bacd6a427f54f7300ca6c8240ed85f9f5f8c7f406c",
         "freshness": {
           "approval_subject_verified": true,
           "artifacts_current": true,
@@ -3027,67 +3060,67 @@
           "manifest_hash_verified": true
         },
         "native_approval": {
-          "approval_id": "28f4c83d-b1da-485c-818d-d62c74f78262",
-          "decide_route": "/approvals/28f4c83d-b1da-485c-818d-d62c74f78262/decide",
+          "approval_id": "8e58d971-e15b-4507-a785-c9dbfa75f74d",
+          "decide_route": "/approvals/8e58d971-e15b-4507-a785-c9dbfa75f74d/decide",
           "policy_version": "amc-release/v1",
           "status": "pending",
           "subject_bound": true
         },
         "payload_checks": [
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-asset_prompt_set",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-asset_prompt_set",
             "bytes_read": 1065,
             "detail": "hash recomputed from the stored payload",
             "hash_verified": true
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-brand_core",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-brand_core",
             "bytes_read": 2201,
             "detail": "hash recomputed from the stored payload",
             "hash_verified": true
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-business_model_spec",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-business_model_spec",
             "bytes_read": 10923,
             "detail": "hash recomputed from the stored payload",
             "hash_verified": true
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-campaign_package",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-campaign_package",
             "bytes_read": 13088,
             "detail": "hash recomputed from the stored payload",
             "hash_verified": true
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-design_system_spec",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_system_spec",
             "bytes_read": 1791,
             "detail": "hash recomputed from the stored payload",
             "hash_verified": true
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-design_token_set",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-design_token_set",
             "bytes_read": 1393,
             "detail": "hash recomputed from the stored payload",
             "hash_verified": true
           },
           {
-            "artifact_id": "art-afa450df-65d4-4613-a5c0-098df7511584-website_lockup_spec",
+            "artifact_id": "art-3c235ab0-da55-4d39-97d3-3d9fe555806f-website_lockup_spec",
             "bytes_read": 2996,
             "detail": "hash recomputed from the stored payload",
             "hash_verified": true
           },
           {
-            "artifact_id": "art-protected-afa450df-65d4-4613-a5c0-098df7511584",
+            "artifact_id": "art-protected-3c235ab0-da55-4d39-97d3-3d9fe555806f",
             "bytes_read": 54523,
             "detail": "hash recomputed from the stored payload",
             "hash_verified": true
           }
         ],
         "policy_version": "amc-release/v1",
-        "recomputed_manifest_hash": "d9067b4965c6253f3e4cbc7fdec00d8e819ddbf1b6a1e6db4332a81e9d65ce8e",
-        "ref": "release-candidate:afa450df-65d4-4613-a5c0-098df7511584",
+        "recomputed_manifest_hash": "401c926b594abcd180bb005f57f4ea7037aefa1069fff6d04046c108a7dc762b",
+        "ref": "release-candidate:3c235ab0-da55-4d39-97d3-3d9fe555806f",
         "release_authority": "agency/delivery: evaluate_release_predicate when the run resumes after /approvals/{id}/decide",
-        "run_id": "afa450df-65d4-4613-a5c0-098df7511584",
+        "run_id": "3c235ab0-da55-4d39-97d3-3d9fe555806f",
         "status": "CURRENT"
       },
       "subject_current": true
@@ -3096,12 +3129,12 @@
   },
   "task_detail": {
     "approval": {
-      "approval_id": "9eb763ef-d487-4034-acce-205783ed8129",
+      "approval_id": "24911509-29cd-473b-aebd-f7f8380d13f7",
       "decision": "approve",
       "reviewer": "afw-reviewer",
       "stale_reason": null,
       "status": "resolved",
-      "subject_hash": "98869ae784a6c94bdcb546d7c470854b500383417494b3806142c31beb2d198d"
+      "subject_hash": "0201838dec9f1523e2ab8bbfd46217e71290f006154722f9f4b7ea1cf1ca8a6f"
     },
     "binding": {
       "artifact_type": "research_brief",
@@ -3138,162 +3171,162 @@
     "events": [
       {
         "actor": "afw-author",
-        "created_at": "2026-10-24T04:46:44.129042+00:00",
-        "event_id": "pev-d0f47d819ddb41cab570660faa997eda",
+        "created_at": "2026-12-18T23:19:34.870955+00:00",
+        "event_id": "pev-80cfee15226246d59fa252f984958827",
         "event_type": "APPROVED",
         "payload": {
-          "approval_id": "9eb763ef-d487-4034-acce-205783ed8129",
+          "approval_id": "24911509-29cd-473b-aebd-f7f8380d13f7",
           "kind": "agency_framework.approved",
-          "plan_id": "afp-f81ad2687e6dbe4f1e678e9e",
+          "plan_id": "afp-986ab85427c22e59a1d1ee31",
           "reviewer": "afw-reviewer",
-          "subject_hash": "98869ae784a6c94bdcb546d7c470854b500383417494b3806142c31beb2d198d",
+          "subject_hash": "0201838dec9f1523e2ab8bbfd46217e71290f006154722f9f4b7ea1cf1ca8a6f",
           "task_id": "AGM-01-001",
           "version": 8
         },
-        "project_id": "proj-afw-dd6be44ca1",
+        "project_id": "proj-afw-01c10c989e",
         "sequence": 14,
-        "subject_ref": "agency-task:afp-f81ad2687e6dbe4f1e678e9e:AGM-01-001:v8",
+        "subject_ref": "agency-task:afp-986ab85427c22e59a1d1ee31:AGM-01-001:v8",
         "tenant_id": "tenant-events-test",
         "thread_id": null
       },
       {
         "actor": "afw-author",
-        "created_at": "2026-10-24T04:46:43.107374+00:00",
-        "event_id": "pev-aab8484573b44572874eea5a54957152",
+        "created_at": "2026-12-18T23:19:33.617699+00:00",
+        "event_id": "pev-ee7a8437ed2f4a9889543a2766cfc206",
         "event_type": "COMMENT",
         "payload": {
-          "approval_id": "9eb763ef-d487-4034-acce-205783ed8129",
+          "approval_id": "24911509-29cd-473b-aebd-f7f8380d13f7",
           "kind": "agency_framework.approval_requested",
-          "plan_id": "afp-f81ad2687e6dbe4f1e678e9e",
-          "subject_hash": "98869ae784a6c94bdcb546d7c470854b500383417494b3806142c31beb2d198d",
+          "plan_id": "afp-986ab85427c22e59a1d1ee31",
+          "subject_hash": "0201838dec9f1523e2ab8bbfd46217e71290f006154722f9f4b7ea1cf1ca8a6f",
           "task_id": "AGM-01-001",
           "version": 7
         },
-        "project_id": "proj-afw-dd6be44ca1",
+        "project_id": "proj-afw-01c10c989e",
         "sequence": 12,
-        "subject_ref": "agency-task:afp-f81ad2687e6dbe4f1e678e9e:AGM-01-001:v7",
+        "subject_ref": "agency-task:afp-986ab85427c22e59a1d1ee31:AGM-01-001:v7",
         "tenant_id": "tenant-events-test",
         "thread_id": null
       },
       {
         "actor": "afw-verifier",
-        "created_at": "2026-10-24T04:46:43.018699+00:00",
-        "event_id": "pev-74822e01fd724ed3aaf10760de9c21af",
+        "created_at": "2026-12-18T23:19:33.536503+00:00",
+        "event_id": "pev-3aee7d7437c0484ba010ef9db0606264",
         "event_type": "VERIFIED",
         "payload": {
           "kind": "agency_framework.verified",
           "origins": [
             "SYNTHETIC"
           ],
-          "plan_id": "afp-f81ad2687e6dbe4f1e678e9e",
-          "proof_hash": "98869ae784a6c94bdcb546d7c470854b500383417494b3806142c31beb2d198d",
+          "plan_id": "afp-986ab85427c22e59a1d1ee31",
+          "proof_hash": "0201838dec9f1523e2ab8bbfd46217e71290f006154722f9f4b7ea1cf1ca8a6f",
           "task_id": "AGM-01-001",
           "version": 6
         },
-        "project_id": "proj-afw-dd6be44ca1",
+        "project_id": "proj-afw-01c10c989e",
         "sequence": 10,
-        "subject_ref": "agency-task:afp-f81ad2687e6dbe4f1e678e9e:AGM-01-001:v6",
+        "subject_ref": "agency-task:afp-986ab85427c22e59a1d1ee31:AGM-01-001:v6",
         "tenant_id": "tenant-events-test",
         "thread_id": null
       },
       {
         "actor": "afw-author",
-        "created_at": "2026-10-24T04:46:42.973081+00:00",
-        "event_id": "pev-cc132e52ec6041568f48174366275e5f",
+        "created_at": "2026-12-18T23:19:33.485918+00:00",
+        "event_id": "pev-00ab75a0beaf426eb27103fe1adb7719",
         "event_type": "COMMENT",
         "payload": {
           "from": "ACTIVE",
           "kind": "agency_framework.transition",
-          "plan_id": "afp-f81ad2687e6dbe4f1e678e9e",
+          "plan_id": "afp-986ab85427c22e59a1d1ee31",
           "reason": "",
           "task_id": "AGM-01-001",
           "to": "IN_REVIEW",
           "version": 5
         },
-        "project_id": "proj-afw-dd6be44ca1",
+        "project_id": "proj-afw-01c10c989e",
         "sequence": 9,
-        "subject_ref": "agency-task:afp-f81ad2687e6dbe4f1e678e9e:AGM-01-001:v5",
+        "subject_ref": "agency-task:afp-986ab85427c22e59a1d1ee31:AGM-01-001:v5",
         "tenant_id": "tenant-events-test",
         "thread_id": null
       },
       {
         "actor": "afw-author",
-        "created_at": "2026-10-24T04:46:42.927282+00:00",
-        "event_id": "pev-8fa5d478ad37453d890b555a6b88c745",
+        "created_at": "2026-12-18T23:19:33.430178+00:00",
+        "event_id": "pev-58b424ec0ba1482694c8b543cf4eba5f",
         "event_type": "COMMENT",
         "payload": {
           "artifact_refs": [],
           "decision_refs": [],
           "evidence_refs": [
-            "knowledge:kn-4b16ba8d675b47e8979b"
+            "knowledge:kn-a8bc1d290df949ba8ca0"
           ],
           "kind": "agency_framework.refs",
-          "plan_id": "afp-f81ad2687e6dbe4f1e678e9e",
+          "plan_id": "afp-986ab85427c22e59a1d1ee31",
           "task_id": "AGM-01-001",
           "version": 4
         },
-        "project_id": "proj-afw-dd6be44ca1",
+        "project_id": "proj-afw-01c10c989e",
         "sequence": 8,
-        "subject_ref": "agency-task:afp-f81ad2687e6dbe4f1e678e9e:AGM-01-001:v4",
+        "subject_ref": "agency-task:afp-986ab85427c22e59a1d1ee31:AGM-01-001:v4",
         "tenant_id": "tenant-events-test",
         "thread_id": null
       },
       {
         "actor": "afw-author",
-        "created_at": "2026-10-24T04:46:42.879628+00:00",
-        "event_id": "pev-a32b42fbeecf40f6a1f70f43303345d3",
+        "created_at": "2026-12-18T23:19:33.373489+00:00",
+        "event_id": "pev-5c53c5bb60fc4726bd1b424ea907c509",
         "event_type": "WORK_STARTED",
         "payload": {
           "from": "READY",
           "kind": "agency_framework.transition",
-          "plan_id": "afp-f81ad2687e6dbe4f1e678e9e",
+          "plan_id": "afp-986ab85427c22e59a1d1ee31",
           "reason": "",
           "task_id": "AGM-01-001",
           "to": "ACTIVE",
           "version": 3
         },
-        "project_id": "proj-afw-dd6be44ca1",
+        "project_id": "proj-afw-01c10c989e",
         "sequence": 7,
-        "subject_ref": "agency-task:afp-f81ad2687e6dbe4f1e678e9e:AGM-01-001:v3",
+        "subject_ref": "agency-task:afp-986ab85427c22e59a1d1ee31:AGM-01-001:v3",
         "tenant_id": "tenant-events-test",
         "thread_id": null
       },
       {
         "actor": "afw-author",
-        "created_at": "2026-10-24T04:46:42.837230+00:00",
-        "event_id": "pev-55a6b144bbe146fe9bcb09356a5fbde5",
+        "created_at": "2026-12-18T23:19:33.329932+00:00",
+        "event_id": "pev-b047e7047afe4e449b66b988737f7d6f",
         "event_type": "COMMENT",
         "payload": {
           "from": "BACKLOG",
           "kind": "agency_framework.transition",
-          "plan_id": "afp-f81ad2687e6dbe4f1e678e9e",
+          "plan_id": "afp-986ab85427c22e59a1d1ee31",
           "reason": "",
           "task_id": "AGM-01-001",
           "to": "READY",
           "version": 2
         },
-        "project_id": "proj-afw-dd6be44ca1",
+        "project_id": "proj-afw-01c10c989e",
         "sequence": 6,
-        "subject_ref": "agency-task:afp-f81ad2687e6dbe4f1e678e9e:AGM-01-001:v2",
+        "subject_ref": "agency-task:afp-986ab85427c22e59a1d1ee31:AGM-01-001:v2",
         "tenant_id": "tenant-events-test",
         "thread_id": null
       },
       {
         "actor": "afw-author",
-        "created_at": "2026-10-24T04:46:42.652877+00:00",
-        "event_id": "pev-a76c5812e755439dbcc67d9fbe82d334",
+        "created_at": "2026-12-18T23:19:33.202804+00:00",
+        "event_id": "pev-9dcc50fa18784d52abe2bafa0981d10e",
         "event_type": "COMMENT",
         "payload": {
           "applicability": "REQUIRED",
           "kind": "agency_framework.applicability",
-          "plan_id": "afp-f81ad2687e6dbe4f1e678e9e",
+          "plan_id": "afp-986ab85427c22e59a1d1ee31",
           "reason": "core",
           "task_id": "AGM-01-001",
           "version": 1
         },
-        "project_id": "proj-afw-dd6be44ca1",
+        "project_id": "proj-afw-01c10c989e",
         "sequence": 3,
-        "subject_ref": "agency-task:afp-f81ad2687e6dbe4f1e678e9e:AGM-01-001:v1",
+        "subject_ref": "agency-task:afp-986ab85427c22e59a1d1ee31:AGM-01-001:v1",
         "tenant_id": "tenant-events-test",
         "thread_id": null
       }
@@ -3302,45 +3335,45 @@
       "applicability": "REQUIRED",
       "applicability_by": "afw-author",
       "applicability_reason": "core",
-      "approval_ref": "9eb763ef-d487-4034-acce-205783ed8129",
+      "approval_ref": "24911509-29cd-473b-aebd-f7f8380d13f7",
       "artifact_refs": [],
       "assignee_role": "market_researcher",
       "blocked_from": null,
-      "created_at": "2026-10-24T04:46:42.599572+00:00",
+      "created_at": "2026-12-18T23:19:33.149175+00:00",
       "decision_refs": [],
       "evidence_refs": [
-        "knowledge:kn-4b16ba8d675b47e8979b"
+        "knowledge:kn-a8bc1d290df949ba8ca0"
       ],
       "module_id": "AGM-01",
-      "plan_id": "afp-f81ad2687e6dbe4f1e678e9e",
-      "project_id": "proj-afw-dd6be44ca1",
+      "plan_id": "afp-986ab85427c22e59a1d1ee31",
+      "project_id": "proj-afw-01c10c989e",
       "stage_gate": "01_DISCOVERY",
       "state": "APPROVED",
       "status_reason": null,
       "submitted_by": "afw-author",
       "task_id": "AGM-01-001",
       "tenant_id": "tenant-events-test",
-      "updated_at": "2026-10-24T04:46:44.127989+00:00",
+      "updated_at": "2026-12-18T23:19:34.869820+00:00",
       "updated_by": "afw-author",
       "verification": {
-        "at": "2026-10-24T04:46:43.016374+00:00",
+        "at": "2026-12-18T23:19:33.532459+00:00",
         "checks": [
           {
             "attachable": true,
-            "content_hash": "aa0767c9cc549ee8bc2c9a3a6bf144d658baa0c26b566cf77419333234339d77",
+            "content_hash": "74d8ba63ac6954d19ee7a42791f4ace924d3a001a1de2eac3ab600af96b02b95",
             "detail": "1 claim(s), rights OPEN_LICENSE",
             "fresh_until": "2027-10-20T00:00:00+00:00",
             "kind": "knowledge",
             "ok": true,
             "origin": "SYNTHETIC",
-            "ref": "knowledge:kn-4b16ba8d675b47e8979b",
+            "ref": "knowledge:kn-a8bc1d290df949ba8ca0",
             "status": "OK"
           }
         ],
         "origins": [
           "SYNTHETIC"
         ],
-        "proof_hash": "98869ae784a6c94bdcb546d7c470854b500383417494b3806142c31beb2d198d",
+        "proof_hash": "0201838dec9f1523e2ab8bbfd46217e71290f006154722f9f4b7ea1cf1ca8a6f",
         "result": "PASSED",
         "verified_by": "afw-verifier"
       },
@@ -3349,13 +3382,13 @@
     "ref_checks": [
       {
         "attachable": true,
-        "content_hash": "aa0767c9cc549ee8bc2c9a3a6bf144d658baa0c26b566cf77419333234339d77",
+        "content_hash": "74d8ba63ac6954d19ee7a42791f4ace924d3a001a1de2eac3ab600af96b02b95",
         "detail": "1 claim(s), rights OPEN_LICENSE",
         "fresh_until": "2027-10-20T00:00:00+00:00",
         "kind": "knowledge",
         "ok": true,
         "origin": "SYNTHETIC",
-        "ref": "knowledge:kn-4b16ba8d675b47e8979b",
+        "ref": "knowledge:kn-a8bc1d290df949ba8ca0",
         "status": "OK"
       }
     ],
@@ -3364,11 +3397,66 @@
     ],
     "upstream_modules": {}
   },
+  "task_execution": {
+    "execution": {
+      "content_hash": "42ddec75b17486cd404a6fc4af20ec0615f3b5f47493ee5b5df11bdd75a4c6fd",
+      "inputs": [
+        "artifact:art-proj-afw-01c10c989e-pricing-page@v1"
+      ],
+      "kind": "agency_framework.executed",
+      "module_id": "AGM-11",
+      "output_ref": "artifact:art-proj-afw-01c10c989e-foundry-afw-2cd31ce602dd0186674d5610@v1",
+      "report_passed": false,
+      "role": "brand_safety_reviewer",
+      "scope": "titles, meta descriptions, a single h1, canonical, lang, viewport, image alt and internal links within the supplied pages; not content quality, rankings or search demand",
+      "skill": "seo_audit",
+      "store_action": "created",
+      "validators": [
+        {
+          "detail": "report carries findings and a verdict",
+          "passed": true,
+          "validator": "report_wellformed"
+        },
+        {
+          "detail": "search demand reported as a provider gap",
+          "passed": true,
+          "validator": "seo_no_fabricated_demand"
+        }
+      ]
+    },
+    "task": {
+      "applicability": "REQUIRED",
+      "applicability_by": "afw-author",
+      "applicability_reason": "site audit",
+      "approval_ref": null,
+      "artifact_refs": [
+        "artifact:art-proj-afw-01c10c989e-foundry-afw-2cd31ce602dd0186674d5610@v1"
+      ],
+      "assignee_role": "brand_safety_reviewer",
+      "blocked_from": null,
+      "created_at": "2026-12-18T23:19:33.149175+00:00",
+      "decision_refs": [],
+      "evidence_refs": [],
+      "module_id": "AGM-11",
+      "plan_id": "afp-986ab85427c22e59a1d1ee31",
+      "project_id": "proj-afw-01c10c989e",
+      "stage_gate": "03_PRODUCTION",
+      "state": "ACTIVE",
+      "status_reason": null,
+      "submitted_by": null,
+      "task_id": "AGM-11-004",
+      "tenant_id": "tenant-events-test",
+      "updated_at": "2026-12-18T23:19:38.278085+00:00",
+      "updated_by": "afw-author",
+      "verification": null,
+      "version": 4
+    }
+  },
   "task_list": {
     "items": [
       {
         "applicability": "REQUIRED",
-        "approval_ref": "9eb763ef-d487-4034-acce-205783ed8129",
+        "approval_ref": "24911509-29cd-473b-aebd-f7f8380d13f7",
         "assignee_role": "market_researcher",
         "definition_source": "user_supplied",
         "module_id": "AGM-01",
@@ -3381,7 +3469,7 @@
         "status_reason": null,
         "task_id": "AGM-01-001",
         "title": "Conduct stakeholder interviews and establish the business brief",
-        "updated_at": "2026-10-24T04:46:44.127989+00:00",
+        "updated_at": "2026-12-18T23:19:34.869820+00:00",
         "version": 8
       },
       {
@@ -3399,7 +3487,7 @@
         "status_reason": null,
         "task_id": "AGM-01-002",
         "title": "Document mission, vision, values, history and existing brand equity",
-        "updated_at": "2026-10-24T04:46:42.599572+00:00",
+        "updated_at": "2026-12-18T23:19:33.149175+00:00",
         "version": 0
       },
       {
@@ -3417,7 +3505,7 @@
         "status_reason": null,
         "task_id": "AGM-01-003",
         "title": "Inventory products, services, revenue streams and pricing",
-        "updated_at": "2026-10-24T04:46:42.599572+00:00",
+        "updated_at": "2026-12-18T23:19:33.149175+00:00",
         "version": 0
       }
     ]
