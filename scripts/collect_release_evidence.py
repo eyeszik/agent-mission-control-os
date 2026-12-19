@@ -10,6 +10,9 @@ The output is unsigned evidence plus a fail-closed status. It authorizes nothing
 release still needs a signed bundle from an externally held key, operational
 evidence from the target environment and an authorized human approval.
 Exit code 0 means the evidence was collected, not that a release is permitted.
+Exit code 3 means GitHub could not be read completely; the error names the failure
+class (AUTH_REQUIRED, ACCESS_DENIED, ACCESS_AMBIGUOUS, RATE_LIMITED, INCOMPLETE_RESPONSE, ...)
+and nothing is written, so partial evidence never reaches the release status.
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ import argparse
 import json
 import os
 import sys
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -28,19 +32,60 @@ sys.path.insert(0, str(ROOT))
 from services.langgraph.agency.ace_evidence import gate_results_from_check_runs, production_status  # noqa: E402
 
 
+class CollectionError(Exception):
+    """The check runs could not be collected completely. No evidence is written."""
+
+    def __init__(self, category: str, detail: str) -> None:
+        super().__init__(f"{category}: {detail}")
+        self.category = category
+
+
+def _classify_http(code: int, headers: object) -> str:
+    """Name what an HTTP failure can and cannot prove. A 404 with a token is ambiguous:
+    GitHub answers 404 for a private repository the token cannot see, so it proves
+    neither that the repository is gone nor that the token expired."""
+    get = getattr(headers, "get", lambda _k, _d=None: None)
+    if code == 401:
+        return "AUTH_REQUIRED"
+    if code == 429 or (code == 403 and get("x-ratelimit-remaining") == "0"):
+        return "RATE_LIMITED"
+    if code == 403 and get("retry-after") is not None:
+        return "SECONDARY_RATE_LIMITED"
+    return {403: "ACCESS_DENIED", 404: "ACCESS_AMBIGUOUS"}.get(
+        code, "PROVIDER_UNAVAILABLE" if 500 <= code < 600 else "UNKNOWN")
+
+
+def _get_page(url: str, token: str) -> dict:
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}",
+                                               "Accept": "application/vnd.github+json",
+                                               "X-GitHub-Api-Version": "2022-11-28"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - fixed https host
+            return json.loads(resp.read().decode())
+    except urllib.error.HTTPError as exc:
+        raise CollectionError(_classify_http(exc.code, exc.headers), f"HTTP {exc.code} for {url}") from exc
+    except urllib.error.URLError as exc:
+        raise CollectionError("NETWORK_FAILURE", f"{exc.reason} for {url}") from exc
+    except TimeoutError as exc:
+        raise CollectionError("NETWORK_TIMEOUT", f"no response within 15s for {url}") from exc
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise CollectionError("INVALID_RESPONSE", f"{type(exc).__name__} for {url}") from exc
+
+
 def _fetch(repo: str, sha: str, token: str) -> list[dict]:
+    """Every check run GitHub reports for the SHA, or CollectionError. A page that ends
+    the listing before ``total_count`` is reached is a truncated response, not a short list."""
     runs: list[dict] = []
     page = 1
     while True:
-        req = urllib.request.Request(
-            f"https://api.github.com/repos/{repo}/commits/{sha}/check-runs?per_page=100&page={page}",
-            headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
-                     "X-GitHub-Api-Version": "2022-11-28"})
-        with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 - fixed https host
-            body = json.loads(resp.read().decode())
-        runs += body.get("check_runs", [])
-        if len(runs) >= int(body.get("total_count", 0)) or not body.get("check_runs"):
+        url = f"https://api.github.com/repos/{repo}/commits/{sha}/check-runs?per_page=100&page={page}"
+        body = _get_page(url, token)
+        total, batch = int(body.get("total_count", 0)), body.get("check_runs") or []
+        runs += batch
+        if len(runs) >= total:
             return runs
+        if not batch:
+            raise CollectionError("INCOMPLETE_RESPONSE", f"got {len(runs)} of {total} check runs for {sha}")
         page += 1
 
 
@@ -61,7 +106,11 @@ def main(argv: list[str] | None = None) -> int:
         if not token:
             print("error: pass --check-runs or set GITHUB_TOKEN", file=sys.stderr)
             return 2
-        runs = _fetch(args.repo, args.sha, token)
+        try:
+            runs = _fetch(args.repo, args.sha, token)
+        except CollectionError as exc:
+            print(f"error: {exc}; no evidence written", file=sys.stderr)
+            return 3
 
     collected = gate_results_from_check_runs(runs, sha=args.sha)
     now = datetime.now(timezone.utc)
