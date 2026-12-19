@@ -217,6 +217,27 @@ export const AfInstanceSchema = z.object({
   updated_at: z.string(),
 });
 
+// POST /plans/{plan}/tasks/{task}/execute (UALO A04): the qualified local method ran,
+// its report is stored and attached; the task stays ACTIVE until review and verify.
+export const AfExecutionReceiptSchema = z.object({
+  kind: z.literal('agency_framework.executed'),
+  module_id: z.string(),
+  skill: z.string(),
+  role: z.string(),
+  scope: z.string(),
+  inputs: z.array(z.string()),
+  output_ref: z.string(),
+  content_hash: z.string(),
+  store_action: z.enum(['created', 'revised', 'reused_unchanged']),
+  validators: z.array(z.object({ validator: z.string(), passed: z.boolean(), detail: z.string() })),
+  report_passed: z.boolean(),
+});
+
+export const AfTaskExecutionSchema = z.object({
+  task: AfInstanceSchema,
+  execution: AfExecutionReceiptSchema,
+});
+
 export const AfEventSchema = z.object({
   event_id: z.string(),
   sequence: z.number().int(),

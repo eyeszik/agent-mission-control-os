@@ -36,7 +36,9 @@ from services.langgraph.tests.framework_support import (
     evidence,
     instantiate,
     key,
+    move,
     ok,
+    version,
 )
 from services.langgraph.tests.test_unified_delivery import (  # noqa: F401 - fixture
     ABSENT_PHRASE,
@@ -94,6 +96,11 @@ def capture(monkeypatch) -> dict:
     ok(client.post(f"/agency-framework/plans/{plan_id}/measurements", headers=key(), json={
         "metric_input": "eligible_sessions", "value": 400, "unit": "count", "window": "2026-09",
         "source_ref": "synthetic://fixture/analytics"}), 201)
+    apply(plan_id, [("AGM-11-004", "REQUIRED", "site audit")])
+    ok(move(plan_id, "AGM-11-004", "READY"))
+    ok(move(plan_id, "AGM-11-004", "ACTIVE"))
+    execution = ok(client.post(f"/agency-framework/plans/{plan_id}/tasks/AGM-11-004/execute", headers=key(), json={
+        "expected_version": version(plan_id, "AGM-11-004"), "input_refs": [page]}))
     tasks = ok(client.get(f"/agency-framework/plans/{plan_id}/tasks", params={"module_id": "AGM-01"}))
     # A review bound to a sealed delivery release candidate (a real enforce-mode run in this project).
     monkeypatch.setenv("AMC_CONTRACT_MODE", "enforce")
@@ -112,6 +119,7 @@ def capture(monkeypatch) -> dict:
         "plan_list": ok(client.get("/agency-framework/plans", params={"project_id": project_id})),
         "task_list": {"items": tasks["items"][:3]},
         "task_detail": ok(client.get(f"/agency-framework/plans/{plan_id}/tasks/AGM-01-001")),
+        "task_execution": execution,
         "applicability": applicability,
         "gates": ok(client.get(f"/agency-framework/plans/{plan_id}/gates")),
         "audit": {"events": ok(client.get(f"/agency-framework/plans/{plan_id}/audit"))["events"][:5]},
@@ -146,7 +154,7 @@ def test_recorded_fixture_matches_live_responses(afw, monkeypatch, provider_succ
 
 def test_every_framework_route_requires_authentication_wiring():
     paths = [p for p in app.openapi()["paths"] if p.startswith("/agency-framework")]
-    assert len(paths) == 24
+    assert len(paths) == 25
     for path, ops in app.openapi()["paths"].items():
         if not path.startswith("/agency-framework"):
             continue

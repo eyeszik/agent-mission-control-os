@@ -14,6 +14,7 @@ import {
   AfReleaseCandidateInspectionSchema,
   AfTaskDefinitionSchema,
   AfTaskDetailSchema,
+  AfTaskExecutionSchema,
   AfTaskListSchema,
 } from '../src/schemas/agencyFramework';
 
@@ -27,6 +28,7 @@ describe('Agency framework Zod twins parse real backend responses', () => {
     ['plan list', AfPlanListSchema, fixture.plan_list],
     ['task list', AfTaskListSchema, fixture.task_list],
     ['task detail', AfTaskDetailSchema, fixture.task_detail],
+    ['task execution', AfTaskExecutionSchema, fixture.task_execution],
     ['applicability result', AfApplicabilityResultSchema, fixture.applicability],
     ['gates', AfGatesSchema, fixture.gates],
     ['audit', AfAuditSchema, fixture.audit],
