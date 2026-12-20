@@ -15,7 +15,8 @@
 | Data-effect count 13 vs 2 | RECONCILED: 2 is authoritative. The superseding record is in `05_migration_integrity.md`; the historical artifact is not rewritten |
 | Independent rehearsal | PASS (PG 16.15; PG 17 was unavailable, see residual R1) |
 | Seven verifier gates, compileall, ruff | PASS |
-| CI on master `4a27d8fc` | 12/13 green. `Backend on PostgreSQL` was in progress at inspection, so UNVERIFIED |
+| CI on master `4a27d8fc` | 13/13 green (`Backend on PostgreSQL` finished success at 2026-12-12T06:33Z, after the report was written) |
+| CI on the remediation, master `779a017b` (contains #372 and #375) | **13/13 green**, including Backend and Backend on PostgreSQL (verified 2026-12-17) |
 | CI on PR #369 head | Only CodeQL ran, because the PR conflicts with master. Main CI: NOT_RUN |
 | B1 target identity | BLOCKED: `get_project(wttopdrzbsevxggfoejm)` was refused (no permission) |
 | B2 backup | BLOCKED: no read access to the target |
