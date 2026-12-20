@@ -54,13 +54,23 @@ def _head_after_lost_create(artifact_id: str, exc: Exception) -> dict:
     return head
 
 
+# Project OS statuses set by dependency invalidation (hard -> invalidated, soft -> review_required).
+STALE_STATUSES = frozenset({"invalidated", "review_required"})
+
+
 def store(principal: Principal, project_id: str, name: str, data: bytes, *, mime: str, artifact_type: str, subtype: str,
           adapter: StorageAdapter, depends_on: tuple[str, ...] = (), v2: Optional[dict] = None,
-          expect_head_hash: Optional[str] = None) -> dict:
+          expect_head_hash: Optional[str] = None, refresh_stale: bool = False) -> dict:
     """Create, revise (bytes changed) or reuse (bytes unchanged) a project artifact. Returns its head and what happened.
 
     ``expect_head_hash`` (optional) is the content hash the caller computed its change from. When a head exists and
     differs, ``StaleArtifactVersionError`` is raised before anything is revised (a lost update is refused, not merged).
+
+    ``refresh_stale`` (opt-in, A13): a caller that has just regenerated the bytes from current, verified inputs may
+    clear an ``invalidated`` / ``review_required`` head whose bytes happen to be unchanged. Without it the unchanged
+    bytes are reused and the head stays invalidated forever, because only a revision resets the status. The refresh
+    is an ordinary ``revise`` (new version, same content hash), so approvals bound to the old version go stale and
+    hard dependents are invalidated by the usual blast radius. Callers must refuse to regenerate from stale inputs.
     """
     from services.langgraph.persistence.agency_kernel import StaleArtifactVersionError, get_artifact
     from services.langgraph.persistence.projects import (
@@ -92,7 +102,7 @@ def store(principal: Principal, project_id: str, name: str, data: bytes, *, mime
                     "action": "created", "invalidated": []}
         if head.get("content_hash") != stored.content_hash:
             raise StaleArtifactVersionError(f"{artifact_id}: created concurrently with other content")
-    if head.get("content_hash") == stored.content_hash:
+    if head.get("content_hash") == stored.content_hash and not (refresh_stale and head.get("status") in STALE_STATUSES):
         return {"artifact_id": artifact_id, "version": int(head["version"]), "content_hash": stored.content_hash,
                 "action": "reused_unchanged", "invalidated": []}
     revised = revise_project_artifact(project_id=project_id, artifact_id=artifact_id, actor=principal.user_id, adapter=adapter,
