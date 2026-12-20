@@ -584,7 +584,7 @@
     },
     {
       "path": "services/langgraph/agency/foundry/studio.py",
-      "git_blob_sha": "693ef2045b61da98ecc950c76d4087619d0de9a6"
+      "git_blob_sha": "e591ae1cb15b0bbcfccf15f3d55a1eb90c010549"
     },
     {
       "path": "services/langgraph/agency/full_service.py",
@@ -888,7 +888,7 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/brandbook/service.py",
-      "git_blob_sha": "82ae761d003c180f388cfc4832b3a8d3436ed99c"
+      "git_blob_sha": "6251b856b9a9835baa800cf7ee93ba382b63e12f"
     },
     {
       "path": "services/langgraph/agency/vnexus/creative_service.py",
