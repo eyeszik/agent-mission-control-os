@@ -123,7 +123,10 @@ def test_a_legacy_edge_detects_a_later_revision_through_every_consumer(world):
                     json={"scope": "brand", "scope_ref": world["brand"], "project_id": world["owner"],
                           "request": {"objective": "Launch", "medium": "POSTER"}})
     assert r.status_code == 409 and r.json()["error"]["code"] == "VNEXUS_BLOCKED"
-    assert _invalidate(world).json()["result"]["invalidated"] == [art_id]
+    invalidated = _invalidate(world).json()["result"]["invalidated"]
+    assert art_id in invalidated
+    # the production book read above is linked to the genome (slice 9), so it is reached too
+    assert any("-book-" in a for a in invalidated)
     assert get_artifact(art_id)["status"] == "invalidated"
 
 
