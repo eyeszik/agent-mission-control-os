@@ -66,7 +66,22 @@ def test_the_latest_attempt_of_a_rerun_decides():
     retry = dict(runs[0], id=99, conclusion="failure", completed_at="2026-10-15T01:00:00Z")
     assert _gates(gate_results_from_check_runs(runs + [retry], sha=SHA))["backend_sqlite"] == "FAIL"
     first_failed = dict(runs[0], id=98, conclusion="failure", completed_at="2026-10-14T23:00:00Z")
-    assert _gates(gate_results_from_check_runs(runs + [first_failed], sha=SHA))["backend_sqlite"] == "PASS"
+    green_retry = dict(runs[0], id=99, completed_at="2026-10-15T01:00:00Z")
+    assert _gates(gate_results_from_check_runs(runs[1:] + [first_failed, green_retry], sha=SHA))["backend_sqlite"] == "PASS"
+
+
+@pytest.mark.parametrize("newer, expected", [("failure", "FAIL"), ("success", "PASS")])
+def test_an_older_attempt_still_running_does_not_hide_a_newer_result(newer, expected):
+    # Overlapping runs (push and pull_request on the same head) can leave an older attempt
+    # running after a newer one finished. Recency is creation order (check-run id), not state.
+    runs = _runs()
+    older_running = dict(runs[0], id=98, status="in_progress", conclusion=None, completed_at=None,
+                         started_at="2026-10-15T00:30:00Z")
+    newer_done = dict(runs[0], id=99, conclusion=newer, started_at="2026-10-15T00:40:00Z",
+                      completed_at="2026-10-15T01:00:00Z")
+    collected = gate_results_from_check_runs(runs[1:] + [older_running, newer_done], sha=SHA)
+    assert _gates(collected)["backend_sqlite"] == expected
+    assert "NOT_COMPLETED" not in [p.problem for p in collected.problems]
 
 
 def test_a_newer_rerun_still_running_outranks_an_older_completed_attempt():

@@ -62,10 +62,12 @@ class CollectedGates(StrictModel):
 
 
 def _latest(runs: list[Mapping[str, Any]]) -> Mapping[str, Any]:
-    """The authoritative attempt. An attempt still queued or running ranks above every
-    completed one: a rerun in progress supersedes the older result it will replace."""
-    return max(runs, key=lambda r: (not r.get("completed_at"), str(r.get("completed_at") or ""),
-                                    str(r.get("started_at") or ""), int(r.get("id") or 0)))
+    """The authoritative attempt: the newest one, whatever its state. GitHub assigns
+    check-run ids in creation order, so a rerun in progress supersedes the older result
+    it will replace, and an older attempt still running (overlapping push and pull_request
+    runs) never hides a newer finished one. Times only break a missing or equal id."""
+    return max(runs, key=lambda r: (int(r.get("id") or 0), str(r.get("started_at") or ""),
+                                    str(r.get("completed_at") or "")))
 
 
 def _run_status(name: str, run: Mapping[str, Any], problems: list[CheckRunProblem]) -> str:

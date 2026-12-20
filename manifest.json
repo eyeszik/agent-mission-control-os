@@ -324,7 +324,7 @@
     },
     {
       "path": "services/langgraph/agency/ace_evidence.py",
-      "git_blob_sha": "4c74c6a3badf2c70836ffce6fb0b908a05f59299"
+      "git_blob_sha": "60102f4d74c3c1110ab9e1a3339f5ddf05d2b99d"
     },
     {
       "path": "services/langgraph/agency/ace_release.py",
@@ -1260,7 +1260,7 @@
     },
     {
       "path": "services/langgraph/tests/test_ace100_evidence.py",
-      "git_blob_sha": "c1013151ac8cb057bdfe7a8a38af1e8b3bf82a75"
+      "git_blob_sha": "e382ca4ee10427dd63f71731011ad557e7c491df"
     },
     {
       "path": "services/langgraph/tests/test_ace100_uncertainty.py",
