@@ -117,8 +117,10 @@ def _put(principal: Principal, project_id: str, name: str, data: bytes, kind: st
     if len(f"foundry-{name}") > 64:
         raise ValueError(f"artifact key {name!r} would be truncated by Project OS and could collide")
     assert_role_may_produce(role, artifact_type)
+    # refresh_stale: a build only runs from inputs that are current (production refuses stale research in
+    # ``context``), so a regenerated, byte-identical output clears the invalidation the research sweep left (A13).
     entry = store(principal, project_id, name, data, mime=mime, artifact_type=artifact_type, subtype=f"vnexus_brandbook_{kind}",
-                  adapter=_adapter(), depends_on=depends_on, expect_head_hash=expect_head_hash)
+                  adapter=_adapter(), depends_on=depends_on, expect_head_hash=expect_head_hash, refresh_stale=True)
     return {**entry, "sha256": hashlib.sha256(data).hexdigest()}
 
 
@@ -207,6 +209,21 @@ def propose_draft(principal: Principal, brand_id: str, *, scope: Scope, scope_re
     return genome_service.create_draft(principal, brand_id, scope=scope, scope_ref=scope_ref, document=doc)
 
 
+def _require_current_research(layers: list) -> None:
+    """A production book is not built from a genome whose cited research went stale (A13).
+
+    The same rule every other production path applies (``production._require_current_research``). It also keeps a
+    rebuild from clearing the invalidation the research sweep left on the stored book, which ``_put`` would otherwise
+    refresh. Preview builds are not deliverables and stay available for revising the genome.
+    """
+    from ..production import research_findings
+
+    findings = research_findings(layers)
+    if findings:
+        raise BrandBookBlocked("the approved genome cites research that no longer resolves; revise it before producing",
+                               {"evidence_findings": findings})
+
+
 def context(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, project_id: str, mode: Mode,
             preview_version_id: Optional[str] = None, manifest: PageManifest = DEFAULT_MANIFEST) -> compiler.BookContext:
     brand = genome_service.brand_for(principal, brand_id)
@@ -220,6 +237,7 @@ def context(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str
         if resolution.blocking:
             raise BrandBookBlocked("the approved genome has blocking findings",
                                    {"blocking": [f.model_dump(mode="json") for f in resolution.blocking]})
+        _require_current_research(layers)
     approved = dict(resolution.values) if layers else {}
     proposed: dict[str, Any] = {}
     proposal_ref = None
@@ -365,6 +383,43 @@ def _sections_sha(sections: list[tuple[str, str]]) -> str:
     return canonical_hash([[k, html] for k, html in sections])
 
 
+def _stale_head(artifact_id: str) -> Optional[str]:
+    """The Project OS status of an artifact that dependency invalidation marked stale, else None."""
+    from services.langgraph.agency.foundry.studio import STALE_STATUSES
+    from services.langgraph.persistence.agency_kernel import get_artifact
+
+    head = get_artifact(artifact_id)
+    return head["status"] if head is not None and head.get("status") in STALE_STATUSES else None
+
+
+def _link_book(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, book_artifact_id: str) -> list[str]:
+    """Book -DERIVED_FROM-> every approved genome version it was built from, so research invalidation reaches it (A13).
+
+    Reuses ``production.link_output`` (the link every production output gets), so ``research/regeneration`` names the
+    book through ``Graph.impact`` and ``research/invalidate`` / the sweep invalidate it and its ``depends_on``
+    descendants (package, PDF, build record, release). Every layer is linked, not only the narrowest, because research
+    cited by a broader layer reaches the book too. Idempotent: a version already linked to this book adds nothing.
+    """
+    from ..creative_service import _graph
+    from ..graph import EdgeKind, NodeKind
+    from ..production import link_output
+
+    _, layers = genome_service.resolve_scope(principal, brand_id, scope=scope, scope_ref=scope_ref)
+    g = _graph(brand_id)
+    linked = {e.dst_node_id for e in g.edges if e.kind is EdgeKind.DERIVED_FROM and e.src_node_id in g.nodes
+              and g.nodes[e.src_node_id].kind is NodeKind.ASSET and g.nodes[e.src_node_id].attributes.get("ref") == book_artifact_id}
+    versions = {n.attributes.get("ref"): n.node_id for n in g.nodes.values() if n.kind is NodeKind.GENOME_VERSION}
+    created = []
+    for layer in layers:
+        node_id = versions.get(layer.version_id)
+        if node_id is None or node_id in linked:
+            continue
+        created.append(link_output(principal, brand_id, label=f"brand book {scope.value}:{scope_ref}", kind=NodeKind.ASSET,
+                                   ref=book_artifact_id, attributes={"output": "vnexus_brandbook"},
+                                   genome_version_id=layer.version_id, job_id=None))
+    return created
+
+
 def build(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, project_id: str, mode: Mode,
           preview_version_id: Optional[str] = None, measure: bool = True, capture: Optional[bool] = None,
           interrupt_after: Optional[int] = None) -> dict[str, Any]:
@@ -502,6 +557,8 @@ def build(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, 
         ordered = [s for pg in book.pages for _, s in sections.get(pg.page_id, [])]
         book_html = render.book_html(ordered, title=f"{ctx.brand_name} brand guidelines", style=style)
         book_entry = _put(principal, project_id, f"{base}-book-html", book_html.encode(), "book")
+        if mode is Mode.PRODUCTION:
+            _link_book(principal, brand_id, scope=scope, scope_ref=scope_ref, book_artifact_id=book_entry["artifact_id"])
         package_bytes = (json.dumps(book.model_dump(mode="json"), sort_keys=True, indent=2, ensure_ascii=False) + "\n").encode()
         package_entry = _put(principal, project_id, f"{base}-package", package_bytes, "package",
                              depends_on=(book_entry["artifact_id"],))
@@ -510,7 +567,8 @@ def build(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, 
         if mode is Mode.PRODUCTION and can_measure:
             prior = _read(project_id, f"{base}-build")
             prior_doc = json.loads(prior[0]) if prior else {}
-            if prior_doc.get("book", {}).get("sha256") == book_entry["sha256"] and prior_doc.get("pdf"):
+            if prior_doc.get("book", {}).get("sha256") == book_entry["sha256"] and prior_doc.get("pdf") \
+                    and not _stale_head(prior_doc["pdf"]["artifact_id"]):
                 pdf = prior_doc["pdf"]
             else:
                 from services.langgraph.agency.visual.browser import render_pdf
@@ -615,6 +673,8 @@ def freshness(principal: Principal, record: dict[str, Any]) -> dict[str, Any]:
     Hashes prove identity, not approval. Research is re-resolved on every read (A13): a cited
     ``knowledge:`` item or ``strategy.decision:`` that stopped resolving makes the book stale even
     though the genome itself did not change, so approval and release refuse it until the genome is revised.
+    A book artifact that Project OS dependency invalidation marked stale (``research/invalidate``, the sweep,
+    or a hard upstream revision) adds ``BOOK_INVALIDATED`` / ``BOOK_REVIEW_REQUIRED``.
     """
     from ..production import research_findings
 
@@ -632,6 +692,9 @@ def freshness(principal: Principal, record: dict[str, Any]) -> dict[str, Any]:
     stored = _read(record["project_id"], f"{_base(record['brand_id'], Scope(record['scope']), record['scope_ref'], Mode(record['mode']))}-book-html")
     if stored is None or hashlib.sha256(stored[0]).hexdigest() != record["book"]["sha256"]:
         reasons.append("BOOK_BYTES_CHANGED")
+    status = _stale_head(record["book"]["artifact_id"])
+    if status:
+        reasons.append(f"BOOK_{status.upper()}")  # invalidated through Project OS (e.g. the research sweep)
     return {"fresh": not reasons, "reasons": reasons}
 
 
