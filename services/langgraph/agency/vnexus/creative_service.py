@@ -199,16 +199,10 @@ def _cited_keys(version: dict) -> dict[str, list[str]]:
 
 
 def _decision_pins(version: dict) -> dict[str, dict[str, str]]:
-    """The approved decision substance each cited ``strategy.decision:`` ref resolved to when the reviewer decided.
-
-    Read from decision history as of the version's ``decided_at``, not "now": a version may
-    settle after its approval was decided, and a decision revised in between was never
-    reviewed. Only a version with no decision time falls back to the current head.
-    """
+    """The approved decision substance each cited ``strategy.decision:`` ref resolved to at approval time."""
     from services.langgraph.persistence.project_research import decision_heads
 
-    return decision_heads(tenant_id=version["tenant_id"], project_id=version["project_id"], refs=_cited_keys(version),
-                          as_of=version.get("decided_at") or None)
+    return decision_heads(tenant_id=version["tenant_id"], project_id=version["project_id"], refs=_cited_keys(version))
 
 
 def _link_research(conn: Any, graph: Graph, version: dict, gv_node_id: str, pins: dict[str, dict[str, str]]) -> None:
@@ -279,45 +273,23 @@ def _heads_by_project(tenant_id: str, evidence: list[Node]) -> dict[tuple[str, s
     return heads
 
 
-def _revised(edge: Edge, head: Optional[dict[str, str]], pin: Optional[dict[str, str]] = None) -> bool:
-    """True when the edge's pin (stored, or ``pin`` from ``_effective_pins``) differs from the approved decision now.
+def _revised(edge: Edge, head: Optional[dict[str, str]]) -> bool:
+    """True when the edge pinned a decision and the approved decision now says something else.
 
-    With no pin there is nothing to compare, and guessing would invent a finding. A decision
-    with no approved head at all is already non-resolving (MISSING / PROPOSED) and reported as such.
+    An edge recorded before pins existed (no ``decision_pin``) is never reported as revised:
+    there is nothing to compare, and guessing would invent a finding. A decision with no
+    approved head at all is already non-resolving (MISSING / PROPOSED) and reported as such.
     """
-    pin = pin or edge.provenance.get("decision_pin")
+    pin = edge.provenance.get("decision_pin")
     return bool(pin) and head is not None and head.get("substance_hash") != pin.get("substance_hash")
 
 
-def _effective_pins(tenant_id: str, supports: list[tuple[Edge, Node, Node]]) -> dict[str, dict[str, str]]:
-    """Edge id -> the decision substance its genome version was approved against.
-
-    A stored ``decision_pin`` always wins. An edge recorded before pins existed gets the pin
-    rebuilt from decision history as of its version's ``decided_at``; with no version, no
-    decision time or no approved decision in force then, it gets none (never a guess).
-    """
-    from services.langgraph.persistence.project_research import DECISION_SUBJECT_PREFIX, decision_heads
-
-    pins: dict[str, dict[str, str]] = {}
-    for edge, gv, ev in supports:
-        ref, project_id = str(ev.attributes.get("ref")), str(ev.attributes.get("project_id"))
-        if edge.provenance.get("decision_pin"):
-            pins[edge.edge_id] = edge.provenance["decision_pin"]
-        elif ref.startswith(DECISION_SUBJECT_PREFIX):
-            row = db.get_version(str(gv.attributes.get("ref")))
-            decided_at = row.get("decided_at") if row else None
-            head = decision_heads(tenant_id=tenant_id, project_id=project_id, refs=[ref], as_of=decided_at) if decided_at else {}
-            if ref in head:
-                pins[edge.edge_id] = head[ref]
-    return pins
-
-
-def _support_status(edge: Edge, ev: Node, statuses: dict, heads: dict, pins: dict) -> str:
+def _support_status(edge: Edge, ev: Node, statuses: dict, heads: dict) -> str:
     from .evidence import OK_STATUSES
 
     key = (str(ev.attributes.get("project_id")), str(ev.attributes.get("ref")))
     status = statuses[key]
-    return REVISED if status in OK_STATUSES and _revised(edge, heads.get(key), pins.get(edge.edge_id)) else status
+    return REVISED if status in OK_STATUSES and _revised(edge, heads.get(key)) else status
 
 
 def revision_findings(version_rows: list[dict]) -> list[dict[str, Any]]:
@@ -329,14 +301,13 @@ def revision_findings(version_rows: list[dict]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for brand_id in sorted({row["brand_id"] for row in version_rows}):
         rows = {row["version_id"]: row for row in version_rows if row["brand_id"] == brand_id}
+        pinned = [(e, gv, ev) for e, gv, ev in _research_supports(_graph(brand_id))
+                  if gv.attributes.get("ref") in rows and e.provenance.get("decision_pin")]
         tenant_id = next(iter(rows.values()))["tenant_id"]
-        supports = [(e, gv, ev) for e, gv, ev in _research_supports(_graph(brand_id)) if gv.attributes.get("ref") in rows]
-        pins = _effective_pins(tenant_id, supports)
-        pinned = [(e, gv, ev) for e, gv, ev in supports if e.edge_id in pins]
         heads = _heads_by_project(tenant_id, [ev for _, _, ev in pinned])
         for e, gv, ev in pinned:
             ref, project_id = str(ev.attributes.get("ref")), str(ev.attributes.get("project_id"))
-            if _revised(e, heads.get((project_id, ref)), pins[e.edge_id]):
+            if _revised(e, heads.get((project_id, ref))):
                 out += [{"key": key, "ref": ref, "status": REVISED,
                          "detail": f"{key} cites {ref}, which was revised after genome version {gv.attributes.get('ref')} was approved"}
                         for key in e.provenance.get("keys", [])]
@@ -356,10 +327,9 @@ def research_regeneration(principal: Principal, brand_id: str) -> dict[str, Any]
     supports = _research_supports(g)
     evidence = [ev for _, _, ev in supports]
     statuses, heads = _resolve_by_project(principal, evidence), _heads_by_project(principal.tenant_id, evidence)
-    pins = _effective_pins(principal.tenant_id, supports)
     stale = []
     for edge, gv, ev in supports:
-        status = _support_status(edge, ev, statuses, heads, pins)
+        status = _support_status(edge, ev, statuses, heads)
         if status not in OK_STATUSES:
             stale.append({"evidence_node_id": ev.node_id, "ref": ev.attributes.get("ref"), "project_id": ev.attributes.get("project_id"),
                           "status": status, "genome_version_node_id": gv.node_id, "genome_version_id": gv.attributes.get("ref"),
