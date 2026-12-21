@@ -47,13 +47,18 @@ def approved_projection(principal: Principal, brand_id: str, *, scope: Scope, sc
 
 
 def research_findings(layers: list) -> list[dict[str, Any]]:
-    """Research cited by these approved layers that no longer resolves in its own project (A13). Read-only."""
+    """Research cited by these approved layers that no longer resolves in its own project, or a cited decision
+    revised since the layer was approved (``REVISED``) (A13). Read-only."""
+    from .creative_service import revision_findings
+
     findings: list[dict[str, Any]] = []
+    rows: list[dict] = []
     for layer in layers:
         row = db.get_version(layer.version_id) if layer.version_id else None
         if row is not None:
             findings += [f.model_dump(mode="json") for f in service._evidence_findings(row, layer.document)]
-    return findings
+            rows.append(row)
+    return findings + revision_findings(rows)
 
 
 def _require_current_research(layers: list) -> None:

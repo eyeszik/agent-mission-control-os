@@ -16,7 +16,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "git_blob_sha": "1c1974a83153d60a255fec95aab71d2922059f58"
+      "git_blob_sha": "d3284d73a2fbfb538625f019ae0eae4678e4e4b6"
     },
     {
       "path": ".github/workflows/export-to-drive.yml",
@@ -276,7 +276,7 @@
     },
     {
       "path": "scripts/collect_release_evidence.py",
-      "git_blob_sha": "be01d769eb134e42ec4a93ff834e9a71a5a9a8f5"
+      "git_blob_sha": "3bdf8121288d1cd8c6ca47a1d79e2368ee638c51"
     },
     {
       "path": "scripts/compile_abc_manifests.py",
@@ -324,7 +324,7 @@
     },
     {
       "path": "services/langgraph/agency/ace_evidence.py",
-      "git_blob_sha": "e98e98fe1891a9aefdc527c770dabdd209818a44"
+      "git_blob_sha": "60102f4d74c3c1110ab9e1a3339f5ddf05d2b99d"
     },
     {
       "path": "services/langgraph/agency/ace_release.py",
@@ -584,7 +584,7 @@
     },
     {
       "path": "services/langgraph/agency/foundry/studio.py",
-      "git_blob_sha": "693ef2045b61da98ecc950c76d4087619d0de9a6"
+      "git_blob_sha": "e591ae1cb15b0bbcfccf15f3d55a1eb90c010549"
     },
     {
       "path": "services/langgraph/agency/full_service.py",
@@ -888,11 +888,11 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/brandbook/service.py",
-      "git_blob_sha": "82ae761d003c180f388cfc4832b3a8d3436ed99c"
+      "git_blob_sha": "6251b856b9a9835baa800cf7ee93ba382b63e12f"
     },
     {
       "path": "services/langgraph/agency/vnexus/creative_service.py",
-      "git_blob_sha": "5cdbfe6a2e5c8aba9db99a8f8474ddca5d9d1683"
+      "git_blob_sha": "d34999c58206efbe1fe3c08118566d7dcedac736"
     },
     {
       "path": "services/langgraph/agency/vnexus/directions/providers.py",
@@ -916,7 +916,7 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/production.py",
-      "git_blob_sha": "66f9258d5391244c0290eed8e886e999e8c6e7d6"
+      "git_blob_sha": "1046ca115a4d116913fcf44d2a4b108697547da6"
     },
     {
       "path": "services/langgraph/agency/vnexus/service.py",
@@ -1024,7 +1024,7 @@
     },
     {
       "path": "services/langgraph/api/routes/vnexus.py",
-      "git_blob_sha": "647d3762c9524e4aaf70f2d1cb6961abfe717df6"
+      "git_blob_sha": "78dd248913be4aa2e7096b614e820ae4deddfa10"
     },
     {
       "path": "services/langgraph/app/config.py",
@@ -1164,7 +1164,7 @@
     },
     {
       "path": "services/langgraph/persistence/project_research.py",
-      "git_blob_sha": "994d78127a188455de6e72a99d4ea52657e26944"
+      "git_blob_sha": "e42af0f129517a7c38b2df0a5e8fbc78048b5aba"
     },
     {
       "path": "services/langgraph/persistence/project_media.py",
@@ -1260,7 +1260,7 @@
     },
     {
       "path": "services/langgraph/tests/test_ace100_evidence.py",
-      "git_blob_sha": "ab666ddbfd09860c1557e51643d79ba7a467da91"
+      "git_blob_sha": "e382ca4ee10427dd63f71731011ad557e7c491df"
     },
     {
       "path": "services/langgraph/tests/test_ace100_uncertainty.py",

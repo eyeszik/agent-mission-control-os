@@ -29,5 +29,5 @@ Not changed:
 | R3 | No in-DB ledger, so production history stays UNKNOWN | Medium | Out-of-DB receipts plus `detect` |
 | R4 | Data-effect detector regex fragility (F7) | Low | Today's set is proven behaviorally; future files need review |
 | R5 | RLS DO block covers whatever `amc` tables exist (F8) | Low on a clean target | Verify with `detect` first |
-| R6 | Master `Backend on PostgreSQL` unverified at report time | Low | Re-check run 48938190512 |
+| R6 | ~~Master `Backend on PostgreSQL` unverified at report time~~ | Closed | Baseline `4a27d8fc` and remediation `779a017b` both green, including Backend on PostgreSQL |
 | R7 | PR #369 conflict and title/draft contradiction | Process | Owner/maintainer decision |

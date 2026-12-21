@@ -1247,6 +1247,12 @@
     "stale_evidence": [],
     "status": "CURRENT"
   },
+  "research_sweep": {
+    "checked_brands": 1,
+    "results": [],
+    "skipped": [],
+    "status": "CURRENT"
+  },
   "resolve": {
     "layers": [
       {

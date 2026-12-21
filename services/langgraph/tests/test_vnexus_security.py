@@ -23,7 +23,9 @@ from services.langgraph.tests._vnexus_support import FULL_DOC, _approve, _draft,
 TENANT_FREE = {("GET", "/vnexus/fabric/providers"), ("POST", "/vnexus/forecast"), ("GET", "/vnexus/brandbook/template"),
                ("GET", "/vnexus/directions/routes")}
 # Tenant-scoped listings: another tenant gets 200 with *its own* (empty) list, checked below.
-SCOPED_LISTINGS = {("GET", "/vnexus/brands")}
+# The A13 research sweep is one: it iterates the caller's own tenant's brands only, so another
+# tenant's sweep is a clean no-op over zero brands and must not echo tenant A's ids.
+SCOPED_LISTINGS = {("GET", "/vnexus/brands"), ("POST", "/vnexus/research/sweep")}
 # Settlement applies a decision already made through /approvals/{id}/decide (approver role and
 # separation of duties are enforced there); the same reconciliation runs on every read. It
 # holds no authority of its own, which test_settle_by_a_viewer_changes_nothing_without_a_decision proves.
