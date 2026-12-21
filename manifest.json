@@ -380,7 +380,7 @@
     },
     {
       "path": "services/langgraph/agency/cli.py",
-      "git_blob_sha": "d12148fbb75c43e1a6d159d2dfce01f22f740888"
+      "git_blob_sha": "c006851379dd3f1b5930b66162910c8c8fb45b66"
     },
     {
       "path": "services/langgraph/agency/compiled/authority.py",
@@ -800,7 +800,7 @@
     },
     {
       "path": "services/langgraph/agency/skills/dispatcher.py",
-      "git_blob_sha": "57a22951c7cb0dcf8fb80a9311b383f7b4196b32"
+      "git_blob_sha": "e7a1212cfc548394c8960fb567f9b8ad257b7d63"
     },
     {
       "path": "services/langgraph/agency/ucpo/brand_web.py",
@@ -1204,7 +1204,7 @@
     },
     {
       "path": "services/langgraph/pyproject.toml",
-      "git_blob_sha": "46d97cff8b776d45521d1e7c60b2929f51a4d2eb"
+      "git_blob_sha": "fd33a50243e4d1ef63930ce53257bf1be936f6b9"
     },
     {
       "path": "services/langgraph/quality/brand_safety.py",
@@ -1585,6 +1585,18 @@
     {
       "path": "scripts/verify_council_constraints.py",
       "git_blob_sha": "7f79e02c578500b63e909edef3db9bc84759db2c"
+    },
+    {
+      "path": "services/langgraph/agency/skills/marketing/context.py",
+      "git_blob_sha": "259d740a30a45d74d5407e2e6945e2f8a08b8ae7"
+    },
+    {
+      "path": "services/langgraph/agency/skills/marketing/source.py",
+      "git_blob_sha": "51996b63babd62eeec71d37cff0cd4c07efc8bf4"
+    },
+    {
+      "path": "services/langgraph/agency/skills/marketing/data/source_lock.json",
+      "git_blob_sha": "f2753f84b1871c21ad06c42b985d7a140e6c0a23"
     }
   ]
 }

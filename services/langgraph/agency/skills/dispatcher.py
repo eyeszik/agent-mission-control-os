@@ -45,7 +45,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Callable
+from typing import Any, Callable, Mapping
 
 from services.langgraph.agency.kernel.ontology import Capability
 from services.langgraph.agency.kernel.roles import get_role
@@ -197,16 +197,23 @@ def register_skill(skill: Skill) -> Skill:
     return skill
 
 
-def get_skill(skill_id: str) -> Skill:
+def get_skill(skill_id: str, registry: Mapping[str, Skill] | None = None) -> Skill:
+    source = SKILL_REGISTRY if registry is None else registry
     try:
-        return SKILL_REGISTRY[skill_id]
+        return source[skill_id]
     except KeyError as exc:
         raise SkillDispatchError(
-            f"Unknown skill '{skill_id}'. Known skills: " + ", ".join(sorted(SKILL_REGISTRY))
+            f"Unknown skill '{skill_id}'. Known skills: " + ", ".join(sorted(source))
         ) from exc
 
 
-def dispatch_skill(role_id: str, skill_id: str, payload: dict[str, Any] | None = None) -> SkillOutcome:
+def dispatch_skill(
+    role_id: str,
+    skill_id: str,
+    payload: dict[str, Any] | None = None,
+    *,
+    registry: Mapping[str, Skill] | None = None,
+) -> SkillOutcome:
     """Invoke ``skill_id`` on behalf of ``role_id``.
 
     Raises ``RoleContractError`` for an unknown role and ``SkillDispatchError``
@@ -214,9 +221,15 @@ def dispatch_skill(role_id: str, skill_id: str, payload: dict[str, Any] | None =
     -- both before the handler ever runs. Once authorized, the handler's own
     failure is captured and returned as a ``SkillOutcome`` rather than raised,
     so one failed tool call cannot crash the calling pipeline node.
+
+    ``registry`` lets a subsystem keep its own skill table (the marketing
+    method skills in ``agency/skills/marketing/context.py``) out of the global
+    ``SKILL_REGISTRY`` -- and so out of the action catalog -- while passing
+    through exactly this capability check. It narrows lookup only; it grants
+    nothing.
     """
     contract = get_role(role_id)  # raises RoleContractError on unknown role
-    skill = get_skill(skill_id)  # raises SkillDispatchError on unknown skill
+    skill = get_skill(skill_id, registry)  # raises SkillDispatchError on unknown skill
 
     if skill.capability not in contract.capabilities:
         raise SkillDispatchError(

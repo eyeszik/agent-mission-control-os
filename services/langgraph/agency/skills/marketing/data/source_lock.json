@@ -1,0 +1,33 @@
+{
+  "schema": "amc-marketing-source-lock/v1",
+  "upstream": {
+    "repository": "https://github.com/coreyhaines31/marketingskills",
+    "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
+    "release": "2.14.64",
+    "creator": "Corey Haines",
+    "license": "MIT",
+    "license_sha256": "b70d71e24e40fce5da8f4b6f9cd862096a048e433db7f3c8cac5e348e6d34591",
+    "tracked_files": 957,
+    "tracked_bytes": 8295642,
+    "primary_skills": 53
+  },
+  "distribution": {
+    "name": "PACI_MarketingSkills_Project_v1.0.zip",
+    "archive_sha256": "de6e630f28851ffb8e24d1b7aead94a7901a46619313dc5e587b15b127f41b60",
+    "packaged_files": 1012,
+    "upstream_prefix": "PACI_MarketingSkills/projects/marketing-skills/workspace/marketingskills/"
+  },
+  "configuration": {
+    "env": "AMC_MARKETING_SKILLS_SOURCE",
+    "meaning": "Absolute path to the pinned PACI ZIP or an extracted upstream tree. Unset: routing still works from the committed registry; procedure text is SOURCE_UNAVAILABLE."
+  },
+  "upgrade_procedure": [
+    "Obtain the new upstream revision as a ZIP or a clean checkout at an exact commit. Never a branch head.",
+    "Update upstream.commit, upstream.release, tracked_files, tracked_bytes, license_sha256 and the distribution digest in this file.",
+    "python3 orchestrate_brand_pipeline.py marketing-skills ledger --source <path>",
+    "python3 orchestrate_brand_pipeline.py marketing-skills registry",
+    "python3 orchestrate_brand_pipeline.py marketing-skills cases --source <path>",
+    "Review the ledger diff (one line per file), the registry diff and any new injection flags.",
+    "Re-run the frozen routing evaluation; a threshold change needs its own commit before the run."
+  ]
+}
