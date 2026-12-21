@@ -103,8 +103,9 @@ type its N3 role produces).
 `vnexus.production.approved_projection` on the server, never from a client.
 This module has no HTTP route, so no client can supply it today.
 
-Context use for `copywriting` plus one reference is 33,014 bytes, against
-884,316 for all 53 methods and 8,295,642 for the full collection.
+Context use for `copywriting` alone is 18,615 bytes. With its
+`references/copy-frameworks.md` it is 33,014 bytes. Loading all 53 methods
+would take 884,316 bytes, and the full collection 8,295,642.
 
 ## Measured routing evaluation (G03)
 
