@@ -117,6 +117,12 @@ Concurrent identical requests are deduplicated by the existing `Idempotency-Key`
 
 `test_vnexus_security.py` sweeps every route as another tenant, a viewer and unauthenticated. Requests reject unknown fields, so a client cannot send a tenant, approver or brand value. Zod twins are in `packages/shared/src/schemas/vnexusBrandbook.ts`, checked against `packages/shared/tests/fixtures/vnexus-brandbook.json` (regenerate with `AMC_REGENERATE_FIXTURES=1 pytest services/langgraph/tests/test_vnexus_brandbook_contracts.py`; needs Chromium).
 
+## Design system (A06)
+
+A production book ships its design system: DTCG tokens and their CSS, compiled from the book's own approved values (`bridge.creative_genome`, approved keys only) by the one token compiler (`foundry.tokens.compile_tokens` → `agency.design_tokens.compile_css`). There is no second compiler and no editable token file. Both are stored through `foundry.studio.store` as `design_token_set` artifacts produced by `design_lead`, `depends_on` the book (so research invalidation reaches them, A13), and are re-read and hash-checked before the build records them under `design_system` (null outside PRODUCTION).
+
+Agreement is a check, not an assumption: every approved colour role must be the token's sRGB value and the compiled CSS value, and the approved display and body families must lead their font stacks. An incomplete or non-`#rrggbb` palette produces no tokens (`PALETTE_INCOMPLETE`) rather than the foundry's seeded palette, and an ink/paper pair below the text-contrast floor is refused (`TOKENS_REFUSED`). A design system that was not produced or disagrees is a blocking check, so the book cannot reach READY_FOR_APPROVAL. Token bytes replaced after the build (`DESIGN_SYSTEM_BYTES_CHANGED`) or invalidated through Project OS (`DESIGN_SYSTEM_INVALIDATED`) make the book stale, so approval and release refuse. Build records stored before this change carry no `design_system` and are not flagged.
+
 ## Measurements
 
 `python scripts/bench_brandbook.py --samples 3 --label <label>` writes `runtime/brandbook/benchmark.json`. Setup: PREVIEW mode, the fictional `FULL_DOC` brand, 24 pages, local filesystem + SQLite, Chromium 141 on this container, 3 samples per scenario. Medians are reported with min–max; percentiles are not reported because 3 samples are too few.
@@ -154,6 +160,7 @@ Two brands in two tenants built concurrently stayed isolated: each book carries 
 | Measured checks pass; inert HTML; previews | `test_preview_pages_pass_measured_checks_and_serve_inert_html` |
 | A page is stored as measured only with its written preview; a capturing build re-measures a page cached without one; a page fixed by the overflow ladder previews its final render | `test_brandbook_preview_integrity.py` (stand-in browser, no Chromium needed), `test_brandbook_capture_retry.py` |
 | Tenant / viewer / unauthenticated isolation, client authority rejected | `test_vnexus_security.py` (sweeps the new routes automatically) |
+| Design system shipped with the production book, from the same genome; disagreement, missing tokens and token drift fail closed | `test_vnexus_brandbook_design_system.py` |
 | Python ↔ Zod parity | `test_vnexus_brandbook_contracts.py`, `packages/shared/tests/vnexusBrandbook.test.ts` |
 | Operator path in the browser | `apps/web/e2e/vnexus-studio.spec.ts` (decisions, production refusal, 24-page preview) |
 

@@ -564,7 +564,7 @@
     },
     {
       "path": "services/langgraph/agency/execution_fabric/skills.py",
-      "git_blob_sha": "0d0fe74bc9a6c3845a899a14c94bd543e07f17c8"
+      "git_blob_sha": "444f158e645ced651dfa429e9b300790d93bf625"
     },
     {
       "path": "services/langgraph/agency/exporter.py",
@@ -732,7 +732,7 @@
     },
     {
       "path": "services/langgraph/agency/operating_framework/execution.py",
-      "git_blob_sha": "02ec05910fd1bf430b82a5837f4113d1822d9620"
+      "git_blob_sha": "a757de89db32396009621ff0747f5bff80daf444"
     },
     {
       "path": "services/langgraph/agency/operating_framework/refs.py",
@@ -888,7 +888,7 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/brandbook/service.py",
-      "git_blob_sha": "6251b856b9a9835baa800cf7ee93ba382b63e12f"
+      "git_blob_sha": "7088e93b7de0e3546817b1822e60aea91b8a8267"
     },
     {
       "path": "services/langgraph/agency/vnexus/creative_service.py",

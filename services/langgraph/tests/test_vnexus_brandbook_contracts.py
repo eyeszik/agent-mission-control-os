@@ -59,6 +59,10 @@ def capture(monkeypatch, tmp_path) -> dict:
                         headers={"Idempotency-Key": str(uuid4())})
     assert build.status_code == 201, build.text
     compiled = client.post(f"/vnexus/brands/{w['brand']}/brandbook/compile", json={**target, "mode": "PROMPTS_ONLY"}, headers=headers())
+    # A06: only a production build ships the design system, so the contract records one too.
+    production = client.post(f"/vnexus/brands/{w['brand']}/brandbook/builds", json={**target, "mode": "PRODUCTION"},
+                             headers={"Idempotency-Key": str(uuid4())})
+    assert production.status_code == 201, production.text
     return {
         "template": client.get("/vnexus/brandbook/template").json(),
         "intake": client.get(f"/vnexus/brands/{w['brand']}/brandbook/intake").json(),
@@ -66,6 +70,7 @@ def capture(monkeypatch, tmp_path) -> dict:
         "gaps": client.get(f"/vnexus/brands/{w['brand']}/brandbook/gaps", params=target).json(),
         "compile": compiled.json(),
         "build": build.json(),
+        "production_build": production.json(),
         "current": client.get(f"/vnexus/brands/{w['brand']}/brandbook/builds/current", params={**target, "mode": "PREVIEW"}).json(),
     }
 
@@ -84,7 +89,8 @@ def test_recorded_fixture_matches_live_responses(monkeypatch, tmp_path):
     # real render failure surfaces in the brand book tests instead of as fixture drift here.
     for doc in (live, recorded):
         doc["build"].pop("telemetry", None)
-        for name in ("build", "current"):
+        doc["production_build"].pop("telemetry", None)
+        for name in ("build", "current", "production_build"):
             for conditional in ("pdf_failure", "capture_failures"):
                 doc[name].pop(conditional, None)
     assert _shape_matches(structure(live), structure(recorded)) == []
