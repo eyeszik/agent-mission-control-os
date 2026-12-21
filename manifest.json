@@ -888,7 +888,7 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/brandbook/service.py",
-      "git_blob_sha": "6251b856b9a9835baa800cf7ee93ba382b63e12f"
+      "git_blob_sha": "7088e93b7de0e3546817b1822e60aea91b8a8267"
     },
     {
       "path": "services/langgraph/agency/vnexus/creative_service.py",

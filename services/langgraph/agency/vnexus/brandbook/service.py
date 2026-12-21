@@ -44,7 +44,7 @@ from services.langgraph.security.auth import Principal
 from .. import service as genome_service
 from ..genome import Scope
 from . import checks as checksmod
-from . import compiler, render
+from . import compiler, design_system, render
 from .assets import AssetKind, MarkAsset, resolve_mark
 from .fields import EvidenceRecord, IntakeRecord, field_state
 from .manifest import DEFAULT_MANIFEST, Mode, PageManifest
@@ -68,6 +68,8 @@ OUTPUTS: dict[str, tuple[str, str, str]] = {
     "build": ("brand_safety_reviewer", "qa_report", "application/json"),
     "intake": ("brand_architect", "brand_guidelines_doc", "application/json"),
     "release": ("release_manager", "release_record", "application/json"),
+    "tokens": ("design_lead", "design_token_set", "application/json"),
+    "tokens_css": ("design_lead", "design_token_set", "text/css"),
 }
 
 _cache: "OrderedDict[tuple[str, str, str], compiler.PagePackage]" = OrderedDict()
@@ -420,6 +422,36 @@ def _link_book(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: 
     return created
 
 
+def _store_design_system(principal: Principal, ctx: compiler.BookContext, project_id: str, base: str,
+                         book_artifact_id: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """A06: DTCG tokens (and their CSS) from the approved genome this book was built from, stored beside it.
+
+    Both depend on the book, so research invalidation and any hard upstream revision reach them with it (A13). The
+    stored bytes are read back before they are recorded; a mismatch is a failed check, never a silent pass.
+    """
+    ds = design_system.compile_for(ctx.approved, brand_name=ctx.brand_name, genome_ref=ctx.genome_ref,
+                                   resolution_hash=ctx.resolution_hash, project_id=project_id)
+    checks = design_system.agreement(ds, ctx.approved)
+    if ds.status != "PRODUCED":
+        return {"status": ds.status, "reason": ds.reason, "tokens": None, "css": None, "source_hash": None}, checks
+    refs = {kind: _put_read_back(principal, project_id, f"{base}-{suffix}", data, kind, book_artifact_id, checks)
+            for kind, suffix, data in (("tokens", "tokens", ds.tokens_bytes()), ("tokens_css", "tokens-css", ds.css.encode()))}
+    return {"status": ds.status, "reason": None, "tokens": refs["tokens"], "css": refs["tokens_css"],
+            "source_hash": ds.source_hash}, checks
+
+
+def _put_read_back(principal: Principal, project_id: str, name: str, data: bytes, kind: str, book_artifact_id: str,
+                   checks: list[dict[str, Any]]) -> dict[str, Any]:
+    """Store one design-system output beside the book, re-read it, and record whether the bytes came back."""
+    entry = _put(principal, project_id, name, data, kind, depends_on=(book_artifact_id,))
+    stored = _read(project_id, name)
+    read_back = stored is not None and hashlib.sha256(stored[0]).hexdigest() == entry["sha256"]
+    checks.append({"page_id": design_system.PAGE_ID, "check": f"design_system_{kind}_read_back",
+                   "status": "PASSED" if read_back else "FAILED", "severity": "ERROR",
+                   "detail": "stored bytes re-read and hash-matched" if read_back else "stored bytes did not read back"})
+    return {"artifact_id": entry["artifact_id"], "version": entry["version"], "sha256": entry["sha256"]}
+
+
 def build(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, project_id: str, mode: Mode,
           preview_version_id: Optional[str] = None, measure: bool = True, capture: Optional[bool] = None,
           interrupt_after: Optional[int] = None) -> dict[str, Any]:
@@ -562,6 +594,8 @@ def build(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, 
         package_bytes = (json.dumps(book.model_dump(mode="json"), sort_keys=True, indent=2, ensure_ascii=False) + "\n").encode()
         package_entry = _put(principal, project_id, f"{base}-package", package_bytes, "package",
                              depends_on=(book_entry["artifact_id"],))
+        design, design_checks = (_store_design_system(principal, ctx, project_id, base, book_entry["artifact_id"])
+                                 if mode is Mode.PRODUCTION else (None, []))
         pdf = None
         pdf_failure: list[str] = []
         if mode is Mode.PRODUCTION and can_measure:
@@ -586,7 +620,8 @@ def build(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, 
                     # appears as an assertion in a caller.
                     pdf_failure = list(run.get("findings") or ["PDF_UNKNOWN_FAILURE"])
         t = lap("assemble", t)
-    all_checks = [c for pg in book.pages for c in page_checks.get(pg.page_id, [])]
+    # Book-level design-system checks first, so the capped blocking list never hides them behind page checks.
+    all_checks = design_checks + [c for pg in book.pages for c in page_checks.get(pg.page_id, [])]
     blocking_checks = checksmod.blocking(all_checks)
     if book.status == "BLOCKED" or (mode is Mode.PRODUCTION and blocking_checks):
         status = "BLOCKED"
@@ -615,7 +650,7 @@ def build(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, 
                    "blocking": blocking_checks[:50]},
         "book": {"artifact_id": book_entry["artifact_id"], "version": book_entry["version"], "sha256": book_entry["sha256"]},
         "package": {"artifact_id": package_entry["artifact_id"], "sha256": package_entry["sha256"], "package_hash": book.package_hash},
-        "pdf": pdf, "status": status,
+        "pdf": pdf, "design_system": design, "status": status,
         "states": {"prompt": "READY", "rendered": "PASSED" if sections else "NOT_RUN",
                    "validated": ("NOT_RUN" if not can_measure else ("FAILED" if blocking_checks else "PASSED")),
                    "released": "NOT_RELEASED"},
@@ -695,7 +730,26 @@ def freshness(principal: Principal, record: dict[str, Any]) -> dict[str, Any]:
     status = _stale_head(record["book"]["artifact_id"])
     if status:
         reasons.append(f"BOOK_{status.upper()}")  # invalidated through Project OS (e.g. the research sweep)
+    reasons += _design_system_drift(record)
     return {"fresh": not reasons, "reasons": reasons}
+
+
+def _design_system_drift(record: dict[str, Any]) -> list[str]:
+    """A06: the design system recorded with a production book must still be the stored, current bytes."""
+    design = record.get("design_system") or {}
+    reasons = []
+    for kind, suffix in (("tokens", "tokens"), ("css", "tokens-css")):
+        ref = design.get(kind)
+        if not ref:
+            continue
+        base = _base(record["brand_id"], Scope(record["scope"]), record["scope_ref"], Mode(record["mode"]))
+        stored = _read(record["project_id"], f"{base}-{suffix}")
+        if stored is None or hashlib.sha256(stored[0]).hexdigest() != ref["sha256"]:
+            reasons.append("DESIGN_SYSTEM_BYTES_CHANGED")
+        status = _stale_head(ref["artifact_id"])
+        if status:
+            reasons.append(f"DESIGN_SYSTEM_{status.upper()}")
+    return sorted(set(reasons))
 
 
 def request_approval(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, project_id: str) -> dict[str, Any]:

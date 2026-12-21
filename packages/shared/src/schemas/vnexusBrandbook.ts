@@ -76,6 +76,13 @@ const BuildPageSchema = z.object({
 
 const StoredRef = z.object({ artifact_id: z.string(), version: z.number().int(), sha256: hash }).strict();
 
+// A06: DTCG tokens and their CSS, compiled from the genome the production book was built from (brandbook/design_system.py).
+export const BrandBookDesignSystemSchema = z.object({
+  status: z.enum(['PRODUCED', 'NOT_PRODUCED']), reason: z.enum(['PALETTE_INCOMPLETE', 'TOKENS_REFUSED']).nullable(),
+  tokens: StoredRef.nullable(), css: StoredRef.nullable(), source_hash: hash.nullable(),
+}).strict();
+export type BrandBookDesignSystem = z.infer<typeof BrandBookDesignSystemSchema>;
+
 export const BrandBookBuildRecordSchema = z.object({
   schema_version: z.literal('amc-vnexus-brandbook-build/v1'), brand_id: z.string(), scope: z.string(), scope_ref: z.string(),
   project_id: z.string(), mode: BrandBookModeSchema, locale: z.string(), genome_ref: z.string(), resolution_hash: hash,
@@ -87,6 +94,8 @@ export const BrandBookBuildRecordSchema = z.object({
   checks: z.object({ summary: CheckSummarySchema, measured: z.boolean(), blocking: z.array(z.record(z.string(), z.unknown())) }).strict(),
   book: StoredRef, package: z.object({ artifact_id: z.string(), sha256: hash, package_hash: hash }).strict(),
   pdf: StoredRef.nullable(), status: BrandBookBuildStatusSchema,
+  // A06: null outside PRODUCTION; absent only on records stored before the design system was shipped with the book.
+  design_system: BrandBookDesignSystemSchema.nullable().optional(),
   // Present only when that output was requested and is missing (see brandbook/service.py): never on a clean build.
   pdf_failure: z.array(z.string()).min(1).optional(),
   capture_failures: z.record(pageId, z.array(z.string()).min(1)).optional(),

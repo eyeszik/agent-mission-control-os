@@ -22,6 +22,7 @@ describe('VNEXUS brand book Zod twins parse real backend output', () => {
     ['gaps', BrandBookGapsSchema, fixture.gaps],
     ['compile', BrandBookCompileSchema, fixture.compile],
     ['build', BrandBookBuildSchema, fixture.build],
+    ['production build', BrandBookBuildSchema, fixture.production_build],
     ['current build', BrandBookCurrentSchema, fixture.current],
   ];
   for (const [name, schema, value] of cases) {
@@ -43,6 +44,18 @@ describe('VNEXUS brand book Zod twins parse real backend output', () => {
     expect(() => BrandBookBuildSchema.parse({ ...fixture.build, capture_failures: { p06: [] } })).toThrow();
     expect(() => BrandBookBuildSchema.parse({ ...fixture.build, capture_failures: { 'p06-2': ['x'] } })).toThrow();
     expect(() => BrandBookBuildSchema.parse({ ...fixture.build, pdf_failure: [] })).toThrow();
+  });
+
+  it('records the design system a production book ships, and none on a preview (A06)', () => {
+    const production = BrandBookBuildSchema.parse(fixture.production_build);
+    expect(production.design_system?.status).toBe('PRODUCED');
+    expect(production.design_system?.tokens?.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(BrandBookBuildSchema.parse(fixture.build).design_system).toBeNull();
+    const missing = { status: 'NOT_PRODUCED', reason: 'PALETTE_INCOMPLETE', tokens: null, css: null, source_hash: null };
+    expect(BrandBookBuildSchema.parse({ ...fixture.production_build, design_system: missing }).design_system?.reason)
+      .toBe('PALETTE_INCOMPLETE');
+    expect(() => BrandBookBuildSchema.parse({ ...fixture.production_build,
+      design_system: { ...missing, reason: 'SEEDED_DEFAULT' } })).toThrow();
   });
 
   it('refuses a build that claims model calls or an unknown status', () => {
