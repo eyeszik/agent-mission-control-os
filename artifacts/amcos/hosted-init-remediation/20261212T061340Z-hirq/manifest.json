@@ -6,8 +6,8 @@
   "files": [
     {
       "path": "00_executive_summary.md",
-      "sha256": "287ce88c26f92cc830b6e2e2c23793de02d80f4fa4f7f87a0d35c3938ace0395",
-      "bytes": 1988
+      "sha256": "50111074848802f37a413664a01d47581153c637a130ef0cf5d8e8a097362a6d",
+      "bytes": 2167
     },
     {
       "path": "01_baseline_and_pr_audit.md",
@@ -26,8 +26,8 @@
     },
     {
       "path": "04_ci.md",
-      "sha256": "acdff8847facf1a756a489fbba9c29957c634a0182f7ff86f0510039c01c0ffb",
-      "bytes": 1040
+      "sha256": "86d3789e4ba281636ca9aff203fd4f7a6b0463faa3795c81bb9a6aac50fc1694",
+      "bytes": 1345
     },
     {
       "path": "05_migration_integrity.md",
@@ -46,8 +46,8 @@
     },
     {
       "path": "08_gate_status.md",
-      "sha256": "c3d695af9e2087e36600803d5b5bbe499ce55a1731b822eda6b217b2f584fe9e",
-      "bytes": 976
+      "sha256": "e55515085e67f89272cc8a62f47555b338ca687c2958df0c6cabafd910edad0c",
+      "bytes": 1009
     },
     {
       "path": "09_phase_b_handoff_spec.md",
@@ -56,8 +56,8 @@
     },
     {
       "path": "10_change_inventory_and_residual_risks.md",
-      "sha256": "c83200b9e58dc62e481187f8a59ae4941e57bc8dd9fb76a030a8b3ad96781b17",
-      "bytes": 2285
+      "sha256": "c9cc16ad7b27585c7b94a3dd9312a7febbdf636a19087ba2a52d82025ed5cf8b",
+      "bytes": 2358
     },
     {
       "path": "evidence/bad_migration.sql",
