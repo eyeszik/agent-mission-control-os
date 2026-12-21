@@ -138,7 +138,7 @@ typing_extensions==4.16.0
 tzdata==2026.6
 urllib3==2.8.0
 uuid_utils==0.19.0
-uv==0.13.15
+uv==0.14.0
 uvicorn==0.54.0
 vaderSentiment==3.3.2
 websockets==17.4
