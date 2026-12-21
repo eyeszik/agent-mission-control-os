@@ -72,6 +72,27 @@ def test_tampered_ledger_is_rejected(tmp_path):
         source.load_ledger(bad)
 
 
+@pytest.mark.parametrize("loader, path", [
+    (source.load_ledger, source.LEDGER_PATH),
+    (registry.load_registry, registry.REGISTRY_PATH),
+    (cases_mod.load_cases, cases_mod.CASES_PATH),
+])
+def test_duplicate_json_keys_are_rejected(tmp_path, loader, path):
+    """Last-wins parsing would let a shadowed first value ride along with an intact seal."""
+    text = path.read_text().strip()
+    assert text.startswith("{")
+    bad = tmp_path / path.name
+    bad.write_text('{"schema": "shadowed", ' + text[1:])
+    with pytest.raises(source.SourceError, match="duplicate JSON key 'schema'"):
+        loader(bad)
+
+
+def test_strict_json_loads_accepts_distinct_keys_and_refuses_repeats():
+    assert source.strict_json_loads('{"a": {"b": 1}, "c": [{"b": 2}]}') == {"a": {"b": 1}, "c": [{"b": 2}]}
+    with pytest.raises(source.SourceError):
+        source.strict_json_loads('{"a": {"b": 1, "b": 2}}')
+
+
 # --------------------------------------------------------------------------- G01 verifier on synthetic sources
 
 

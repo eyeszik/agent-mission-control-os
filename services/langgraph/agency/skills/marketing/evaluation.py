@@ -8,7 +8,6 @@ adjusted here.
 
 from __future__ import annotations
 
-import json
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Iterable, Mapping
@@ -18,7 +17,7 @@ from services.langgraph.agency.skills.dispatcher import SkillDispatchError
 from services.langgraph.agency.skills.marketing.cases import load_cases
 from services.langgraph.agency.skills.marketing.registry import method_registry
 from services.langgraph.agency.skills.marketing.router import RoutingRequest, route_marketing_methods
-from services.langgraph.agency.skills.marketing.source import DATA_DIR
+from services.langgraph.agency.skills.marketing.source import DATA_DIR, strict_json_loads
 
 ACCEPTANCE_PATH = DATA_DIR / "acceptance.json"
 SHORTLIST = 3
@@ -167,7 +166,7 @@ _METRIC_PATHS: dict[str, tuple[str, str]] = {
 
 
 def judge(report: Mapping[str, Any], acceptance_path: Path = ACCEPTANCE_PATH) -> list[dict[str, Any]]:
-    thresholds = json.loads(Path(acceptance_path).read_text(encoding="utf-8"))["thresholds"]
+    thresholds = strict_json_loads(Path(acceptance_path).read_text(encoding="utf-8"))["thresholds"]
     out = []
     for key, (section, metric) in _METRIC_PATHS.items():
         rule = thresholds[key]

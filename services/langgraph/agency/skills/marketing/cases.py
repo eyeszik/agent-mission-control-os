@@ -19,6 +19,7 @@ from services.langgraph.agency.skills.marketing.source import (
     iter_source,
     load_ledger,
     sha256_bytes,
+    strict_json_loads,
 )
 
 CASES_PATH = DATA_DIR / "routing_cases.json"
@@ -56,7 +57,7 @@ def _read_trigger_files(source: Path | str) -> dict[str, dict[str, Any]]:
         if item.path in wanted:
             if trusted.get(item.path) != sha256_bytes(item.content):
                 raise CasesIntegrityError(f"{item.path}: bytes differ from the source ledger")
-            found[PurePosixPath(item.path).name] = json.loads(item.content)
+            found[PurePosixPath(item.path).name] = strict_json_loads(item.content)
     if set(found) != {PurePosixPath(w).name for w in wanted}:
         raise CasesIntegrityError(f"trigger files missing: {sorted(wanted)}")
     return found
@@ -78,7 +79,7 @@ def build_cases(source: Path | str) -> dict[str, Any]:
 
 
 def load_cases(path: Path | str = CASES_PATH) -> dict[str, Any]:
-    cases = json.loads(Path(path).read_text(encoding="utf-8"))
+    cases = strict_json_loads(Path(path).read_text(encoding="utf-8"))
     body = {k: v for k, v in cases.items() if k != "cases_hash"}
     if cases.get("schema") != CASES_SCHEMA or cases.get("cases_hash") != canonical_hash(body):
         raise CasesIntegrityError("routing cases seal mismatch")

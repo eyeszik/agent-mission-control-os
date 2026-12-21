@@ -245,8 +245,22 @@ def disposition_record(item: SourceFile) -> dict[str, Any]:
 # --------------------------------------------------------------------------- lock + ledger
 
 
+def _unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in out:
+            raise SourceError(f"duplicate JSON key {key!r}")
+        out[key] = value
+    return out
+
+
+def strict_json_loads(text: str | bytes) -> Any:
+    """``json.loads`` that refuses duplicate object keys instead of keeping the last one."""
+    return json.loads(text, object_pairs_hook=_unique_keys)
+
+
 def load_lock(path: Path | str = LOCK_PATH) -> dict[str, Any]:
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    return strict_json_loads(Path(path).read_text(encoding="utf-8"))
 
 
 def _ledger_hash(ledger: Mapping[str, Any]) -> str:
@@ -274,7 +288,7 @@ class LedgerIntegrityError(RuntimeError):
 
 
 def load_ledger(path: Path | str = LEDGER_PATH) -> dict[str, Any]:
-    ledger = json.loads(Path(path).read_text(encoding="utf-8"))
+    ledger = strict_json_loads(Path(path).read_text(encoding="utf-8"))
     if ledger.get("schema") != LEDGER_SCHEMA:
         raise LedgerIntegrityError("unexpected marketing source ledger schema")
     if ledger.get("ledger_hash") != _ledger_hash(ledger):

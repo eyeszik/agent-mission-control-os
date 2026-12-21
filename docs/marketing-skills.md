@@ -22,8 +22,13 @@ vendored, just-in-time loading after re-hashing, injection screening.
 | `data/method_registry.json` | 53 entries derived from each `SKILL.md` frontmatter, headings, reference names and upstream example prompts, plus the overlay | `marketing-skills registry` |
 | `data/routing_cases.json` | 627 upstream-labelled trigger cases (171 tuning, 456 holdout) + 53 AMCOS structural missing-input cases | `marketing-skills cases` |
 | `data/acceptance.json` | Frozen thresholds, committed alone before the router existed (commit `b3cbbac`) | never by tooling |
+| `data/UPSTREAM_LICENSE` | Upstream MIT notice, byte-identical to the pinned `LICENSE`. It ships because the registry and cases carry upstream descriptions and example prompts. | copied on upgrade |
 
-Upstream bytes are not in the repository. Set `AMC_MARKETING_SKILLS_SOURCE` to
+All of these files load through `strict_json_loads`, which refuses duplicate
+object keys. Last-wins parsing could otherwise carry a shadowed value past an
+intact seal.
+
+Procedure bodies and references are not in the repository. Set `AMC_MARKETING_SKILLS_SOURCE` to
 the pinned PACI ZIP (or an extracted upstream tree) to load procedure text.
 Without it, routing still works from the registry, and every procedure loads as
 `SOURCE_UNAVAILABLE`. Text is never invented.
@@ -168,10 +173,14 @@ blocking threshold fails, so today it exits 1.
 See `upgrade_procedure` in `data/source_lock.json`. Pin an exact commit, rebuild
 the ledger, cases and registry, review the one-line-per-file ledger diff and any
 new injection flags, and commit a threshold change before the run that it governs.
+Copy the new upstream `LICENSE` over `data/UPSTREAM_LICENSE`. The
+`license_sha256` pin and its test keep the two identical.
 
 ## Rollback
 
 The change is additive. Delete `agency/skills/marketing/`, the `marketing-skills`
-CLI entry, `tests/test_marketing_skills.py` and this page; revert the optional
-`registry=` argument in `dispatcher.py`; and remove the three manifest entries.
+CLI entry, `tests/test_marketing_skills.py`, this page and its pointer in
+`agency/skills/CLAUDE.md`; revert the optional
+`registry=` argument in `dispatcher.py` and the `agency/skills/marketing/data/*`
+build include in `pyproject.toml`; and remove the three manifest entries.
 No migration, table, route or environment default was added.

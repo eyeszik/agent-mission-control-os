@@ -29,6 +29,7 @@ from services.langgraph.agency.skills.marketing.source import (
     iter_source,
     load_ledger,
     load_lock,
+    strict_json_loads,
 )
 
 REGISTRY_PATH = DATA_DIR / "method_registry.json"
@@ -168,7 +169,7 @@ def build_registry(source: Path | str, overlay: Mapping[str, Any] | None = None,
             skills[parts[1]] = (item.content.decode("utf-8"), _verified_sha(item.path, item.content, trusted))
         elif len(parts) == 4 and parts[0] == "skills" and parts[2:] == ("evals", "evals.json"):
             _verified_sha(item.path, item.content, trusted)
-            examples[parts[1]] = [e["prompt"] for e in json.loads(item.content)["evals"]]
+            examples[parts[1]] = [e["prompt"] for e in strict_json_loads(item.content)["evals"]]
     methods = [_entry(sid, text, sha, overlay, ledger, _eval_ids(cases_by_skill or {}, sid), examples.get(sid, []))
                for sid, (text, sha) in sorted(skills.items())]
     return _seal(methods, overlay, lock, ledger)
@@ -206,7 +207,7 @@ def render_registry(registry: Mapping[str, Any]) -> str:
 
 
 def load_overlay(path: Path | str = OVERLAY_PATH) -> dict[str, Any]:
-    overlay = json.loads(Path(path).read_text(encoding="utf-8"))
+    overlay = strict_json_loads(Path(path).read_text(encoding="utf-8"))
     valid = {c.value for c in Capability}
     for method_id, policy in overlay["methods"].items():
         if policy["capability"] not in valid:
@@ -217,7 +218,7 @@ def load_overlay(path: Path | str = OVERLAY_PATH) -> dict[str, Any]:
 
 
 def load_registry(path: Path | str = REGISTRY_PATH) -> dict[str, Any]:
-    registry = json.loads(Path(path).read_text(encoding="utf-8"))
+    registry = strict_json_loads(Path(path).read_text(encoding="utf-8"))
     body = {k: v for k, v in registry.items() if k != "registry_hash"}
     if registry.get("schema") != REGISTRY_SCHEMA or registry.get("registry_hash") != canonical_hash(body):
         raise RegistryIntegrityError("marketing method registry seal mismatch")

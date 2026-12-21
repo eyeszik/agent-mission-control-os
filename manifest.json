@@ -1592,7 +1592,7 @@
     },
     {
       "path": "services/langgraph/agency/skills/marketing/source.py",
-      "git_blob_sha": "51996b63babd62eeec71d37cff0cd4c07efc8bf4"
+      "git_blob_sha": "9cd1fb4ea8d6c6da52f9b1a23efdf558574a0146"
     },
     {
       "path": "services/langgraph/agency/skills/marketing/data/source_lock.json",
