@@ -75,16 +75,45 @@ def _ci_jobs() -> dict:
     return yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))["jobs"]
 
 
-def test_shard_aggregator_is_neutral_only_when_the_run_itself_is_cancelled():
-    """Skip (grey) on a run-level cancel; still run, and fail closed, on any shard outcome.
+def test_shard_aggregator_is_neutral_only_when_a_push_run_is_cancelled():
+    """Skip (grey) on a run-level cancel of a push run; still run, and fail closed, otherwise.
 
     ``!cancelled()`` contains a status function, so GitHub drops the implicit ``success()``:
     the aggregator runs after a failed or individually cancelled shard and its test is red.
-    ``always()`` would paint superseded runs red; a bare ``success()`` would hide failures.
+    ``always()`` would paint superseded push runs red; a bare ``success()`` would hide failures.
+
+    The aggregator is the ruleset's required check, and GitHub counts a skipped required check
+    as passing. On ``pull_request`` a cancelled run must therefore still run the aggregator and
+    go red, or a PR whose CI was cancelled could merge with no PostgreSQL verification.
     """
     job = _ci_jobs()["backend-postgres-result"]
     assert job["needs"] == "backend-postgres"
-    assert job["if"].replace(" ", "") == "${{!cancelled()}}"
+    assert job["if"].replace(" ", "") == "${{!cancelled()||github.event_name=='pull_request'}}"
     step = next(s for s in job["steps"] if s["name"] == "Require every PostgreSQL shard to succeed")
     assert step["env"]["SHARDS_RESULT"] == "${{ needs.backend-postgres.result }}"
     assert 'test "$SHARDS_RESULT" = "success"' in step["run"]
+
+
+def _aggregator_runs(*, run_cancelled: bool, event: str) -> bool:
+    """Evaluate the aggregator's ``if`` the way GitHub does, for the two facts it reads."""
+    expr = _ci_jobs()["backend-postgres-result"]["if"].replace(" ", "")
+    expr = expr.removeprefix("${{").removesuffix("}}")
+    left, _, right = expr.partition("||")
+    assert left == "!cancelled()" and right == "github.event_name=='pull_request'"
+    return (not run_cancelled) or event == "pull_request"
+
+
+@pytest.mark.parametrize("event", ["pull_request", "push", "workflow_dispatch"])
+def test_aggregator_always_runs_when_the_run_is_live(event):
+    assert _aggregator_runs(run_cancelled=False, event=event)
+
+
+def test_a_cancelled_pull_request_run_cannot_skip_the_required_check():
+    # skipped == passing for a required check; on the merge-gating event it must run and fail
+    assert _aggregator_runs(run_cancelled=True, event="pull_request")
+
+
+@pytest.mark.parametrize("event", ["push", "workflow_dispatch"])
+def test_a_cancelled_push_run_stays_grey(event):
+    # a superseded push run gates no merge, so #444's grey result is kept there
+    assert not _aggregator_runs(run_cancelled=True, event=event)

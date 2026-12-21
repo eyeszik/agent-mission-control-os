@@ -6,7 +6,10 @@ fetches the GitHub check runs for one commit and passes them here.
 * ``gate_results_from_check_runs`` turns check runs into ``ace_release.GateResult``
   rows for the gates a CI job proves on its own. Every run must report the SHA
   under review; a run for another SHA is rejected, never counted (edge case 10).
-  When a check was re-run, its latest attempt decides. Gates that no CI job
+  When a check was re-run, its latest attempt decides, and an attempt still running
+  outranks every completed one. ``success`` passes, a failure conclusion fails, and
+  anything else (cancelled, skipped, neutral, stale, unknown) stays ``UNVERIFIED``:
+  a superseded run proves neither outcome. Gates that no CI job
   proves on its own (independent fault injection, security review, evidence
   integrity) stay ``UNVERIFIED``.
 * ``production_status`` compiles the release decision. Each field leaves its
@@ -40,9 +43,15 @@ CHECK_GATES: dict[str, tuple[str, ...]] = {
 NOT_PROVEN_BY_CI = frozenset({"fault_injection", "security_regression", "evidence_integrity"})
 
 
+# Completed conclusions that prove the job's work failed. Any other completed conclusion
+# (cancelled, skipped, neutral, stale, action_required, a missing or unknown value) proves
+# nothing either way: the gate stays UNVERIFIED, never PASS and never a verified FAIL.
+FAILURE_CONCLUSIONS = frozenset({"failure", "timed_out", "startup_failure"})
+
+
 class CheckRunProblem(StrictModel):
     check: str
-    problem: Literal["SHA_MISMATCH", "NOT_COMPLETED", "UNMAPPED"]
+    problem: Literal["SHA_MISMATCH", "NOT_COMPLETED", "INCONCLUSIVE", "UNMAPPED"]
     detail: str = ""
 
 
@@ -53,7 +62,25 @@ class CollectedGates(StrictModel):
 
 
 def _latest(runs: list[Mapping[str, Any]]) -> Mapping[str, Any]:
-    return max(runs, key=lambda r: (str(r.get("completed_at") or ""), str(r.get("started_at") or ""), int(r.get("id") or 0)))
+    """The authoritative attempt: the newest one, whatever its state. GitHub assigns
+    check-run ids in creation order, so a rerun in progress supersedes the older result
+    it will replace, and an older attempt still running (overlapping push and pull_request
+    runs) never hides a newer finished one. Times only break a missing or equal id."""
+    return max(runs, key=lambda r: (int(r.get("id") or 0), str(r.get("started_at") or ""),
+                                    str(r.get("completed_at") or "")))
+
+
+def _run_status(name: str, run: Mapping[str, Any], problems: list[CheckRunProblem]) -> str:
+    if run.get("status") != "completed":
+        problems.append(CheckRunProblem(check=name, problem="NOT_COMPLETED", detail=str(run.get("status"))))
+        return "UNVERIFIED"
+    conclusion = run.get("conclusion")
+    if conclusion == "success":
+        return "PASS"
+    if conclusion in FAILURE_CONCLUSIONS:
+        return "FAIL"
+    problems.append(CheckRunProblem(check=name, problem="INCONCLUSIVE", detail=f"conclusion {conclusion!r}"))
+    return "UNVERIFIED"
 
 
 def gate_results_from_check_runs(check_runs: Iterable[Mapping[str, Any]], *, sha: str) -> CollectedGates:
@@ -81,11 +108,7 @@ def gate_results_from_check_runs(check_runs: Iterable[Mapping[str, Any]], *, sha
         else:
             run = _latest(runs)
             ref = str(run.get("html_url") or run.get("details_url") or name)
-            if run.get("status") != "completed":
-                problems.append(CheckRunProblem(check=name, problem="NOT_COMPLETED", detail=str(run.get("status"))))
-                status = "UNVERIFIED"
-            else:
-                status = "PASS" if run.get("conclusion") == "success" else "FAIL"
+            status = _run_status(name, run, problems)
         for gate in gates:
             verdicts[gate].append((status, ref))
 
@@ -174,5 +197,5 @@ def production_status(*, collected: CollectedGates, merged_into_default: bool,
     }
 
 
-__all__ = ["CHECK_GATES", "CollectedGates", "NOT_PROVEN_BY_CI", "OperationalEvidence", "gate_results_from_check_runs",
-           "production_status"]
+__all__ = ["CHECK_GATES", "CollectedGates", "FAILURE_CONCLUSIONS", "NOT_PROVEN_BY_CI", "OperationalEvidence",
+           "gate_results_from_check_runs", "production_status"]
