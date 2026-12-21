@@ -65,11 +65,11 @@ langgraph-prebuilt==1.1.3
 langgraph-sdk==0.4.16
 langsmith==0.16.12
 lark==1.3.1
-linkify-it-py==2.2.0
+linkify-it-py==2.2.2
 markdown-it-py==4.3.0
 MarkupSafe==3.0.4
 mcp==1.30.0
-mdit-py-plugins==0.7.0
+mdit-py-plugins==0.8.0
 mdurl==0.1.2
 multidict==7.2.1
 numpy==2.4.6
@@ -112,7 +112,7 @@ pytest==9.2.0
 python-dateutil==4.0.0
 python-dotenv==1.2.4
 python-multipart==0.0.33
-PyYAML==6.0.3
+PyYAML==6.0.5
 referencing==0.37.0
 regex==2026.1.15
 requests==2.34.2
@@ -138,7 +138,7 @@ typing_extensions==4.16.0
 tzdata==2026.6
 urllib3==2.8.0
 uuid_utils==0.19.0
-uv==0.13.15
+uv==0.14.0
 uvicorn==0.54.0
 vaderSentiment==3.3.2
 websockets==17.4
