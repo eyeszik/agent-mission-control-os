@@ -25,8 +25,9 @@
     "Obtain the new upstream revision as a ZIP or a clean checkout at an exact commit. Never a branch head.",
     "Update upstream.commit, upstream.release, tracked_files, tracked_bytes, license_sha256 and the distribution digest in this file.",
     "python3 orchestrate_brand_pipeline.py marketing-skills ledger --source <path>",
-    "python3 orchestrate_brand_pipeline.py marketing-skills registry",
+    "python3 orchestrate_brand_pipeline.py marketing-skills registry --source <path>",
     "python3 orchestrate_brand_pipeline.py marketing-skills cases --source <path>",
+    "Copy the upstream LICENSE over data/UPSTREAM_LICENSE (its sha256 must equal license_sha256).",
     "Review the ledger diff (one line per file), the registry diff and any new injection flags.",
     "Re-run the frozen routing evaluation; a threshold change needs its own commit before the run."
   ]
