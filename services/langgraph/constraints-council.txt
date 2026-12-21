@@ -69,7 +69,7 @@ linkify-it-py==2.2.0
 markdown-it-py==4.3.0
 MarkupSafe==3.0.4
 mcp==1.30.0
-mdit-py-plugins==0.7.0
+mdit-py-plugins==0.8.0
 mdurl==0.1.2
 multidict==7.2.1
 numpy==2.4.6
