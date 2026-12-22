@@ -13,7 +13,7 @@
     "@motion-canvas/core": "3.17.2",
     "@react-three/fiber": "9.8.2",
     "@remotion/player": "4.0.550",
-    "@svgdotjs/svg.js": "3.2.10",
+    "@svgdotjs/svg.js": "3.2.11",
     "p5": "2.4.0",
     "paper": "0.17.0",
     "pixi.js": "8.23.0",
