@@ -1,0 +1,14 @@
+# CodeRabbit configuration for this repository.
+#
+# Automatic reviews and CodeRabbit's status comments are turned off. The app can stay installed, but it does not
+# review pull requests, post "review skipped" or draft notices, or answer comments on its own. A review can still be
+# requested by hand by mentioning the bot. Removing the app entirely is done in the GitHub account's app settings.
+reviews:
+  auto_review:
+    enabled: false
+    drafts: false
+  review_status: false
+  high_level_summary: false
+  poem: false
+chat:
+  auto_reply: false
