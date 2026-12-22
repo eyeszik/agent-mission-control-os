@@ -31,7 +31,7 @@ from services.langgraph.agency.vnexus.genome import Scope, document_from_flat
 from services.langgraph.persistence.agency_kernel import get_artifact
 from services.langgraph.persistence.projects import invalidate_project_artifacts
 from services.langgraph.security.auth import Principal
-from services.langgraph.tests._project_os_support import client, headers
+from services.langgraph.tests._project_os_support import as_user, client, headers
 from services.langgraph.tests._vnexus_support import FULL_DOC, _approve, _draft, make_world
 
 NEEDS_BROWSER = pytest.mark.skipif(not probe_browser().get("available", False), reason="NOT_RUN: local Chromium unavailable")
@@ -217,3 +217,40 @@ def test_a_measured_production_book_is_ready_with_its_design_system_and_approval
     bookservice._put(_alice(world), world["owner"], f"{base}-tokens-css", b":root{}\n", "tokens_css")
     again = client.post(f"/vnexus/brands/{world['brand']}/brandbook/approval", json=target, headers=headers()).json()
     assert again["status"] == "BLOCKED" and "DESIGN_SYSTEM_BYTES_CHANGED" in again["reasons"]
+
+
+# --------------------------------------------------------------------------- operators can take the tokens away
+
+
+def _download(w, fmt: str):
+    as_user(w["mp"], "alice", role="editor", tenant=w["tenant"], projects=w["owner"])
+    return client.get(f"/vnexus/brands/{w['brand']}/brandbook/design-tokens.{fmt}",
+                      params={"scope": "brand", "scope_ref": w["brand"], "project_id": w["owner"]})
+
+
+def test_the_current_builds_tokens_and_css_download_as_the_recorded_bytes(world):
+    ds = _build(world)["design_system"]
+    for fmt, ref in (("json", ds["tokens"]), ("css", ds["css"])):
+        r = _download(world, fmt)
+        assert r.status_code == 200, r.text
+        assert r.content == _stored(world, ref) and r.headers["X-AMC-Content-SHA256"] == ref["sha256"]
+        assert r.headers["X-Content-Type-Options"] == "nosniff"
+
+
+def test_no_download_before_a_production_build(world):
+    assert _download(world, "json").status_code == 404
+
+
+def test_superseded_tokens_are_not_served_once_the_current_build_has_none(world, monkeypatch):
+    _build(world)
+    assert _download(world, "json").status_code == 200
+    monkeypatch.setattr(design_system, "compile_for", lambda *a, **k: design_system.DesignSystem("NOT_PRODUCED", "PALETTE_INCOMPLETE"))
+    assert _build(world)["design_system"]["status"] == "NOT_PRODUCED"
+    assert {_download(world, fmt).status_code for fmt in ("json", "css")} == {404}
+
+
+def test_changed_token_bytes_are_refused_not_served(world, monkeypatch):
+    _build(world)
+    real = bookservice._read
+    monkeypatch.setattr(bookservice, "_read", lambda project_id, name: (b"{}", {}) if name.endswith("-tokens") else real(project_id, name))
+    assert _download(world, "json").status_code == 409

@@ -779,7 +779,7 @@ components:
         run_id: { type: string, format: uuid }
         status:
           type: string
-          enum: [running, needs_approval, delivering, completed, rejected, failed]
+          enum: [running, needs_approval, delivering, completed, rejected, failed, queued, cancelled]
         pipeline: { type: string, enum: [branding_marketing_agency] }
         stages:
           type: array

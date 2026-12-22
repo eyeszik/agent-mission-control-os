@@ -1,0 +1,60 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CalendarEntrySchema } from '@amc/shared';
+import { ScheduledWorkList, describeReadiness } from '../components/mission-control/ScheduledWorkList';
+import { getCalendarEntries, moveScheduledJob, type CalendarEntry } from '../lib/api/projects';
+
+const fixture = JSON.parse(readFileSync(join(__dirname, '../../../packages/shared/tests/fixtures/project-os.json'), 'utf-8'));
+const blocked = CalendarEntrySchema.parse(fixture.CalendarEntry);
+const ready: CalendarEntry = { ...blocked, job_id: 'j2', readiness: 'READY', readiness_reasons: [] };
+const noop = () => undefined;
+
+const render = (entries: CalendarEntry[], truncated = false) =>
+  renderToStaticMarkup(<ScheduledWorkList entries={entries} truncated={truncated} onReschedule={noop} onCancel={noop} />);
+
+function respond(body: unknown) {
+  return vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('scheduled work', () => {
+  it('shows why work is blocked, and its time in the calendar zone', () => {
+    const html = render([blocked]);
+    expect(html).toContain('DEPENDENCY_INVALIDATED:a0');
+    expect(html).toContain('2026-09-30 20:00 America/New_York');
+  });
+
+  it('never presents a dry run as a publication', () => {
+    expect(describeReadiness(ready)).toContain('nothing is published');
+    expect(describeReadiness({ ...ready, publication_mode: 'LIVE' })).toBe('Ready');
+  });
+
+  it('offers edits only for work that has not started', () => {
+    expect(render([blocked])).toContain('aria-label="Cancel Fresh"');
+    expect(render([{ ...blocked, status: 'ENQUEUED', readiness: 'CLOSED' }])).not.toContain('<button');
+  });
+
+  it('says when the list is cut short or empty', () => {
+    expect(render([ready], true)).toContain('Showing the first 1');
+    expect(render([])).toContain('Nothing is scheduled');
+  });
+});
+
+describe('calendar client', () => {
+  it('sends the time the operator was shown with a move', async () => {
+    const fetchMock = respond({ job: fixture.ScheduledJob });
+    vi.stubGlobal('fetch', fetchMock);
+    await moveScheduledJob('p1', 'j1', { expectedDueAt: blocked.due_at, scheduledFor: '2027-01-01T00:00:00.000Z' });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toContain('/projects/p1/scheduled-jobs/j1/move');
+    expect(JSON.parse(init.body)).toEqual({ expected_due_at: blocked.due_at, scheduled_for: '2027-01-01T00:00:00.000Z' });
+  });
+
+  it('refuses an entry that does not match the contract', async () => {
+    vi.stubGlobal('fetch', respond({ entries: [{ ...blocked, readiness: 'PUBLISHED' }], truncated: false }));
+    await expect(getCalendarEntries('p1')).rejects.toThrow();
+  });
+});

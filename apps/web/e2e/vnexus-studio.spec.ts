@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 // VNEXUS studio against the real local stack (CI: one operator principal, no
@@ -39,6 +40,10 @@ test('VNEXUS studio: draft to review, honest refusals, keyboard navigation', asy
   const brandSelect = page.locator('label', { hasText: /^Brand/ }).locator('select').first();
   await brandSelect.selectOption({ label: brandName });
 
+  // This operator has one project, so the brand-wide sections are refused. The resolved genome is not, and still shows.
+  await expect(page.getByText(/^Resolved genome for brand:/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/^Not shown \(output counts, consistency scan, cited research\)/)).toBeVisible();
+
   // Keyboard: the area list is a tablist with arrow-key navigation.
   await page.getByRole('tab', { name: 'Overview', exact: true }).focus();
   await page.keyboard.press('ArrowDown');
@@ -61,6 +66,19 @@ test('VNEXUS studio: draft to review, honest refusals, keyboard navigation', asy
   await page.getByRole('button', { name: 'Apply decision' }).first().click();
   await expect(page.getByText('Genome versions in review (1)')).toBeVisible();
   await expect(page.getByText('intact', { exact: true })).toBeVisible();
+
+  // Cited research and the sweep read brand-wide lineage: refused for this principal, with the reason and no result.
+  const refused = (region: string) => page.getByRole('region', { name: region }).getByRole('alert').filter({ hasText: /tenant-wide project access/i });
+  await expect(refused('Cited research')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Invalidate affected outputs' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sweep all brands' }).click();
+  await page.getByRole('button', { name: 'Confirm sweep' }).click();
+  await expect(refused('Research sweep, all brands')).toBeVisible({ timeout: 15_000 });
+
+  // Governance passes axe, and its scrolling audit trail is reachable by keyboard.
+  await expect(page.getByRole('list', { name: 'Recent audit entries' })).toHaveAttribute('tabindex', '0');
+  const axe = await new AxeBuilder({ page }).include('[role="tabpanel"]').analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 
   // Production refuses without an approved genome.
   await page.getByRole('tab', { name: 'Graphic Design', exact: true }).click();

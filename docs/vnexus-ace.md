@@ -241,3 +241,8 @@ be processed (access revoked, deleted, blocked) is reported in `skipped` with a 
 `NOT_FOUND`, `BLOCKED`; never exception text) and the others still run,
 giving `PARTIAL`; any other error stops the sweep. Another tenant's sweep sees zero brands. It is applied on request;
 no background worker calls it yet (none is deployed), but a future worker can call it unchanged.
+
+In the studio: Overview shows whether cited research is stale, current, or not cited at all (which is never shown as
+verified). Governance → *Cited research* lists each stale source, the genome values to revise and the outputs built on it,
+and invalidates them; *Research sweep, all brands* runs the tenant-wide sweep after a confirmation
+(`components/mission-control/vnexus/ResearchAreas.tsx`).

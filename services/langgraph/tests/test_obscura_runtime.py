@@ -1,3 +1,4 @@
+import subprocess
 import json
 import os
 from pathlib import Path
@@ -126,3 +127,18 @@ def test_unavailable_metadata_probe_is_cached_without_relaunch(tmp_path,monkeypa
     assert not runtime.runtime_status(refresh=True)['ready']
     assert not runtime.runtime_status()['ready']
     assert len(calls)==1
+
+
+@pytest.mark.parametrize('error', [
+    subprocess.TimeoutExpired(['docker', 'info'], 10), FileNotFoundError('docker'), ValueError('bad json')])
+def test_a_failed_docker_probe_stays_unsupported_and_names_the_error(monkeypatch, caplog, error):
+    timeouts = []
+    def fail(*args, **kwargs):
+        timeouts.append(kwargs['timeout'])
+        raise error
+    monkeypatch.setattr(runtime.subprocess, 'run', fail)
+    with caplog.at_level('WARNING', logger=runtime.__name__):
+        status = runtime.resource_limits_status()
+    assert status == {'supported': False, 'reason': 'DOCKER_CAPABILITIES_UNAVAILABLE'}
+    assert timeouts == [runtime.DOCKER_INFO_TIMEOUT_SECONDS]
+    assert type(error).__name__ in caplog.text

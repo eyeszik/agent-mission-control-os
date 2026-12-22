@@ -747,6 +747,12 @@ def _cmd_source_disposition(args: argparse.Namespace) -> int:
     return disposition_main(["--archive", args.archive] + (["--check"] if args.check else []))
 
 
+def _cmd_marketing_skills(args: argparse.Namespace) -> int:
+    from services.langgraph.agency.skills.marketing.cli import main as marketing_main
+
+    return marketing_main(args.marketing_args)
+
+
 def _cmd_website(args: argparse.Namespace) -> int:
     from services.langgraph.agency.ucpo.contracts import WebsiteBrief
     from services.langgraph.agency.ucpo.presentation import example_brief
@@ -911,6 +917,14 @@ def build_parser() -> argparse.ArgumentParser:
     source_disposition.add_argument("--archive", required=True, help="Path to agency-role-os-v2 ZIP.")
     source_disposition.add_argument("--check", action="store_true", help="Exit 1 if the committed ledger differs.")
     source_disposition.set_defaults(handler=_cmd_source_disposition)
+
+    marketing = sub.add_parser(
+        "marketing-skills",
+        help="Pinned upstream marketing methods: verify, ledger, cases, registry, route, context, eval.",
+        add_help=False,
+    )
+    marketing.add_argument("marketing_args", nargs=argparse.REMAINDER, help="Arguments for `marketing-skills`.")
+    marketing.set_defaults(handler=_cmd_marketing_skills)
 
     website = sub.add_parser(
         "website",

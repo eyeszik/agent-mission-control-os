@@ -96,6 +96,12 @@ def build_fixture() -> dict:
         "ScheduleSlot": m.ScheduleSlot(slot_id="s1", calendar_id="cal1", tenant_id="t1", project_id="p1", channel="linkedin", scheduled_for=T, state="open", created_at=T),
         "ScheduledJob": m.ScheduledJob(job_id="j1", tenant_id="t1", project_id="p1", content_item_id="ci1", job_kind="PUBLISH", due_at=T, status="BLOCKED",
                                        idempotency_key="publish:ci1:v1", block_reasons=("RIGHTS_EXPIRED",), payload={"version": 1}, attempts=0, created_at=T, updated_at=T),
+        "CalendarEntry": m.CalendarEntry(
+            job_id="j1", job_kind="PUBLISH", status="PENDING", idempotency_key="publish:ci1:v1:t", due_at=T, local_time="2026-09-30T20:00:00-04:00",
+            timezone="America/New_York", calendar_id="cal1", slot_id="s1", content_item_id="ci1", title="Fresh", kind="social_post", channel="linkedin",
+            item_state="SCHEDULED", scheduled_version=1, current_version=1, approved_version=1, approval_ref="content-approval:ci1:v1:u2", artifact_ref="a1:v1",
+            dependencies=(m.CalendarDependency(artifact_id="a0", version_ref="a0:v2", status="invalidated", relationship="hard"),),
+            readiness="BLOCKED", readiness_reasons=("DEPENDENCY_INVALIDATED:a0",), publication_mode="DRY_RUN"),
         "ScheduleCadence": m.ScheduleCadence(channel="linkedin", kind="social_post", posts_per_week=3),
         "PublicationAttempt": m.PublicationAttempt(attempt_id="pa1", tenant_id="t1", project_id="p1", job_id="j1", content_item_id="ci1", provider="dry-run",
                                                    mode="DRY_RUN", state="VERIFIED", request_hash=H, idempotency_key="k", external_ref="dryrun:x",
