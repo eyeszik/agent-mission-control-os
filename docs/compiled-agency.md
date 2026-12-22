@@ -62,6 +62,9 @@ system.
   verified provider. The API **discards** client-supplied approvals, grants and
   provider status, so over HTTP an external action always plans as
   `PROVIDER_UNAVAILABLE` + `AUTHORITY_UNRESOLVED`.
+* Evidence, validation results, generation modes, decisions and existing
+  artifacts in a request are **not** checked by the server. The response lists
+  the supplied ones in `authority_inputs.caller_asserted_unverified_fields`.
 * P11 acceptance and P12 external release are separate nodes.
 
 ## Source disposition

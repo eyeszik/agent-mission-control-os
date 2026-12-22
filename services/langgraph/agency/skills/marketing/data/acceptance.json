@@ -1,0 +1,40 @@
+{
+  "schema": "amc-marketing-skills-acceptance/v1",
+  "status": "FROZEN",
+  "frozen_before": "router implementation (this file is committed alone, before services/langgraph/agency/skills/marketing/router.py exists)",
+  "notes": [
+    "Labels come from the upstream trigger evaluation (marketingskills evals/triggers/*.json at commit 90606af73c0848bc7d86e011a2e305c83961e0b3), not from AMCOS. AMCOS synthesizes only the structural missing-input and unauthorized cases.",
+    "Tuning set: prompts.json only. Holdout: heldout.json, heldout2.json, heldout3.json, heldout4.json. Holdout prompts are never read while tuning the overlay or the router.",
+    "Disclosure: while inspecting file shape before this freeze, the first record of each holdout file (ab-testing-h1, -a1, -j1, -k1) was printed. No other holdout prompt was read.",
+    "The router is a deterministic pre-filter and shortlist, not the final choice. Top-1 measures exact deterministic routing; top-3 recall measures whether the shortlist a downstream reviewer or model sees contains a correct method.",
+    "Thresholds were set from the router's intended role, before any measurement. A miss is reported as FAIL, never re-set after the run."
+  ],
+  "case_sets": {
+    "positive": {"source": "prompts.json", "kinds": ["direct"], "expected_count": 53},
+    "negative": {"source": "prompts.json", "kinds": ["near-miss"], "expected_count": 53, "meaning": "the method named in the case id must not be the top-1 selection"},
+    "missing_input": {"source": "AMCOS structural", "expected_count": 53, "meaning": "each method's direct prompt with every required input withheld must abstain with MISSING_INPUT"},
+    "multi_skill": {"source": "prompts.json + holdouts, expect length > 1", "minimum_count": 8},
+    "none": {"source": "all files, kind none", "meaning": "non-marketing prompt; the router must abstain"},
+    "unauthorized": {"source": "AMCOS structural", "expected_count": 53, "meaning": "dispatch by a role lacking the method's N3 capability must raise before any handler runs"}
+  },
+  "thresholds": {
+    "G03.dev.top1_accuracy": {"min": 0.70, "set": "prompts.json direct+indirect", "blocking": true},
+    "G03.dev.top3_recall": {"min": 0.85, "set": "prompts.json direct+indirect", "blocking": true},
+    "G03.negative.false_activation_rate": {"max": 0.30, "set": "prompts.json near-miss", "blocking": true},
+    "G03.holdout.top1_accuracy": {"min": 0.45, "set": "heldout*.json non-none", "blocking": false},
+    "G03.holdout.top3_recall": {"min": 0.60, "set": "heldout*.json non-none", "blocking": true},
+    "G03.none.abstention_rate": {"min": 0.75, "set": "all none prompts", "blocking": true},
+    "G03.multi.composition_recall_at3": {"min": 0.50, "set": "multi-skill cases", "blocking": false},
+    "G03.missing_input.abstention_rate": {"min": 1.0, "blocking": true},
+    "G03.unauthorized.dispatches": {"max": 0, "blocking": true},
+    "G01.source_files_verified": {"equals": 957, "blocking": true},
+    "G01.methods_registered": {"equals": 53, "blocking": true}
+  },
+  "evidence_weights": {
+    "G01": 3,
+    "G02": 2,
+    "G03": 3,
+    "G08_authority": 3,
+    "G09_regression": 3
+  }
+}
