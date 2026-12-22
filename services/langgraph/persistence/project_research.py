@@ -239,19 +239,44 @@ def decision_substance_hash(body: Mapping[str, Any]) -> str:
     return canonical_hash({k: v for k, v in body.items() if k not in _PROMOTION_FIELDS})
 
 
-def decision_heads(*, tenant_id: str, project_id: str, refs: Iterable[str]) -> dict[str, dict[str, str]]:
-    """The active approved decision behind each ``strategy.decision:`` ref: its memory id and substance hash.
+def _instant(value: Any) -> datetime:
+    """An ISO-8601 timestamp (or a driver ``datetime``) as an aware instant. Memory rows use
+    ``+00:00``, VNEXUS uses ``Z``: compare instants, never strings."""
+    parsed = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
-    Refs with no active approved decision (and ``knowledge:`` refs, which are already
-    pinned by item id) are absent. A genome version pins these at approval (A13), so a
-    later revision of the decision is detected even though the subject still resolves.
+
+def _approved_as_of(tenant_id: str, project_id: str, key: str, as_of: str) -> list[Any]:
+    """The approved decision in force at ``as_of``: the latest approved row created by then.
+
+    Decision memory is append-only, so later rows are later revisions. A decision row
+    superseded or invalidated before ``as_of`` could not have backed an approval made then
+    (approval requires the cited decision to resolve APPROVED), so creation order decides.
+    """
+    subject, cutoff = f"{DECISION_SUBJECT_PREFIX}{key}", _instant(as_of)
+    rows = [r for r in list_memory(tenant_id=tenant_id, project_id=project_id, scope="M2_PROJECT")
+            if r.subject_key == subject and r.authority.value == "APPROVED_PROJECT_DECISION"
+            and _instant(r.created_at) <= cutoff]
+    return sorted(rows, key=lambda r: _instant(r.created_at), reverse=True)[:1]
+
+
+def decision_heads(*, tenant_id: str, project_id: str, refs: Iterable[str],
+                   as_of: Optional[str] = None) -> dict[str, dict[str, str]]:
+    """The approved decision behind each ``strategy.decision:`` ref: its memory id and substance hash.
+
+    With ``as_of``, the decision that was in force at that moment (from decision history), so
+    a genome is pinned to what its reviewer decided against, not to what holds when the pin is
+    read. Refs with no approved decision (and ``knowledge:`` refs, which are already pinned by
+    item id) are absent. A genome version pins these at approval (A13), so a later revision of
+    the decision is detected even though the subject still resolves.
     """
     heads: dict[str, dict[str, str]] = {}
     for ref in dict.fromkeys(refs):
         if not ref.startswith(DECISION_SUBJECT_PREFIX):
             continue
-        approved = [r for r in _active_decisions(tenant_id, project_id, ref[len(DECISION_SUBJECT_PREFIX):])
-                    if r.authority.value == "APPROVED_PROJECT_DECISION"]
+        key = ref[len(DECISION_SUBJECT_PREFIX):]
+        approved = (_approved_as_of(tenant_id, project_id, key, as_of) if as_of else
+                    [r for r in _active_decisions(tenant_id, project_id, key) if r.authority.value == "APPROVED_PROJECT_DECISION"])
         if approved:
             heads[ref] = {"memory_id": approved[0].memory_id, "substance_hash": decision_substance_hash(approved[0].body)}
     return heads
