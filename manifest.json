@@ -852,7 +852,7 @@
     },
     {
       "path": "services/langgraph/agency/ucpo/source.py",
-      "git_blob_sha": "3bdbc2dbf1af937cf7166f70ce46f065f7b1639d"
+      "git_blob_sha": "2f9ba20719ffbe314f61834dd7635af11280e5bc"
     },
     {
       "path": "services/langgraph/agency/visual/browser.py",
