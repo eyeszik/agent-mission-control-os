@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from 'react';
-import type { BrandBookBuild, BrandBookCompile, BrandBookCurrent, BrandBookGaps, BrandBookMode } from '@amc/shared';
+import { useEffect, useMemo, useState } from 'react';
+import type { BrandBookBuild, BrandBookDesignSystem, BrandBookCompile, BrandBookCurrent, BrandBookGaps, BrandBookMode } from '@amc/shared';
 import {
-  bookHtml, bookPdf, bookPreview, buildBook, compileBook, currentBook, getBookGaps, getIntake, proposeFromIntake, releaseBook,
-  requestBookApproval, saveIntake,
+  bookHtml, bookPdf, bookPreview, bookTokens, buildBook, compileBook, currentBook, getBookGaps, getIntake, proposeFromIntake, releaseBook,
+  requestBookApproval, saveIntake, type TokenFormat,
 } from '../../../lib/api/vnexusBrandbook';
 import type { ScopeTarget } from '../../../lib/api/vnexus';
 import { useProjectStore } from '../../../lib/stores/projectStore';
@@ -21,7 +21,9 @@ function useTarget() {
   const scope = useVnexusStore((s) => s.scope);
   const scopeRef = useVnexusStore((s) => s.scopeRef);
   const projectId = useProjectStore((s) => s.activeProjectId);
-  return { brandId, target: projectId ? { scope, scope_ref: scopeRef, project_id: projectId } : null };
+  // Stable while its parts are: previews refetch when the target changes, not on every render.
+  const target = useMemo(() => (projectId ? { scope, scope_ref: scopeRef, project_id: projectId } : null), [scope, scopeRef, projectId]);
+  return { brandId, target };
 }
 
 function PagePreview({ brandId, target, mode, pageId }: { brandId: string; target: NonNullable<ReturnType<typeof useTarget>['target']>; mode: BrandBookMode; pageId: string }) {
@@ -57,6 +59,33 @@ function Decisions({ gaps }: { gaps: BrandBookGaps }) {
   );
 }
 
+function saveBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const NOT_PRODUCED: Record<NonNullable<BrandBookDesignSystem['reason']>, string> = {
+  PALETTE_INCOMPLETE: 'The approved genome needs all five colours (ink, paper, accent, accent 2, muted) as #rrggbb.',
+  TOKENS_REFUSED: 'The approved values were refused, for example because ink on paper is below the text contrast minimum.',
+};
+
+export function DesignSystemView({ design, busy, onDownload }: { design: BrandBookDesignSystem | null | undefined; busy: boolean; onDownload: (f: TokenFormat) => void }) {
+  if (!design) return <p className="text-zinc-400">This build has no design tokens. Rebuild the production book to create them.</p>;
+  if (design.status === 'NOT_PRODUCED') {
+    return <p className="flex flex-wrap items-center gap-2 text-zinc-300"><Badge value="BLOCKING" label="No design tokens" /> {design.reason ? NOT_PRODUCED[design.reason] : 'No reason was recorded.'}</p>;
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Badge value="PASSED" label="Design tokens" />
+      <button type="button" className={buttonClass} disabled={busy || !design.tokens} onClick={() => onDownload('json')}>Download tokens (DTCG JSON)</button>
+      <button type="button" className={buttonClass} disabled={busy || !design.css} onClick={() => onDownload('css')}>Download tokens (CSS)</button>
+      <span className="text-zinc-400">Compiled from the same approved genome as this book.</span>
+    </div>
+  );
+}
+
 function BuildView({ brandId, target, build }: { brandId: string; target: NonNullable<ReturnType<typeof useTarget>['target']>; build: BrandBookBuild | BrandBookCurrent }) {
   const [page, setPage] = useState('p06');
   const [approvalId, setApprovalId] = useState('');
@@ -66,11 +95,12 @@ function BuildView({ brandId, target, build }: { brandId: string; target: NonNul
   const fresh = 'freshness' in build ? build.freshness : null;
   const download = async (kind: 'html' | 'pdf') => {
     const { blob } = kind === 'html' ? await bookHtml(brandId, target, mode) : await bookPdf(brandId, target);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `brand-book-${build.brand_id}.${kind}`; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveBlob(blob, `brand-book-${build.brand_id}.${kind}`);
     return kind;
+  };
+  const downloadTokens = async (format: TokenFormat) => {
+    const { blob } = await bookTokens(brandId, target, format);
+    saveBlob(blob, `design-tokens-${build.brand_id}.${format}`);
   };
   const approvalReason = mode !== 'PRODUCTION' ? 'Only a production build can be approved.'
     : build.status !== 'READY_FOR_APPROVAL' ? `Build is ${build.status.toLowerCase().replace(/_/g, ' ')}.`
@@ -92,6 +122,7 @@ function BuildView({ brandId, target, build }: { brandId: string; target: NonNul
         <button type="button" className={buttonClass} disabled={busy || !build.pdf} onClick={() => void run('Downloading PDF', () => download('pdf'))}>Download PDF</button>
         {!build.pdf && <span className="text-zinc-500 self-center">PDF is printed only for production builds.</span>}
       </div>
+      {mode === 'PRODUCTION' && <DesignSystemView design={build.design_system} busy={busy} onDownload={(f) => void run('Downloading tokens', () => downloadTokens(f))} />}
       <table className="w-full">
         <caption className="sr-only">Pages</caption>
         <thead><tr className="text-left text-zinc-500"><th className="p-1">Page</th><th className="p-1">Status</th><th className="p-1">Checks</th><th className="p-1">Gaps</th><th className="p-1">Dependencies</th></tr></thead>
@@ -148,17 +179,14 @@ function IntakePanel({ brandId, scope }: { brandId: string; scope: ScopeTarget }
   );
 }
 
-export function BrandBookArea() {
-  const { brandId, target } = useTarget();
+function BookPanel({ brandId, target }: { brandId: string; target: NonNullable<ReturnType<typeof useTarget>['target']> }) {
   const [mode, setMode] = useState<BrandBookMode>('PREVIEW');
   const [gaps, setGaps] = useState<BrandBookGaps | null>(null);
   const [prompts, setPrompts] = useState<BrandBookCompile | null>(null);
   const [build, setBuild] = useState<BrandBookBuild | BrandBookCurrent | null>(null);
   const [promptPage, setPromptPage] = useState('p06');
   const { state, run, busy } = useAction();
-  if (!target) return <Empty>Select a project in the Projects view first; the book is built and stored in that project.</Empty>;
   return (
-    <div className="flex flex-col gap-4">
       <Panel title="Brand book" description="24 pages compiled from the approved genome, rendered locally, measured in Chromium and stored per page. Unchanged pages are reused; copy never comes from a template default.">
         <div className="flex flex-wrap items-end gap-2">
           <Field label="Brand book mode">
@@ -197,6 +225,16 @@ export function BrandBookArea() {
           </div>
         )}
       </Panel>
+  );
+}
+
+export function BrandBookArea() {
+  const { brandId, target } = useTarget();
+  if (!target) return <Empty>Select a project in the Projects view first; the book is built and stored in that project.</Empty>;
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Keyed: a loaded build belongs to one scope and project; approving it must never act on another. */}
+      <BookPanel key={`${target.scope}|${target.scope_ref}|${target.project_id}`} brandId={brandId} target={target} />
       <IntakePanel brandId={brandId} scope={{ scope: target.scope, scope_ref: target.scope_ref }} />
     </div>
   );

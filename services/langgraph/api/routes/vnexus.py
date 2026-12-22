@@ -967,6 +967,26 @@ def brandbook_pdf(brand_id: str, scope: Scope, scope_ref: str, project_id: str, 
     return Response(data, media_type=mime, headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
 
 
+def _design_tokens(principal: Principal, brand_id: str, scope: Scope, scope_ref: str, project_id: str, fmt: str) -> Response:
+    data, mime, sha256 = brandbook.read_design_system(principal, brand_id, scope=scope, scope_ref=scope_ref, project_id=project_id, fmt=fmt)
+    return Response(data, media_type=mime, headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store",
+                                                    "X-AMC-Content-SHA256": sha256})
+
+
+@router.get("/brands/{brand_id}/brandbook/design-tokens.json")
+@vnexus_errors
+def brandbook_tokens_json(brand_id: str, scope: Scope, scope_ref: str, project_id: str,
+                          principal: Principal = Depends(get_principal)) -> Response:
+    return _design_tokens(principal, brand_id, scope, scope_ref, project_id, "json")
+
+
+@router.get("/brands/{brand_id}/brandbook/design-tokens.css")
+@vnexus_errors
+def brandbook_tokens_css(brand_id: str, scope: Scope, scope_ref: str, project_id: str,
+                         principal: Principal = Depends(get_principal)) -> Response:
+    return _design_tokens(principal, brand_id, scope, scope_ref, project_id, "css")
+
+
 @router.get("/brands/{brand_id}/brandbook/pages/{page_id}/preview.png")
 @vnexus_errors
 def brandbook_preview(brand_id: str, page_id: str, scope: Scope, scope_ref: str, project_id: str, mode: BookMode,

@@ -49,6 +49,10 @@ export const bookHtml = (brandId: string, t: ProductionTarget, mode: BrandBookMo
 
 export const bookPdf = (brandId: string, t: ProductionTarget) => apiFetchBlob(`${base(brandId)}/book.pdf?${qs(t)}`);
 
+export type TokenFormat = 'json' | 'css';
+export const bookTokens = (brandId: string, t: ProductionTarget, format: TokenFormat) =>
+  apiFetchBlob(`${base(brandId)}/design-tokens.${format}?${qs(t)}`);
+
 export interface BookApproval { status: 'PENDING' | 'BLOCKED'; approval_id?: string; reasons?: string[] }
 export const requestBookApproval = (brandId: string, t: ProductionTarget): Promise<BookApproval> =>
   apiFetch(`${base(brandId)}/approval`, { method: 'POST', body: JSON.stringify(t) });
