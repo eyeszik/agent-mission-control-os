@@ -1,0 +1,15 @@
+{
+  "schema": "amc-marketing-skills-acceptance-blind/v1",
+  "status": "FROZEN",
+  "frozen_before": "any change to the router's abstention rule; committed with data/blind_cases.json",
+  "notes": [
+    "No prompt in the negative, dev or positive draws had been read when this was committed. Only dataset names, field names and row counts were printed.",
+    "negative is judged once per router version under test. dev may be read and tuned on.",
+    "Bars are the ones data/acceptance.json already set for the corresponding holdout metrics; none is new or lower."
+  ],
+  "thresholds": {
+    "G03.blind.none.abstention_rate": {"min": 0.75, "blocking": true},
+    "G03.blind.positive.top3_recall": {"min": 0.60, "blocking": true},
+    "G03.blind.positive.top1_accuracy": {"min": 0.45, "blocking": false}
+  }
+}
