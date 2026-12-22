@@ -22,9 +22,10 @@
   "20261104_amc_hmac_replay_v1.sql",
   "20261121_amc_tenant_rls_v1.sql",
   "20261122_amc_brand_os_pending_approval_unique_v1.sql",
-  "20261130_amc_distributed_security_v1.sql"
+  "20261130_amc_distributed_security_v1.sql",
+  "20261222_amc_publication_account_window_v1.sql"
  ],
- "postgres_catalog_sha256": "e866e20c65081d5a533da51339f41654d492273a6a826b3ad32fd8cf3990d71c",
+ "postgres_catalog_sha256": "0d5cfd46a1f2e8538043edcb7fdec4fbbf3aa01ac0e7f4ff60630490894155db",
  "row_level_security": {
   "tables": 92,
   "rls_enabled": 92,
@@ -8985,6 +8986,24 @@
      "pg_notnull": true,
      "translation": "TEXT ISO-8601 -> timestamptz (naive values are UTC)",
      "status": "MAPPED"
+    },
+    {
+     "column": "destination_ref",
+     "sqlite_type": "TEXT",
+     "sqlite_pk": false,
+     "pg_type": "text",
+     "pg_notnull": false,
+     "translation": "identity",
+     "status": "MAPPED"
+    },
+    {
+     "column": "sent_at",
+     "sqlite_type": "TEXT",
+     "sqlite_pk": false,
+     "pg_type": "timestamp with time zone",
+     "pg_notnull": false,
+     "translation": "TEXT ISO-8601 -> timestamptz (naive values are UTC)",
+     "status": "MAPPED"
     }
    ],
    "primary_key": [
@@ -12840,7 +12859,7 @@
   },
   "tables_without_disposition": [],
   "columns": {
-   "MAPPED": 1065,
+   "MAPPED": 1067,
    "NOT_IN_POSTGRES": 0,
    "TABLE_NOT_IN_POSTGRES": 34,
    "POSTGRES_ONLY": 9

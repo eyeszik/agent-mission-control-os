@@ -217,7 +217,18 @@ The path from calendar to provider existed, but the audit found controls that we
 | Live stays blocked until established | `publishing.resolve_provider`, `distribution.live_requirements` | **Defect:** in live mode a registered provider was used with nothing known about its account, scopes, limits or consent. Each missing requirement now blocks; the daily limit is enforced | `::test_each_missing_requirement_keeps_live_blocked`, `::test_a_registered_provider_alone_cannot_publish`, `::test_email_cannot_go_live_without_consent_records`, `::test_live_respects_the_reviewed_daily_limit`, `::test_live_refuses_an_unwritten_draft_and_paid_placements` | VERIFIED against a test stand-in |
 | Eligibility reported separately | `/publications`, `LiveEligibilityList.tsx` | Every channel in the project with what is missing; the permit names the destination | `::test_live_eligibility_is_reported_apart_from_the_dry_run`, `::test_the_permit_names_the_live_destination`, `live-eligibility.test.tsx`, `test_project_os_contracts.py` | VERIFIED |
 
-Remaining: the X length rule counts joined emoji high, so it can block a post X would accept; channels without a known limit are not checked; a dry run may still pass for content whose text nobody has written, which live refuses; the daily limit is checked before a job is claimed, so parallel workers can pass it by a few.
+Remaining: the X length rule counts joined emoji high, so it can block a post X would accept; channels without a known limit are not checked; a dry run may still pass for content whose text nobody has written, which live refuses.
+
+### Follow-up 15a — the daily limit holds across workers
+
+| Requirement | Owner / path | Implementation | Evidence (`test_publication_daily_limit.py`) | Status |
+|---|---|---|---|---|
+| Never more than `max_per_day` sends per account in 24 hours | `project_ops._reserve_place`, migration `20261222_amc_publication_account_window_v1` | **Defect:** the limit was counted before the claim, so workers could each see the last place. A place is now taken in the transaction that commits `EXECUTING`, under one lock per provider and destination, before the provider is called | `::test_parallel_workers_never_exceed_the_limit` (8 workers; fails when the lock is removed), `::test_accounts_are_counted_apart_and_tenants_together` | VERIFIED on SQLite and PostgreSQL |
+| The window runs from the send | `publication_attempts.sent_at` | Anything that may have been sent counts, including failed and unknown outcomes | `::test_the_window_runs_from_the_send_not_from_the_attempt`, `::test_a_worker_that_dies_while_sending_keeps_its_place`, `::test_a_send_that_failed_still_used_a_place` | VERIFIED |
+| Waiting is not failing | `project_ops._put_back`, `ProductionTrustKernel.defer_outbox` | The job returns to `BLOCKED`; no claim, outbox attempt or recovery case is used | `::test_waiting_for_a_place_never_uses_up_a_retry` | VERIFIED |
+| No count from partial data | `project_ops._account_window_reasons` | With `AMC_DB_RLS_MODE=scoped` other tenants' sends are hidden, so live is refused (`RATE_LIMIT_UNVERIFIABLE`) | `::test_live_is_refused_when_other_tenants_sends_are_hidden` | VERIFIED |
+
+The migration is not applied to any hosted database.
 
 ## Completion levels (this slice)
 

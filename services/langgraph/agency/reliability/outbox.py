@@ -11,6 +11,10 @@ class OutboxDispatchError(RuntimeError):
     pass
 
 
+class DeliveryDeferred(Exception):
+    """Raised by a handler that sent nothing and must not send yet. The message goes back; no attempt is used."""
+
+
 @dataclass(frozen=True, slots=True)
 class OutboxDeliveryResult:
     message_id: str
@@ -62,6 +66,9 @@ class OutboxDispatcher:
         claimed = self.kernel.claim_outbox(message_id=message_id, worker_id=worker_id)
         try:
             result_ref = handler(claimed)
+        except DeliveryDeferred as exc:
+            self.kernel.defer_outbox(message_id=message_id, reason=str(exc))
+            return OutboxDeliveryResult(message_id=message_id, status="DEFERRED", error=str(exc))
         except Exception as exc:
             self.kernel.mark_outbox_failed(message_id=message_id, error=type(exc).__name__)
             return OutboxDeliveryResult(message_id=message_id, status="FAILED", error=type(exc).__name__)

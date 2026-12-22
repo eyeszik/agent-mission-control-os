@@ -1569,6 +1569,14 @@ _MIGRATIONS = [
         );
         CREATE INDEX IF NOT EXISTS idx_capability_jtis_expiry ON capability_jtis (expires_at);
     """),
+    (25, """
+        -- When, and to which account, a live publication may have been sent: the daily limit counts these.
+        -- Mirrors the Postgres migration 20261222_amc_publication_account_window_v1.
+        ALTER TABLE publication_attempts ADD COLUMN destination_ref TEXT;
+        ALTER TABLE publication_attempts ADD COLUMN sent_at TEXT;
+        CREATE INDEX IF NOT EXISTS idx_publication_attempts_account_window
+            ON publication_attempts (provider, destination_ref, sent_at) WHERE sent_at IS NOT NULL;
+    """),
 
 ]
 

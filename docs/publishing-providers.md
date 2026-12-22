@@ -52,7 +52,7 @@ A read-back that does not match the request hash fails the attempt.
 | `QUALIFICATION` | that provider passed every check of `distribution.qualify_provider` |
 | `DESTINATION` | the account it publishes to is named; the dispatch permit records it |
 | `SCOPES` | every required scope is granted |
-| `RATE_LIMIT` | a daily limit is set; the scheduler enforces it across the whole provider account |
+| `RATE_LIMIT` | a daily limit is set; at most that many sends in any 24 hours to that destination, across all tenants and workers. The place is taken just before the call, under one lock per account; a job without a place waits and uses no retry |
 | `CONSENT` | the channel is public. Email, SMS, WhatsApp and push never pass, because no consent records exist |
 | `MONITORING`, `RECOVERY`, `REVIEW` | a reference to each is recorded |
 
