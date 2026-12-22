@@ -207,7 +207,13 @@ E2E_BASE_URL=http://127.0.0.1:3000 pnpm --filter @amc/web test:e2e -- missions.s
 
 ## Dependency advisories
 
-CI's `Dependency audit` job runs `pip-audit` over the `council` extra as well as the base install, and ignores no advisory: any known vulnerability in either tree fails the job.
+CI's `Dependency audit` job runs `pip-audit` over the `council` extra as well as the base install. Any known vulnerability in either tree fails the job, with one temporary exception in the council audit:
+
+| Package | Ignored advisory | Why it cannot be reached | Remove when |
+| --- | --- | --- | --- |
+| pillow 13.0.0 | CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9) | The flaw is a crash in `ImageMath` divide and modulo. On 2026-12-22 a search of the full `dev,council` install (168 packages) and of this repository found no use of `ImageMath` outside Pillow itself. 13.0.0 is the latest release, and older ones have this flaw and more. | A Pillow release fixes it: raise the pin in `constraints-council.txt` and delete `--ignore-vuln` from `ci.yml` in the same change. |
+
+Do not add code that uses `ImageMath` while this ignore exists. The base install's audit ignores nothing.
 
 Earlier versions of the job ignored six IDs. All six are gone:
 
