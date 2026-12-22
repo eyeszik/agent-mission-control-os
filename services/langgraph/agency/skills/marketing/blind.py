@@ -9,6 +9,8 @@ used, and was committed before the abstention change it judges:
                 hash, row number and prompt hash are committed; the text is
                 rebuilt from the pinned wheels.
 * ``dev``       a disjoint draw from the same datasets, for tuning.
+* ``confirm``   a second unseen draw (negative and positive), frozen before the
+                gate's second version, because the first had been scored.
 * ``positive``  prompts from upstream ``skills/*/evals/evals.json`` (MIT),
                 labelled with the owning method.
 * ``background``term document frequencies from the permissively licensed rows
@@ -110,9 +112,9 @@ def _module_docstrings(code: str) -> Iterator[str]:
             yield text
 
 
-def _draws(name: str, total: int) -> tuple[list[int], list[int]]:
+def _draws(name: str, total: int) -> tuple[list[int], list[int], list[int]]:
     order = random.Random(f"{SEED}:{name}").sample(range(total), total)
-    return order[:PER_DATASET], order[PER_DATASET:2 * PER_DATASET]
+    return tuple(order[i * PER_DATASET:(i + 1) * PER_DATASET] for i in range(3))
 
 
 def _entry(name: str, wheel: str, member: str, row: int, text: str) -> dict[str, Any]:
@@ -125,33 +127,43 @@ def iter_datasets(wheels: Path) -> Iterator[tuple[tuple, list[str]]]:
         yield spec, [_text(r, spec[3]) for r in _rows(wheels, spec[1], spec[2])]
 
 
-def _positives(source: Path | str) -> list[dict[str, Any]]:
+def _positives(source: Path | str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     trusted = {r["path"]: r["sha256"] for r in load_ledger()["records"]}
-    out: list[dict[str, Any]] = []
+    first: list[dict[str, Any]] = []
+    second: list[dict[str, Any]] = []
     for item in iter_source(source):
         if not (item.path.startswith("skills/") and item.path.endswith("/evals/evals.json")):
             continue
         if trusted.get(item.path) != sha256_bytes(item.content):
             raise BlindSetError(f"{item.path}: bytes differ from the source ledger")
-        out.extend(_method_positives(item.path.split("/")[1], strict_json_loads(item.content)))
-    return sorted(out, key=lambda c: c["id"])
+        one, two = _method_positives(item.path.split("/")[1], strict_json_loads(item.content))
+        first.extend(one)
+        second.extend(two)
+    return sorted(first, key=lambda c: c["id"]), sorted(second, key=lambda c: c["id"])
 
 
-def _method_positives(method: str, body: Mapping[str, Any]) -> list[dict[str, Any]]:
+def _method_positives(method: str, body: Mapping[str, Any]) -> tuple[list, list]:
     evals = body["evals"]
     picked = random.Random(f"{SEED}:{method}").sample(evals, min(PER_METHOD, len(evals)))
+    rest = [e for e in evals if e not in picked]
+    later = random.Random(f"{SEED}:{method}:confirm").sample(rest, min(PER_METHOD, len(rest)))
+    return _positive_cases(method, picked), _positive_cases(method, later)
+
+
+def _positive_cases(method: str, evals: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
     return [{"id": f"{method}-eval-{e['id']}", "expect": [method], "prompt": e["prompt"],
-             "prompt_sha256": sha256_bytes(e["prompt"].encode("utf-8"))} for e in picked]
+             "prompt_sha256": sha256_bytes(e["prompt"].encode("utf-8"))} for e in evals]
 
 
 def build_blind(source: Path | str, wheels: Path | str) -> tuple[dict[str, Any], dict[str, Any]]:
-    negative, dev, frequencies, documents = [], [], Counter(), 0
+    negative, dev, confirm, frequencies, documents = [], [], [], Counter(), 0
     for (name, wheel, member, _, permissive), texts in iter_datasets(Path(wheels)):
-        held, tuning = _draws(name, len(texts))
+        held, tuning, later = _draws(name, len(texts))
+        confirm += [_entry(name, wheel, member, i, texts[i]) for i in later]
         negative += [_entry(name, wheel, member, i, texts[i]) for i in held]
         dev += [_entry(name, wheel, member, i, texts[i]) for i in tuning]
         if permissive:
-            drawn = set(held) | set(tuning)
+            drawn = set(held) | set(tuning) | set(later)
             for index, text in enumerate(texts):
                 if index not in drawn:
                     documents += 1
@@ -159,7 +171,9 @@ def build_blind(source: Path | str, wheels: Path | str) -> tuple[dict[str, Any],
     for text in _docstrings(Path(wheels)):
         documents += 1
         frequencies.update(set(tokenize(text)))
-    return _sealed_cases(negative, dev, _positives(source)), _sealed_background(frequencies, documents)
+    positive, later_positive = _positives(source)
+    second = {"negative": confirm, "positive": later_positive}
+    return _sealed_cases(negative, dev, positive, second), _sealed_background(frequencies, documents)
 
 
 def _seal(body: dict[str, Any], key: str) -> dict[str, Any]:
@@ -167,10 +181,10 @@ def _seal(body: dict[str, Any], key: str) -> dict[str, Any]:
     return body
 
 
-def _sealed_cases(negative: list, dev: list, positive: list) -> dict[str, Any]:
+def _sealed_cases(negative: list, dev: list, positive: list, confirm: dict) -> dict[str, Any]:
     return _seal({"schema": BLIND_SCHEMA, "seed": SEED, "wheels": WHEELS,
                   "positive_license": "MIT (upstream eval prompts, Copyright (c) 2025 Corey Haines)",
-                  "negative": negative, "dev": dev, "positive": positive}, "blind_hash")
+                  "negative": negative, "dev": dev, "positive": positive, "confirm": confirm}, "blind_hash")
 
 
 def _sealed_background(frequencies: Counter, documents: int) -> dict[str, Any]:
