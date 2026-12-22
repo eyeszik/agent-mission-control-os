@@ -112,6 +112,7 @@ Concurrent identical requests are deduplicated by the existing `Idempotency-Key`
 | `GET …/brandbook/gaps` | reader | decisions |
 | `POST …/brandbook/compile` | reader | package and prompts; no side effects |
 | `POST …/brandbook/builds` | writer + `Idempotency-Key` | incremental build |
+| `GET …/brandbook/design-tokens.json`, `design-tokens.css` | reader | the design system the *current* production build recorded (Brand Book tab: Download tokens); 404 when that build has none, even if a superseded file is stored; 409 when stored bytes no longer match the record |
 | `GET …/brandbook/builds/current`, `book.html`, `book.pdf`, `pages/{p}/preview.png` | reader | stored outputs; HTML served with `default-src 'none'; img-src data:; sandbox` |
 | `POST …/brandbook/approval`, `…/release` | writer | approval request; local release |
 

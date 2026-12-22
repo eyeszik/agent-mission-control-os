@@ -1,5 +1,6 @@
 import {
   ArtifactRevisionResponseSchema,
+  CalendarEntriesResponseSchema,
   CalendarViewSchema,
   ChangePreviewResponseSchema,
   ContentItemResponseSchema,
@@ -12,6 +13,7 @@ import {
   ProjectDetailResponseSchema,
   ProjectEventsResponseSchema,
   ProjectListResponseSchema,
+  ScheduledJobResponseSchema,
   ThreadResponseSchema,
   ThreadsResponseSchema,
   WorkspaceViewSchema,
@@ -79,6 +81,20 @@ export function transitionContentItem(projectId: string, itemId: string, target:
 
 export const getCalendar = (projectId: string) => apiFetch(`${project(projectId)}/calendar`, { method: 'GET' }, CalendarViewSchema);
 
+export const getCalendarEntries = (projectId: string) =>
+  apiFetch(`${project(projectId)}/calendar/entries`, { method: 'GET' }, CalendarEntriesResponseSchema);
+
+const scheduledJob = (projectId: string, jobId: string) => `${project(projectId)}/scheduled-jobs/${encodeURIComponent(jobId)}`;
+
+/** Move work that has not started. `expectedDueAt` is the time the operator was shown; the server answers 409 if it changed. */
+export function moveScheduledJob(projectId: string, jobId: string, input: { expectedDueAt: string; scheduledFor: string }) {
+  const body = { expected_due_at: input.expectedDueAt, scheduled_for: input.scheduledFor };
+  return apiFetch(`${scheduledJob(projectId, jobId)}/move`, { method: 'POST', body: JSON.stringify(body) }, ScheduledJobResponseSchema);
+}
+
+export const cancelScheduledJob = (projectId: string, jobId: string) =>
+  apiFetch(`${scheduledJob(projectId, jobId)}/cancel`, { method: 'POST' }, ScheduledJobResponseSchema);
+
 const artifact = (projectId: string, artifactId: string) => `${project(projectId)}/artifacts/${encodeURIComponent(artifactId)}`;
 
 /** C02: what revising this artifact with `contentText` would affect. Writes nothing. */
@@ -106,4 +122,4 @@ export function reviseArtifact(
 
 export const getPortfolio = () => apiFetch('/portfolio', { method: 'GET' }, PortfolioSchema);
 
-export type { ArtifactRevisionResponse, CalendarView, ChangePreview, Portfolio, PortfolioProject, WorkspaceView } from '@amc/shared';
+export type { ArtifactRevisionResponse, CalendarEntry, CalendarView, ChangePreview, Portfolio, PortfolioProject, WorkspaceView } from '@amc/shared';
