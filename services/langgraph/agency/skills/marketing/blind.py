@@ -13,7 +13,7 @@ used, and was committed before the abstention change it judges:
                 gate's second version, because the first had been scored.
 * ``positive``  prompts from upstream ``skills/*/evals/evals.json`` (MIT),
                 labelled with the owning method.
-* ``background``term document frequencies from the permissively licensed rows
+* ``background``word counts from the permissively licensed rows
                 that are in neither draw, plus software documentation (docstrings
                 of pinned packages), so developer requests do not read as marketing.
 """
@@ -156,7 +156,7 @@ def _positive_cases(method: str, evals: list[Mapping[str, Any]]) -> list[dict[st
 
 
 def build_blind(source: Path | str, wheels: Path | str) -> tuple[dict[str, Any], dict[str, Any]]:
-    negative, dev, confirm, frequencies, documents = [], [], [], Counter(), 0
+    negative, dev, confirm, frequencies = [], [], [], Counter()
     for (name, wheel, member, _, permissive), texts in iter_datasets(Path(wheels)):
         held, tuning, later = _draws(name, len(texts))
         confirm += [_entry(name, wheel, member, i, texts[i]) for i in later]
@@ -166,14 +166,12 @@ def build_blind(source: Path | str, wheels: Path | str) -> tuple[dict[str, Any],
             drawn = set(held) | set(tuning) | set(later)
             for index, text in enumerate(texts):
                 if index not in drawn:
-                    documents += 1
-                    frequencies.update(set(tokenize(text)))
+                    frequencies.update(tokenize(text))
     for text in _docstrings(Path(wheels)):
-        documents += 1
-        frequencies.update(set(tokenize(text)))
+        frequencies.update(tokenize(text))
     positive, later_positive = _positives(source)
     second = {"negative": confirm, "positive": later_positive}
-    return _sealed_cases(negative, dev, positive, second), _sealed_background(frequencies, documents)
+    return _sealed_cases(negative, dev, positive, second), _sealed_background(frequencies)
 
 
 def _seal(body: dict[str, Any], key: str) -> dict[str, Any]:
@@ -187,12 +185,12 @@ def _sealed_cases(negative: list, dev: list, positive: list, confirm: dict) -> d
                   "negative": negative, "dev": dev, "positive": positive, "confirm": confirm}, "blind_hash")
 
 
-def _sealed_background(frequencies: Counter, documents: int) -> dict[str, Any]:
+def _sealed_background(frequencies: Counter) -> dict[str, Any]:
     kept = {term: count for term, count in sorted(frequencies.items()) if count >= 3}
-    return _seal({"schema": BACKGROUND_SCHEMA, "documents": documents,
+    return _seal({"schema": BACKGROUND_SCHEMA, "tokens": sum(frequencies.values()),
                   "sources": "term counts from BIG-bench (Apache-2.0), CommonsenseQA, MMLU, HellaSwag, HumanEval (MIT), "
                              "and docstrings of Django (BSD-3-Clause) and SQLAlchemy (MIT)",
-                  "df": kept}, "background_hash")
+                  "tf": kept}, "background_hash")
 
 
 def render(body: Mapping[str, Any]) -> str:

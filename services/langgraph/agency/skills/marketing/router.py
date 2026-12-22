@@ -169,7 +169,7 @@ class _Index:
     lengths: Mapping[str, int]
     idf: Mapping[str, float]
     avg_length: float
-    df: Mapping[str, int]
+    tf: Mapping[str, int]
 
 
 @lru_cache(maxsize=2)
@@ -181,7 +181,7 @@ def _index(held: frozenset[str] = frozenset()) -> _Index:
     df: Counter[str] = Counter(t for d in docs.values() for t in d)
     n = len(docs)
     idf = {t: math.log(1 + (n - c + 0.5) / (c + 0.5)) for t, c in df.items()}
-    return _Index(docs, lengths, idf, sum(lengths.values()) / n, df)
+    return _Index(docs, lengths, idf, sum(lengths.values()) / n, sum(docs.values(), Counter()))
 
 
 def score(query_tokens: Iterable[str], method_id: str, index: _Index | None = None) -> float:
@@ -209,7 +209,7 @@ def distinct_matches(objective: str, method_id: str, index: _Index | None = None
 
 def reads_as_marketing(objective: str, index: _Index | None = None) -> bool:
     index = index or _index()
-    return domain_score(tokenize(objective), index.df, len(index.docs)) >= DOMAIN_MIN
+    return domain_score(tokenize(objective), index.tf) >= DOMAIN_MIN
 
 
 def _confident(objective: str, best: tuple[str, float], index: _Index | None = None) -> bool:

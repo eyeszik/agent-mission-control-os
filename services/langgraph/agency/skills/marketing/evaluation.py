@@ -167,25 +167,40 @@ _METRIC_PATHS: dict[str, tuple[str, str]] = {
 
 
 _BLIND_PATHS: dict[str, tuple[str, str]] = {
-    "G03.blind.none.abstention_rate": ("negative", "abstention_rate"),
-    "G03.blind.positive.top3_recall": ("positive", "top3_recall"),
-    "G03.blind.positive.top1_accuracy": ("positive", "top1_accuracy"),
+    f"G03.{draw}.{kind}.{metric}": (f"{draw}_{kind}", metric)
+    for draw in ("blind", "confirm")
+    for kind, metric in (("none", "abstention_rate"), ("positive", "top3_recall"), ("positive", "top1_accuracy"))
 }
 
 
 def evaluate_blind(wheels: Path | str | None = None) -> dict[str, Any]:
-    """The unseen set. Negatives need the pinned wheels; without them they are NOT_RUN."""
-    from services.langgraph.agency.skills.marketing.blind import load_blind, resolve_prompts
+    """Both unseen draws. Negatives need the pinned wheels; without them they are NOT_RUN.
+
+    ``blind`` judged the gate's first version and has been seen in aggregate;
+    ``confirm`` was frozen before the second.
+    """
+    from services.langgraph.agency.skills.marketing.blind import load_blind
 
     cases = load_blind()
-    positive = [dict(c, kind="direct") for c in cases["positive"]]
-    held = frozenset(c["prompt_sha256"] for c in positive)
-    report: dict[str, Any] = {"positive": _accuracy(positive, held)}
-    if wheels is not None:
-        prompts = resolve_prompts(cases["negative"], wheels)
-        report["negative"] = _abstention([{"id": e["id"], "prompt": p} for e, p in zip(cases["negative"], prompts)])
+    draws = {"blind": cases, "confirm": cases["confirm"]}
+    held = frozenset(c["prompt_sha256"] for draw in draws.values() for c in draw["positive"])
+    report: dict[str, Any] = {}
+    for name, draw in draws.items():
+        report[f"{name}_positive"] = _accuracy([dict(c, kind="direct") for c in draw["positive"]], held)
+        if wheels is not None:
+            report[f"{name}_none"] = _abstention(_unseen_negatives(cases, name, wheels))
     report["thresholds"] = judge(report, BLIND_ACCEPTANCE_PATH, _BLIND_PATHS)
     return report
+
+
+def _unseen_negatives(cases: Mapping[str, Any], name: str, wheels: Path | str) -> list[dict[str, Any]]:
+    from services.langgraph.agency.skills.marketing.blind import resolve_prompts
+
+    entries = cases["negative"]
+    if name == "confirm":
+        used = {e["prompt_sha256"] for e in cases["negative"] + cases["dev"]}
+        entries = [e for e in cases["confirm"]["negative"] if e["prompt_sha256"] not in used]
+    return [{"id": e["id"], "prompt": p} for e, p in zip(entries, resolve_prompts(entries, wheels))]
 
 
 def judge(report: Mapping[str, Any], acceptance_path: Path = ACCEPTANCE_PATH,
