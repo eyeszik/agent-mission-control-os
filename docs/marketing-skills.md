@@ -8,6 +8,9 @@ routed deterministically, loaded only when selected, and dispatched only through
 the existing N3 capability gate. It adds no workflow engine, approval store,
 artifact store, scheduler or provider. Method text never grants authority.
 
+It is reachable from the CLI, five project routes, the **Marketing Methods**
+page in Agency OS and, when a run asks for it, the live campaign pipeline.
+
 It follows the RoleOS import (`agency/compiled/role_sources.py`): one
 disposition per source file in a hash-sealed ledger, procedure bodies not
 vendored, just-in-time loading after re-hashing, injection screening.
@@ -22,6 +25,9 @@ vendored, just-in-time loading after re-hashing, injection screening.
 | `data/method_registry.json` | 53 entries derived from each `SKILL.md` frontmatter, headings, reference names and upstream example prompts, plus the overlay | `marketing-skills registry` |
 | `data/routing_cases.json` | 627 upstream-labelled trigger cases (171 tuning, 456 holdout) + 53 AMCOS structural missing-input cases | `marketing-skills cases` |
 | `data/acceptance.json` | Frozen thresholds, committed alone before the router existed (commit `b3cbbac`) | never by tooling |
+| `data/blind_cases.json` | Two seeded draws of prompts no routing code had used, plus a tuning draw | `marketing-skills blind-set` |
+| `data/background_terms.json` | Word counts from permissively licensed text, for the domain gate | `marketing-skills blind-set` |
+| `data/acceptance_blind.json` | Frozen thresholds for the unseen draws; no bar is lower than the holdout's | never by tooling |
 | `data/UPSTREAM_LICENSE` | Upstream MIT notice, byte-identical to the pinned `LICENSE`. It ships because the registry and cases carry upstream descriptions and example prompts. | copied on upgrade |
 
 All of these files load through `strict_json_loads`, which refuses duplicate
@@ -69,7 +75,7 @@ each exclusion with a reason code:
 
 * `AUTHORITY`: the N3 role must hold the method's capability.
 * `PHASE`: the method must be allowed in the requested phase.
-* `IDENTITY`: brand-voiced methods need `identity_ready is True`. Unknown is not approved.
+* `IDENTITY`: brand-voiced methods need an approved identity. Unknown is not approved.
 * `INPUT`: an explicitly absent required input excludes the method. Unstated inputs leave it eligible as `INPUTS_UNVERIFIED`, never `READY`.
 
 It then ranks what survives with BM25 over each method's own scope (upstream
@@ -80,12 +86,28 @@ every entry's `dependencies` is empty: upstream declares none, and no dependency
 filter is applied. If the best match is filtered out, the
 router reports why (`NO_ELIGIBLE_METHOD`, `MISSING_INPUT`,
 `IDENTITY_NOT_APPROVED`) instead of substituting a weaker method. It abstains
-(`NO_MATCH`) below a score of 8.0 or with fewer than 2 distinctive shared terms.
+(`NO_MATCH`) below a score of 8.0, with fewer than 2 distinctive shared terms,
+or when the domain gate says the request does not read as marketing.
+
+The domain gate (`domain.py`) exists because BM25 adds up matched terms, so any
+long request collects a confident-looking score. It takes the mean, over the
+known words of a request, of how much likelier each word is in the method text
+than in ordinary text, and abstains below -0.2. It is a heuristic over word
+counts: some long technical requests that share marketing vocabulary still pass.
 
 Research and strategy methods do not require identity, so discovery
 (`customer-research`, `competitor-profiling`, `product-marketing`, …) runs
 before identity approval. Copy, creative, email, SMS, PR and sales methods
 (13 in total) do require it.
+
+## Identity, tenant and project
+
+No caller can assert them. `identity.server_grant(principal, project_id,
+brand_id)` authorizes the principal against the project through the VNEXUS
+service and reads the identity with `vnexus.production.approved_projection`. The
+result is a `ServerGrant`; a method handler refuses any other value. A client
+that sends `identity_ready` gets a 422. The CLI's `context` command builds its
+grant for the local operator only (`AMC_AUTH_MODE=local`).
 
 ## Dispatch and context
 
@@ -93,65 +115,101 @@ before identity approval. Copy, creative, email, SMS, PR and sales methods
 `dispatch_skill(..., registry=MARKETING_SKILL_REGISTRY)`. This is the
 dispatcher's own capability check against a marketing-only table, so the 53
 method skills are not in the global `SKILL_REGISTRY` and do not change the ACE
-v12 action catalog. Every method skill is `PURE` with no provider. The handler
-requires a non-empty `tenant_id` and `project_id` and refuses brand-voiced
-methods without an approved identity. It returns progressively assembled
-context: registry metadata, then the selected `SKILL.md`, then explicitly
-requested references owned by that method, then caller-supplied approved
-context (recorded by hash, as data), then the output contract (the N1 artifact
-type its N3 role produces).
-
-**Caller obligation.** `identity_ready` must come from
-`vnexus.production.approved_projection` on the server, never from a client.
-This module has no HTTP route, so no client can supply it today.
+v12 action catalog. Every method skill is `PURE` with no provider. It returns
+progressively assembled context: registry metadata, then the selected
+`SKILL.md`, then explicitly requested references owned by that method, then the
+grant's approved identity (recorded by hash, as data), then the output contract
+(the N1 artifact type its N3 role produces).
 
 Context use for `copywriting` alone is 18,615 bytes. With its
 `references/copy-frameworks.md` it is 33,014 bytes. Loading all 53 methods
 would take 884,316 bytes, and the full collection 8,295,642.
 
+## Routes, briefs and the page
+
+| Route under `/projects/{project_id}/marketing/` | Does |
+| --- | --- |
+| `GET methods` | The catalog, the roles that may use each method, and whether procedure text is configured |
+| `POST route` | Previews the match for an objective. Writes nothing |
+| `POST briefs` | Saves a **method brief**: role, methods, identity hash, procedure hashes |
+| `GET briefs`, `GET briefs/{artifact_id}` | Lists and reads them; a detail says whether its identity is still current |
+
+A brief is a Project OS artifact (subtype `marketing_method_brief`), so it has
+versions and shows in project activity; the same inputs reuse it. The objective
+is redacted before it is stored. The **Marketing Methods** page in Agency OS
+(`/agency`) covers all of this. A brief generates, approves and publishes
+nothing.
+
+## Campaign runs
+
+`POST /agency/runs` takes an optional `method_brief_ids` (at most 4); the
+Mission Control campaign form lists the usable briefs. Without it a run is
+unchanged.
+
+* Only stages that call a model can use a method: `brand_strategy`,
+  `creative_concepting`, `copywriting` and `design_brief`. So only briefs for
+  `brand_strategist`, `creative_director`, `copywriter` or `design_lead` are
+  accepted, which reaches **15 of the 53 methods**. Others are refused with a 422.
+* Each brief is checked before anything is reserved (foreign or unknown: 404;
+  identity changed since the brief: 409) and pinned in run metadata.
+* At its stage the procedure is re-read, re-hashed against the brief, and added
+  to the prompt as advisory data, capped at 8,000 characters per method.
+* The run reports `method_guidance` per method: `APPLIED` only when a provider
+  answered with the procedure in its prompt; otherwise
+  `NOT_APPLIED_DEGRADED`, `SOURCE_UNAVAILABLE`, `CHANGED_SINCE_BRIEF` or
+  another refusal. The records are bound into the approval subject hash and
+  appear on the stage's `node_complete` event.
+
 ## Measured routing evaluation (G03)
 
-Thresholds were frozen before implementation. The run tuned on `prompts.json`
-only, and the holdouts were read once, for this report.
+Thresholds were frozen before the runs they govern.
 
-| Threshold | Rule | Observed | Status |
+| Frozen cases | Rule | Observed | Status |
 | --- | --- | ---: | --- |
 | dev top-1 accuracy | ≥ 0.70 | 0.764 | PASS |
 | dev top-3 recall | ≥ 0.85 | 0.859 | PASS |
 | near-miss false activation | ≤ 0.30 | 0.000 | PASS |
-| holdout top-1 accuracy (advisory) | ≥ 0.45 | 0.514 | PASS |
-| holdout top-3 recall | ≥ 0.60 | 0.691 | PASS |
-| **non-marketing abstention** | **≥ 0.75** | **0.545** | **FAIL** |
+| holdout top-1 accuracy (advisory) | ≥ 0.45 | 0.505 | PASS |
+| holdout top-3 recall | ≥ 0.60 | 0.675 | PASS |
+| non-marketing abstention | ≥ 0.75 | 0.773 | PASS |
 | multi-skill composition recall@3 (advisory) | ≥ 0.50 | 0.542 | PASS |
 | missing-input abstention | = 1.00 | 1.000 | PASS |
-| unauthorized dispatches (634 attempts) | = 0 | 0 | PASS |
+| unauthorized dispatches | = 0 | 0 | PASS |
 
-The abstention threshold was fitted on 12 short tuning prompts and did not
-transfer to the 32 longer, judgement-style holdout prompts. It was **not**
-re-tuned against holdouts. `test_routing_abstains_on_non_marketing_prompts` is a
-strict `xfail`: it stays visible, and it breaks if the metric silently changes.
-To fix it, write a new unread holdout set (upstream's own guidance), then try a
-domain gate on the tuning set, and only then judge on the new set.
+The first version failed non-marketing abstention (0.545). The frozen holdout
+had been read by then, so two new draws were committed before the changes they
+judge:
+
+| Unseen draw | Non-marketing abstention (≥ 0.75) | Top-3 recall (≥ 0.60) | Top-1 (advisory, ≥ 0.45) |
+| --- | ---: | ---: | ---: |
+| `blind` (144 negative, 106 positive) | 0.958 | 0.708 | 0.462 |
+| `confirm` (143 negative, 104 positive) | 0.972 | 0.750 | 0.529 |
+
+**Read `confirm` as the clean result.** The gate's second version was written
+after `blind` had been scored once, and `confirm` was frozen before it. At this
+sample size the 95% intervals are about 0.93–0.99 for abstention, 0.66–0.83 for
+top-3 and 0.43–0.62 for top-1. Top-1 sits close to its advisory bar, so preview
+a match before relying on it.
 
 A false activation has no external effect: it selects a `PURE` context loader.
 
 ## Requirements map (S1–S7)
 
-| Req | Status in this change | Owner |
+| Req | Status | Owner |
 | --- | --- | --- |
-| S1 source import, lock, disposition, registry, routing, progressive loading, capability enforcement, evals, license, upgrade | **Implemented**. G03 has one blocking FAIL (above) | this module |
-| S2 discovery before identity, design handoff | Routing permits discovery methods pre-approval and blocks brand-voiced ones (tested). The research-to-genome handoff itself is **not changed here** | `sop/brand_os_service.py`, `project_os/research.py`, `vnexus/directions/` |
-| S3 campaign and commercial intelligence | **Not changed**. Existing `compile_campaign` and measured-only rates | `vnexus/marketing.py`, `vnexus/intelligence_service.py` |
-| S4 content and multimodal | **Not changed**. Existing `ContentAtom`, `FORMAT_RULES`, `derive_variant(s)`, `assert_lineage`, `exhaustion_map`. No hosted generation provider is enabled | `project_os/content.py`, `vnexus/media_fabric.py` |
+| S1 source import, lock, disposition, registry, routing, progressive loading, capability enforcement, evals, license, upgrade | **Implemented** | this module |
+| S2 discovery before identity, design handoff | Routing permits discovery methods pre-approval and blocks brand-voiced ones (tested). The research-to-genome handoff itself is **not changed** | `sop/brand_os_service.py`, `project_os/research.py`, `vnexus/directions/` |
+| S3 campaign and commercial intelligence | **Partial**: campaign runs can follow a method brief. `compile_campaign` and measured-only rates are unchanged | `vnexus/marketing.py`, `vnexus/intelligence_service.py` |
+| S4 content and multimodal | **Partial**: copy and design-brief stages can follow a method. Content atoms and media generation are unchanged; no hosted provider is enabled | `project_os/content.py`, `vnexus/media_fabric.py` |
 | S5 channel adaptation and distribution | **Not changed**. Publication is dry-run only and the live registry is empty | `project_os/publishing.py`, `reliability/outbox.py`, `integrations/publication.py` |
-| S6 Mission Control UX | **Not changed**. No UI in this slice | `components/mission-control/vnexus/`, `ContentCalendarPanel.tsx` |
+| S6 Mission Control UX | **Partial**: the Marketing Methods page and the campaign form picker | `components/marketing/`, `components/mission-control/MethodBriefPicker.tsx` |
 | S7 performance and improvement | **Not changed** | `vnexus/marketing.py` (`MEASURED` rows only), `project_os/brand_drift.py` |
 | E01/E02 selective refresh, identity impact preview | Existing A13 `research/regeneration` + `invalidate` | `vnexus/` (A13) |
 | E06 minimum context assembly | **Implemented and measured** (above) | this module |
 
-The end-to-end fictional-venture pilot (master prompt §12) was **not run** in
-this change. Its delivery steps depend on S4–S6 surfaces that this slice does
-not touch.
+The end-to-end fictional-venture pilot (master prompt §12) was **not run**. No
+run here has used a real model provider, so whether a procedure improves the
+output is **unmeasured**.
 
 ## Commands
 
@@ -160,16 +218,17 @@ python3 orchestrate_brand_pipeline.py marketing-skills verify   --source <PACI z
 python3 orchestrate_brand_pipeline.py marketing-skills ledger   --source <PACI zip> --check
 python3 orchestrate_brand_pipeline.py marketing-skills cases    --source <PACI zip> --check
 python3 orchestrate_brand_pipeline.py marketing-skills registry --source <PACI zip> --check
-python3 orchestrate_brand_pipeline.py marketing-skills route --objective "…" --role copywriter --identity-ready --inputs product_context,audience
-python3 orchestrate_brand_pipeline.py marketing-skills context --role copywriter --method copywriting --tenant t --project p --identity-ready
-python3 orchestrate_brand_pipeline.py marketing-skills eval [--tuning-only] [--json]
+python3 orchestrate_brand_pipeline.py marketing-skills route --objective "…" --role copywriter --identity-ready --inputs product_context,audience   # offline preview; grants nothing
+python3 orchestrate_brand_pipeline.py marketing-skills context --role copywriter --method copywriting --project p --brand b
+python3 orchestrate_brand_pipeline.py marketing-skills blind-set --source <PACI zip> --wheels <dir of pinned wheels> --check
+python3 orchestrate_brand_pipeline.py marketing-skills eval [--tuning-only] [--json] [--blind-wheels <dir>]
 python -m pytest services/langgraph/tests/test_marketing_skills.py -q
 AMC_MARKETING_SKILLS_SOURCE=<PACI zip> python -m pytest services/langgraph/tests/test_marketing_skills.py -q   # + full-package test
 ```
 
 Exit codes: 0 means pass or selected; 1 means a failed check, a refusal, a block
 or no match; 2 means the input could not be read. `eval` exits 1 while a
-blocking threshold fails, so today it exits 1.
+blocking threshold fails.
 
 ## Upgrading upstream
 
@@ -181,9 +240,10 @@ Copy the new upstream `LICENSE` over `data/UPSTREAM_LICENSE`. The
 
 ## Rollback
 
-The change is additive. Delete `agency/skills/marketing/`, the `marketing-skills`
-CLI entry, `tests/test_marketing_skills.py`, this page and its pointer in
-`agency/skills/CLAUDE.md`; revert the optional
-`registry=` argument in `dispatcher.py` and the `agency/skills/marketing/data/*`
-build include in `pyproject.toml`; and remove the three manifest entries.
-No migration, table, route or environment default was added.
+Nothing is on by default: a run without `method_brief_ids` behaves as before,
+and there is no migration, table or environment default. To remove the feature,
+revert the commits that added `agency/skills/marketing/`, `api/routes/marketing.py`
+(and its mount in `app/main.py`), the `method_brief_ids` handling in
+`api/routes/agency.py`, `graph/agency/nodes.py` and `runtime/execution.py`, the
+web components and shared schema, the tests, and the three manifest entries.
+Saved briefs remain ordinary project artifacts.
