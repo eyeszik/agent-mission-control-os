@@ -230,6 +230,16 @@ Remaining: the X length rule counts joined emoji high, so it can block a post X 
 
 The migration is not applied to any hosted database.
 
+### Follow-up 15b — every channel has a known rule status
+
+| Requirement | Owner / path | Implementation | Evidence (`test_channel_rules.py`) | Status |
+|---|---|---|---|---|
+| One registry with sources | `project_os/channel_rules.py` | Replaces the numbers in `distribution.py` and the separate advice text in `content.py`; each limit has a URL and the day it was read | `::test_every_platform_limit_names_its_source_and_when_it_was_read`, `::test_each_limit_passes_at_the_limit_and_fails_one_over`, `::test_every_content_channel_named_in_the_repo_has_a_status` | VERIFIED |
+| Unknown is not "no limit" | `distribution.content_problems`, `content_warnings`, `CHANNEL_RULES` requirement | **Defect:** an unlisted or misspelled channel was not checked at all. Live is now refused; a dry run runs with a visible warning | `::test_an_unknown_channel_blocks_live_and_warns_in_a_dry_run`, `::test_live_eligibility_and_the_tick_refuse_an_unknown_channel`, `::test_the_calendar_warns_and_the_dry_run_still_runs` | VERIFIED |
+| X counts as X does | `channel_rules.x_weighted` | All 24 published cases for the current configuration | `::test_x_counts_as_its_published_cases_do` | VERIFIED |
+
+Still unknown: facebook, sms, whatsapp, push, and content kinds no page covers. No platform was asked to accept a post.
+
 ## Completion levels (this slice)
 
 IMPLEMENTED: yes. VERIFIED: yes (local SQLite; fixture broker). INTEGRATED: research → evidence → decision, yes; decision → genome and onward, no. OPERATIONAL: no — live acquisition needs an egress path that admits IP-pinned CONNECT and an owner decision to set `AMC_OBSCURA_PUBLIC_ENABLED=1`.

@@ -745,6 +745,7 @@ export const CalendarEntrySchema = z
     evidence_fresh_until: Nullable(z.string()),
     readiness: z.enum(['READY', 'BLOCKED', 'CLOSED']),
     readiness_reasons: Strings,
+    warnings: Strings,
     publication_mode: ProviderModeSchema,
     publication_state: Nullable(PublicationStateSchema)
   })
@@ -761,7 +762,7 @@ export const ScheduleCadenceSchema = z
   .strict();
 
 export const LIVE_REQUIREMENTS = [
-  'MODE', 'PROVIDER', 'QUALIFICATION', 'DESTINATION', 'SCOPES', 'RATE_LIMIT', 'CONSENT', 'MONITORING', 'RECOVERY', 'REVIEW'
+  'MODE', 'PROVIDER', 'QUALIFICATION', 'DESTINATION', 'SCOPES', 'RATE_LIMIT', 'CHANNEL_RULES', 'CONSENT', 'MONITORING', 'RECOVERY', 'REVIEW'
 ] as const;
 
 export const LiveRequirementSchema = z.object({ requirement: z.enum(LIVE_REQUIREMENTS), met: z.boolean(), detail: z.string() }).strict();

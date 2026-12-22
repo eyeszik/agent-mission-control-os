@@ -148,7 +148,10 @@
     "slot_id": "s1",
     "status": "PENDING",
     "timezone": "America/New_York",
-    "title": "Fresh"
+    "title": "Fresh",
+    "warnings": [
+      "CHANNEL_RULES_UNKNOWN:facebook"
+    ]
   },
   "ChangePreview": {
     "affected": [

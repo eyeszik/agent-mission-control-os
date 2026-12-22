@@ -101,7 +101,7 @@ def build_fixture() -> dict:
             timezone="America/New_York", calendar_id="cal1", slot_id="s1", content_item_id="ci1", title="Fresh", kind="social_post", channel="linkedin",
             item_state="SCHEDULED", scheduled_version=1, current_version=1, approved_version=1, approval_ref="content-approval:ci1:v1:u2", artifact_ref="a1:v1",
             dependencies=(m.CalendarDependency(artifact_id="a0", version_ref="a0:v2", status="invalidated", relationship="hard"),),
-            readiness="BLOCKED", readiness_reasons=("DEPENDENCY_INVALIDATED:a0",), publication_mode="DRY_RUN"),
+            readiness="BLOCKED", readiness_reasons=("DEPENDENCY_INVALIDATED:a0",), warnings=("CHANNEL_RULES_UNKNOWN:facebook",), publication_mode="DRY_RUN"),
         "ScheduleCadence": m.ScheduleCadence(channel="linkedin", kind="social_post", posts_per_week=3),
         "PublicationAttempt": m.PublicationAttempt(attempt_id="pa1", tenant_id="t1", project_id="p1", job_id="j1", content_item_id="ci1", provider="dry-run",
                                                    mode="DRY_RUN", state="VERIFIED", request_hash=H, idempotency_key="k", external_ref="dryrun:x",

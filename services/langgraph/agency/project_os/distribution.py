@@ -2,7 +2,8 @@
 
 Three separate questions:
 
-* :func:`content_problems` asks whether this content fits its channel. The scheduler and the calendar share it.
+* :func:`content_problems` asks whether this content fits its channel (rules: ``channel_rules``). The scheduler and
+  the calendar share it.
 * :func:`qualify_provider` asks whether an adapter keeps the provider contract, by driving it in a sandbox.
 * :func:`live_requirements` asks whether a channel may publish for real, and names everything still missing.
 
@@ -12,11 +13,10 @@ request or environment variable can create one.
 
 from __future__ import annotations
 
-import re
-import unicodedata
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Callable, Iterator, Mapping, Optional
+from typing import TYPE_CHECKING, Any, Callable, Mapping, Optional
 
+from .channel_rules import channel_verified, check_draft, strings
 from .models import ChannelEligibility, LiveRequirement
 from .vocabulary import ProviderMode
 
@@ -27,69 +27,22 @@ if TYPE_CHECKING:
 # Content against its channel
 # --------------------------------------------------------------------------
 
-# Named fields with their own limit, by channel or by content kind.
-_FIELD_LIMITS: dict[str, dict[str, int]] = {
-    "instagram": {"caption": 2200},
-    "tiktok": {"caption": 2200},
-    "youtube": {"title": 100},
-    "email": {"subject": 60, "preheader": 100},
-    "newsletter": {"subject": 60},
-}
-# The whole post, for channels whose post is its text. Long-form kinds are not posts.
-_POST_LIMITS = {"x": 280, "linkedin": 3000}
-_LONG_FORM = {"article", "newsletter"}
-_URL = re.compile(r"https?://\S+")
-_X_URL_LENGTH = 23
-
-
-def _strings(value: Any) -> Iterator[str]:
-    if isinstance(value, str):
-        if value.strip():
-            yield value
-    elif isinstance(value, Mapping):
-        for item in value.values():
-            yield from _strings(item)
-    elif isinstance(value, (list, tuple)):
-        for item in value:
-            yield from _strings(item)
-
-
-def _x_length(text: str) -> int:
-    """X counts a link as 23 and a wide character or emoji as 2. Joined emoji count high here, never low."""
-    rest, links = _URL.subn("", text)
-    rest = unicodedata.normalize("NFC", rest)
-    narrow = sum(1 for ch in rest if ord(ch) <= 0x10FF or 0x2000 <= ord(ch) <= 0x200D or 0x2010 <= ord(ch) <= 0x201F or 0x2032 <= ord(ch) <= 0x2037)
-    return links * _X_URL_LENGTH + narrow + 2 * (len(rest) - narrow)
-
-
-def _over(channel: str, label: str, text: str, limit: int) -> list[str]:
-    size = _x_length(text) if channel == "x" else len(text)
-    return [f"CHANNEL_LIMIT:{channel}:{label}:{size}>{limit}"] if size > limit else []
-
-
-def _limit_problems(channel: str, kind: str, draft: Mapping[str, Any]) -> list[str]:
-    found: list[str] = []
-    for name, limit in {**_FIELD_LIMITS.get(kind, {}), **_FIELD_LIMITS.get(channel, {})}.items():
-        if isinstance(draft.get(name), str):
-            found += _over(channel, name, draft[name], limit)
-    post_limit = None if kind in _LONG_FORM else _POST_LIMITS.get(channel)
-    if post_limit is None:
-        return found
-    if kind == "thread":
-        for index, text in enumerate(_strings(draft), start=1):
-            found += _over(channel, f"post {index}", text, post_limit)
-        return found
-    return found + _over(channel, "post", "\n".join(_strings(draft)), post_limit)
-
 
 def content_problems(channel: str, kind: str, body: Mapping[str, Any], *, live: bool) -> list[str]:
-    """Why this content cannot go to ``channel``. A live run also needs written text and no paid placement."""
+    """Why this content cannot go to ``channel``. Live also needs written text, known rules and no paid placement."""
     draft = body.get("draft") or {}
     if live and kind == "paid_creative":
         return ["PAID_PLACEMENT_NOT_AUTHORIZED"]
-    if live and not any(_strings(draft)):
+    if live and not any(strings(draft)):
         return ["CONTENT_NOT_AUTHORED"]
-    return _limit_problems(channel.strip().lower(), kind, draft)
+    found = check_draft(channel, kind, draft)
+    return [*found.over, *(found.unchecked if live else ())]
+
+
+def content_warnings(channel: str, kind: str, body: Mapping[str, Any], *, live: bool) -> list[str]:
+    """What a person should know although the work may run: house advice, and in a dry run anything unchecked."""
+    found = check_draft(channel, kind, body.get("draft") or {})
+    return [*(() if live else found.unchecked), *found.advice]
 
 
 # --------------------------------------------------------------------------
@@ -195,6 +148,7 @@ def live_requirements(channel: str, provider: Optional["PublicationProvider"], p
         "DESTINATION": stated("destination_ref"),
         "SCOPES": _scopes(profile),
         "RATE_LIMIT": (limit > 0, f"{limit}/day" if limit > 0 else "not established"),
+        "CHANNEL_RULES": channel_verified(channel),
         "CONSENT": (not direct, "no consent records exist for direct messages" if direct else "public channel"),
         "MONITORING": stated("monitoring_ref"),
         "RECOVERY": stated("recovery_ref"),

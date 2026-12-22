@@ -53,12 +53,41 @@ A read-back that does not match the request hash fails the attempt.
 | `DESTINATION` | the account it publishes to is named; the dispatch permit records it |
 | `SCOPES` | every required scope is granted |
 | `RATE_LIMIT` | a daily limit is set; at most that many sends in any 24 hours to that destination, across all tenants and workers. The place is taken just before the call, under one lock per account; a job without a place waits and uses no retry |
+| `CHANNEL_RULES` | at least one content kind on the channel has verified text rules (below) |
 | `CONSENT` | the channel is public. Email, SMS, WhatsApp and push never pass, because no consent records exist |
 | `MONITORING`, `RECOVERY`, `REVIEW` | a reference to each is recorded |
 
-The last seven come from a `distribution.LiveProfile` that reviewed code registers next to the provider. None ships, and no setting or request can create one. `resolve_provider` refuses a live channel while any is missing. Live also refuses content nobody has written yet (`CONTENT_NOT_AUTHORED`) and paid placements (`PAID_PLACEMENT_NOT_AUTHORIZED`).
+All but `MODE`, `PROVIDER`, `QUALIFICATION` and `CHANNEL_RULES` come from a `distribution.LiveProfile` that reviewed code registers next to the provider. None ships, and no setting or request can create one. `resolve_provider` refuses a live channel while any is missing. Live also refuses content nobody has written yet (`CONTENT_NOT_AUTHORED`) and paid placements (`PAID_PLACEMENT_NOT_AUTHORIZED`).
 
 `qualify_provider` drives the contract against the provider's own **sandbox**: an unknown key is absent, invalid content is refused, sending twice makes one post, the read-back matches, and withdrawal really removes it. It refuses to run against a live provider.
+
+### Channel text rules
+
+`agency/project_os/channel_rules.py` is the only place a channel limit is written. The advice given to writers and the check before dispatch both read it. Each channel and content kind is one of:
+
+- `LIMITED`: numeric limits, each with its unit, the official page it came from and the day it was read (2026-12-22).
+- `NO_TEXT_LIMIT`: the reason is recorded (the organization's own site; email).
+- `UNKNOWN`: nobody has verified it. Live is blocked with `CHANNEL_RULES_UNKNOWN:<channel>`; a dry run continues and the calendar entry carries the same code in `warnings`.
+
+| Channel | Rule | Source |
+|---|---|---|
+| x | 280 weighted characters per post (link 23, emoji 2) | twitter-text `config/v3.json`; counting checked against its published `conformance/validate.yml` |
+| linkedin | 3,000 characters | Microsoft Learn, UGC Post API |
+| instagram | caption 2,200 characters, 30 hashtags, 20 mentions | Meta, IG User Media |
+| threads | 500 characters, an emoji counts as its UTF-8 bytes | Meta, Threads posts |
+| tiktok | video caption 2,200 and photo title 90 / description 4,000 UTF-16 units | TikTok Content Posting API |
+| youtube | title 100, description 5,000 characters | YouTube Data API discovery document |
+| pinterest | title 100, description 800, alt text 500 characters | Pinterest API description v5 |
+| bluesky | 300 graphemes and 3,000 bytes per post | `app.bsky.feed.post` lexicon in `@atproto/api` 0.34.3 |
+| email, newsletter | no limit; subject 60 and preheader 100 are advice that only warns | house style |
+| web, blog | no limit | own site |
+| facebook, sms, whatsapp, push | `UNKNOWN` | the Facebook Page feed reference states no text limit; the others depend on a gateway nobody has chosen |
+
+Content kinds a rule was not verified for (for example a LinkedIn article) are `UNKNOWN` on that channel. When a draft does not say which text is the caption, live is blocked with `CHANNEL_TEXT_NOT_CHECKED:<channel>:<field>` and a dry run warns. An empty caption can be stated as `caption: ""`.
+
+Names are matched without regard to case, and `twitter`, `ig`, `fb`, `yt` and `website` are accepted; stored content is not rewritten. Where a platform says only "characters", UTF-16 units are counted, which is never lower than the other readings. A bare `name.word` in an X post counts as a link or as its own length, whichever is more, because X's list of domain endings is not bundled.
+
+To add a channel or change a limit: read the official page, then edit the registry with the URL and date.
 
 ## Activating a real provider: EXTERNAL_ACTIVATION_REQUIRED
 

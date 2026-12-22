@@ -12,14 +12,16 @@ from typing import Any, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from services.langgraph.agency.project_os.calendar import parse_ts
+from services.langgraph.agency.project_os.distribution import content_warnings
 from services.langgraph.agency.project_os.models import CalendarDependency, CalendarEntry, ContentItem, ScheduledJob
 from services.langgraph.agency.project_os.publishing import publication_mode
-from services.langgraph.agency.project_os.vocabulary import ActivityType
+from services.langgraph.agency.project_os.vocabulary import ActivityType, ProviderMode
 from services.langgraph.persistence.agency_kernel import get_artifact
 from services.langgraph.persistence.database import json_param, normalize_record, table, transaction
 from services.langgraph.persistence.project_ops import (
     _delivery_reasons,
     _is_stale_delivery,
+    _item_body,
     _job,
     _now,
     available_slot,
@@ -171,6 +173,14 @@ def _readiness(job: ScheduledJob, item: Optional[ContentItem], *, now: datetime)
     return ("BLOCKED" if reasons else "READY"), reasons
 
 
+def _warnings(job: ScheduledJob, item: Optional[ContentItem]) -> tuple[str, ...]:
+    """Nothing here stops the work, so it is kept apart from the reasons that do."""
+    if item is None or job.status.value not in EDITABLE or job.job_kind.value == "REFRESH":
+        return ()
+    channel, live = str(job.payload.get("channel") or item.channel), publication_mode() is ProviderMode.LIVE
+    return tuple(content_warnings(channel, item.kind.value, _item_body(item.content_item_id), live=live))
+
+
 def _local(due_at: str, zone: str) -> tuple[str, str]:
     """Calendars created before zones were validated may hold an unknown name; those are shown in UTC, and say so."""
     try:
@@ -204,6 +214,7 @@ def _entry(job: ScheduledJob, *, now: datetime, calendars: dict[str, tuple[str, 
         due_at=utc_iso(job.due_at), local_time=local_time, timezone=shown_zone, calendar_id=calendar_id, slot_id=job.slot_id,
         content_item_id=job.content_item_id, channel=job.payload.get("channel") or (item.channel if item else None),
         scheduled_version=job.payload.get("version"), readiness=readiness, readiness_reasons=tuple(reasons),
+        warnings=_warnings(job, item),
         publication_mode=publication_mode(), publication_state=publications.get(job.job_id), **_content_fields(item),
     )
 

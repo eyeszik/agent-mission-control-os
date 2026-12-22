@@ -580,6 +580,7 @@ class CalendarEntry(Contract):
     evidence_fresh_until: Optional[str] = None
     readiness: Literal["READY", "BLOCKED", "CLOSED"]
     readiness_reasons: tuple[str, ...] = ()
+    warnings: tuple[str, ...] = ()
     publication_mode: ProviderMode
     publication_state: Optional[PublicationState] = None
 
@@ -598,7 +599,7 @@ class ScheduleCadence(Contract):
 
 
 LiveRequirementName = Literal[
-    "MODE", "PROVIDER", "QUALIFICATION", "DESTINATION", "SCOPES", "RATE_LIMIT", "CONSENT", "MONITORING", "RECOVERY", "REVIEW",
+    "MODE", "PROVIDER", "QUALIFICATION", "DESTINATION", "SCOPES", "RATE_LIMIT", "CHANNEL_RULES", "CONSENT", "MONITORING", "RECOVERY", "REVIEW",
 ]
 
 
