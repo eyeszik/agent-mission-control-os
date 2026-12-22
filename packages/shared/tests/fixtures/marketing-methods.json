@@ -1,0 +1,1035 @@
+{
+ "blocked": {
+  "detail": {
+   "gap": "no approved genome applies to this scope",
+   "method_id": "copywriting",
+   "status": "IDENTITY_NOT_APPROVED"
+  },
+  "error": {
+   "code": "MARKETING_BRIEF_BLOCKED",
+   "details": {
+    "gap": "no approved genome applies to this scope",
+    "method_id": "copywriting",
+    "status": "IDENTITY_NOT_APPROVED"
+   },
+   "message": "copywriting needs an approved identity",
+   "status": 409
+  }
+ },
+ "catalog": {
+  "guidable_roles": [
+   "brand_strategist",
+   "copywriter",
+   "creative_director",
+   "design_lead"
+  ],
+  "methods": [
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "MEASUREMENT",
+     "OPTIMIZATION"
+    ],
+    "capability": "measurement",
+    "category": "CONVERSION",
+    "identity_required": false,
+    "method_id": "ab-testing",
+    "required_inputs": [
+     "business_goal"
+    ],
+    "roles": [
+     "analytics_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "copywriting",
+    "category": "CREATIVE",
+    "identity_required": true,
+    "method_id": "ad-creative",
+    "required_inputs": [
+     "product_context",
+     "channel"
+    ],
+    "roles": [
+     "copywriter"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "MEASUREMENT",
+     "OPTIMIZATION"
+    ],
+    "capability": "media_planning",
+    "category": "MEASUREMENT",
+    "identity_required": false,
+    "method_id": "ads",
+    "required_inputs": [
+     "channel",
+     "business_goal"
+    ],
+    "roles": [
+     "media_planner"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "campaign_planning",
+    "category": "SEARCH",
+    "identity_required": false,
+    "method_id": "ai-seo",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "growth_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "MEASUREMENT",
+     "OPTIMIZATION"
+    ],
+    "capability": "measurement",
+    "category": "MEASUREMENT",
+    "identity_required": false,
+    "method_id": "analytics",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "analytics_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "copywriting",
+    "category": "SEARCH",
+    "identity_required": true,
+    "method_id": "aso",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "copywriter"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "MEASUREMENT",
+     "OPTIMIZATION"
+    ],
+    "capability": "measurement",
+    "category": "MEASUREMENT",
+    "identity_required": false,
+    "method_id": "attribution",
+    "required_inputs": [
+     "performance_data"
+    ],
+    "roles": [
+     "analytics_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "product_definition",
+    "category": "RETENTION",
+    "identity_required": false,
+    "method_id": "churn-prevention",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "product_manager"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "DISTRIBUTION"
+    ],
+    "capability": "campaign_planning",
+    "category": "GO_TO_MARKET",
+    "identity_required": false,
+    "method_id": "co-marketing",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "growth_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "DISTRIBUTION"
+    ],
+    "capability": "copywriting",
+    "category": "REVENUE",
+    "identity_required": true,
+    "method_id": "cold-email",
+    "required_inputs": [
+     "audience",
+     "offer"
+    ],
+    "roles": [
+     "copywriter"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "DISTRIBUTION"
+    ],
+    "capability": "campaign_planning",
+    "category": "GO_TO_MARKET",
+    "identity_required": false,
+    "method_id": "community-marketing",
+    "required_inputs": [
+     "audience"
+    ],
+    "roles": [
+     "growth_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "DISCOVERY",
+     "STRATEGY"
+    ],
+    "capability": "research_synthesis",
+    "category": "STRATEGY",
+    "identity_required": false,
+    "method_id": "competitor-profiling",
+    "required_inputs": [
+     "competitor_set"
+    ],
+    "roles": [
+     "market_researcher"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION"
+    ],
+    "capability": "copywriting",
+    "category": "STRATEGY",
+    "identity_required": true,
+    "method_id": "competitors",
+    "required_inputs": [
+     "competitor_set",
+     "product_context"
+    ],
+    "roles": [
+     "copywriter"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "DISCOVERY",
+     "STRATEGY"
+    ],
+    "capability": "campaign_planning",
+    "category": "SEARCH",
+    "identity_required": false,
+    "method_id": "content-strategy",
+    "required_inputs": [
+     "product_context",
+     "audience"
+    ],
+    "roles": [
+     "growth_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "MEASUREMENT",
+     "OPTIMIZATION"
+    ],
+    "capability": "measurement",
+    "category": "MEASUREMENT",
+    "identity_required": false,
+    "method_id": "conversion-tracking",
+    "required_inputs": [
+     "channel"
+    ],
+    "roles": [
+     "analytics_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "copywriting",
+    "category": "CREATIVE",
+    "identity_required": true,
+    "method_id": "copy-editing",
+    "required_inputs": [
+     "existing_asset"
+    ],
+    "roles": [
+     "copywriter"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "copywriting",
+    "category": "CREATIVE",
+    "identity_required": true,
+    "method_id": "copywriting",
+    "required_inputs": [
+     "product_context",
+     "audience"
+    ],
+    "roles": [
+     "copywriter"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "product_definition",
+    "category": "CONVERSION",
+    "identity_required": false,
+    "method_id": "cro",
+    "required_inputs": [
+     "existing_asset"
+    ],
+    "roles": [
+     "product_manager"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "DISCOVERY",
+     "STRATEGY"
+    ],
+    "capability": "research_synthesis",
+    "category": "STRATEGY",
+    "identity_required": false,
+    "method_id": "customer-research",
+    "required_inputs": [
+     "research_material"
+    ],
+    "roles": [
+     "market_researcher"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "DISTRIBUTION"
+    ],
+    "capability": "campaign_planning",
+    "category": "SEARCH",
+    "identity_required": false,
+    "method_id": "directory-submissions",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "growth_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "copywriting",
+    "category": "RETENTION",
+    "identity_required": true,
+    "method_id": "emails",
+    "required_inputs": [
+     "product_context",
+     "audience"
+    ],
+    "roles": [
+     "copywriter"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "DISTRIBUTION"
+    ],
+    "capability": "campaign_planning",
+    "category": "GO_TO_MARKET",
+    "identity_required": false,
+    "method_id": "events",
+    "required_inputs": [
+     "business_goal"
+    ],
+    "roles": [
+     "growth_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "campaign_planning",
+    "category": "CONVERSION",
+    "identity_required": false,
+    "method_id": "free-tools",
+    "required_inputs": [
+     "audience"
+    ],
+    "roles": [
+     "growth_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "art_direction",
+    "category": "CREATIVE",
+    "identity_required": true,
+    "method_id": "image",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "creative_director",
+     "design_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "DISTRIBUTION"
+    ],
+    "capability": "campaign_planning",
+    "category": "GO_TO_MARKET",
+    "identity_required": false,
+    "method_id": "influencer-marketing",
+    "required_inputs": [
+     "audience"
+    ],
+    "roles": [
+     "growth_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "DISTRIBUTION"
+    ],
+    "capability": "campaign_planning",
+    "category": "GO_TO_MARKET",
+    "identity_required": false,
+    "method_id": "launch",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "growth_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "campaign_planning",
+    "category": "CONVERSION",
+    "identity_required": false,
+    "method_id": "lead-magnets",
+    "required_inputs": [
+     "audience"
+    ],
+    "roles": [
+     "growth_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "campaign_planning",
+    "category": "SEARCH",
+    "identity_required": false,
+    "method_id": "link-building",
+    "required_inputs": [
+     "existing_asset"
+    ],
+    "roles": [
+     "growth_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "DISCOVERY",
+     "STRATEGY"
+    ],
+    "capability": "campaign_planning",
+    "category": "STRATEGY",
+    "identity_required": false,
+    "method_id": "marketing-council",
+    "required_inputs": [
+     "business_goal"
+    ],
+    "roles": [
+     "growth_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "DISCOVERY",
+     "STRATEGY"
+    ],
+    "capability": "campaign_planning",
+    "category": "STRATEGY",
+    "identity_required": false,
+    "method_id": "marketing-ideas",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "growth_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "MEASUREMENT",
+     "OPTIMIZATION"
+    ],
+    "capability": "campaign_planning",
+    "category": "RETENTION",
+    "identity_required": false,
+    "method_id": "marketing-loops",
+    "required_inputs": [
+     "business_goal"
+    ],
+    "roles": [
+     "growth_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "DISCOVERY",
+     "STRATEGY"
+    ],
+    "capability": "campaign_planning",
+    "category": "STRATEGY",
+    "identity_required": false,
+    "method_id": "marketing-plan",
+    "required_inputs": [
+     "product_context",
+     "business_goal"
+    ],
+    "roles": [
+     "growth_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "DISCOVERY",
+     "STRATEGY"
+    ],
+    "capability": "positioning",
+    "category": "STRATEGY",
+    "identity_required": false,
+    "method_id": "marketing-psychology",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "brand_strategist"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "DISCOVERY",
+     "STRATEGY"
+    ],
+    "capability": "product_definition",
+    "category": "STRATEGY",
+    "identity_required": false,
+    "method_id": "offers",
+    "required_inputs": [
+     "offer"
+    ],
+    "roles": [
+     "product_manager"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "product_definition",
+    "category": "CONVERSION",
+    "identity_required": false,
+    "method_id": "onboarding",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "product_manager"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "product_definition",
+    "category": "CONVERSION",
+    "identity_required": false,
+    "method_id": "paywalls",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "product_manager"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "product_definition",
+    "category": "CONVERSION",
+    "identity_required": false,
+    "method_id": "popups",
+    "required_inputs": [
+     "existing_asset"
+    ],
+    "roles": [
+     "product_manager"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "DISCOVERY",
+     "STRATEGY"
+    ],
+    "capability": "product_definition",
+    "category": "STRATEGY",
+    "identity_required": false,
+    "method_id": "pricing",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "product_manager"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "DISCOVERY",
+     "STRATEGY"
+    ],
+    "capability": "positioning",
+    "category": "STRATEGY",
+    "identity_required": false,
+    "method_id": "product-marketing",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "brand_strategist"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "implementation",
+    "category": "SEARCH",
+    "identity_required": false,
+    "method_id": "programmatic-seo",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "implementation_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "DISCOVERY",
+     "STRATEGY"
+    ],
+    "capability": "research_synthesis",
+    "category": "REVENUE",
+    "identity_required": false,
+    "method_id": "prospecting",
+    "required_inputs": [
+     "audience"
+    ],
+    "roles": [
+     "market_researcher"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "DISTRIBUTION"
+    ],
+    "capability": "copywriting",
+    "category": "GO_TO_MARKET",
+    "identity_required": true,
+    "method_id": "public-relations",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "copywriter"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "campaign_planning",
+    "category": "RETENTION",
+    "identity_required": false,
+    "method_id": "referrals",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "growth_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "DISCOVERY",
+     "STRATEGY"
+    ],
+    "capability": "research_synthesis",
+    "category": "STRATEGY",
+    "identity_required": false,
+    "method_id": "reverse-engineer-marketing",
+    "required_inputs": [
+     "competitor_set"
+    ],
+    "roles": [
+     "market_researcher"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "DISTRIBUTION"
+    ],
+    "capability": "campaign_planning",
+    "category": "REVENUE",
+    "identity_required": false,
+    "method_id": "revops",
+    "required_inputs": [
+     "business_goal"
+    ],
+    "roles": [
+     "growth_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "DISTRIBUTION"
+    ],
+    "capability": "copywriting",
+    "category": "REVENUE",
+    "identity_required": true,
+    "method_id": "sales-enablement",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "copywriter"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "implementation",
+    "category": "SEARCH",
+    "identity_required": false,
+    "method_id": "schema",
+    "required_inputs": [
+     "existing_asset"
+    ],
+    "roles": [
+     "implementation_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "implementation",
+    "category": "SEARCH",
+    "identity_required": false,
+    "method_id": "seo-audit",
+    "required_inputs": [
+     "existing_asset"
+    ],
+    "roles": [
+     "implementation_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "product_definition",
+    "category": "CONVERSION",
+    "identity_required": false,
+    "method_id": "signup",
+    "required_inputs": [
+     "existing_asset"
+    ],
+    "roles": [
+     "product_manager"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "implementation",
+    "category": "SEARCH",
+    "identity_required": false,
+    "method_id": "site-architecture",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "implementation_lead"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "STRATEGY",
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "copywriting",
+    "category": "RETENTION",
+    "identity_required": true,
+    "method_id": "sms",
+    "required_inputs": [
+     "audience"
+    ],
+    "roles": [
+     "copywriter"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "copywriting",
+    "category": "CREATIVE",
+    "identity_required": true,
+    "method_id": "social",
+    "required_inputs": [
+     "product_context",
+     "channel"
+    ],
+    "roles": [
+     "copywriter"
+    ]
+   },
+   {
+    "allowed_phases": [
+     "PRODUCTION",
+     "OPTIMIZATION"
+    ],
+    "capability": "art_direction",
+    "category": "CREATIVE",
+    "identity_required": true,
+    "method_id": "video",
+    "required_inputs": [
+     "product_context"
+    ],
+    "roles": [
+     "creative_director",
+     "design_lead"
+    ]
+   }
+  ],
+  "source_configured": false
+ },
+ "created": {
+  "action": "created",
+  "artifact_id": "art-example-owner-foundry-mktg-000000000000000000000000",
+  "brief": {
+   "authority": "PROCEDURAL_NON_AUTHORITATIVE",
+   "brief_schema": "amc-marketing-method-brief/v1",
+   "identity": {
+    "approved": true,
+    "brand_id": "example-brand",
+    "gap": null,
+    "resolution_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "methods": [
+    {
+     "artifact_type": "copy_variant",
+     "capability": "copywriting",
+     "method_id": "copywriting",
+     "procedure_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "procedure_status": "SOURCE_UNAVAILABLE",
+     "required_inputs": [
+      "product_context",
+      "audience"
+     ]
+    },
+    {
+     "artifact_type": "copy_variant",
+     "capability": "copywriting",
+     "method_id": "copy-editing",
+     "procedure_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "procedure_status": "SOURCE_UNAVAILABLE",
+     "required_inputs": [
+      "existing_asset"
+     ]
+    }
+   ],
+   "objective": "Write the homepage copy for our new product. The headline and the call to action feel weak and vague.",
+   "role_id": "copywriter"
+  },
+  "content_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "version": 1
+ },
+ "detail": {
+  "artifact_id": "art-example-owner-foundry-mktg-000000000000000000000000",
+  "brief": {
+   "authority": "PROCEDURAL_NON_AUTHORITATIVE",
+   "brief_schema": "amc-marketing-method-brief/v1",
+   "identity": {
+    "approved": true,
+    "brand_id": "example-brand",
+    "gap": null,
+    "resolution_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "methods": [
+    {
+     "artifact_type": "copy_variant",
+     "capability": "copywriting",
+     "method_id": "copywriting",
+     "procedure_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "procedure_status": "SOURCE_UNAVAILABLE",
+     "required_inputs": [
+      "product_context",
+      "audience"
+     ]
+    },
+    {
+     "artifact_type": "copy_variant",
+     "capability": "copywriting",
+     "method_id": "copy-editing",
+     "procedure_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "procedure_status": "SOURCE_UNAVAILABLE",
+     "required_inputs": [
+      "existing_asset"
+     ]
+    }
+   ],
+   "objective": "Write the homepage copy for our new product. The headline and the call to action feel weak and vague.",
+   "role_id": "copywriter"
+  },
+  "content_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "identity_current": true,
+  "version": 1
+ },
+ "list": {
+  "briefs": [
+   {
+    "artifact_id": "art-example-owner-foundry-mktg-000000000000000000000000",
+    "content_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "method_ids": [
+     "copywriting",
+     "copy-editing"
+    ],
+    "objective": "Write the homepage copy for our new product. The headline and the call to action feel weak and vague.",
+    "role_id": "copywriter",
+    "status": "draft",
+    "version": 1
+   }
+  ]
+ },
+ "route": {
+  "identity": {
+   "approved": true,
+   "brand_id": "example-brand",
+   "gap": null,
+   "resolution_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "selected": [
+   {
+    "capability": "copywriting",
+    "method_id": "copywriting",
+    "readiness": "INPUTS_UNVERIFIED",
+    "score": 14.709417
+   },
+   {
+    "capability": "copywriting",
+    "method_id": "copy-editing",
+    "readiness": "INPUTS_UNVERIFIED",
+    "score": 14.150302
+   }
+  ],
+  "status": "SELECTED"
+ }
+}

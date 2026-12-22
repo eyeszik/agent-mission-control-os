@@ -14,6 +14,9 @@ import {
   PromptInventorySchema,
   ProviderSchema,
   ReadinessSchema,
+  ResearchInvalidationSchema,
+  ResearchRegenerationSchema,
+  ResearchSweepSchema,
   ResolveResponseSchema,
   TwinSnapshotSchema,
   type ArtDirectionClaim,
@@ -116,6 +119,13 @@ export const graphImpact = (brandId: string, nodeIds: string[]) =>
 export interface Evidence { node_id: string; considered: string[]; evidence: { node_id: string; label: string }[]; approvals: { node_id: string; label: string }[]; unsupported: boolean; history: string[] }
 export const nodeEvidence = (nodeId: string) =>
   apiFetch(`/vnexus/graph/nodes/${enc(nodeId)}/evidence`, { method: 'GET' }, keys<Evidence>('evidence', ['evidence', 'approvals', 'history']));
+
+// ---------------------------------------------------------------- research freshness (A13)
+export const researchRegeneration = (brandId: string) =>
+  apiFetch(`/vnexus/brands/${enc(brandId)}/research/regeneration`, { method: 'GET' }, field('plan', ResearchRegenerationSchema));
+export const invalidateStaleResearch = (brandId: string) =>
+  apiFetch(`/vnexus/brands/${enc(brandId)}/research/invalidate`, { method: 'POST' }, field('result', ResearchInvalidationSchema));
+export const sweepResearch = () => apiFetch('/vnexus/research/sweep', { method: 'POST' }, field('result', ResearchSweepSchema));
 
 // ---------------------------------------------------------------- multiverse
 export const listBranches = (brandId: string) => apiFetch(`/vnexus/brands/${enc(brandId)}/branches`, { method: 'GET' }, field('branches', list(BranchSchema)));

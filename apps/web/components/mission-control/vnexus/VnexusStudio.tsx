@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { VnexusBrand, VnexusScope } from '@amc/shared';
 import { createBrand, listBrands } from '../../../lib/api/vnexus';
 import { SCOPES, scopeRefHint } from '../../../lib/design/vnexus-editor';
@@ -11,6 +11,7 @@ import { GraphArea, MultiverseArea } from './GraphAreas';
 import { ArtDirectionArea, ExperienceArea, GraphicArea, JobsArea, VideoArea } from './ProductionAreas';
 import { BrandBookArea } from './BrandBookArea';
 import { DirectionsArea } from './DirectionsArea';
+import { ResearchFreshnessPanel, ResearchSweepPanel } from './ResearchAreas';
 import { GovernanceArea, ImmuneArea, MarketingArea, PromptsArea } from './IntelligenceAreas';
 import { Empty, Field, StatusLine, buttonClass, inputClass, useAction } from './ui';
 
@@ -127,7 +128,8 @@ export function VnexusStudio() {
         </div>
         <div role="tabpanel" id={`vnx-panel-${area}`} aria-labelledby={`vnx-tab-${area}`} className="min-w-0 flex flex-col gap-4">
           {!brandId ? <Empty>Select or create a brand to begin. A brand belongs to the project that owns it.</Empty> : (
-            <>
+            // Keyed: an area's loaded build, selection or draft belongs to one brand and must not outlive a switch.
+            <Fragment key={brandId}>
               {area === 'overview' && <OverviewArea />}
               {area === 'genome' && <GenomeEditorArea />}
               {area === 'history' && <HistoryArea />}
@@ -143,9 +145,10 @@ export function VnexusStudio() {
               {area === 'prompts' && <PromptsArea />}
               {area === 'jobs' && <JobsArea />}
               {area === 'immune' && <ImmuneArea />}
-              {area === 'governance' && <GovernanceArea />}
-            </>
+              {area === 'governance' && <><GovernanceArea /><ResearchFreshnessPanel /></>}
+            </Fragment>
           )}
+          {area === 'governance' && <ResearchSweepPanel />}
         </div>
       </div>
     </section>

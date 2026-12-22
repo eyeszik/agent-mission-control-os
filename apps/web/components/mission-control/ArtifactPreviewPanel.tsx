@@ -11,6 +11,7 @@ import { getProjectTrust } from '../../lib/api/runtime';
 import { useNodeStatusStore } from '../../lib/stores/nodeStatusStore';
 import { generateIdempotencyKey } from '../../lib/utils/idempotency';
 import { globalBus } from '../../lib/events/bus';
+import { isFinished, useRunFollower } from '../../lib/runs/followRun';
 import type { AgencyRun, TrustSnapshot } from '@amc/shared';
 import { getLogger } from '../../lib/logger';
 
@@ -41,6 +42,7 @@ export function ArtifactPreviewPanel() {
   }));
   const removeApproval = useApprovalStore((state) => state.removeApproval);
   const updateNodeStatus = useNodeStatusStore((state) => state.updateNodeStatus);
+  const follow = useRunFollower();
 
   const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -101,6 +103,19 @@ export function ArtifactPreviewPanel() {
     };
   }, [run?.project_id]);
 
+  const showDelivery = (runId: string, result: AgencyRun) => {
+    if (!result.delivery) return;
+    updateNodeStatus(runId, 'delivery', 'completed');
+    addArtifact(runId, {
+      id: crypto.randomUUID(),
+      run_id: runId,
+      node_id: 'delivery',
+      type: 'document',
+      content: JSON.stringify(result.delivery, null, 2),
+      created_at: result.delivery.delivered_at,
+    });
+  };
+
   const handleResolve = async (approvalId: string, runId: string, decision: 'approve' | 'reject') => {
     setResolvingId(approvalId);
     setError(null);
@@ -110,16 +125,10 @@ export function ArtifactPreviewPanel() {
       if (decision === 'approve') {
         const resumed = await resumeAgencyRun(runId, generateIdempotencyKey());
         updateNodeStatus(runId, 'hitl_gate', 'completed');
-        if (resumed.delivery) {
-          updateNodeStatus(runId, 'delivery', 'completed');
-          addArtifact(runId, {
-            id: crypto.randomUUID(),
-            run_id: runId,
-            node_id: 'delivery',
-            type: 'document',
-            content: JSON.stringify(resumed.delivery, null, 2),
-            created_at: resumed.delivery.delivered_at,
-          });
+        showDelivery(runId, resumed);
+        // In background mode the worker delivers after this answer.
+        if (!resumed.delivery && !isFinished(resumed)) {
+          follow(runId, isFinished, (done) => showDelivery(runId, done));
         }
       }
 

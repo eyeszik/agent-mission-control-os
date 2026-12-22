@@ -14,6 +14,7 @@ from services.langgraph.agency.project_os.models import ScheduleCadence
 from services.langgraph.agency.project_os.publishing import provider_capabilities
 from services.langgraph.agency.project_os.vocabulary import ActivityType, ContentKind, ContentState
 from services.langgraph.api.routes._project_common import authorize_project_access, domain_errors, storage_adapter
+from services.langgraph.persistence.project_calendar import calendar_entries, cancel_job, move_job
 from services.langgraph.persistence.project_ops import (
     create_calendar,
     create_content_item_from_atom,
@@ -93,6 +94,7 @@ class ContentItemRequest(BaseModel):
     channel: str = Field(min_length=1, max_length=40)
     campaign_id: Optional[str] = None
     evidence_fresh_until: Optional[str] = None
+    depends_on: list[str] = Field(default_factory=list, max_length=20)
 
 
 class TransitionRequest(BaseModel):
@@ -106,6 +108,12 @@ class ReviseItemRequest(BaseModel):
 
 
 class ScheduleRequest(BaseModel):
+    scheduled_for: Optional[str] = None
+    slot_id: Optional[str] = None
+
+
+class MoveJobRequest(BaseModel):
+    expected_due_at: str
     scheduled_for: Optional[str] = None
     slot_id: Optional[str] = None
 
@@ -239,6 +247,7 @@ def new_item(project_id: str, req: ContentItemRequest, principal: Principal = De
     item = create_content_item_from_atom(
         project_id=project_id, actor=principal.user_id, atom_id=req.atom_id, kind=req.kind.value, channel=req.channel,
         adapter=storage_adapter(), campaign_id=req.campaign_id, evidence_fresh_until=req.evidence_fresh_until,
+        depends_on=req.depends_on,
     )
     return {"item": _dump(item)}
 
@@ -318,6 +327,33 @@ def calendar_view(project_id: str, start: Optional[str] = None, end: Optional[st
         "jobs": _dump(list_jobs(project_id)),
         "items": _dump(list_content_items(project_id)),
     }
+
+
+@router.get("/{project_id}/calendar/entries")
+@domain_errors
+def entries(project_id: str, start: Optional[str] = None, end: Optional[str] = None, include_closed: bool = False,
+            limit: int = Query(default=100, ge=1, le=500), principal: Principal = Depends(get_principal)):
+    """Scheduled work with its content, approval, dependencies and what the scheduler would decide when it is due."""
+    authorize_project_access(principal, project_id)
+    found, truncated = calendar_entries(project_id, start=start, end=end, include_closed=include_closed, limit=limit)
+    return {"entries": _dump(found), "truncated": truncated}
+
+
+@router.post("/{project_id}/scheduled-jobs/{job_id}/move")
+@domain_errors
+def move(project_id: str, job_id: str, req: MoveJobRequest, principal: Principal = Depends(get_principal)):
+    """Move work that has not started to another time or slot. The approval stays bound to the same version."""
+    authorize_project_access(principal, project_id)
+    return {"job": _dump(move_job(project_id=project_id, job_id=job_id, actor=principal.user_id, expected_due_at=req.expected_due_at,
+                                  scheduled_for=req.scheduled_for, slot_id=req.slot_id))}
+
+
+@router.post("/{project_id}/scheduled-jobs/{job_id}/cancel")
+@domain_errors
+def cancel(project_id: str, job_id: str, principal: Principal = Depends(get_principal)):
+    """Cancel work that has not started; its slot is freed and approved content returns to READY."""
+    authorize_project_access(principal, project_id)
+    return {"job": _dump(cancel_job(project_id=project_id, job_id=job_id, actor=principal.user_id))}
 
 
 @router.post("/{project_id}/journeys", status_code=201)

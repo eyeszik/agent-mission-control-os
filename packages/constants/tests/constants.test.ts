@@ -21,7 +21,7 @@ describe('@amc/constants', () => {
   it('keeps web auth modes a subset of backend auth modes', () => {
     for (const mode of WEB_AUTH_MODES) expect(AMC_AUTH_MODES).toContain(mode);
     expect(AUTH_MODE.supabase).toBe('supabase');
-    expect(TERMINAL_AGENCY_RUN_STATES).toEqual(['completed', 'rejected', 'failed']);
+    expect(TERMINAL_AGENCY_RUN_STATES).toEqual(['completed', 'rejected', 'failed', 'cancelled']);
   });
 
   it('narrows unknown values', () => {
