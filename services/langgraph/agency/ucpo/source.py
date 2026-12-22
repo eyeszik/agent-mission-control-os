@@ -40,7 +40,7 @@ DEPENDENCIES = {
     "react-dom": "19.3.1",
 }
 DEV_DEPENDENCIES = {
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
 }
