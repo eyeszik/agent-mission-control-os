@@ -40,7 +40,7 @@ class ServerGrant:
     identity_gap: str | None = None  # why there is no approved identity
 
 
-def server_grant(principal: Principal, project_id: str, brand_id: str | None = None) -> ServerGrant:
+def server_grant(principal: Principal, project_id: str, brand_id: str | None = None, *, write: bool = False) -> ServerGrant:
     """Authorize the principal for the project, then resolve the brand's approved identity for it.
 
     Raises when the principal may not access the project or the brand. An
@@ -49,7 +49,7 @@ def server_grant(principal: Principal, project_id: str, brand_id: str | None = N
     """
     from services.langgraph.agency.vnexus import service
 
-    service.authorize(principal, project_id)
+    service.authorize(principal, project_id, write=write)
     if not brand_id:
         return ServerGrant(principal.tenant_id, project_id, identity_gap="NO_BRAND_NAMED")
     identity, gap = _resolve(principal, project_id, brand_id)
