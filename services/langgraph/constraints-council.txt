@@ -38,7 +38,7 @@ httpx==0.28.1
 httpx-sse==0.4.3
 httpx2==2.16.0
 huggingface_hub==2.5.0
-idna==3.20
+idna==3.22
 iniconfig==2.3.1
 instructor==1.15.4
 Jinja2==3.1.6
