@@ -133,3 +133,11 @@ def test_every_route_requires_authentication(world):
     for method, path in ROUTES:
         url = path.replace("{project_id}", world["owner"]).replace("{artifact_id}", "x")
         assert client.request(method, url, json={}, headers=headers()).status_code in (401, 422), (method, path)
+
+
+def test_a_stored_objective_is_redacted_like_a_campaign_brief(world):
+    _approved_brand(world)
+    res = _brief(world, objective=COPY + " Send drafts to jo@example.com.")
+    assert res.status_code == 201, res.text
+    stored = client.get(_url(world, f"briefs/{res.json()['artifact_id']}")).json()["brief"]["objective"]
+    assert "jo@example.com" not in stored and "[REDACTED_EMAIL]" in stored

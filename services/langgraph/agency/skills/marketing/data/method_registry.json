@@ -44,16 +44,7 @@
    "id": "ab-testing",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "measurement_plan"
    ],
@@ -171,15 +162,7 @@
    "id": "ad-creative",
    "identity_required": true,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "copy_variant"
    ],
@@ -368,15 +351,7 @@
    "id": "ads",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "media_plan"
    ],
@@ -581,16 +556,7 @@
    "id": "ai-seo",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "campaign_package"
    ],
@@ -788,16 +754,7 @@
    "id": "analytics",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "measurement_plan"
    ],
@@ -920,16 +877,7 @@
    "id": "aso",
    "identity_required": true,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "copy_variant"
    ],
@@ -1051,16 +999,7 @@
    "id": "attribution",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "measurement_plan"
    ],
@@ -1178,16 +1117,7 @@
    "id": "churn-prevention",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "product_spec"
    ],
@@ -1301,16 +1231,7 @@
    "id": "co-marketing",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "campaign_package"
    ],
@@ -1420,15 +1341,7 @@
    "id": "cold-email",
    "identity_required": true,
    "license": "MIT",
-   "optional_inputs": [
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "copy_variant"
    ],
@@ -1589,16 +1502,7 @@
    "id": "community-marketing",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "campaign_package"
    ],
@@ -1693,16 +1597,7 @@
    "id": "competitor-profiling",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "research_brief"
    ],
@@ -1816,15 +1711,7 @@
    "id": "competitors",
    "identity_required": true,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "copy_variant"
    ],
@@ -1942,15 +1829,7 @@
    "id": "content-strategy",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "campaign_package"
    ],
@@ -2073,16 +1952,7 @@
    "id": "conversion-tracking",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "measurement_plan"
    ],
@@ -2527,16 +2397,7 @@
    "id": "copy-editing",
    "identity_required": true,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "copy_variant"
    ],
@@ -2664,15 +2525,7 @@
    "id": "copywriting",
    "identity_required": true,
    "license": "MIT",
-   "optional_inputs": [
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "copy_variant"
    ],
@@ -2806,16 +2659,7 @@
    "id": "cro",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "product_spec"
    ],
@@ -2922,16 +2766,7 @@
    "id": "customer-research",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "product_context"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "research_brief"
    ],
@@ -3039,16 +2874,7 @@
    "id": "directory-submissions",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "campaign_package"
    ],
@@ -3186,15 +3012,7 @@
    "id": "emails",
    "identity_required": true,
    "license": "MIT",
-   "optional_inputs": [
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "copy_variant"
    ],
@@ -3334,16 +3152,7 @@
    "id": "events",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "campaign_package"
    ],
@@ -3437,16 +3246,7 @@
    "id": "free-tools",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "campaign_package"
    ],
@@ -3549,16 +3349,7 @@
    "id": "image",
    "identity_required": true,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "design_brief"
    ],
@@ -3661,16 +3452,7 @@
    "id": "influencer-marketing",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "campaign_package"
    ],
@@ -3774,16 +3556,7 @@
    "id": "launch",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "campaign_package"
    ],
@@ -3902,16 +3675,7 @@
    "id": "lead-magnets",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "campaign_package"
    ],
@@ -4053,16 +3817,7 @@
    "id": "link-building",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "campaign_package"
    ],
@@ -4146,16 +3901,7 @@
    "id": "marketing-council",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "campaign_package"
    ],
@@ -4297,16 +4043,7 @@
    "id": "marketing-ideas",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "campaign_package"
    ],
@@ -4398,16 +4135,7 @@
    "id": "marketing-loops",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "campaign_package"
    ],
@@ -4523,15 +4251,7 @@
    "id": "marketing-plan",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "campaign_package"
    ],
@@ -4705,16 +4425,7 @@
    "id": "marketing-psychology",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "positioning_statement"
    ],
@@ -4827,16 +4538,7 @@
    "id": "offers",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "product_spec"
    ],
@@ -4951,16 +4653,7 @@
    "id": "onboarding",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "product_spec"
    ],
@@ -5074,16 +4767,7 @@
    "id": "paywalls",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "product_spec"
    ],
@@ -5187,16 +4871,7 @@
    "id": "popups",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "product_spec"
    ],
@@ -5300,16 +4975,7 @@
    "id": "pricing",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "product_spec"
    ],
@@ -5424,16 +5090,7 @@
    "id": "product-marketing",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "positioning_statement"
    ],
@@ -5546,16 +5203,7 @@
    "id": "programmatic-seo",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "implementation_plan"
    ],
@@ -5657,16 +5305,7 @@
    "id": "prospecting",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "research_brief"
    ],
@@ -5829,16 +5468,7 @@
    "id": "public-relations",
    "identity_required": true,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "copy_variant"
    ],
@@ -5966,16 +5596,7 @@
    "id": "referrals",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "campaign_package"
    ],
@@ -6117,16 +5738,7 @@
    "id": "reverse-engineer-marketing",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "research_brief"
    ],
@@ -6438,16 +6050,7 @@
    "id": "revops",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "campaign_package"
    ],
@@ -6597,16 +6200,7 @@
    "id": "sales-enablement",
    "identity_required": true,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "copy_variant"
    ],
@@ -6747,16 +6341,7 @@
    "id": "schema",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "implementation_plan"
    ],
@@ -6864,16 +6449,7 @@
    "id": "seo-audit",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "implementation_plan"
    ],
@@ -7011,16 +6587,7 @@
    "id": "signup",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "product_spec"
    ],
@@ -7121,16 +6688,7 @@
    "id": "site-architecture",
    "identity_required": false,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "implementation_plan"
    ],
@@ -7255,16 +6813,7 @@
    "id": "sms",
    "identity_required": true,
    "license": "MIT",
-   "optional_inputs": [
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "product_context",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "copy_variant"
    ],
@@ -7394,15 +6943,7 @@
    "id": "social",
    "identity_required": true,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "copy_variant"
    ],
@@ -7572,16 +7113,7 @@
    "id": "video",
    "identity_required": true,
    "license": "MIT",
-   "optional_inputs": [
-    "audience",
-    "business_goal",
-    "channel",
-    "competitor_set",
-    "existing_asset",
-    "offer",
-    "performance_data",
-    "research_material"
-   ],
+   "optional_inputs": [],
    "outputs": [
     "design_brief"
    ],
@@ -7661,7 +7193,7 @@
   }
  ],
  "overlay_hash": "f0e2fefab863db1936b30be7f36929591bdef879df60472ea1d8734f390e842d",
- "registry_hash": "ba8c2030164ec3835a61fa254c6c8def9233e58178eb410b3b006a2871ff4a0b",
+ "registry_hash": "fb1825ba1984cb866b639e4a778b78c4bcb927963381caeeef0f8a71d79f1c6a",
  "schema": "amc-marketing-method-registry/v1",
  "upstream_commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
  "upstream_release": "2.14.64"

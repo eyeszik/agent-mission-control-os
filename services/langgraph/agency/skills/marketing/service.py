@@ -36,6 +36,8 @@ from services.langgraph.agency.skills.marketing.identity import ServerGrant, ser
 from services.langgraph.agency.skills.marketing.registry import method_registry
 from services.langgraph.agency.skills.marketing.router import RoutingRequest, route_marketing_methods
 from services.langgraph.security.auth import Principal
+from services.langgraph.security.pii import quarantine_payload
+from services.langgraph.security.preprocess import sanitize_deep
 
 BRIEF_SUBTYPE = "marketing_method_brief"
 BRIEF_TYPE = "knowledge_capsule"
@@ -113,6 +115,12 @@ def _dispatch(role_id: str, method_id: str, grant: ServerGrant) -> BriefMethod:
                        procedure_status=loaded["status"], procedure_sha256=loaded["sha256"])
 
 
+def _redacted(request: BriefRequest) -> BriefRequest:
+    """The objective is stored, so it gets the same cleanup as a campaign brief."""
+    clean = quarantine_payload(sanitize_deep({"objective": request.objective}))
+    return request.model_copy(update={"objective": clean["objective"]})
+
+
 def _artifact_name(project_id: str, request: BriefRequest, methods: list[str]) -> str:
     key = [project_id, request.role_id, methods, request.objective, request.brand_id]
     return f"mktg-{canonical_hash(key)[:24]}"
@@ -123,6 +131,7 @@ def create_brief(principal: Principal, project_id: str, request: BriefRequest, *
     from services.langgraph.agency.foundry.studio import store
 
     grant = server_grant(principal, project_id, request.brand_id, write=True)
+    request = _redacted(request)
     get_role(request.role_id)
     methods = _choose(request, grant)
     brief = BriefDocument(

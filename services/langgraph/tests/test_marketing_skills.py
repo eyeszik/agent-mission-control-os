@@ -209,6 +209,7 @@ def test_handoffs_are_not_recorded_as_dependencies():
     """"For X, see Y" points away from a method. Upstream declares no prerequisites."""
     for entry in registry.load_registry()["methods"]:
         assert entry["dependencies"] == [], entry["id"]
+        assert entry["optional_inputs"] == [], entry["id"]  # none declared; never derived
 
 
 # --------------------------------------------------------------------------- routing hard filters

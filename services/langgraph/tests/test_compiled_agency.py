@@ -707,6 +707,17 @@ def test_api_plan_discards_client_supplied_authority():
     assert "PROVIDER_UNAVAILABLE:publish" in body["plan"]["blocked"]["external:publish:launch"]
 
 
+def test_api_names_the_facts_it_took_on_trust():
+    base = {"project_id": "proj_1", "as_of": AS_OF, "deliverables": [
+        {"id": "x", "requested_outcome": "x", "output_contract": "copy_variant", "acceptance_criteria": ["x"]}]}
+    plain = _client().post("/compiled-agency/v1/plan", json=base).json()
+    assert plain["authority_inputs"]["caller_asserted_unverified_fields"] == []
+    asserted = {**base, "evidence": [{"ref": "ev1", "supports": ["research_brief"], "verified": True}],
+                "generation_modes": {"copy_variant": "PROVIDER_SUCCESS"}}
+    body = _client().post("/compiled-agency/v1/plan", json=asserted).json()
+    assert body["authority_inputs"]["caller_asserted_unverified_fields"] == ["evidence", "generation_modes"]
+
+
 def test_api_rejects_invalid_requests_and_requires_auth(monkeypatch):
     client = _client()
     assert client.post("/compiled-agency/v1/plan", json={"project_id": "p", "as_of": AS_OF, "deliverables": []}).status_code == 422

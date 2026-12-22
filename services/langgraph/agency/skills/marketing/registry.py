@@ -142,7 +142,8 @@ def _entry(skill_id: str, text: str, sha: str, overlay: Mapping[str, Any], ledge
         "exclusions": [h for h in handoffs if h["use"] in known and h["use"] != skill_id],
         "allowed_phases": list(policy.get("phases") or overlay["categories"][policy["category"]]),
         "required_inputs": required,
-        "optional_inputs": sorted(set(overlay["inputs"]) - set(required)),
+        # Only what the overlay declares: "not required" does not make an input optional.
+        "optional_inputs": sorted(set(policy.get("optional_inputs", [])) - set(required)),
         # Upstream declares no prerequisites. Its "For X, see Y" handoffs are exclusions, not dependencies.
         "dependencies": [],
         "references": _references(skill_id, ledger),
