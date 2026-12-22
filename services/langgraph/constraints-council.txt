@@ -87,7 +87,7 @@ opentelemetry-semantic-conventions==0.67b2
 meteorjson==3.13.0
 ormsgpack==1.13.0
 overrides==7.7.0
-packaging==26.3
+packaging==26.4
 pdfminer.six==20260107
 pdfplumber==0.11.11
 pendulum==3.3.0
