@@ -217,7 +217,7 @@ Earlier versions of the job ignored six other IDs. All six are gone:
 
 | Package | Advisory | Why it no longer needs an ignore |
 | --- | --- | --- |
-| mcp | CVE-2026-59951 (fixed in 1.30.0) | `constraints-council.txt` pins `mcp==1.30.0`, and CrewAI 1.15.52 requires `mcp>=1.30.0`. |
+| mcp | CVE-2026-59951 (fixed in 1.30.0) | `constraints-council.txt` pins `mcp==1.30.0`, and CrewAI 1.15.54 requires `mcp>=1.30.0`. |
 | uv | PYSEC-2026-4321 (fixed in 0.13.4) | `constraints-council.txt` pins `uv==0.13.15`, and `crewai-cli` requires `uv>=0.13.4`. |
 | chromadb | PYSEC-2026-311, -3813, -3814, -3815 | chromadb is no longer installed: CrewAI lists it only under its optional `chromadb` extra, which the council does not enable. |
 

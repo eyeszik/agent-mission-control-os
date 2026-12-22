@@ -5,7 +5,7 @@
   "os_name": "posix",
   "platform_machine": "x86_64",
   "platform_python_implementation": "CPython",
-  "platform_release": "6.18.44-fc-v3140",
+  "platform_release": "6.18.44-fc-v4990",
   "platform_system": "Linux",
   "platform_version": "#1 SMP PREEMPT_DYNAMIC @0",
   "python_full_version": "3.11.18",
@@ -17,35 +17,6 @@
   "aiofiles": {
    "requires": [],
    "version": "24.1.0"
-  },
-  "aiohappyeyeballs": {
-   "requires": [],
-   "version": "2.7.1"
-  },
-  "aiohttp": {
-   "requires": [
-    "Brotli>=1.2; (platform_python_implementation == \"CPython\" and sys_platform != \"android\" and sys_platform != \"ios\") and extra == \"speedups\"",
-    "aiodns>=3.3.0; (sys_platform != \"android\" and sys_platform != \"ios\") and extra == \"speedups\"",
-    "aiohappyeyeballs>=2.5.0",
-    "aiosignal>=1.4.0",
-    "async-timeout<6.0,>=4.0; python_version < \"3.11\"",
-    "attrs>=17.3.0",
-    "backports.zstd; (platform_python_implementation == \"CPython\" and python_version < \"3.14\" and sys_platform != \"android\" and sys_platform != \"ios\") and extra == \"speedups\"",
-    "brotlicffi>=1.2; platform_python_implementation != \"CPython\" and extra == \"speedups\"",
-    "frozenlist>=1.1.1",
-    "multidict<8.0,>=4.5",
-    "propcache>=0.2.0",
-    "typing_extensions>=4.4; python_version < \"3.13\"",
-    "yarl<2.0,>=1.25.1"
-   ],
-   "version": "3.14.5"
-  },
-  "aiosignal": {
-   "requires": [
-    "frozenlist>=1.1.0",
-    "typing-extensions>=4.2; python_version < \"3.13\""
-   ],
-   "version": "1.4.0"
   },
   "aiosqlite": {
    "requires": [
@@ -146,7 +117,6 @@
     "aiofiles~=24.1.0",
     "aiosqlite~=0.21.0",
     "anthropic~=0.73.0; extra == 'anthropic'",
-    "appdirs~=1.4.4",
     "azure-ai-inference~=1.0.0b9; extra == 'azure-ai-inference'",
     "azure-identity<2,>=1.17.0; extra == 'azure-ai-inference'",
     "boto3~=1.43.46; extra == 'aws'",
@@ -154,12 +124,12 @@
     "cel-python<0.6,>=0.5.0",
     "chromadb~=1.5.9; extra == 'chromadb'",
     "click<9,>=8.1.7",
-    "crewai-cli==1.15.52",
-    "crewai-core==1.15.52",
-    "crewai-files==1.15.52; extra == 'file-processing'",
-    "crewai-files[spreadsheets]==1.15.52; extra == 'spreadsheets'",
-    "crewai-tools==1.15.52; extra == 'spreadsheets'",
-    "crewai-tools==1.15.52; extra == 'tools'",
+    "crewai-cli==1.15.54",
+    "crewai-core==1.15.54",
+    "crewai-files==1.15.54; extra == 'file-processing'",
+    "crewai-files[spreadsheets]==1.15.54; extra == 'spreadsheets'",
+    "crewai-tools==1.15.54; extra == 'spreadsheets'",
+    "crewai-tools==1.15.54; extra == 'tools'",
     "docling-core[chunking]<3,>=2.98.0; extra == 'docling'",
     "docling~=2.132.0; extra == 'docling'",
     "google-genai~=1.65.0; extra == 'google-genai'",
@@ -167,7 +137,8 @@
     "httpx-sse~=0.4.0; extra == 'a2a'",
     "httpx~=0.28.1",
     "ibm-watsonx-ai~=1.3.39; extra == 'watson'",
-    "instructor<1.16,>=1.3.3",
+    "instructor<1.16,>=1.3.3; extra == 'litellm'",
+    "jinja2<4,>=3.1.6",
     "json-repair~=0.60.1",
     "json5~=0.10.0",
     "jsonref~=1.1.0",
@@ -176,54 +147,46 @@
     "markdown-it-py<5,>=3.0.0; extra == 'pdf'",
     "mcp<2,>=1.30.0",
     "mem0ai<3,>=2.0.0; extra == 'mem0'",
-    "oauthlib<5,>=4.0.0",
+    "oauthlib<5,>=4.0.1; extra == 'chromadb'",
     "openai<3,>=2.30.0",
-    "openpyxl~=3.1.5",
     "openpyxl~=3.1.5; extra == 'openpyxl'",
     "opentelemetry-api<2,>=1.45.2",
     "opentelemetry-exporter-otlp-proto-http<2,>=1.45.2",
     "opentelemetry-sdk<2,>=1.45.2",
     "pandas~=2.2.3; extra == 'pandas'",
-    "pdfplumber~=0.11.4",
-    "portalocker~=2.7.0",
+    "pdfplumber~=0.11.4; extra == 'pdfplumber'",
     "pydantic-settings<3,>=2.14.2",
-    "pydantic<2.13,>=2.11.9",
+    "pydantic<3,>=2.11.9",
     "pyjwt<3,>=2.15.0",
     "python-dotenv<2,>=1.2.2",
     "pyyaml~=6.0",
     "qdrant-client[fastembed]~=1.14.3; extra == 'qdrant'",
     "qdrant-client~=1.14.3",
     "qdrant-edge-py>=0.6.0; extra == 'qdrant-edge'",
-    "regex~=2026.1.15",
     "tiktoken<0.13,>=0.8.0; extra == 'embeddings'",
-    "tokenizers<1,>=0.21",
-    "tomli-w~=1.1.0",
-    "tomli~=2.0.2",
+    "tomli~=2.0.2; python_version < '3.11'",
     "voyageai~=0.3.5; extra == 'voyageai'",
     "weasyprint~=70.0; extra == 'pdf'"
    ],
-   "version": "1.15.52"
+   "version": "1.15.54"
   },
   "crewai-cli": {
    "requires": [
     "appdirs~=1.4.4",
     "certifi>=2026.10.18",
     "click<9,>=8.1.7",
-    "crewai-core==1.15.52",
-    "cryptography>=42.0",
+    "crewai-core==1.15.54",
     "httpx~=0.28.1",
     "packaging>=23.0",
-    "pydantic-settings<3,>=2.14.2",
-    "pydantic<2.13,>=2.11.9",
-    "pyjwt<3,>=2.15.0",
+    "pydantic<3,>=2.11.9",
     "python-dotenv<2,>=1.2.2",
     "rich>=13.7.1",
     "textual>=7.5.0",
     "tomli-w~=1.1.0",
-    "tomli~=2.0.2",
+    "tomli~=2.0.2; python_version < '3.11'",
     "uv<1,>=0.13.4"
    ],
-   "version": "1.15.52"
+   "version": "1.15.54"
   },
   "crewai-core": {
    "requires": [
@@ -235,12 +198,12 @@
     "opentelemetry-sdk<2,>=1.45.2",
     "packaging>=23.0",
     "portalocker~=2.7.0",
-    "pydantic<2.13,>=2.11.9",
+    "pydantic<3,>=2.11.9",
     "pyjwt<3,>=2.15.0",
     "rich>=13.7.1",
-    "tomli~=2.0.2"
+    "tomli~=2.0.2; python_version < '3.11'"
    ],
-   "version": "1.15.52"
+   "version": "1.15.54"
   },
   "cryptography": {
    "requires": [
@@ -260,20 +223,6 @@
   "distro": {
    "requires": [],
    "version": "1.9.0"
-  },
-  "docstring-parser": {
-   "requires": [
-    "pre-commit>=2.16.0; (python_version >= '3.9') and extra == 'dev'",
-    "pydoctor>=25.4.0; extra == 'dev'",
-    "pydoctor>=25.4.0; extra == 'docs'",
-    "pytest; extra == 'dev'",
-    "pytest; extra == 'test'"
-   ],
-   "version": "0.18.0"
-  },
-  "et-xmlfile": {
-   "requires": [],
-   "version": "2.0.0"
   },
   "fastapi": {
    "requires": [
@@ -325,122 +274,6 @@
    ],
    "version": "0.162.5"
   },
-  "filelock": {
-   "requires": [],
-   "version": "4.3.3"
-  },
-  "frozenlist": {
-   "requires": [],
-   "version": "1.8.0"
-  },
-  "fsspec": {
-   "requires": [
-    "adlfs; extra == 'abfs'",
-    "adlfs; extra == 'adl'",
-    "adlfs; extra == 'full'",
-    "adlfs; extra == 'test-full'",
-    "aiobotocore<3.0.0,>=2.5.4; extra == 'test-downstream'",
-    "aiohttp!=4.0.0a0,!=4.0.0a1; extra == 'full'",
-    "aiohttp!=4.0.0a0,!=4.0.0a1; extra == 'http'",
-    "aiohttp!=4.0.0a0,!=4.0.0a1; extra == 'test'",
-    "aiohttp!=4.0.0a0,!=4.0.0a1; extra == 'test-full'",
-    "backports-zstd; (python_version < '3.14') and extra == 'test-full'",
-    "cloudpickle; extra == 'test-full'",
-    "dask; extra == 'dask'",
-    "dask; extra == 'full'",
-    "dask; extra == 'test-full'",
-    "dask[dataframe,test]; extra == 'test-downstream'",
-    "distributed; extra == 'dask'",
-    "distributed; extra == 'full'",
-    "distributed; extra == 'test-full'",
-    "dropbox; extra == 'dropbox'",
-    "dropbox; extra == 'full'",
-    "dropbox; extra == 'test-full'",
-    "dropboxdrivefs; extra == 'dropbox'",
-    "dropboxdrivefs; extra == 'full'",
-    "dropboxdrivefs; extra == 'test-full'",
-    "fastparquet; extra == 'test-full'",
-    "fusepy; extra == 'full'",
-    "fusepy; extra == 'fuse'",
-    "fusepy; extra == 'test-full'",
-    "gcsfs>=2026.4.0; extra == 'full'",
-    "gcsfs>=2026.4.0; extra == 'gcs'",
-    "gcsfs>=2026.4.0; extra == 'gs'",
-    "gcsfs>=2026.4.0; extra == 'test-full'",
-    "jinja2; extra == 'test-full'",
-    "kerchunk; extra == 'test-full'",
-    "libarchive-c; extra == 'full'",
-    "libarchive-c; extra == 'libarchive'",
-    "libarchive-c; extra == 'test-full'",
-    "lz4; extra == 'test-full'",
-    "moto[server]<5,>4; extra == 'test-downstream'",
-    "notebook; extra == 'test-full'",
-    "numpy; extra == 'test'",
-    "numpy; extra == 'test-full'",
-    "numpydoc; extra == 'doc'",
-    "ocifs; extra == 'full'",
-    "ocifs; extra == 'oci'",
-    "ocifs; extra == 'test-full'",
-    "pandas<3.0.0; extra == 'test-full'",
-    "panel; extra == 'full'",
-    "panel; extra == 'gui'",
-    "panel; extra == 'test-full'",
-    "paramiko; extra == 'full'",
-    "paramiko; extra == 'sftp'",
-    "paramiko; extra == 'ssh'",
-    "paramiko; extra == 'test-full'",
-    "pre-commit; extra == 'dev'",
-    "pyarrow>=1; extra == 'arrow'",
-    "pyarrow>=1; extra == 'full'",
-    "pyarrow>=1; extra == 'hdfs'",
-    "pyarrow>=1; extra == 'test-full'",
-    "pyftpdlib; extra == 'test-full'",
-    "pygit2; extra == 'full'",
-    "pygit2; extra == 'git'",
-    "pygit2; extra == 'test-full'",
-    "pytest-asyncio!=0.22.0; extra == 'test'",
-    "pytest-asyncio!=0.22.0; extra == 'test-full'",
-    "pytest-benchmark; extra == 'test'",
-    "pytest-benchmark; extra == 'test-full'",
-    "pytest-cov; extra == 'test'",
-    "pytest-cov; extra == 'test-full'",
-    "pytest-mock; extra == 'test'",
-    "pytest-mock; extra == 'test-full'",
-    "pytest-recording; extra == 'test'",
-    "pytest-recording; extra == 'test-full'",
-    "pytest-rerunfailures; extra == 'test'",
-    "pytest-rerunfailures; extra == 'test-full'",
-    "pytest-timeout; extra == 'test-downstream'",
-    "pytest; extra == 'test'",
-    "pytest; extra == 'test-full'",
-    "python-snappy; extra == 'test-full'",
-    "requests; extra == 'dropbox'",
-    "requests; extra == 'full'",
-    "requests; extra == 'github'",
-    "requests; extra == 'test'",
-    "requests; extra == 'test-full'",
-    "ruff>=0.5; extra == 'dev'",
-    "s3fs>=2026.6.0; extra == 'full'",
-    "s3fs>=2026.6.0; extra == 's3'",
-    "s3fs>=2026.6.0; extra == 'test-full'",
-    "smbprotocol; extra == 'full'",
-    "smbprotocol; extra == 'smb'",
-    "smbprotocol; extra == 'test-full'",
-    "sphinx-design; extra == 'doc'",
-    "sphinx-rtd-theme; extra == 'doc'",
-    "sphinx; extra == 'doc'",
-    "tqdm; extra == 'full'",
-    "tqdm; extra == 'test-full'",
-    "tqdm; extra == 'tqdm'",
-    "urllib3; extra == 'test-full'",
-    "xarray; extra == 'test-downstream'",
-    "yarl; extra == 'doc'",
-    "zarr; extra == 'test-downstream'",
-    "zarr<3.2.0; extra == 'test-full'",
-    "zstandard; (python_version < '3.14') and extra == 'test-full'"
-   ],
-   "version": "2026.9.0"
-  },
   "google-re2": {
    "requires": [],
    "version": "1.1.20251105"
@@ -462,12 +295,6 @@
   "h11": {
    "requires": [],
    "version": "0.16.0"
-  },
-  "hf-xet": {
-   "requires": [
-    "pytest ; extra == 'tests'"
-   ],
-   "version": "1.8.2"
   },
   "httpcore": {
    "requires": [
@@ -532,113 +359,6 @@
    ],
    "version": "2.16.0"
   },
-  "huggingface-hub": {
-   "requires": [
-    "Jinja2; extra == \"all\"",
-    "Jinja2; extra == \"dev\"",
-    "Jinja2; extra == \"testing\"",
-    "Pillow; extra == \"all\"",
-    "Pillow; extra == \"dev\"",
-    "Pillow; extra == \"testing\"",
-    "authlib>=1.8.0; extra == \"all\"",
-    "authlib>=1.8.0; extra == \"dev\"",
-    "authlib>=1.8.0; extra == \"oauth\"",
-    "authlib>=1.8.0; extra == \"testing\"",
-    "click<9.0.0,>=8.4.2",
-    "duckdb; python_version < \"3.15\" and extra == \"all\"",
-    "duckdb; python_version < \"3.15\" and extra == \"dev\"",
-    "duckdb; python_version < \"3.15\" and extra == \"testing\"",
-    "fastai>=2.4; extra == \"fastai\"",
-    "fastapi; extra == \"all\"",
-    "fastapi; extra == \"all\"",
-    "fastapi; extra == \"dev\"",
-    "fastapi; extra == \"dev\"",
-    "fastapi; extra == \"oauth\"",
-    "fastapi; extra == \"testing\"",
-    "fastapi; extra == \"testing\"",
-    "fastcore>=1.3.27; extra == \"fastai\"",
-    "filelock>=3.10.0",
-    "fsspec>=2023.5.0",
-    "gradio>=5.0.0; extra == \"gradio\"",
-    "hf-xet<2.0.0,>=1.6.0; extra == \"hf-xet\"",
-    "hf-xet<2.0.0,>=1.6.0; platform_machine == \"x86_64\" or platform_machine == \"amd64\" or platform_machine == \"AMD64\" or platform_machine == \"arm64\" or platform_machine == \"ARM64\" or platform_machine == \"aarch64\"",
-    "httpx2<3,>=2.0.0",
-    "itsdangerous; extra == \"all\"",
-    "itsdangerous; extra == \"dev\"",
-    "itsdangerous; extra == \"oauth\"",
-    "itsdangerous; extra == \"testing\"",
-    "jedi; extra == \"all\"",
-    "jedi; extra == \"dev\"",
-    "jedi; extra == \"testing\"",
-    "libcst>=1.4.0; extra == \"all\"",
-    "libcst>=1.4.0; extra == \"dev\"",
-    "libcst>=1.4.0; extra == \"quality\"",
-    "mcp<2.0.0,>=1.9.4; extra == \"mcp\"",
-    "mypy==1.15.0; extra == \"all\"",
-    "mypy==1.15.0; extra == \"dev\"",
-    "mypy==1.15.0; extra == \"quality\"",
-    "numpy; extra == \"all\"",
-    "numpy; extra == \"dev\"",
-    "numpy; extra == \"testing\"",
-    "packaging>=20.9",
-    "pytest-asyncio; extra == \"all\"",
-    "pytest-asyncio; extra == \"dev\"",
-    "pytest-asyncio; extra == \"testing\"",
-    "pytest-cov; extra == \"all\"",
-    "pytest-cov; extra == \"dev\"",
-    "pytest-cov; extra == \"testing\"",
-    "pytest-env; extra == \"all\"",
-    "pytest-env; extra == \"dev\"",
-    "pytest-env; extra == \"testing\"",
-    "pytest-mock; extra == \"all\"",
-    "pytest-mock; extra == \"dev\"",
-    "pytest-mock; extra == \"testing\"",
-    "pytest-rerunfailures>=16.2; extra == \"all\"",
-    "pytest-rerunfailures>=16.2; extra == \"dev\"",
-    "pytest-rerunfailures>=16.2; extra == \"testing\"",
-    "pytest-vcr; extra == \"all\"",
-    "pytest-vcr; extra == \"dev\"",
-    "pytest-vcr; extra == \"testing\"",
-    "pytest-xdist; extra == \"all\"",
-    "pytest-xdist; extra == \"dev\"",
-    "pytest-xdist; extra == \"testing\"",
-    "pytest>=8.4.2; extra == \"all\"",
-    "pytest>=8.4.2; extra == \"dev\"",
-    "pytest>=8.4.2; extra == \"testing\"",
-    "pyyaml>=5.1",
-    "requests; extra == \"gradio\"",
-    "ruff>=0.9.0; extra == \"all\"",
-    "ruff>=0.9.0; extra == \"dev\"",
-    "ruff>=0.9.0; extra == \"quality\"",
-    "safetensors[torch]; extra == \"torch\"",
-    "soundfile; extra == \"all\"",
-    "soundfile; extra == \"dev\"",
-    "soundfile; extra == \"testing\"",
-    "tomli>=1.1.0; python_version < \"3.11\"",
-    "torch; extra == \"torch\"",
-    "tqdm>=4.42.1",
-    "ty; extra == \"all\"",
-    "ty; extra == \"dev\"",
-    "ty; extra == \"quality\"",
-    "types-PyYAML; extra == \"all\"",
-    "types-PyYAML; extra == \"dev\"",
-    "types-PyYAML; extra == \"typing\"",
-    "types-simplejson; extra == \"all\"",
-    "types-simplejson; extra == \"dev\"",
-    "types-simplejson; extra == \"typing\"",
-    "types-tqdm; extra == \"all\"",
-    "types-tqdm; extra == \"dev\"",
-    "types-tqdm; extra == \"typing\"",
-    "types-urllib3; extra == \"all\"",
-    "types-urllib3; extra == \"dev\"",
-    "types-urllib3; extra == \"typing\"",
-    "typing-extensions>=4.1.0",
-    "typing-extensions>=4.8.0; extra == \"all\"",
-    "typing-extensions>=4.8.0; extra == \"dev\"",
-    "typing-extensions>=4.8.0; extra == \"typing\""
-   ],
-   "version": "2.5.0"
-  },
   "idna": {
    "requires": [
     "coverage >= 7.10.0 ; extra == \"all\"",
@@ -648,81 +368,11 @@
     "ruff >= 0.16.0 ; extra == \"all\"",
     "ty >= 0.0.37 ; extra == \"all\""
    ],
-   "version": "3.20"
+   "version": "3.22"
   },
   "iniconfig": {
    "requires": [],
    "version": "2.3.1"
-  },
-  "instructor": {
-   "requires": [
-    "aiohttp<4.0.0,>=3.9.1",
-    "anthropic==0.93.0; extra == 'anthropic'",
-    "anthropic==0.93.0; extra == 'dev'",
-    "boto3<2.0.0,>=1.34.0; extra == 'bedrock'",
-    "cerebras-cloud-sdk<2.0.0,>=1.5.0; extra == 'cerebras-cloud-sdk'",
-    "cohere<6.0.0,>=5.1.8; extra == 'cohere'",
-    "coverage<8.0.0,>=7.3.2; extra == 'dev'",
-    "datasets<5.0.0,>=3.0.1; extra == 'datasets'",
-    "diskcache<6.0.0,>=5.6.3; extra == 'diskcache'",
-    "diskcache<6.0.0,>=5.6.3; extra == 'test-docs'",
-    "docstring-parser<1.0,>=0.16",
-    "fastapi<0.129.0,>=0.109.2; extra == 'test-docs'",
-    "fireworks-ai<1.0.0,>=0.15.4; extra == 'fireworks-ai'",
-    "google-cloud-aiplatform<2.0.0,>=1.53.0; extra == 'vertexai'",
-    "google-genai>=1.5.0; extra == 'google-genai'",
-    "graphviz<1.0.0,>=0.20.3; extra == 'graphviz'",
-    "groq<1.1.0,>=0.4.2; extra == 'groq'",
-    "jinja2<4.0.0,>=3.1.4",
-    "jiter<0.15,>=0.6.1",
-    "jsonref<2.0.0,>=1.1.0; extra == 'dev'",
-    "jsonref<2.0.0,>=1.1.0; extra == 'google-genai'",
-    "jsonref<2.0.0,>=1.1.0; extra == 'vertexai'",
-    "litellm<=1.83.7,>=1.35.31; extra == 'litellm'",
-    "litellm<=1.83.7,>=1.35.31; extra == 'test-docs'",
-    "mistralai<2.0.0,>=1.5.1; extra == 'mistral'",
-    "mistralai<2.0.0,>=1.5.1; extra == 'test-docs'",
-    "mkdocs-jupyter<0.27.0,>=0.24.6; extra == 'docs'",
-    "mkdocs-llmstxt<0.6.0,>=0.5.0; (python_version >= '3.10') and extra == 'docs'",
-    "mkdocs-material-extensions>=1.3.1; extra == 'docs'",
-    "mkdocs-material>=9.6.14; extra == 'docs'",
-    "mkdocs-material[imaging]<10.0.0,>=9.5.9; extra == 'docs'",
-    "mkdocs-minify-plugin<1.0.0,>=0.8.0; extra == 'docs'",
-    "mkdocs-redirects<2.0.0,>=1.2.1; extra == 'docs'",
-    "mkdocs-rss-plugin<2.0.0,>=1.12.0; extra == 'docs'",
-    "mkdocs<2.0.0,>=1.6.1; extra == 'docs'",
-    "mkdocstrings-python<2.0.0,>=1.12.2; extra == 'docs'",
-    "mkdocstrings<0.31.0,>=0.27.1; extra == 'docs'",
-    "openai<3.0.0,>=2.0.0",
-    "openai<3.0.0,>=2.0.0; extra == 'perplexity'",
-    "pandas<3.0.0,>=2.2.0; extra == 'test-docs'",
-    "phonenumbers<10.0.0,>=8.13.33; extra == 'phonenumbers'",
-    "pre-commit>=4.2.0; extra == 'dev'",
-    "pydantic-core<3.0.0,>=2.18.0",
-    "pydantic-extra-types<3.0.0,>=2.6.0; extra == 'test-docs'",
-    "pydantic<3.0.0,>=2.8.0",
-    "pydub<1.0.0,>=0.25.1; extra == 'pydub'",
-    "pytest-asyncio<2.0.0,>=0.24.0; extra == 'dev'",
-    "pytest-examples>=0.0.15; extra == 'dev'",
-    "pytest-examples>=0.0.15; extra == 'docs'",
-    "pytest-xdist>=3.8.0; extra == 'dev'",
-    "pytest<9.0.0,>=8.3.3; extra == 'dev'",
-    "python-dotenv>=1.0.1; extra == 'dev'",
-    "redis<8.0.0,>=5.0.1; extra == 'test-docs'",
-    "requests<3.0.0,>=2.32.3",
-    "rich<15.0.0,>=13.7.0",
-    "sqlmodel<1.0.0,>=0.0.22; extra == 'sqlmodel'",
-    "tabulate<1.0.0,>=0.9.0; extra == 'test-docs'",
-    "tenacity<10.0.0,>=8.2.3",
-    "trafilatura<3.0.0,>=1.12.2; extra == 'trafilatura'",
-    "ty==0.0.44; extra == 'dev'",
-    "typer<1.0.0,>=0.9.0",
-    "writer-sdk<3.0.0,>=2.2.0; extra == 'writer'",
-    "xai-sdk>=0.2.0; (python_version >= '3.10') and extra == 'xai'",
-    "xmltodict<1.1,>=0.13; extra == 'anthropic'",
-    "xmltodict<1.1,>=0.13; extra == 'dev'"
-   ],
-   "version": "1.15.4"
   },
   "jinja2": {
    "requires": [
@@ -1048,7 +698,7 @@
     "sphinx; extra == \"doc\"",
     "sphinx_book_theme; extra == \"doc\""
    ],
-   "version": "2.2.2"
+   "version": "2.2.3"
   },
   "markdown-it-py": {
    "requires": [
@@ -1137,22 +787,9 @@
    ],
    "version": "3.13.0"
   },
-  "multidict": {
-   "requires": [],
-   "version": "7.2.1"
-  },
   "numpy": {
    "requires": [],
    "version": "2.4.6"
-  },
-  "oauthlib": {
-   "requires": [
-    "blinker>=1.4.0; extra == \"signals\"",
-    "cryptography>=3.0.0; extra == \"rsa\"",
-    "cryptography>=3.0.0; extra == \"signedtoken\"",
-    "pyjwt<3,>=2.0.0; extra == \"signedtoken\""
-   ],
-   "version": "4.0.1"
   },
   "openai": {
    "requires": [
@@ -1178,12 +815,6 @@
     "websockets<16,>=13; extra == 'realtime'"
    ],
    "version": "2.54.0"
-  },
-  "openpyxl": {
-   "requires": [
-    "et-xmlfile"
-   ],
-   "version": "3.1.5"
   },
   "opentelemetry-api": {
    "requires": [
@@ -1263,23 +894,7 @@
   },
   "packaging": {
    "requires": [],
-   "version": "26.3"
-  },
-  "pdfminer-six": {
-   "requires": [
-    "Pillow; extra == \"image\"",
-    "charset-normalizer>=2.0.0",
-    "cryptography>=36.0.0"
-   ],
-   "version": "20260107"
-  },
-  "pdfplumber": {
-   "requires": [
-    "Pillow>=13.0.0",
-    "pdfminer.six==20260107",
-    "pypdfium2>=5.15.2"
-   ],
-   "version": "0.11.11"
+   "version": "26.4"
   },
   "pendulum": {
    "requires": [
@@ -1341,10 +956,6 @@
     "sphinx (>=6.0.0) ; extra == 'tests'"
    ],
    "version": "2.7.0"
-  },
-  "propcache": {
-   "requires": [],
-   "version": "0.5.4"
   },
   "protobuf": {
    "requires": [],
@@ -1451,10 +1062,6 @@
    ],
    "version": "2.15.1"
   },
-  "pypdfium2": {
-   "requires": [],
-   "version": "5.15.2"
-  },
   "pytest": {
    "requires": [
     "argcomplete; extra == \"dev\"",
@@ -1541,10 +1148,6 @@
    "requires": [],
    "version": "2026.9.1"
   },
-  "shellingham": {
-   "requires": [],
-   "version": "1.5.4"
-  },
   "sniffio": {
    "requires": [],
    "version": "1.3.1"
@@ -1626,27 +1229,6 @@
    ],
    "version": "0.14.0"
   },
-  "tokenizers": {
-   "requires": [
-    "datasets ; extra == 'testing'",
-    "huggingface-hub>=0.16.4,<3.0",
-    "numpy ; extra == 'testing'",
-    "pytest ; extra == 'testing'",
-    "pytest-asyncio ; extra == 'testing'",
-    "requests ; extra == 'testing'",
-    "ruff ; extra == 'testing'",
-    "setuptools-rust ; extra == 'docs'",
-    "sphinx ; extra == 'docs'",
-    "sphinx-rtd-theme ; extra == 'docs'",
-    "tokenizers[testing] ; extra == 'dev'",
-    "ty ; extra == 'testing'"
-   ],
-   "version": "0.23.3"
-  },
-  "tomli": {
-   "requires": [],
-   "version": "2.0.2"
-  },
   "tomli-w": {
    "requires": [],
    "version": "1.1.0"
@@ -1667,16 +1249,6 @@
   "truststore": {
    "requires": [],
    "version": "0.10.5"
-  },
-  "typer": {
-   "requires": [
-    "annotated-doc>=0.0.2",
-    "colorama; platform_system == \"Windows\"",
-    "pydantic>=2.5.3",
-    "rich>=13.8.0",
-    "shellingham>=1.3.0"
-   ],
-   "version": "0.29.1"
   },
   "typing-extensions": {
    "requires": [],
@@ -1737,14 +1309,6 @@
   "xxhash": {
    "requires": [],
    "version": "4.1.0"
-  },
-  "yarl": {
-   "requires": [
-    "idna>=2.0",
-    "multidict>=4.0",
-    "propcache>=0.2.1"
-   ],
-   "version": "1.25.1"
   },
   "zstandard": {
    "requires": [
