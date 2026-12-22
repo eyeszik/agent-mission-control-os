@@ -10,7 +10,10 @@ later work, not a deliverable: nothing is generated, approved or published here.
 from __future__ import annotations
 
 import json
-from typing import Any
+import logging
+from typing import Any, Iterator
+
+from pydantic import ValidationError
 
 from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.agency.kernel.roles import ROLE_REGISTRY, get_role
@@ -41,6 +44,7 @@ from services.langgraph.security.preprocess import sanitize_deep
 
 BRIEF_SUBTYPE = "marketing_method_brief"
 BRIEF_TYPE = "knowledge_capsule"
+_LOG = logging.getLogger(__name__)
 LIST_LIMIT = 50
 
 
@@ -163,6 +167,15 @@ def _summary(artifact_id: str, adapter: StorageAdapter) -> BriefSummary:
                         method_ids=[m.method_id for m in brief.methods])
 
 
+def _readable(artifact_ids: list[str], adapter: StorageAdapter) -> Iterator[BriefSummary]:
+    """One artifact written outside this module must not hide every other brief."""
+    for artifact_id in artifact_ids:
+        try:
+            yield _summary(artifact_id, adapter)
+        except ValidationError as exc:
+            _LOG.warning("skipping unreadable method brief %s (%d errors)", artifact_id, exc.error_count())
+
+
 def list_briefs(principal: Principal, project_id: str, *, adapter: StorageAdapter) -> BriefList:
     """The project's briefs, most recently changed first."""
     from services.langgraph.persistence.projects import list_project_artifacts
@@ -170,7 +183,7 @@ def list_briefs(principal: Principal, project_id: str, *, adapter: StorageAdapte
     server_grant(principal, project_id)
     rows = list_project_artifacts(project_id, artifact_type=BRIEF_TYPE, limit=1000)
     mine = [a.artifact_id for a in rows if a.subtype == BRIEF_SUBTYPE]
-    return BriefList(briefs=[_summary(a, adapter) for a in mine[:LIST_LIMIT]])
+    return BriefList(briefs=list(_readable(mine[:LIST_LIMIT], adapter)))
 
 
 def _identity_current(principal: Principal, project_id: str, stored: IdentityView) -> bool | None:

@@ -3,6 +3,7 @@ from typing import List, Optional
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from services.langgraph.agency.delivery.contract import (
@@ -200,7 +201,7 @@ def _guidance_view(agency_data: dict) -> dict:
 
 
 @method_errors
-def _pin_method_guidance(principal: Principal, req: CreateAgencyRunRequest) -> list[dict]:
+def _pin_method_guidance(principal: Principal, req: CreateAgencyRunRequest) -> list[dict] | JSONResponse:
     """Checked before anything is reserved, so a refused brief leaves no run behind."""
     if not req.method_brief_ids:
         return []
@@ -780,6 +781,8 @@ def create_agency_run(
     pin, contract = _resolve_contract_pin(req)
     safe_brief = _safe_brief(req)
     guidance = _pin_method_guidance(principal, req)
+    if isinstance(guidance, JSONResponse):  # a blocked brief: the 409 itself, not a list of pins
+        return guidance
     scope = _idempotency_scope(principal, "agency.create", req.project_id)
     request_payload = {"project_id": req.project_id, "brief": safe_brief}
     if contract is not None:

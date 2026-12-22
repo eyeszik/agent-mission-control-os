@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import os
 import uuid
 
 import pytest
 
-from services.langgraph.agency.skills.marketing import context, pipeline
+from services.langgraph.agency.skills.marketing import context, pipeline, service
+from services.langgraph.agency.skills.marketing.router import MAX_METHODS
 from services.langgraph.graph.agency.llm import GenerationOutcome
 from services.langgraph.persistence.runs import get_run_record
 from services.langgraph.tests._project_os_support import as_user, client, new_project
@@ -116,3 +118,47 @@ def test_settle_only_downgrades_applied_records():
     assert pipeline.settle(records, degraded=False) == records
     assert [r["status"] for r in pipeline.settle(records, degraded=True)] == [
         pipeline.NOT_APPLIED_DEGRADED, "SOURCE_UNAVAILABLE"]
+
+
+def _hand_written_brief(project, content):
+    """A brief written through the generic artifact route, which skips every creation-time check."""
+    res = client.post(f"/projects/{project}/artifacts", json={
+        "artifact_key": f"hand-{uuid.uuid4().hex[:8]}", "artifact_type": service.BRIEF_TYPE,
+        "subtype": service.BRIEF_SUBTYPE, "content_text": content})
+    assert res.status_code == 201, res.text
+    return res.json()["artifact"]["artifact_id"]
+
+
+def _claiming(approved):
+    """A voiced method with whatever identity claim the writer likes."""
+    method = {"method_id": "copywriting", "capability": "copywriting", "artifact_type": "copy_system",
+              "required_inputs": [], "procedure_status": "LOADED", "procedure_sha256": None}
+    identity = {"brand_id": None, "approved": approved, "resolution_hash": None, "gap": None}
+    return json.dumps({"brief_schema": service.BRIEF_SCHEMA, "objective": TASK, "role_id": "copywriter",
+                       "methods": [method], "identity": identity, "authority": "PROCEDURAL_NON_AUTHORITATIVE"})
+
+
+@pytest.mark.parametrize("approved", [False, True])
+def test_a_stored_identity_claim_is_not_proof(projects, prompts, approved):
+    res = _run(projects[0], [_hand_written_brief(projects[0], _claiming(approved))])
+    assert res.status_code == 409, res.text
+    assert res.json()["error"]["code"] == "MARKETING_BRIEF_BLOCKED"
+    assert not prompts
+
+
+def test_an_unreadable_brief_does_not_hide_the_others(projects):
+    good = _brief(projects[0])
+    bad = _hand_written_brief(projects[0], "not a brief")
+    listed = client.get(f"/projects/{projects[0]}/marketing/briefs")
+    assert listed.status_code == 200, listed.text
+    assert [b["artifact_id"] for b in listed.json()["briefs"]] == [good]
+    assert _run(projects[0], [bad]).status_code == 422
+
+
+def test_a_hand_written_brief_cannot_exceed_the_method_limit(projects, prompts):
+    brief = json.loads(_claiming(False))
+    brief["role_id"] = "brand_strategist"
+    brief["methods"] = [dict(brief["methods"][0], method_id="marketing-psychology")] * (MAX_METHODS + 1)
+    res = _run(projects[0], [_hand_written_brief(projects[0], json.dumps(brief))])
+    assert res.status_code == 422, res.text
+    assert not prompts

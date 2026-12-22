@@ -53,9 +53,21 @@ def _pin(principal: Principal, project_id: str, artifact_id: str, roles: Collect
             "methods": [{"method_id": m.method_id, "procedure_sha256": m.procedure_sha256} for m in brief.methods]}
 
 
+def _voiced(method_id: str) -> bool:
+    method = method_registry().get(method_id)
+    return method is not None and method.identity_required
+
+
 def _identity(principal: Principal, project_id: str, brief: Any) -> dict[str, Any] | None:
-    """The approved identity the brief was made with, or None if it used none."""
+    """The approved identity the brief was made with, or None if it used none.
+
+    Stored fields are claims: a brief can be written through the generic artifact
+    route, so the identity rule is applied again from the registry and the server.
+    """
     if not brief.identity.approved:
+        if any(_voiced(m.method_id) for m in brief.methods):
+            raise service.MethodBriefBlocked("this brief's methods need an approved identity; create a new brief",
+                                             {"status": "IDENTITY_NOT_APPROVED"})
         return None
     grant = server_grant(principal, project_id, brief.identity.brand_id, write=True)
     if grant.identity is None or grant.identity.resolution_hash != brief.identity.resolution_hash:

@@ -1,19 +1,18 @@
 "use client";
 
 import { useState } from 'react';
+import type { AgencyRun } from '@amc/shared';
 import { createAgencyRun } from '../../lib/api/agency';
 import { generateIdempotencyKey } from '../../lib/utils/idempotency';
-import { useApprovalStore } from '../../lib/stores/approvalStore';
-import { useArtifactStore } from '../../lib/stores/artifactStore';
-import { useNodeStatusStore } from '../../lib/stores/nodeStatusStore';
+import { leftTheQueue, useRunFollower } from '../../lib/runs/followRun';
 import { useRunStore } from '../../lib/stores/runStore';
 import { useProjectStore } from '../../lib/stores/projectStore';
 import { useDesignStore } from '../../lib/stores/designStore';
-import { summarizeProvenance, type ProvenanceSummary } from '../../lib/ai/provenance';
+import { summarizeProvenance } from '../../lib/ai/provenance';
 import { AITrustEnvelope } from './AITrustEnvelope';
 import { MethodBriefPicker, MethodGuidanceResult } from './MethodBriefPicker';
-import type { MethodGuidanceRecord } from '@amc/shared';
 import { getLogger } from '../../lib/logger';
+import { useShowRun } from './useShowRun';
 
 export function CommandInputPanel() {
   const [brandName, setBrandName] = useState('');
@@ -29,24 +28,35 @@ export function CommandInputPanel() {
   const [goals, setGoals] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [lastProvenance, setLastProvenance] = useState<ProvenanceSummary | null>(null);
+  const [latestRun, setLatestRun] = useState<AgencyRun | null>(null);
+  const waiting = latestRun?.status === 'queued';
+  const lastProvenance = latestRun && !waiting
+    ? summarizeProvenance(latestRun.generation_provenance, {
+        pendingApproval: latestRun.status === 'needs_approval',
+      })
+    : null;
 
   const setActiveRun = useRunStore((state) => state.setActiveRun);
-  const upsertRun = useRunStore((state) => state.upsertRun);
-  const addArtifact = useArtifactStore((state) => state.addArtifact);
-  const upsertApproval = useApprovalStore((state) => state.upsertApproval);
-  const updateNodeStatus = useNodeStatusStore((state) => state.updateNodeStatus);
+  const showRun = useShowRun();
+  const follow = useRunFollower();
   const activeProjectId = useProjectStore((state) => state.activeProjectId);
   // Briefs belong to one project, so the choice is remembered with the project it was made in.
   const [methodChoice, setMethodChoice] = useState<{ projectId: string; ids: string[] }>({ projectId: '', ids: [] });
   const methodBriefIds = methodChoice.projectId === activeProjectId ? methodChoice.ids : [];
-  const [guidance, setGuidance] = useState<MethodGuidanceRecord[]>([]);
   const missingProject = !activeProjectId;
   // Stable references: these only change when a direction is attached or detached.
   const styleSelection = useDesignStore((state) => state.attached?.selection ?? null);
   const styleLabel = useDesignStore((state) => state.attached?.label ?? null);
   const styleCompositionId = useDesignStore((state) => state.attached?.compositionId ?? null);
   const detachStyle = useDesignStore((state) => state.detach);
+
+  const awaitQueuedRun = (runId: string, projectId: string) =>
+    follow(runId, leftTheQueue, (done) => {
+      showRun(done, projectId);
+      if (done.status === 'failed') setError('The queued run failed in the worker. No campaign was produced.');
+      // A later submission keeps the form; this result still reaches the panels.
+      setLatestRun((shown) => (shown?.run_id === done.run_id ? done : shown));
+    });
 
   const handleLaunchCampaign = async () => {
     if (!brandName.trim() || !targetAudience.trim() || !activeProjectId) return;
@@ -75,37 +85,11 @@ export function CommandInputPanel() {
         generateIdempotencyKey(),
         methodBriefIds
       );
-      setGuidance(run.method_guidance ?? []);
 
-      upsertRun({
-        id: run.run_id,
-        tenant_id: 'tenant_1',
-        project_id: run.project_id ?? activeProjectId,
-        status: run.status === 'needs_approval' ? 'needs_approval' : 'running',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        metadata: { proof: run.proof ?? null },
-      });
+      setLatestRun(run);
+      showRun(run, activeProjectId);
       setActiveRun(run.run_id);
-      for (const stage of run.stages ?? []) {
-        if (stage === 'delivery') break;
-        updateNodeStatus(run.run_id, stage, 'completed');
-      }
-
-      if (run.campaign_package) {
-        addArtifact(run.run_id, {
-          id: crypto.randomUUID(),
-          run_id: run.run_id,
-          node_id: 'campaign_assembly',
-          type: 'spec',
-          content: JSON.stringify(run.campaign_package, null, 2),
-          created_at: new Date().toISOString(),
-        });
-      }
-      if (run.pending_approval) upsertApproval(run.pending_approval);
-      setLastProvenance(
-        summarizeProvenance(run.generation_provenance, { pendingApproval: Boolean(run.pending_approval) })
-      );
+      if (run.status === 'queued') awaitQueuedRun(run.run_id, activeProjectId);
 
       setBrandName('');
       setTargetAudience('');
@@ -199,7 +183,12 @@ export function CommandInputPanel() {
           />
         )}
 
-        <MethodGuidanceResult records={guidance} />
+        {waiting && (
+          <p role="status" className="text-xs text-fg-muted border border-line rounded-sm px-3 py-2">
+            Run queued. Its results appear here when the worker finishes it.
+          </p>
+        )}
+        <MethodGuidanceResult records={latestRun?.method_guidance ?? []} />
 
         {styleLabel && (
           <div className="flex items-center justify-between gap-2 text-xs bg-emerald-500/10 border border-emerald-500/20 rounded-sm px-3 py-2">

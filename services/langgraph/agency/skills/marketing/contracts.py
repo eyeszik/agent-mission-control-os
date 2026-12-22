@@ -80,7 +80,7 @@ class BriefDocument(_Model):
     brief_schema: str
     objective: str
     role_id: str
-    methods: list[BriefMethod]
+    methods: list[BriefMethod] = Field(max_length=MAX_METHODS)  # a stored brief may be hand written
     identity: IdentityView
     authority: str
 

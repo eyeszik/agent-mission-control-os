@@ -389,6 +389,9 @@ export const AgencyRunStatusSchema = z.enum([
   'completed',
   'rejected',
   'failed',
+  // A background run is accepted as queued; the last two are not set by the inline path.
+  'queued',
+  'cancelled',
 ]);
 
 export const DispatchPermitSchema = z.object({

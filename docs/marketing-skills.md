@@ -152,6 +152,15 @@ unchanged.
   accepted, which reaches **15 of the 53 methods**. Others are refused with a 422.
 * Each brief is checked before anything is reserved (foreign or unknown: 404;
   identity changed since the brief: 409) and pinned in run metadata.
+* A stored brief is not proof that those rules ran: the generic artifact routes
+  can write one. At pin time a method that needs an approved identity needs a
+  server-resolved one whatever the document claims (409), and a brief with more
+  methods than creation allows is refused (422). The brief list skips a document
+  it cannot read.
+* With `AMC_EXECUTION_MODE=background` the create answer is `queued` and has no
+  results. The campaign form reads the run until the worker has finished it, and
+  the approval panel does the same for delivery. It stops after ten minutes; the
+  run itself is unaffected.
 * At its stage the procedure is re-read, re-hashed against the brief, and added
   to the prompt as advisory data, capped at 8,000 characters per method.
 * The run reports `method_guidance` per method: `APPLIED` only when a provider

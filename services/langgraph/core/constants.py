@@ -32,8 +32,10 @@ AMC_LOG_LEVELS: tuple[str, ...] = ("debug", "info", "warn", "error")
 AMC_APPROVER_ROLES: tuple[str, ...] = ("reviewer", "approver", "admin", "owner")
 
 # Agency run lifecycle states (AgencyRunStatusSchema in @amc/shared).
-AMC_AGENCY_RUN_STATES: tuple[str, ...] = ("running", "needs_approval", "delivering", "completed", "rejected", "failed")
-TERMINAL_AGENCY_RUN_STATES: tuple[str, ...] = ("completed", "rejected", "failed")
+AMC_AGENCY_RUN_STATES: tuple[str, ...] = (
+    "running", "needs_approval", "delivering", "completed", "rejected", "failed", "queued", "cancelled",
+)
+TERMINAL_AGENCY_RUN_STATES: tuple[str, ...] = ("completed", "rejected", "failed", "cancelled")
 
 __all__ = [
     "AMC_AGENCY_RUN_STATES",
