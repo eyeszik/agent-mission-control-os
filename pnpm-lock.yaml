@@ -159,8 +159,8 @@ importers:
         specifier: 9.8.2
         version: 9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
       '@remotion/player':
-        specifier: 4.0.549
-        version: 4.0.549(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 4.0.550
+        version: 4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@svgdotjs/svg.js':
         specifier: 3.2.10
         version: 3.2.10
@@ -1033,8 +1033,8 @@ packages:
       react-native:
         optional: true
 
-  '@remotion/player@4.0.549':
-    resolution: {integrity: sha512-sRaEoIcSsZdgJJroFgzN35ZzhZOXiSU8ubLpIHYci8g8sNOF00DSWqS88RBc1yop+WbRUqXRt+mPrvmMMISTNA==}
+  '@remotion/player@4.0.550':
+    resolution: {integrity: sha512-CaBblPG295nPRdDuCOTLSTJCDYHwcA1gRyX00m2HsQDgoKy5Edgkn2EwGDwXo6sfzVLGFWYf4B1P4PSZEVfkzA==}
     peerDependencies:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
@@ -1807,12 +1807,6 @@ packages:
     resolution: {integrity: sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==}
     engines: {node: '>=0.10.0'}
 
-  remotion@4.0.549:
-    resolution: {integrity: sha512-uKthINQvERrjnrAnVAMFYWK4EjiFkq1MdQGBUWr6bG9L3L2AyszeFQ1lKenQ7hKnUkLK+ik2h6Xkt9LuvApAWw==}
-    peerDependencies:
-      react: '>=16.8.0'
-      react-dom: '>=16.8.0'
-
   remotion@4.0.550:
     resolution: {integrity: sha512-deDNDfUVpCmhvgG+lB6xSC6cXtrHCno09wZprw149F80P4evbjbIEfeKXaYjyRB8FgXM7Ml6tFpfrJOl84UtIA==}
     peerDependencies:
@@ -2454,11 +2448,11 @@ snapshots:
       - '@types/react'
       - immer
 
-  '@remotion/player@4.0.549(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@remotion/player@4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      remotion: 4.0.549(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      remotion: 4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
   '@rolldown/binding-android-arm64@1.1.8':
     optional: true
@@ -3051,11 +3045,6 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   react@19.3.1: {}
-
-  remotion@4.0.549(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
-    dependencies:
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
 
   remotion@4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
