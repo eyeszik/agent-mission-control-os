@@ -45,10 +45,14 @@ LIST_LIMIT = 50
 
 
 class MethodBriefBlocked(ValueError):
-    """No brief was written; ``report`` says why in a structured form."""
+    """No brief was written; ``report`` says why in a structured form.
+
+    ``message`` and ``report`` are shown to the caller, so raise sites write them; never pass exception text.
+    """
 
     def __init__(self, message: str, report: dict[str, Any]):
         super().__init__(message)
+        self.message = message
         self.report = report
 
 

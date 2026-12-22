@@ -36,7 +36,7 @@ GUIDABLE_ROLES = tuple(sorted({LIVE_STAGE_ROLE_BINDINGS[stage] for stage in GENE
 
 
 def _blocked(exc: service.MethodBriefBlocked) -> JSONResponse:
-    error = {"code": "MARKETING_BRIEF_BLOCKED", "message": str(exc), "status": 409, "details": exc.report}
+    error = {"code": "MARKETING_BRIEF_BLOCKED", "message": exc.message, "status": 409, "details": exc.report}
     return JSONResponse(status_code=409, content={"detail": exc.report, "error": error})
 
 

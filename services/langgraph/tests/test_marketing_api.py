@@ -56,6 +56,7 @@ def test_identity_is_resolved_by_the_server_not_asserted(world):
     assert claimed.status_code == 422
     refused = _brief(world, method_ids=["copywriting"])
     assert refused.status_code == 409 and refused.json()["error"]["code"] == "MARKETING_BRIEF_BLOCKED"
+    assert refused.json()["error"]["message"] == "copywriting needs an approved identity"
 
     _approved_brand(world)
     after = client.post(_url(world, "route"), json=preview, headers=headers()).json()
