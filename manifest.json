@@ -4,7 +4,7 @@
   "files": [
     {
       "path": ".env.example",
-      "git_blob_sha": "c0e6d2bb1d07d9c289de91c6d4cc6afddacac563"
+      "git_blob_sha": "ef99b61dc085019ce8c72d104236f1265ca0948c"
     },
     {
       "path": ".github/scripts/annotate-junit-failures.py",
@@ -128,7 +128,7 @@
     },
     {
       "path": "docs/production-activation.md",
-      "git_blob_sha": "57c648010510acb469f70f501ebd5f7134389f92"
+      "git_blob_sha": "e7c3c19abcf2e2acb503971ae0fc7b973fe665a1"
     },
     {
       "path": "docs/production-slo-contract.md",
@@ -1140,7 +1140,7 @@
     },
     {
       "path": "services/langgraph/persistence/jobs.py",
-      "git_blob_sha": "e30237a2adb383268a94ef292a04ac6875464e78"
+      "git_blob_sha": "fa3315ddb8a567545f3f2cd7a8295120e4196ef0"
     },
     {
       "path": "services/langgraph/persistence/memberships.py",
@@ -1176,11 +1176,15 @@
     },
     {
       "path": "services/langgraph/persistence/project_ops.py",
-      "git_blob_sha": "cb39d7fffaf23459dd4c19b3e2bb41b0794de6c3"
+      "git_blob_sha": "ef64f9f0db2bfb07965702624ff98a886206a92d"
     },
     {
       "path": "services/langgraph/persistence/project_calendar.py",
       "git_blob_sha": "5ef7c9e6c4ae3dbd9c3801269878aeb1af49166d"
+    },
+    {
+      "path": "services/langgraph/persistence/scheduled_claims.py",
+      "git_blob_sha": "9ef3f7f4b25af3b791cd843274139d6eeff145a2"
     },
     {
       "path": "services/langgraph/persistence/projects.py",
@@ -1228,7 +1232,7 @@
     },
     {
       "path": "services/langgraph/runtime/worker.py",
-      "git_blob_sha": "320a067732ebb25ba3bf60b4a2d861ca694aeaab"
+      "git_blob_sha": "f28a766cd82ae2da00862e6c1867191d3168f715"
     },
     {
       "path": "services/langgraph/security/approval_authority.py",
@@ -1509,6 +1513,10 @@
     {
       "path": "infra/run/amc-web.sh",
       "git_blob_sha": "49c26cdcc859e692ea5a26eba8c0f1ba4984a083"
+    },
+    {
+      "path": "infra/run/amc-worker.sh",
+      "git_blob_sha": "7db6f4dd5d47606c75eaf8b55f01dc65321621de"
     },
     {
       "path": "apps/web/scripts/build.mjs",
