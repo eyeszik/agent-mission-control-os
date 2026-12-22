@@ -45,10 +45,10 @@ from services.langgraph.agency.project_os.models import (
 )
 from services.langgraph.agency.project_os.semantic_refs import ItemLink, claim_seed_artifacts, compile_semantic_refs
 from services.langgraph.agency.project_os.publishing import (
-    PublicationBlocked,
     PublicationRequest,
     ProviderUncertain,
     publication_mode,
+    publication_unavailable_reason,
     resolve_provider,
 )
 from services.langgraph.agency.project_os.storage import StorageAdapter
@@ -879,12 +879,10 @@ def _is_stale_delivery(job: ScheduledJob, item: Optional[ContentItem]) -> bool:
 def _delivery_reasons(job: ScheduledJob, item: ContentItem, *, now: datetime) -> list[str]:
     """Every reason this job may not run at ``now``. The tick and the calendar view share it, so they cannot disagree."""
     reasons = _gate_for(item, now=now)
-    if not reasons:
-        try:
-            resolve_provider(str(job.payload.get("channel") or item.channel))
-        except PublicationBlocked as exc:
-            reasons = [f"PUBLICATION_UNAVAILABLE:{exc}"]
-    return reasons
+    if reasons:
+        return reasons
+    unavailable = publication_unavailable_reason(str(job.payload.get("channel") or item.channel))
+    return [f"PUBLICATION_UNAVAILABLE:{unavailable}"] if unavailable else []
 
 
 def _set_job(db: Any, job_id: str, *, status: str, from_statuses: tuple[str, ...], reasons: Iterable[str] = (), outbox_message_id: Optional[str] = None, bump_attempt: bool = False, due_at: Optional[str] = None) -> bool:

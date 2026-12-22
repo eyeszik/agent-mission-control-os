@@ -144,16 +144,24 @@ def publication_mode() -> ProviderMode:
     )
 
 
-def resolve_provider(channel: str) -> PublicationProvider:
+def publication_unavailable_reason(channel: str) -> Optional[str]:
+    """Why nothing can publish to ``channel`` now, or None. Plain data, so callers can report it without exception text."""
     mode = publication_mode()
     if mode is ProviderMode.DISABLED:
-        raise PublicationBlocked("publication_disabled")
+        return "publication_disabled"
     if mode is ProviderMode.DRY_RUN:
-        return _DRY_RUN
+        return None
     provider = _LIVE_PROVIDERS.get(channel)
     if provider is None or provider.mode is not ProviderMode.LIVE:
-        raise PublicationBlocked(f"no reviewed live provider installed for channel {channel!r}")
-    return provider
+        return f"no reviewed live provider installed for channel {channel!r}"
+    return None
+
+
+def resolve_provider(channel: str) -> PublicationProvider:
+    reason = publication_unavailable_reason(channel)
+    if reason is not None:
+        raise PublicationBlocked(reason)
+    return _DRY_RUN if publication_mode() is ProviderMode.DRY_RUN else _LIVE_PROVIDERS[channel]
 
 
 def provider_capabilities() -> dict[str, Any]:
