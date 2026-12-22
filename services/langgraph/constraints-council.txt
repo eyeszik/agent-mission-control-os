@@ -109,7 +109,7 @@ tenacity==9.2.1
 textual==8.2.8
 tiktoken==0.14.0
 tomli_w==1.1.0
-tqdm==4.70.1
+tqdm==4.70.2
 truststore==0.10.5
 typing-inspection==0.4.5
 typing_extensions==4.16.0
