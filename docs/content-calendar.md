@@ -76,7 +76,28 @@ Each due job is processed in this order:
 8. **Adapter:** see [`publishing-providers.md`](publishing-providers.md).
 9. **Read-back, reconciliation and receipts.**
 
-The tick never calls a provider. A failing gate leaves the job `BLOCKED` with its reasons and records a `QA_BLOCKED` event. The next tick re-evaluates it, so granting the missing approval unblocks the job without rescheduling.
+A failing gate leaves the job `BLOCKED` with its reasons and records a `QA_BLOCKED` event. The next tick re-evaluates it, so granting the missing approval unblocks the job without rescheduling.
+
+### Leases and recovery
+
+A claimed job is `ENQUEUED`, and that claim is a lease (`persistence/scheduled_claims.py`): `attempts` is the fencing token and `updated_at` is the lease clock. The lease lasts `AMC_JOB_LEASE_SECONDS` (default 900) and is renewed by a heartbeat and by every write. Each tick first takes over jobs whose lease ran out. The stored publication attempt decides what happens:
+
+| Recovered phase | Stored attempt | What the next worker does |
+|---|---|---|
+| `NOT_STARTED` | none | Checks every gate again, then starts over |
+| `INTERRUPTED_BEFORE_COMMIT` | `SPEC` to `APPROVED` | Same: nothing was sent |
+| `EFFECT_UNCERTAIN` | `EXECUTING`, `UNCERTAIN` | Reads back by idempotency key; never sends again |
+| `COMMITTED_WITHOUT_RECEIPT` | `READBACK` | Reads back and records the observation |
+| `VERIFIED` | `VERIFIED` | Closes the outbox message and the job |
+| `FAILED` | `FAILED`, `BLOCKED` | Closes the job as failed |
+
+- **One exception.** A dry run may repeat its "send", because it has no effect and its in-memory ledger ends with the process.
+- **Retries.** A job without a final outcome is released with `RETRY_PENDING:<phase>` and retried after 30 s, then 120 s. After three claims it ends `FAILED` with `RETRIES_EXHAUSTED:<phase>`. If something may have been sent, the attempt keeps its unknown state and an `AMBIGUOUS_EXTERNAL_RESULT` recovery case is opened for a person.
+- **Replaced workers.** A worker that lost its claim cannot record progress or reach the send step (`CLAIM_LOST`).
+- **Guarantee.** Local commits are not duplicated. External effects are **not** exactly-once: a provider must honour the idempotency key and answer read-backs truthfully.
+- **Order.** New work runs before blocked work, and blocked work is revisited oldest look first. A job that raises is reported as `ERROR` and does not stop the tick.
+
+Start the scheduler continuously with `infra/run/amc-worker.sh`; see [`operations-runbook.md`](operations-runbook.md).
 
 **Refresh jobs** (the EvergreenRefreshEngine) move a VERIFIED or MEASURED item to `REFRESH_DUE`.
 

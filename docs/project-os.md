@@ -282,4 +282,4 @@ The mechanisms report the constants their code enforces:
 ## Known limits
 
 - `DatabaseReliabilityStore.state` reads whole trust-kernel tables. Each scheduler delivery enqueues through it, so delivery throughput degrades as those tables grow. This is a pre-existing full-scan pattern, and it is also why local runs against a large `amc_local.db` are slow.
-- The scheduler has an API trigger (`POST /projects/{id}/scheduler/tick`, server time only) and a function (`run_scheduler_tick`). No always-on worker or cron is deployed. Wiring one is an activation step (see `production-activation.md`).
+- The scheduler has an API trigger (`POST /projects/{id}/scheduler/tick`, server time only) and a function (`run_scheduler_tick`). `runtime/worker.py --scheduler` (or `infra/run/amc-worker.sh`) runs it continuously. No always-on worker or cron is deployed. Deploying one is an activation step (see `production-activation.md`).

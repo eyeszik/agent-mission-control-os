@@ -5,14 +5,18 @@ One scheduler. Publish, refresh and CRM-lifecycle work are all
 calls a provider: a job that clears the due gate becomes a trust-kernel outbox
 message, and only the outbox handler reaches a publication adapter. Job claims
 are compare-and-set updates, so two overlapping ticks cannot deliver the same
-job twice.
+job twice. A claim is a lease (``scheduled_claims``): the tick also takes over
+jobs whose worker died, and decides from the stored publication attempt whether
+to start again or only to read back what may already have been sent.
 """
 
 from __future__ import annotations
 
 import json
+import logging
+from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Iterable, Mapping, Optional
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Mapping, Optional
 from uuid import uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -45,6 +49,7 @@ from services.langgraph.agency.project_os.models import (
 )
 from services.langgraph.agency.project_os.semantic_refs import ItemLink, claim_seed_artifacts, compile_semantic_refs
 from services.langgraph.agency.project_os.publishing import (
+    PublicationProvider,
     PublicationRequest,
     ProviderUncertain,
     publication_mode,
@@ -59,6 +64,7 @@ from services.langgraph.agency.project_os.vocabulary import (
     PublicationState,
 )
 from services.langgraph.agency.project_os.workspace import canonical_json, sha256_bytes
+from services.langgraph.persistence import scheduled_claims as claims
 from services.langgraph.persistence.agency_kernel import StaleArtifactVersionError, get_artifact
 from services.langgraph.persistence.database import decode_json, json_param, normalize_record, table, transaction
 from services.langgraph.persistence.projects import (
@@ -72,6 +78,11 @@ from services.langgraph.persistence.projects import (
     revise_project_artifact,
     rights_status,
 )
+
+if TYPE_CHECKING:
+    from services.langgraph.agency.reliability.outbox import OutboxDeliveryResult
+
+logger = logging.getLogger(__name__)
 
 PUBLICATION_TOPIC = "project.publication"
 AVAILABLE_SLOT_STATES = ("open", "released")
@@ -885,27 +896,30 @@ def _delivery_reasons(job: ScheduledJob, item: ContentItem, *, now: datetime) ->
     return [f"PUBLICATION_UNAVAILABLE:{unavailable}"] if unavailable else []
 
 
-def _set_job(db: Any, job_id: str, *, status: str, from_statuses: tuple[str, ...], reasons: Iterable[str] = (), outbox_message_id: Optional[str] = None, bump_attempt: bool = False, due_at: Optional[str] = None) -> bool:
-    """Compare-and-set. ``due_at`` also pins the time the caller read, so a job moved meanwhile is not claimed."""
+def _set_job(db: Any, job_id: str, *, status: str, from_statuses: tuple[str, ...], reasons: Iterable[str] = (), outbox_message_id: Optional[str] = None, bump_attempt: bool = False, due_at: Optional[str] = None, token: Optional[int] = None) -> bool:
+    """Compare-and-set. ``due_at`` also pins the time the caller read, so a job moved meanwhile is not claimed;
+    ``token`` pins the claim, so a worker that was replaced changes nothing."""
     placeholders = ",".join("?" for _ in from_statuses)
     cursor = db.execute(
         f"""
         UPDATE {table('scheduled_jobs')}
         SET status = ?, block_reasons = ?, outbox_message_id = COALESCE(?, outbox_message_id),
             attempts = attempts + ?, updated_at = ?
-        WHERE job_id = ? AND status IN ({placeholders}){' AND due_at = ?' if due_at else ''}
+        WHERE job_id = ? AND status IN ({placeholders}){' AND due_at = ?' if due_at else ''}{' AND attempts = ?' if token is not None else ''}
         """,
         (status, json_param(list(reasons)), outbox_message_id, 1 if bump_attempt else 0, _now(), job_id, *from_statuses,
-         *([due_at] if due_at else [])),
+         *([due_at] if due_at else []), *([token] if token is not None else [])),
     )
     return cursor.rowcount == 1
 
 
-def _move_item(db: Any, item: ContentItem, target: str) -> None:
-    db.execute(
-        f"UPDATE {table('content_items')} SET state = ?, updated_at = ? WHERE content_item_id = ? AND version = ?",
-        (target, _now(), item.content_item_id, item.version),
+def _move_item(db: Any, item: ContentItem, target: str, *, from_states: tuple[str, ...] = ()) -> bool:
+    states = f" AND state IN ({','.join('?' for _ in from_states)})" if from_states else ""
+    cursor = db.execute(
+        f"UPDATE {table('content_items')} SET state = ?, updated_at = ? WHERE content_item_id = ? AND version = ?{states}",
+        (target, _now(), item.content_item_id, item.version, *from_states),
     )
+    return cursor.rowcount == 1
 
 
 def reschedule_blocked_job(*, project_id: str, job_id: str, actor: str, now: Optional[datetime] = None) -> dict[str, Any]:
@@ -955,23 +969,55 @@ def reschedule_blocked_job(*, project_id: str, job_id: str, actor: str, now: Opt
     return {"job": updated, "rescheduled": True, "previous_due_at": job.due_at, "new_due_at": target, "reason": None}
 
 
-def run_scheduler_tick(*, now: datetime, worker_id: str, project_id: Optional[str] = None, limit: int = 50) -> dict[str, Any]:
-    """Process due jobs. Safe to run concurrently and repeatedly."""
+def _due_jobs(now: datetime, project_id: Optional[str], limit: int) -> list[ScheduledJob]:
+    """New work first, then blocked work least recently looked at, so a pile of blocked jobs starves neither."""
     query = f"SELECT * FROM {table('scheduled_jobs')} WHERE status IN ('PENDING','BLOCKED') AND due_at <= ?"
     params: list[Any] = [now.isoformat()]
     if project_id:
         query += " AND project_id = ?"
         params.append(project_id)
-    query += " ORDER BY due_at, job_id LIMIT ?"
-    params.append(max(1, min(limit, 500)))
+    query += (" ORDER BY CASE WHEN status = 'PENDING' THEN 0 ELSE 1 END,"
+              " CASE WHEN status = 'PENDING' THEN due_at ELSE updated_at END, job_id LIMIT ?")
     with transaction() as db:
-        due = [_job(row) for row in db.execute(query, params).fetchall()]
-    results = []
-    for job in due:
+        return [_job(row) for row in db.execute(query, [*params, limit]).fetchall()]
+
+
+def _abandoned_jobs(project_id: Optional[str], limit: int) -> list[ScheduledJob]:
+    """Claimed jobs whose worker stopped, and released ones whose backoff has passed."""
+    query = f"SELECT * FROM {table('scheduled_jobs')} WHERE status = 'ENQUEUED'"
+    params: list[Any] = []
+    if project_id:
+        query += " AND project_id = ?"
+        params.append(project_id)
+    with transaction() as db:
+        claimed = [_job(row) for row in db.execute(query + " ORDER BY updated_at, job_id", params).fetchall()]
+    abandoned = (job for job in claimed if claims.is_abandoned(
+        updated_at=job.updated_at, attempts=job.attempts, released=bool(job.block_reasons)))
+    return list(abandoned)[:limit]
+
+
+def _run_job(run: Callable[[], dict[str, Any]], job: ScheduledJob) -> dict[str, Any]:
+    """One job's fault is recorded and contained; the job keeps its row, so a later tick retries it."""
+    try:
+        return run()
+    except Exception as exc:  # noqa: BLE001 - containment boundary: the type is reported, the text may be private
+        logger.warning("scheduled job %s failed in the tick: %s", job.job_id, type(exc).__name__)
+        return {"job_id": job.job_id, "status": "ERROR", "error": type(exc).__name__}
+
+
+def run_scheduler_tick(*, now: datetime, worker_id: str, project_id: Optional[str] = None, limit: int = 50) -> dict[str, Any]:
+    """Recover abandoned jobs, then process due ones. Safe to run concurrently and repeatedly.
+
+    ``now`` decides what is due. Leases are measured on the real clock, whatever ``now`` says.
+    """
+    limit = max(1, min(limit, 500))
+    abandoned = _abandoned_jobs(project_id, limit)
+    results = [_run_job(lambda job=job: _recover_delivery(job, now=now, worker_id=worker_id), job) for job in abandoned]
+    for job in _due_jobs(now, project_id, limit):
         if job.job_kind.value == "REFRESH":
-            results.append(_run_refresh(job))
+            results.append(_run_job(lambda job=job: _run_refresh(job), job))
         else:
-            results.append(_run_delivery(job, now=now, worker_id=worker_id))
+            results.append(_run_job(lambda job=job: _run_delivery(job, now=now, worker_id=worker_id), job))
     return {"processed": len(results), "results": results, "tick_at": now.isoformat()}
 
 
@@ -989,56 +1035,135 @@ def _run_refresh(job: ScheduledJob) -> dict[str, Any]:
     return {"job_id": job.job_id, "status": "DELIVERED"}
 
 
+def _refuse(job: ScheduledJob, item: Optional[ContentItem], *, now: datetime) -> Optional[dict[str, Any]]:
+    """Cancel a stale job or block one that fails a gate; None when it may run. Only for work that was never sent."""
+    held = job.status.value == "ENQUEUED"
+    pin: dict[str, Any] = {"from_statuses": ("ENQUEUED",), "token": job.attempts} if held else {"from_statuses": ("PENDING", "BLOCKED")}
+    if item is None or _is_stale_delivery(job, item):
+        with transaction(write=True) as db:
+            _set_job(db, job.job_id, status="CANCELLED", reasons=["ITEM_CHANGED_SINCE_SCHEDULING"], **pin)
+        return {"job_id": job.job_id, "status": "CANCELLED"}
+    reasons = _delivery_reasons(job, item, now=now)
+    if not reasons:
+        return None
+    with transaction(write=True) as db:
+        _set_job(db, job.job_id, status="BLOCKED", reasons=reasons, **pin)
+        if list(reasons) != list(job.block_reasons):
+            _append_event(db, tenant_id=item.tenant_id, project_id=item.project_id, event_type=ActivityType.QA_BLOCKED, actor="system:scheduler",
+                          subject_ref=f"content:{item.content_item_id}:v{item.version}", payload={"job_id": job.job_id, "reasons": reasons})
+    return {"job_id": job.job_id, "status": "BLOCKED", "reasons": reasons}
+
+
 def _run_delivery(job: ScheduledJob, *, now: datetime, worker_id: str) -> dict[str, Any]:
     item = get_content_item(job.content_item_id or "")
-    lifecycle = job.job_kind.value == "LIFECYCLE"
-    if _is_stale_delivery(job, item):
-        with transaction(write=True) as db:
-            _set_job(db, job.job_id, status="CANCELLED", from_statuses=("PENDING", "BLOCKED"), reasons=["ITEM_CHANGED_SINCE_SCHEDULING"])
-        return {"job_id": job.job_id, "status": "CANCELLED"}
-
-    channel = str(job.payload.get("channel") or item.channel)
-    reasons = _delivery_reasons(job, item, now=now)
-    if reasons:
-        with transaction(write=True) as db:
-            changed = list(reasons) != list(job.block_reasons)
-            _set_job(db, job.job_id, status="BLOCKED", from_statuses=("PENDING", "BLOCKED"), reasons=reasons)
-            if changed:
-                _append_event(db, tenant_id=item.tenant_id, project_id=item.project_id, event_type=ActivityType.QA_BLOCKED, actor="system:scheduler",
-                              subject_ref=f"content:{item.content_item_id}:v{item.version}", payload={"job_id": job.job_id, "reasons": reasons})
-        return {"job_id": job.job_id, "status": "BLOCKED", "reasons": reasons}
-
+    refused = _refuse(job, item, now=now)
+    if refused is not None:
+        return refused
     live = publication_mode() is ProviderMode.LIVE
-    message_id = f"outbox-{job.job_id}"
     with transaction(write=True) as db:
-        if not _set_job(db, job.job_id, status="ENQUEUED", from_statuses=("PENDING", "BLOCKED"), outbox_message_id=message_id, bump_attempt=True, due_at=job.due_at):
+        if not _set_job(db, job.job_id, status="ENQUEUED", from_statuses=("PENDING", "BLOCKED"), outbox_message_id=f"outbox-{job.job_id}",
+                        bump_attempt=True, due_at=job.due_at, token=job.attempts):
             # Another tick claimed it first, or an operator moved it: duplicate or early delivery prevented.
             return {"job_id": job.job_id, "status": "ALREADY_CLAIMED"}
-        if live and not lifecycle and item.state.value == "SCHEDULED":
-            _move_item(db, item, "DUE")
+        if live and job.job_kind.value != "LIFECYCLE":
+            _move_item(db, item, "DUE", from_states=("SCHEDULED",))
+    return _dispatch(job, item, claims.Claim(job.job_id, job.attempts + 1), worker_id=worker_id)
 
+
+def _recover_delivery(job: ScheduledJob, *, now: datetime, worker_id: str) -> dict[str, Any]:
+    """Take over a job whose worker stopped. Persisted state decides: unsent work passes the gates again and
+    starts over; work that may have been sent is only read back."""
+    claim = claims.reclaim(job.job_id, attempts=job.attempts, updated_at=job.updated_at)
+    if claim is None:
+        return {"job_id": job.job_id, "status": "ALREADY_CLAIMED"}
+    exhausted = job.attempts >= claims.MAX_CLAIMS
+    job = job.model_copy(update={"attempts": claim.token, "block_reasons": ()})
+    item, phase = get_content_item(job.content_item_id or ""), _phase_of(job)
+    if phase in {claims.VERIFIED, claims.FAILED}:
+        result = _close_known(job, item, claim, phase)
+    elif exhausted:
+        result = _give_up(job, item, claim)
+    else:
+        refused = _refuse(job, item, now=now) if phase in claims.UNSENT else None
+        result = refused or _dispatch(job, item, claim, worker_id=worker_id)
+    return {**result, "recovered_from": phase}
+
+
+def _close_known(job: ScheduledJob, item: ContentItem, claim: claims.Claim, phase: str) -> dict[str, Any]:
+    """The attempt already has its final outcome; only the outbox message and the job were left open."""
+    from services.langgraph.agency.reliability.outbox import OutboxDeliveryResult
+    from services.langgraph.app.runtime_support import trust_kernel
+
+    attempt, message_id = _attempt_for(job), f"outbox-{job.job_id}"
+    error = (attempt.error if attempt else None) or "PUBLICATION_FAILED"
+    if phase == claims.VERIFIED:
+        trust_kernel().mark_outbox_delivered(message_id=message_id)
+        delivery = OutboxDeliveryResult(message_id=message_id, status="DELIVERED", result_ref=attempt.attempt_id if attempt else None)
+    else:
+        trust_kernel().mark_outbox_failed(message_id=message_id, error=error)
+        delivery = OutboxDeliveryResult(message_id=message_id, status="FAILED", error=error)
+    return _settle(job, item, claim, delivery)
+
+
+def _dispatch(job: ScheduledJob, item: ContentItem, claim: claims.Claim, *, worker_id: str) -> dict[str, Any]:
     from services.langgraph.agency.reliability.outbox import OutboxDispatcher
     from services.langgraph.app.runtime_support import trust_kernel
 
+    message_id, channel = f"outbox-{job.job_id}", str(job.payload.get("channel") or item.channel)
     kernel = trust_kernel()
-    kernel.bind_project(tenant_id=item.tenant_id, project_id=item.project_id)
-    kernel.enqueue_outbox(
-        tenant_id=item.tenant_id, project_id=item.project_id, message_id=message_id, topic=PUBLICATION_TOPIC,
-        payload={"job_id": job.job_id, "content_item_id": item.content_item_id, "version": item.version, "channel": channel},
-        payload_ref=f"scheduled_job:{job.job_id}", idempotency_key=job.idempotency_key,
-    )
-    dispatcher = OutboxDispatcher(
-        kernel,
-        authorize_delivery=lambda message: message.topic == PUBLICATION_TOPIC and message.project_id == item.project_id and message.tenant_id == item.tenant_id,
-    )
-    dispatcher.register(PUBLICATION_TOPIC, lambda message: execute_publication(job_id=job.job_id, worker_id=worker_id))
-    delivery = dispatcher.dispatch_one(message_id=message_id, worker_id=worker_id)
+    with claims.heartbeat(claim):
+        kernel.bind_project(tenant_id=item.tenant_id, project_id=item.project_id)
+        kernel.enqueue_outbox(
+            tenant_id=item.tenant_id, project_id=item.project_id, message_id=message_id, topic=PUBLICATION_TOPIC,
+            payload={"job_id": job.job_id, "content_item_id": item.content_item_id, "version": item.version, "channel": channel},
+            payload_ref=f"scheduled_job:{job.job_id}", idempotency_key=job.idempotency_key,
+        )
+        dispatcher = OutboxDispatcher(
+            kernel,
+            authorize_delivery=lambda message: message.topic == PUBLICATION_TOPIC and message.project_id == item.project_id and message.tenant_id == item.tenant_id,
+        )
+        dispatcher.register(PUBLICATION_TOPIC, lambda message: execute_publication(claim=claim, worker_id=worker_id))
+        delivery = dispatcher.dispatch_one(message_id=message_id, worker_id=worker_id)
+    return _settle(job, item, claim, delivery)
+
+
+def _settle(job: ScheduledJob, item: ContentItem, claim: claims.Claim, delivery: OutboxDeliveryResult) -> dict[str, Any]:
+    """Close the job, or release it for a retry when the attempt has no final outcome yet."""
+    phase = _phase_of(job)
+    status, error = delivery.status, delivery.error or delivery.status
+    if status in {"DELIVERED", "ALREADY_DELIVERED"}:
+        target, reasons = "DELIVERED", []
+    elif status != "FAILED" or phase == claims.FAILED:
+        target, reasons = "FAILED", [error]
+    elif claim.token >= claims.MAX_CLAIMS:
+        return _give_up(job, item, claim)
+    else:
+        status, target, reasons = "RETRY_PENDING", "ENQUEUED", [f"RETRY_PENDING:{phase}"]
     with transaction(write=True) as db:
-        if delivery.status in {"DELIVERED", "ALREADY_DELIVERED"}:
-            _set_job(db, job.job_id, status="DELIVERED", from_statuses=("ENQUEUED",))
-        else:
-            _set_job(db, job.job_id, status="FAILED", from_statuses=("ENQUEUED",), reasons=[delivery.error or delivery.status])
-    return {"job_id": job.job_id, "status": delivery.status, "attempt_id": delivery.result_ref}
+        if not _set_job(db, job.job_id, status=target, from_statuses=("ENQUEUED",), reasons=reasons, token=claim.token):
+            return {"job_id": job.job_id, "status": "CLAIM_LOST"}
+    return {"job_id": job.job_id, "status": status, "attempt_id": delivery.result_ref, **({"error": error} if reasons else {})}
+
+
+def _give_up(job: ScheduledJob, item: Optional[ContentItem], claim: claims.Claim) -> dict[str, Any]:
+    """No retries left. An outcome nobody could read back stays unknown and opens a recovery case for a person."""
+    from services.langgraph.app.runtime_support import trust_kernel
+
+    phase = _phase_of(job)
+    reason = f"RETRIES_EXHAUSTED:{phase}"
+    if phase in claims.MAYBE_SENT:
+        kernel = trust_kernel()
+        kernel.bind_project(tenant_id=job.tenant_id, project_id=job.project_id)
+        kernel.open_recovery_case(tenant_id=job.tenant_id, project_id=job.project_id, operation_id=job.job_id,
+                                  reason="AMBIGUOUS_EXTERNAL_RESULT", idempotency_key=job.idempotency_key)
+    with transaction(write=True) as db:
+        if not _set_job(db, job.job_id, status="FAILED", from_statuses=("ENQUEUED",), reasons=[reason], token=claim.token):
+            return {"job_id": job.job_id, "status": "CLAIM_LOST"}
+        if item is not None and phase in claims.UNSENT:
+            _move_item(db, item, "SCHEDULED", from_states=("DUE",))
+        _append_event(db, tenant_id=job.tenant_id, project_id=job.project_id, event_type=ActivityType.FAILED, actor="system:scheduler",
+                      subject_ref=f"job:{job.job_id}", payload={"job_id": job.job_id, "reason": reason})
+    return {"job_id": job.job_id, "status": "FAILED", "error": reason}
 
 
 # --------------------------------------------------------------------------
@@ -1056,24 +1181,37 @@ def _attempt(row: Any) -> PublicationAttempt:
     )
 
 
-def _set_attempt(attempt_id: str, state: PublicationState, **fields: Any) -> None:
+def _write_attempt(db: Any, attempt_id: str, state: PublicationState, **fields: Any) -> None:
     columns = ["state = ?", "updated_at = ?"]
     params: list[Any] = [state.value, _now()]
     for key, value in fields.items():
         columns.append(f"{key} = ?")
         params.append(json_param(value) if key == "readback" else value)
-    params.append(attempt_id)
-    with transaction(write=True) as db:
-        db.execute(f"UPDATE {table('publication_attempts')} SET {', '.join(columns)} WHERE attempt_id = ?", params)
+    db.execute(f"UPDATE {table('publication_attempts')} SET {', '.join(columns)} WHERE attempt_id = ?", [*params, attempt_id])
 
 
-def _receipt(attempt: PublicationAttempt, kind: str, payload: Mapping[str, Any]) -> None:
+def _write_receipt(db: Any, attempt: PublicationAttempt, kind: str, payload: Mapping[str, Any]) -> None:
     data = json.loads(json.dumps(payload, default=str))
-    with transaction(write=True) as db:
-        db.execute(
-            f"INSERT INTO {table('publication_receipts')} (receipt_id, attempt_id, tenant_id, project_id, kind, payload, receipt_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (f"rcpt-{uuid4().hex}", attempt.attempt_id, attempt.tenant_id, attempt.project_id, kind, json_param(data), sha256_bytes(canonical_json(data)), _now()),
-        )
+    db.execute(
+        f"INSERT INTO {table('publication_receipts')} (receipt_id, attempt_id, tenant_id, project_id, kind, payload, receipt_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (f"rcpt-{uuid4().hex}", attempt.attempt_id, attempt.tenant_id, attempt.project_id, kind, json_param(data), sha256_bytes(canonical_json(data)), _now()),
+    )
+
+
+def _attempt_for(job: ScheduledJob) -> Optional[PublicationAttempt]:
+    """The attempt that decides this job's outcome: a live one outranks a dry run made for the same key."""
+    with transaction() as db:
+        row = db.execute(
+            f"SELECT * FROM {table('publication_attempts')} WHERE job_id = ? AND idempotency_key = ? "
+            f"ORDER BY CASE WHEN mode = 'LIVE' THEN 0 ELSE 1 END, created_at DESC, attempt_id LIMIT 1",
+            (job.job_id, job.idempotency_key),
+        ).fetchone()
+    return None if row is None else _attempt(row)
+
+
+def _phase_of(job: ScheduledJob) -> str:
+    attempt = _attempt_for(job)
+    return claims.delivery_phase(attempt.state.value if attempt else None)
 
 
 def list_publication_attempts(project_id: str, *, content_item_id: Optional[str] = None) -> list[PublicationAttempt]:
@@ -1099,149 +1237,168 @@ def list_publication_receipts(attempt_id: str) -> list[PublicationReceipt]:
     return receipts
 
 
-def execute_publication(*, job_id: str, worker_id: str) -> str:
-    """The outbox handler: drive one attempt through the provider contract."""
-    with transaction() as db:
-        job_row = db.execute(f"SELECT * FROM {table('scheduled_jobs')} WHERE job_id = ?", (job_id,)).fetchone()
-    job = _job(job_row)
+@dataclass(frozen=True)
+class _Delivery:
+    """One claimed publication: everything a step needs, and the claim every write must still hold."""
+
+    job: ScheduledJob
+    item: ContentItem
+    claim: claims.Claim
+    provider: PublicationProvider
+    request: PublicationRequest
+    moves_item: bool
+
+    def record(self, attempt: PublicationAttempt, state: PublicationState, *, move: Optional[tuple[str, tuple[str, ...]]] = None,
+               receipt: Optional[tuple[str, Mapping[str, Any]]] = None, events: Iterable[tuple[ActivityType, dict]] = (), **fields: Any) -> None:
+        """Commit one step whole: fence, attempt state, receipt, item state and events. A crash leaves all or none."""
+        with transaction(write=True) as db:
+            claims.hold_claim(db, self.claim)
+            _write_attempt(db, attempt.attempt_id, state, **fields)
+            if receipt:
+                _write_receipt(db, attempt, *receipt)
+            if move and self.moves_item:
+                _move_item(db, self.item, move[0], from_states=move[1])
+            for event_type, payload in events:
+                _append_event(db, tenant_id=self.item.tenant_id, project_id=self.item.project_id, event_type=event_type, actor="system:publisher",
+                              subject_ref=f"content:{self.item.content_item_id}:v{self.item.version}", payload={"attempt_id": attempt.attempt_id, **payload})
+
+    def fail(self, attempt: PublicationAttempt, error: str, **fields: Any) -> None:
+        self.record(attempt, PublicationState.FAILED, error=error, move=("SCHEDULED", ("DUE", "PUBLISHING")),
+                    events=[(ActivityType.FAILED, {})], **fields)
+
+
+def _open_delivery(job: ScheduledJob, claim: claims.Claim) -> _Delivery:
     item = get_content_item(job.content_item_id or "")
     channel = str(job.payload.get("channel") or item.channel)
     provider = resolve_provider(channel)
-    live = provider.mode is ProviderMode.LIVE
-    lifecycle = job.job_kind.value == "LIFECYCLE"
     body = _item_body(item.content_item_id)
     request = PublicationRequest(
         tenant_id=item.tenant_id, project_id=item.project_id, content_item_id=item.content_item_id, version=item.version,
         channel=channel, body={"variant": body.get("variant"), "draft": body.get("draft")}, idempotency_key=job.idempotency_key,
     )
+    return _Delivery(job=job, item=item, claim=claim, provider=provider, request=request,
+                     moves_item=provider.mode is ProviderMode.LIVE and job.job_kind.value != "LIFECYCLE")
+
+
+def _own_attempt(d: _Delivery) -> PublicationAttempt:
+    """The one attempt for this provider and key, created on first use."""
     with transaction(write=True) as db:
-        existing = db.execute(
-            f"SELECT * FROM {table('publication_attempts')} WHERE provider = ? AND idempotency_key = ?",
-            (provider.name, job.idempotency_key),
-        ).fetchone()
+        claims.hold_claim(db, d.claim)
+        find = f"SELECT * FROM {table('publication_attempts')} WHERE provider = ? AND idempotency_key = ?"
+        existing = db.execute(find, (d.provider.name, d.job.idempotency_key)).fetchone()
         if existing is None:
-            attempt_id = f"pub-{uuid4().hex[:20]}"
             db.execute(
                 f"""
                 INSERT INTO {table('publication_attempts')}
                 (attempt_id, tenant_id, project_id, job_id, content_item_id, provider, mode, state, request_hash, idempotency_key, external_ref, readback, error, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, 'SPEC', ?, ?, NULL, ?, NULL, ?, ?)
                 """,
-                (attempt_id, item.tenant_id, item.project_id, job.job_id, item.content_item_id, provider.name, provider.mode.value,
-                 request.request_hash(), job.idempotency_key, json_param({}), _now(), _now()),
+                (f"pub-{uuid4().hex[:20]}", d.item.tenant_id, d.item.project_id, d.job.job_id, d.item.content_item_id, d.provider.name,
+                 d.provider.mode.value, d.request.request_hash(), d.job.idempotency_key, json_param({}), _now(), _now()),
             )
-            existing = db.execute(f"SELECT * FROM {table('publication_attempts')} WHERE attempt_id = ?", (attempt_id,)).fetchone()
-    attempt = _attempt(existing)
-    if attempt.state is PublicationState.VERIFIED:
-        return attempt.attempt_id
-    if attempt.state is PublicationState.UNCERTAIN:
-        return _reconcile(attempt, provider, item=item, live=live and not lifecycle)
+            existing = db.execute(find, (d.provider.name, d.job.idempotency_key)).fetchone()
+    return _attempt(existing)
 
-    prepared = provider.prepare(request)
-    problems = provider.validate(prepared)
+
+def execute_publication(*, claim: claims.Claim, worker_id: str) -> str:
+    """The outbox handler: drive one attempt through the provider contract, or finish one that was interrupted."""
+    with transaction() as db:
+        job = _job(db.execute(f"SELECT * FROM {table('scheduled_jobs')} WHERE job_id = ?", (claim.job_id,)).fetchone())
+    prior = _attempt_for(job)
+    phase = claims.delivery_phase(prior.state.value if prior else None)
+    if prior is not None and phase == claims.VERIFIED:
+        return prior.attempt_id
+    if phase == claims.FAILED:
+        raise RuntimeError("PUBLICATION_ALREADY_FAILED")
+    d = _open_delivery(job, claim)
+    if prior is not None and phase in claims.MAYBE_SENT and prior.provider != d.provider.name:
+        raise RuntimeError("PUBLICATION_PROVIDER_CHANGED")  # only the provider that was called can say what happened
+    attempt = _own_attempt(d)
+    prepared = d.provider.prepare(d.request)
+    if phase in claims.UNSENT:
+        _authorize(d, attempt, prepared, worker_id=worker_id)
+    elif not _resend_is_harmless(d):
+        return _reconcile(d, attempt)
+    return _send(d, attempt, prepared)
+
+
+def _resend_is_harmless(d: _Delivery) -> bool:
+    """Only a dry run may be repeated: it has no effect, and its in-memory ledger dies with the worker."""
+    return d.provider.mode is ProviderMode.DRY_RUN and d.provider.verify(idempotency_key=d.job.idempotency_key) is None
+
+
+def _authorize(d: _Delivery, attempt: PublicationAttempt, prepared: Mapping[str, Any], *, worker_id: str) -> None:
+    problems = d.provider.validate(prepared)
     if problems:
-        _set_attempt(attempt.attempt_id, PublicationState.FAILED, error=",".join(problems))
+        d.fail(attempt, ",".join(problems))
         raise RuntimeError("PUBLICATION_VALIDATION_FAILED")
-    _set_attempt(attempt.attempt_id, PublicationState.VALIDATED)
+    d.record(attempt, PublicationState.VALIDATED)
+    d.record(attempt, PublicationState.AUTHORIZED, receipt=("dispatch_permit", _permit(d, attempt, worker_id=worker_id).model_dump(mode="json")))
+    if d.item.approved_version != d.item.version or not d.item.approval_ref:
+        d.record(attempt, PublicationState.BLOCKED, error="APPROVAL_NOT_BOUND_TO_CURRENT_VERSION")
+        raise RuntimeError("PUBLICATION_APPROVAL_STALE")
+    d.record(attempt, PublicationState.APPROVED)
 
-    permit = DispatchPermit(
+
+def _permit(d: _Delivery, attempt: PublicationAttempt, *, worker_id: str) -> DispatchPermit:
+    item = d.item
+    return DispatchPermit(
         permit_id=f"permit-{attempt.attempt_id}",
-        work_order_id=job.job_id,
-        project_snapshot_hash=sha256_bytes(canonical_json({"item": item.content_item_id, "version": item.version, "request": request.request_hash()})),
+        work_order_id=d.job.job_id,
+        project_snapshot_hash=sha256_bytes(canonical_json({"item": item.content_item_id, "version": item.version, "request": d.request.request_hash()})),
         causal_epoch=item.version,
         dependency_version_refs=((f"{item.artifact_id}:v{get_artifact(item.artifact_id)['version']}",) if item.artifact_id else ()),
         authority_refs=(f"scheduler:{worker_id}",),
         approval_refs=((item.approval_ref,) if item.approval_ref else ()),
-        tool_contract_refs=(f"publication-provider:{provider.name}",),
+        tool_contract_refs=(f"publication-provider:{d.provider.name}",),
         eligibility_policy_version="amc-project-os/v1",
     )
-    _receipt(attempt, "dispatch_permit", permit.model_dump(mode="json"))
-    _set_attempt(attempt.attempt_id, PublicationState.AUTHORIZED)
-    if item.approved_version != item.version or not item.approval_ref:
-        _set_attempt(attempt.attempt_id, PublicationState.BLOCKED, error="APPROVAL_NOT_BOUND_TO_CURRENT_VERSION")
-        raise RuntimeError("PUBLICATION_APPROVAL_STALE")
-    _set_attempt(attempt.attempt_id, PublicationState.APPROVED)
 
-    if live and not lifecycle:
-        with transaction(write=True) as db:
-            _move_item(db, item, "PUBLISHING")
-    _set_attempt(attempt.attempt_id, PublicationState.EXECUTING)
+
+def _send(d: _Delivery, attempt: PublicationAttempt, prepared: Mapping[str, Any]) -> str:
+    """The one call that can have an effect. EXECUTING is committed first, so a crash from here on is read back."""
+    d.record(attempt, PublicationState.EXECUTING, move=("PUBLISHING", ("SCHEDULED", "DUE")))
     started = datetime.now(timezone.utc)
     try:
-        result = provider.publish(prepared, idempotency_key=job.idempotency_key)
+        result = d.provider.publish(prepared, idempotency_key=d.job.idempotency_key)
     except ProviderUncertain as exc:
-        _set_attempt(attempt.attempt_id, PublicationState.UNCERTAIN, error=f"UNCERTAIN:{type(exc).__name__}")
-        _event_for(item, ActivityType.RECOVERING, {"attempt_id": attempt.attempt_id, "reason": "provider outcome unknown"})
-        return _reconcile(_reload_attempt(attempt.attempt_id), provider, item=item, live=live and not lifecycle)
+        d.record(attempt, PublicationState.UNCERTAIN, error=f"UNCERTAIN:{type(exc).__name__}",
+                 events=[(ActivityType.RECOVERING, {"reason": "provider outcome unknown"})])
+        return _reconcile(d, attempt)
     except Exception as exc:
-        _set_attempt(attempt.attempt_id, PublicationState.FAILED, error=type(exc).__name__)
-        _after_failure(item, live=live and not lifecycle, attempt_id=attempt.attempt_id)
+        d.fail(attempt, type(exc).__name__)
         raise
-    _receipt(attempt, "execution", ExecutionReceipt(
-        operation_id=attempt.attempt_id, work_order_id=job.job_id, actor_role_id="publisher", tool=provider.name,
-        tool_contract_ref=f"publication-provider:{provider.name}", args_hash=request.request_hash(), target=channel,
-        idempotency_key=job.idempotency_key, attempt=min(max(job.attempts, 1), 3), started_at=started,
+    receipt = ExecutionReceipt(
+        operation_id=attempt.attempt_id, work_order_id=d.job.job_id, actor_role_id="publisher", tool=d.provider.name,
+        tool_contract_ref=f"publication-provider:{d.provider.name}", args_hash=d.request.request_hash(), target=d.request.channel,
+        idempotency_key=d.job.idempotency_key, attempt=min(max(d.claim.token, 1), 3), started_at=started,
         ended_at=datetime.now(timezone.utc), returned_state="PUBLISHED", result_ref=result.external_ref,
-    ).model_dump(mode="json"))
-    _set_attempt(attempt.attempt_id, PublicationState.READBACK, external_ref=result.external_ref)
-    if live and not lifecycle:
-        with transaction(write=True) as db:
-            _move_item(db, item, "PUBLISHED")
-    return _reconcile(_reload_attempt(attempt.attempt_id), provider, item=item, live=live and not lifecycle)
+    )
+    d.record(attempt, PublicationState.READBACK, external_ref=result.external_ref, move=("PUBLISHED", ("PUBLISHING",)),
+             receipt=("execution", receipt.model_dump(mode="json")))
+    return _reconcile(d, attempt)
 
 
-def _reload_attempt(attempt_id: str) -> PublicationAttempt:
-    with transaction() as db:
-        return _attempt(db.execute(f"SELECT * FROM {table('publication_attempts')} WHERE attempt_id = ?", (attempt_id,)).fetchone())
-
-
-def _event_for(item: ContentItem, event_type: ActivityType, payload: dict) -> None:
-    with transaction(write=True) as db:
-        _append_event(db, tenant_id=item.tenant_id, project_id=item.project_id, event_type=event_type, actor="system:publisher",
-                      subject_ref=f"content:{item.content_item_id}:v{item.version}", payload=payload)
-
-
-def _after_failure(item: ContentItem, *, live: bool, attempt_id: str) -> None:
-    if live:
-        current = get_content_item(item.content_item_id)
-        if current is not None and current.state.value in {"DUE", "PUBLISHING"}:
-            with transaction(write=True) as db:
-                _move_item(db, current, "SCHEDULED")
-    _event_for(item, ActivityType.FAILED, {"attempt_id": attempt_id})
-
-
-def _reconcile(attempt: PublicationAttempt, provider: Any, *, item: ContentItem, live: bool) -> str:
+def _reconcile(d: _Delivery, attempt: PublicationAttempt) -> str:
     """Read back by idempotency key. Never re-publishes to resolve doubt."""
-    observed = provider.verify(idempotency_key=attempt.idempotency_key)
+    observed = d.provider.verify(idempotency_key=attempt.idempotency_key)
     if observed is None:
-        _set_attempt(attempt.attempt_id, PublicationState.FAILED, error="READBACK_NOT_FOUND")
-        _after_failure(item, live=live, attempt_id=attempt.attempt_id)
+        d.fail(attempt, "READBACK_NOT_FOUND")
         raise RuntimeError("PUBLICATION_NOT_FOUND_ON_READBACK")
-    matches = observed.observed.get("request_hash") == attempt.request_hash
-    _receipt(attempt, "observation", ObservationReceipt(
+    seen = dict(observed.observed)
+    matches = seen.get("request_hash") == attempt.request_hash
+    receipt = ("observation", ObservationReceipt(
         operation_id=attempt.attempt_id, target=attempt.provider,
         expected_postcondition={"request_hash": attempt.request_hash},
-        observed_postcondition=dict(observed.observed), observation_method="provider.verify(idempotency_key)",
+        observed_postcondition=seen, observation_method="provider.verify(idempotency_key)",
         evidence_refs=(observed.external_ref,), matches=matches,
     ).model_dump(mode="json"))
     if not matches:
-        _set_attempt(attempt.attempt_id, PublicationState.FAILED, error="READBACK_MISMATCH", readback=dict(observed.observed))
-        _after_failure(item, live=live, attempt_id=attempt.attempt_id)
+        d.fail(attempt, "READBACK_MISMATCH", readback=seen, receipt=receipt)
         raise RuntimeError("PUBLICATION_READBACK_MISMATCH")
-    _set_attempt(attempt.attempt_id, PublicationState.RECONCILED, external_ref=observed.external_ref, readback=dict(observed.observed))
-    _set_attempt(attempt.attempt_id, PublicationState.VERIFIED)
-    if live:
-        current = get_content_item(item.content_item_id)
-        with transaction(write=True) as db:
-            if current is not None and current.state.value == "PUBLISHING":
-                _move_item(db, current, "PUBLISHED")
-                current = get_content_item(item.content_item_id)
-            if current is not None and current.state.value == "PUBLISHED":
-                _move_item(db, current, "VERIFIED")
-        _event_for(item, ActivityType.PUBLISHED, {"attempt_id": attempt.attempt_id, "external_ref": observed.external_ref})
-        _event_for(item, ActivityType.VERIFIED, {"attempt_id": attempt.attempt_id})
-    else:
-        # A dry run proves the path; it does not publish, so the item's
-        # lifecycle state is left alone and the event says so.
-        _event_for(item, ActivityType.MESSAGE, {"attempt_id": attempt.attempt_id, "dry_run": True, "attempt_state": "VERIFIED"})
+    # A dry run proves the path; it does not publish, so the item's lifecycle state is left alone and the event says so.
+    events = ([(ActivityType.PUBLISHED, {"external_ref": observed.external_ref}), (ActivityType.VERIFIED, {})] if d.moves_item
+              else [(ActivityType.MESSAGE, {"dry_run": True, "attempt_state": "VERIFIED"})])
+    d.record(attempt, PublicationState.VERIFIED, external_ref=observed.external_ref, readback=seen, receipt=receipt,
+             move=("VERIFIED", ("PUBLISHING", "PUBLISHED")), events=events)
     return attempt.attempt_id
