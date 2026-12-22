@@ -38,7 +38,27 @@ IDEA → PLANNED → IN_PRODUCTION → REVIEW → APPROVED → READY → SCHEDUL
 
 `POST /projects/{id}/calendars/{cal}/plan` materializes open slots from cadences (channel, kind, posts per week, weekdays and hour). It supports horizons of **14, 30, 90, 182 and 365 days**. Re-planning is idempotent: the same calendar, channel and time never produce a duplicate slot. Fractional cadences accumulate, so 0.5 a week becomes one slot every other week.
 
-`adaptive_reschedule` (the AdaptiveCalendar) picks the earliest open slot after both now and the blocked slot. It is a pure helper. No scheduler path calls it yet, so a blocked slot is **not** moved automatically today. Wiring it needs a decision on what counts as blocked and which transition follows (audit F-010).
+Every stored time is UTC. A time given with an offset is converted, and a calendar's `timezone` must be a real IANA zone; it is used to show local times. Cadence hours are UTC.
+
+### Reading it
+
+`GET /projects/{id}/calendar/entries` returns the scheduled work in due order (`start`, `end`, `include_closed`, `limit`, with `truncated`). Each entry carries the content item, campaign, channel, artifact version, direct dependencies with their status, approval, idempotency key, UTC and local time, publication state and **readiness**:
+
+- `READY`: the scheduler would run it when due. `publication_mode` says what running means; in `DRY_RUN` nothing is published.
+- `BLOCKED`: `readiness_reasons` lists every failing gate. The tick uses the same function, so the view and the tick cannot disagree about the same facts. Readiness is judged at the due time, so evidence that expires before then already shows as `EVIDENCE_STALE`.
+- `CLOSED`: the job has started, finished or was cancelled.
+
+Content created with `depends_on` (project artifact ids such as a brand book, tokens or an image) is linked in the artifact graph. When one of those is invalidated, for example by a genome or research revision, the entry becomes `BLOCKED` and the scheduler refuses it. Only links that were declared are tracked.
+
+### Editing it
+
+Only work that has not started (`PENDING` or `BLOCKED`) can be edited.
+
+- `POST /projects/{id}/scheduled-jobs/{job}/move` takes `expected_due_at` (the time the operator was shown; 409 if it changed) and either `scheduled_for` (future, with an offset) or `slot_id` (same channel). The approval stays, because the content version is unchanged.
+- `POST /projects/{id}/scheduled-jobs/{job}/cancel` frees the slot and returns approved content to `READY`.
+- `POST /projects/{id}/scheduled-jobs/{job}/reschedule` moves a `BLOCKED` job to the next open slot, chosen by `adaptive_reschedule`. The scheduler never moves work on its own.
+
+A freed slot (`released`) can be used again. Scheduling the same version at a time that was cancelled brings that job back; at a time that already ran it is refused, because the job would never run again.
 
 ## Scheduler
 
@@ -46,12 +66,12 @@ There is **one scheduler**: `scheduled_jobs` driven by `run_scheduler_tick`. Pub
 
 Each due job is processed in this order:
 
-1. **Dependency check:** the item's artifact must not be invalidated or under review.
+1. **Dependency check:** neither the item's artifact nor an artifact it directly depends on may be invalidated, archived or under review.
 2. **Evidence and freshness check:** `evidence_fresh_until` has not passed and there are no release blockers.
 3. **Rights check:** required for image, video and audio, or for any item with a rights reference. Expired or missing rights block.
 4. **Exact approval check:** the approval is bound to the current version.
 5. **Provider availability:** `AMC_PUBLICATION_MODE` must not be `disabled`.
-6. **Compare-and-set claim:** `PENDING|BLOCKED → ENQUEUED`. Overlapping ticks cannot both claim a job.
+6. **Compare-and-set claim:** `PENDING|BLOCKED → ENQUEUED`, only if the due time is still the one the tick read. Overlapping ticks cannot both claim a job, and a job moved meanwhile is not delivered early.
 7. **Trust-kernel outbox enqueue,** then the `OutboxDispatcher`.
 8. **Adapter:** see [`publishing-providers.md`](publishing-providers.md).
 9. **Read-back, reconciliation and receipts.**

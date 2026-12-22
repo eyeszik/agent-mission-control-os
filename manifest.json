@@ -744,7 +744,7 @@
     },
     {
       "path": "services/langgraph/agency/project_os/publishing.py",
-      "git_blob_sha": "46016433ce8b4f97d87207c378c23c3adf0f35f8"
+      "git_blob_sha": "b64afb4b90e13b0e6a9a7a3c50e8849c59d6b1bc"
     },
     {
       "path": "services/langgraph/agency/project_os/storage.py",
@@ -1004,7 +1004,7 @@
     },
     {
       "path": "services/langgraph/api/routes/project_ops.py",
-      "git_blob_sha": "e6d66af1108f050b8fe8e8445424ac4681425709"
+      "git_blob_sha": "c9e12373147aec15228dee272a37ee5dc8612170"
     },
     {
       "path": "services/langgraph/api/routes/projects.py",
@@ -1176,7 +1176,11 @@
     },
     {
       "path": "services/langgraph/persistence/project_ops.py",
-      "git_blob_sha": "f9e11d1a11aa65827017f718c12ec9b3814bebf4"
+      "git_blob_sha": "cb39d7fffaf23459dd4c19b3e2bb41b0794de6c3"
+    },
+    {
+      "path": "services/langgraph/persistence/project_calendar.py",
+      "git_blob_sha": "5ef7c9e6c4ae3dbd9c3801269878aeb1af49166d"
     },
     {
       "path": "services/langgraph/persistence/projects.py",
