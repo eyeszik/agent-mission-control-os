@@ -3,6 +3,7 @@ from typing import List, Optional
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from services.langgraph.agency.delivery.contract import (
@@ -51,6 +52,9 @@ from services.langgraph.agency.execution.models import (
 from services.langgraph.agency.kernel.lifecycle import release_guard_failures
 from services.langgraph.agency.model_profiles import pin_metadata as pin_model_profile
 from services.langgraph.agency.reliability import IdempotencyStatus, PolicyEffect
+from services.langgraph.agency.skills.marketing import pipeline as method_pipeline
+from services.langgraph.api.routes._project_common import storage_adapter
+from services.langgraph.api.routes.marketing import GUIDABLE_ROLES, method_errors
 from services.langgraph.app.config import execution_mode
 from services.langgraph.app.runtime_support import trust_kernel
 from services.langgraph.persistence.jobs import enqueue_job
@@ -149,6 +153,9 @@ class CreateAgencyRunRequest(BaseModel):
     # Accepted only when AMC_CONTRACT_MODE is shadow or enforce; required in
     # enforce. See agency/delivery/contract.py.
     delivery_contract: Optional[DeliveryContract] = None
+    # Opt-in: saved marketing method briefs of this project whose procedures
+    # guide the stage of their role. Empty changes nothing about the run.
+    method_brief_ids: List[str] = Field(default_factory=list, max_length=method_pipeline.MAX_BRIEFS)
 
 
 class RebindArtifactRequest(BaseModel):
@@ -182,8 +189,24 @@ def _agency_subject_hash(agency_data: dict) -> str:
             "qa_report": agency_data.get("qa_report"),
             "generation_provenance": agency_data.get("generation_provenance", []),
             "degraded": bool(agency_data.get("degraded")),
+            # Only for runs that asked for method guidance, so other hashes do not move.
+            **_guidance_view(agency_data),
         }
     )
+
+
+def _guidance_view(agency_data: dict) -> dict:
+    records = agency_data.get("method_guidance")
+    return {"method_guidance": records} if records else {}
+
+
+@method_errors
+def _pin_method_guidance(principal: Principal, req: CreateAgencyRunRequest) -> list[dict] | JSONResponse:
+    """Checked before anything is reserved, so a refused brief leaves no run behind."""
+    if not req.method_brief_ids:
+        return []
+    return method_pipeline.pin_briefs(principal, req.project_id, req.method_brief_ids, GUIDABLE_ROLES,
+                                      adapter=storage_adapter())
 
 
 def _materialize_workspace_export(*, run_id: str, agency_data: dict) -> dict | None:
@@ -757,10 +780,15 @@ def create_agency_run(
 
     pin, contract = _resolve_contract_pin(req)
     safe_brief = _safe_brief(req)
+    guidance = _pin_method_guidance(principal, req)
+    if isinstance(guidance, JSONResponse):  # a blocked brief: the 409 itself, not a list of pins
+        return guidance
     scope = _idempotency_scope(principal, "agency.create", req.project_id)
     request_payload = {"project_id": req.project_id, "brief": safe_brief}
     if contract is not None:
         request_payload["delivery_contract_hash"] = contract_hash(contract)
+    if guidance:
+        request_payload["method_brief_ids"] = [item["artifact_id"] for item in guidance]
     request_hash = hash_payload(request_payload)
     replay = _reserve_or_replay(scope, idempotency_key, request_hash)
     if replay is not None:
@@ -799,6 +827,8 @@ def create_agency_run(
     if contract is not None:
         metadata["delivery_contract"] = contract.model_dump(mode="json")
         metadata["delivery_contract_hash"] = contract_hash(contract)
+    if guidance:
+        metadata[method_pipeline.METADATA_KEY] = guidance
     run = AgentRun(
         id=run_id,
         tenant_id=principal.tenant_id,
@@ -1064,6 +1094,7 @@ def create_agency_run(
         "degraded": bool(agency_data.get("degraded")),
         "generation_provenance": agency_data.get("generation_provenance", []),
         **_contract_view(pin, agency_data),
+        **_guidance_view(agency_data),
     }
     if not complete_idempotency(scope, idempotency_key, response):
         raise HTTPException(status_code=500, detail="Failed to finalize idempotency record")
@@ -1125,6 +1156,7 @@ def get_agency_run(run_id: str, principal: Principal = Depends(get_principal)):
         "generation_provenance": agency_data.get("generation_provenance", []),
         "proof": get_run_proof_bundle(run_id),
         **_contract_view(pin, agency_data),
+        **_guidance_view(agency_data),
     }
 
 
@@ -1239,6 +1271,7 @@ def rebind_agency_run_artifact(
         "pending_approval": None,
         "degraded": bool(agency_data.get("degraded")),
         "generation_provenance": agency_data.get("generation_provenance", []),
+        **_guidance_view(agency_data),
         "proof": get_run_proof_bundle(run_id),
     }
 
