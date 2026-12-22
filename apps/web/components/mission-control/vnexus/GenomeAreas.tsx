@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { GenomeConstraint, VnexusChromosome } from '@amc/shared';
+import type { GenomeConstraint, ResearchRegeneration, VnexusChromosome } from '@amc/shared';
 import {
   compareVersions,
   createVersion,
   editVersion,
   immuneScan,
   listVersions,
+  researchRegeneration,
   resolveScope,
   revertVersion,
   settleVersion,
@@ -32,6 +33,8 @@ import {
   type ValueRow,
 } from '../../../lib/design/vnexus-editor';
 import { useVnexusStore } from '../../../lib/stores/vnexusStore';
+import { describeFailures, settle, valueOf } from '../../../lib/design/settle';
+import { ResearchHealthLine } from './ResearchAreas';
 import { Badge, Empty, KeyValue, Panel, StatusLine, Swatch, buttonClass, inputClass, short, useAction } from './ui';
 
 function useTarget() {
@@ -41,17 +44,32 @@ function useTarget() {
   return { brandId, scope, scopeRef };
 }
 
+function ResearchCheckLine({ plan }: { plan: ResearchRegeneration }) {
+  const setArea = useVnexusStore((s) => s.setArea);
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-xs text-zinc-400">Cited research</span><ResearchHealthLine plan={plan} />
+      {plan.status === 'REGENERATION_REQUIRED' && <button type="button" className={buttonClass} onClick={() => setArea('governance')}>Review stale research</button>}
+    </div>
+  );
+}
+
 export function OverviewArea() {
   const { brandId, scope, scopeRef } = useTarget();
   const [twin, setTwin] = useState<TwinSnapshot | null>(null);
   const [scan, setScan] = useState<ImmuneScan | null>(null);
   const [resolved, setResolved] = useState<ResolveResponse | null>(null);
+  const [research, setResearch] = useState<ResearchRegeneration | null>(null);
+  const [withheld, setWithheld] = useState<string[]>([]);
   const { state, run, busy } = useAction();
   const load = useCallback(() => run('Loading overview', async () => {
-    const [t, s, r] = await Promise.all([twinSnapshot(brandId), immuneScan(brandId, { scope, scope_ref: scopeRef }),
-      resolveScope(brandId, { scope, scope_ref: scopeRef })]);
-    setTwin(t); setScan(s); setResolved(r);
-  }, () => 'Overview up to date'), [brandId, scope, scopeRef, run]);
+    const [t, s, r, c] = await Promise.all([settle(twinSnapshot(brandId)), settle(immuneScan(brandId, { scope, scope_ref: scopeRef })),
+      resolveScope(brandId, { scope, scope_ref: scopeRef }), settle(researchRegeneration(brandId))]);
+    // The graph-backed sections need tenant-wide access; the resolved genome does not, so it must not disappear with them.
+    const failures = describeFailures({ 'output counts': t, 'consistency scan': s, 'cited research': c });
+    setTwin(valueOf(t)); setScan(valueOf(s)); setResolved(r); setResearch(valueOf(c)); setWithheld(failures);
+    return failures.length;
+  }, (failures) => (failures ? 'Overview partly loaded' : 'Overview up to date')), [brandId, scope, scopeRef, run]);
   useEffect(() => { void load(); }, [load]);
   const colours = Object.entries(resolved?.resolution.values ?? {}).filter(([k, v]) => k.startsWith('visual.color.') && typeof v === 'string');
   return (
@@ -78,6 +96,8 @@ export function OverviewArea() {
           <span className="text-zinc-400">{scan.outputs_scanned} outputs scanned</span>
         </div>
       )}
+      {research && <ResearchCheckLine plan={research} />}
+      {withheld.map((line) => <p key={line} className="text-xs text-amber-300 break-words">{line}</p>)}
     </Panel>
   );
 }

@@ -31,7 +31,7 @@ The repository reported `knowledge_fetching: NOT_AVAILABLE`: a restricted fetch 
 | A05/A06 identity, brand book, design system | Foundry, AVIC, VNEXUS brandbook, `ui_ux` DTCG compiler | A06 PARTIAL (slice 11): a production brand book ships DTCG tokens + CSS compiled from its own approved values by the one token compiler, stored `depends_on` the book; disagreement with the book, missing tokens or later token drift block approval and release. A05 (identity outputs) not re-verified | Components and page composition (`design_system_spec`) are not compiled from the genome yet; the UI does not show the token set; A05 identity validation not re-verified |
 | A07 workspace / deliverables | Project OS `workspace.py`, `foundry.studio.store` | not re-verified | — |
 | A08 digital / marketing production | UCPO (browser QA historically BLOCKED on pinned Chromium) | not re-verified | — |
-| A09 calendar | `project_os/calendar.py` | not re-verified | — |
+| A09 calendar | `project_os/calendar.py`, `persistence/project_ops.py`, `persistence/project_calendar.py` | VERIFIED locally (slice 13), dry-run only: entries carry content, approval, dependencies and the scheduler's own readiness decision; work that has not started can be moved or cancelled; invalidated dependencies block it | Slots cannot be added or removed one by one; planning horizons are a fixed set (direct scheduling has none); content must declare its `depends_on`; ticks are still started by a person (A10) |
 | A10 durable workers | `agency/durable` (`RuntimeActive` false; no deployed worker) | not re-verified | — |
 | A11 governed distribution | ACE gateway, outbox; publication dry-run only | PROVIDER_GAP by design | — |
 | A12 measurements → learning | `LearningLedger`, `NOT_MEASURED` stance | not re-verified | — |
@@ -168,6 +168,23 @@ The handoff page (p23) promised tokens, but none were produced or stored with th
 | Contract | — | Unchanged: no new field or status value | `test_vnexus_contracts.py` | VERIFIED |
 
 Remaining: genome versions approved before slice 3 have no `SUPPORTED_BY` edge at all, so neither the pin nor the output-invalidation path exists for them (their cited research is still re-resolved by production and freshness on every read); invalidation is still applied on request, not by a background worker (A10).
+
+## Slice 13 — A09: a validated, editable content calendar
+
+The calendar and scheduler existed, but the audit found defects that made scheduled work silently wrong, no way to edit work before it blocked, and no view of whether an entry could run. Closed in the existing scheduler and artifact graph: no table, migration, scheduler or approval path added.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_project_calendar_edit.py`) | Status |
+|---|---|---|---|---|
+| Rescheduling at a cancelled time is live work | `project_ops._place_publish_job` | **Defect:** the idempotency key (item, version, time) returned the CANCELLED row, so the item said SCHEDULED and never ran. The row is revived; a time that already ran is refused (409) | `::test_scheduling_again_at_a_cancelled_time_produces_live_work`, `::test_a_time_that_already_ran_is_refused_instead_of_silently_reused` | VERIFIED |
+| Times are instants | `project_ops.utc_iso` | **Defect:** offsets were stored as given and SQLite compared them as text, so work ran hours early or late. Every write and window bound is UTC; plans use the UTC hour; zones must be IANA names | `::test_a_time_with_an_offset_is_due_at_its_instant`, `::test_a_plan_started_with_an_offset_still_uses_the_utc_hour`, `::test_calendar_timezone_must_be_a_real_zone` | VERIFIED |
+| Slots hold matching content, once | `project_ops.available_slot`, `fill_slot`, `release_slot` | **Defects:** any channel's content could take a slot, and a freed slot was lost for good. Channel is checked, filling is compare-and-set, released slots are reusable | `::test_a_slot_only_takes_content_for_its_own_channel`, `::test_moving_between_slots_frees_the_old_one_for_reuse` | VERIFIED |
+| Move and cancel | `project_calendar.move_job`, `cancel_job` | Bound to the due time the operator saw; future times with an offset only; approval kept because the version is unchanged; the tick's claim is pinned to the due time it read | `::test_moving_a_pending_job_changes_when_it_runs_and_keeps_its_approval`, `::test_a_move_is_refused_when_it_is_stale_ambiguous_or_in_the_past`, `::test_a_tick_that_read_the_old_time_cannot_deliver_a_moved_job`, `::test_cancelling_returns_approved_content_to_ready_and_never_runs`, `::test_delivered_work_cannot_be_moved_or_cancelled` | VERIFIED |
+| Readiness is the scheduler's decision | `project_ops._delivery_reasons`, `project_calendar.calendar_entries` | The view and the tick share one function, evaluated at the due time; the publication mode is always shown | `::test_readiness_is_what_the_tick_decides`, `::test_readiness_is_judged_at_the_due_time_not_now`, `::test_an_entry_carries_everything_needed_to_judge_the_work` | VERIFIED |
+| Stale dependencies block | `create_content_item_from_atom(depends_on=)`, `_gate_for` | Content links to the artifacts it was built from in the existing graph; invalidating one blocks the entry and the tick | `::test_invalidating_what_content_was_built_from_blocks_its_calendar_entry`, `::test_content_cannot_depend_on_another_projects_artifact` | VERIFIED |
+| Isolation | project routes | Other projects get 404, other tenants 403 | `::test_edits_and_entries_stay_inside_the_project_and_tenant` | VERIFIED |
+| Contract and UI | `CalendarEntrySchema`, `ScheduledWorkList.tsx` | Zod twin and fixture; the calendar panel lists work with its reasons, and moves or cancels it | `test_project_os_contracts.py`, `calendar-entries.test.tsx` | VERIFIED |
+
+Remaining: rows written with an offset before this slice are not rewritten; a journey step that was cancelled stays cancelled when the same journey is posted again; no live provider exists (A11).
 
 ## Completion levels (this slice)
 

@@ -2,8 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CONTENT_TRANSITIONS, type ContentItem, type ContentState } from '@amc/shared';
-import { getCalendar, transitionContentItem, type CalendarView } from '../../lib/api/projects';
+import {
+  cancelScheduledJob,
+  getCalendar,
+  getCalendarEntries,
+  moveScheduledJob,
+  transitionContentItem,
+  type CalendarEntry,
+  type CalendarView,
+} from '../../lib/api/projects';
 import { useProjectStore } from '../../lib/stores/projectStore';
+import { ScheduledWorkList } from './ScheduledWorkList';
 
 // Operator actions only. Publication states (DUE → VERIFIED) are entered by
 // the scheduler and the publication worker, never by a button.
@@ -38,6 +47,7 @@ function ItemRow({ item, onMove }: { item: ContentItem; onMove: (item: ContentIt
 export function ContentCalendarPanel() {
   const projectId = useProjectStore((state) => state.activeProjectId);
   const [view, setView] = useState<CalendarView | null>(null);
+  const [entries, setEntries] = useState<{ entries: CalendarEntry[]; truncated: boolean }>({ entries: [], truncated: false });
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -46,7 +56,9 @@ export function ContentCalendarPanel() {
       return;
     }
     try {
-      setView(await getCalendar(projectId));
+      const [calendar, scheduled] = await Promise.all([getCalendar(projectId), getCalendarEntries(projectId)]);
+      setView(calendar);
+      setEntries(scheduled);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load calendar');
@@ -71,37 +83,34 @@ export function ContentCalendarPanel() {
     }, 0);
   }, [view]);
 
-  const blocked = useMemo(() => (view?.jobs ?? []).filter((job) => job.status === 'BLOCKED'), [view]);
+  // Counted from readiness, so it always agrees with the reasons listed below it.
+  const blockedCount = useMemo(() => entries.entries.reduce((count, entry) => count + (entry.readiness === 'BLOCKED' ? 1 : 0), 0), [entries]);
 
-  const onMove = async (item: ContentItem, target: ContentState) => {
-    if (!projectId) return;
+  // Approval separation of duties, lifecycle guards and stale edits surface as the server's own message.
+  const run = async (action: Promise<unknown>, fallback: string) => {
     try {
-      await transitionContentItem(projectId, item.content_item_id, target, item.version);
+      await action;
       await refresh();
     } catch (err) {
-      // Approval separation of duties and lifecycle guards surface here.
-      setError(err instanceof Error ? err.message : 'Transition refused');
+      setError(err instanceof Error ? err.message : fallback);
     }
   };
 
   if (!projectId) return null;
+  const onMove = (item: ContentItem, target: ContentState) =>
+    void run(transitionContentItem(projectId, item.content_item_id, target, item.version), 'Transition refused');
+  const onReschedule = (entry: CalendarEntry, scheduledFor: string) =>
+    void run(moveScheduledJob(projectId, entry.job_id, { expectedDueAt: entry.due_at, scheduledFor }), 'Move refused');
+  const onCancel = (entry: CalendarEntry) => void run(cancelScheduledJob(projectId, entry.job_id), 'Cancel refused');
   return (
     <section aria-labelledby="content-calendar-heading" className="bg-zinc-900/40 border border-zinc-800/60 rounded-xl p-3 flex flex-col gap-3 min-h-0">
       <h2 id="content-calendar-heading" className="text-xs font-mono text-zinc-500 uppercase tracking-wider">Content &amp; Calendar</h2>
       {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
       <div className="grid grid-cols-2 gap-2 text-xs">
         <div><p className="text-zinc-500">Next 14 days</p><p className="text-zinc-100 font-mono">{upcomingCount} slots</p></div>
-        <div><p className="text-zinc-500">Blocked jobs</p><p className={`font-mono ${blocked.length ? 'text-amber-300' : 'text-zinc-100'}`}>{blocked.length}</p></div>
+        <div><p className="text-zinc-500">Blocked work</p><p className={`font-mono ${blockedCount ? 'text-amber-300' : 'text-zinc-100'}`}>{blockedCount}</p></div>
       </div>
-      {blocked.length > 0 && (
-        <ul className="text-xs flex flex-col gap-1">
-          {blocked.map((job) => (
-            <li key={job.job_id} className="text-amber-300 font-mono truncate" title={job.block_reasons.join(', ')}>
-              {job.job_kind} · {job.block_reasons.join(', ')}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ScheduledWorkList entries={entries.entries} truncated={entries.truncated} onReschedule={onReschedule} onCancel={onCancel} />
       <ul className="overflow-auto max-h-64">{(view?.items ?? []).map((item) => <ItemRow key={item.content_item_id} item={item} onMove={onMove} />)}</ul>
     </section>
   );

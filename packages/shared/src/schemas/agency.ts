@@ -344,6 +344,17 @@ export const CampaignPackageSchema = z.object({
   agency_operations: AgencyOperationsPackageSchema.optional(),
 });
 
+// What a run did with each attached marketing method brief, per pipeline stage.
+export const MethodGuidanceRecordSchema = z.object({
+  stage: AgencyPipelineStageSchema,
+  brief_artifact_id: z.string(),
+  brief_version: z.number().int(),
+  brief_content_hash: z.string(),
+  method_id: z.string(),
+  status: z.string(),
+  truncated: z.boolean(),
+});
+
 export const GenerationProvenanceSchema = z.object({
   task: z.string(),
   mode: z.enum(['PROVIDER_SUCCESS', 'FALLBACK_DEGRADED', 'VALIDATION_FAILED', 'PROVIDER_FAILED', 'BLOCKED']),
@@ -378,6 +389,9 @@ export const AgencyRunStatusSchema = z.enum([
   'completed',
   'rejected',
   'failed',
+  // A background run is accepted as queued; the last two are not set by the inline path.
+  'queued',
+  'cancelled',
 ]);
 
 export const DispatchPermitSchema = z.object({
@@ -497,6 +511,7 @@ export const AgencyRunSchema = z.object({
   approvals: z.array(ApprovalRequestSchema).optional(),
   degraded: z.boolean().optional(),
   generation_provenance: z.array(GenerationProvenanceSchema).optional(),
+  method_guidance: z.array(MethodGuidanceRecordSchema).optional(),
   delivery: z
     .object({
       campaign_package: CampaignPackageSchema,
@@ -510,6 +525,7 @@ export const AgencyRunSchema = z.object({
 });
 
 export type AgencyPipelineStage = z.infer<typeof AgencyPipelineStageSchema>;
+export type MethodGuidanceRecord = z.infer<typeof MethodGuidanceRecordSchema>;
 export type CampaignBrief = z.infer<typeof CampaignBriefSchema>;
 export type BrandStrategy = z.infer<typeof BrandStrategySchema>;
 export type CreativeConcept = z.infer<typeof CreativeConceptSchema>;

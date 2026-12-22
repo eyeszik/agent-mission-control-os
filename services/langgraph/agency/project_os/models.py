@@ -546,6 +546,44 @@ class ScheduledJob(Contract):
     updated_at: str
 
 
+class CalendarDependency(Contract):
+    artifact_id: str
+    version_ref: str
+    status: str
+    relationship: str
+
+
+class CalendarEntry(Contract):
+    """One scheduled job with everything needed to judge it. Read-only projection; nothing here is stored."""
+
+    job_id: str
+    job_kind: ScheduledJobKind
+    status: ScheduledJobStatus
+    idempotency_key: str
+    due_at: str
+    local_time: str
+    timezone: str
+    calendar_id: Optional[str] = None
+    slot_id: Optional[str] = None
+    content_item_id: Optional[str] = None
+    campaign_id: Optional[str] = None
+    title: Optional[str] = None
+    kind: Optional[ContentKind] = None
+    channel: Optional[str] = None
+    item_state: Optional[ContentState] = None
+    scheduled_version: Optional[int] = None
+    current_version: Optional[int] = None
+    approved_version: Optional[int] = None
+    approval_ref: Optional[str] = None
+    artifact_ref: Optional[str] = None
+    dependencies: tuple[CalendarDependency, ...] = ()
+    evidence_fresh_until: Optional[str] = None
+    readiness: Literal["READY", "BLOCKED", "CLOSED"]
+    readiness_reasons: tuple[str, ...] = ()
+    publication_mode: ProviderMode
+    publication_state: Optional[PublicationState] = None
+
+
 class ScheduleCadence(Contract):
     channel: str
     kind: ContentKind

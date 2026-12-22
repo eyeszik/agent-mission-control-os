@@ -702,6 +702,30 @@ def read_output(principal: Principal, brand_id: str, *, scope: Scope, scope_ref:
     return stored[0], OUTPUTS["preview" if kind == "preview" else kind][2]
 
 
+# Download kind -> (key in the build record's design_system, stored-name suffix, OUTPUTS kind).
+DESIGN_SYSTEM_FILES = {"json": ("tokens", "tokens", "tokens"), "css": ("css", "tokens-css", "tokens_css")}
+
+
+def read_design_system(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, project_id: str,
+                       fmt: str) -> tuple[bytes, str, str]:
+    """(bytes, mime, sha256) of the design system the *current* production build recorded (A06).
+
+    Read through the build record, not by name alone: a later build that produced no tokens leaves the
+    superseded file in storage, and serving it would present tokens the current book does not have.
+    """
+    from services.langgraph.persistence.vnexus import VnexusConflict
+
+    key, suffix, kind = DESIGN_SYSTEM_FILES[fmt]
+    record = get_build(principal, brand_id, scope=scope, scope_ref=scope_ref, project_id=project_id, mode=Mode.PRODUCTION)
+    ref = (record.get("design_system") or {}).get(key)
+    if not ref:
+        raise LookupError("the current production build has no design system")
+    stored = _read(project_id, f"{_base(brand_id, scope, scope_ref, Mode.PRODUCTION)}-{suffix}")
+    if stored is None or hashlib.sha256(stored[0]).hexdigest() != ref["sha256"]:
+        raise VnexusConflict("stored design tokens do not match the current build; rebuild the production book")
+    return stored[0], OUTPUTS[kind][2], ref["sha256"]
+
+
 def freshness(principal: Principal, record: dict[str, Any]) -> dict[str, Any]:
     """Is the build still bound to the current approved genome, the research it cites, and its stored bytes?
 

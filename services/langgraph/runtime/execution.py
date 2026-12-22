@@ -44,11 +44,14 @@ def node_event_payload(node_id: str, delta) -> Optional[dict]:
                 contract_mode=evaluation.get("contract_mode"),
             )
         }
-    if node_id != "creative_concepting":
-        return None
     agency = ((delta.get("extracted_data") or {}).get("agency") or {})
-    corpus = agency.get("design_corpus_provenance")
-    return {"design_corpus": corpus} if corpus else None
+    payload = {}
+    if node_id == "creative_concepting" and agency.get("design_corpus_provenance"):
+        payload["design_corpus"] = agency["design_corpus_provenance"]
+    guided = [r for r in agency.get("method_guidance", []) if r["stage"] == node_id]
+    if guided:
+        payload["method_guidance"] = guided
+    return payload or None
 
 
 def run_pin(record: dict):
