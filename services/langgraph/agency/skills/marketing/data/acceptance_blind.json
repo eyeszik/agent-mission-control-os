@@ -5,6 +5,7 @@
   "notes": [
     "No prompt in the negative, dev or positive draws had been read when this was committed. Only dataset names, field names and row counts were printed.",
     "negative is judged once per router version under test. dev may be read and tuned on.",
+    "Correction before any evaluation: the registry indexed every evals.json prompt, the positive draw included. The registry is now built without the positive draw, so those prompts are unseen by the router.",
     "Bars are the ones data/acceptance.json already set for the corresponding holdout metrics; none is new or lower."
   ],
   "thresholds": {
