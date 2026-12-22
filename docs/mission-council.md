@@ -207,15 +207,13 @@ E2E_BASE_URL=http://127.0.0.1:3000 pnpm --filter @amc/web test:e2e -- missions.s
 
 ## Dependency advisories
 
-CI's `Dependency audit` job runs `pip-audit` over the `council` extra as well as the base install. Any known vulnerability in either tree fails the job, with one temporary exception in the council audit:
+CI's `Dependency audit` job runs `pip-audit` over the `council` extra as well as the base install. Any known vulnerability in either tree fails the job, with one exception, which applies to the council step only:
 
-| Package | Ignored advisory | Why it cannot be reached | Remove when |
+| Package | Advisory | Why it is ignored | Remove when |
 | --- | --- | --- | --- |
-| pillow 13.0.0 | CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9) | The flaw is a crash in `ImageMath` divide and modulo. On 2026-12-22 a search of the full `dev,council` install (168 packages) and of this repository found no use of `ImageMath` outside Pillow itself. 13.0.0 is the latest release, and older ones have this flaw and more. | A Pillow release fixes it: raise the pin in `constraints-council.txt` and delete `--ignore-vuln` from `ci.yml` in the same change. |
+| pillow 13.0.0 | CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9) | `ImageMath` integer divide or modulo of `INT32_MIN` by `-1` crashes the process. As of 2026-12-22 no fixed release exists, and 12.3.0 has the same advisory plus others. The council cannot reach it: nothing in this repository uses `ImageMath`, and of the 147 packages pinned in `constraints-council.txt` only Pillow itself contains it. | A fixed Pillow is released: raise the pin and delete the `--ignore-vuln` flag in `ci.yml`. If any code starts using `ImageMath`, this reason no longer holds. |
 
-Do not add code that uses `ImageMath` while this ignore exists. The base install's audit ignores nothing.
-
-Earlier versions of the job ignored six IDs. All six are gone:
+Earlier versions of the job ignored six other IDs. All six are gone:
 
 | Package | Advisory | Why it no longer needs an ignore |
 | --- | --- | --- |

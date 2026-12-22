@@ -895,9 +895,9 @@ jobs:
           python -m pip_audit
 
       # The optional council extra (CrewAI, AutoGen, MCP), resolved through
-      # constraints-council.txt. Every advisory in this tree fails the job except the one ignored
-      # below: Pillow CVE-2026-137940 has no fixed release, and nothing installed here calls ImageMath.
-      # Temporary: remove it when a fixed Pillow is pinned (docs/mission-council.md, "Dependency advisories").
+      # constraints-council.txt. Every advisory in this tree fails the job except the one
+      # ignored below: Pillow's ImageMath crash has no fixed release and nothing here calls ImageMath. Delete the
+      # flag once a fixed Pillow is pinned (docs/mission-council.md, "Dependency advisories").
       - name: Audit the optional council extra
         run: |
           python -m pip install -e "./services/langgraph[dev,council]" -c services/langgraph/constraints-council.txt
