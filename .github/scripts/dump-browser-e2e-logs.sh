@@ -21,9 +21,11 @@ mkdir -p ci-diagnostics
     timeout 10s docker ps -a --format '{{.Names}} {{.Status}}' || true
   fi
 
-  for service in backend frontend; do
-    printf '\n===== %s (last 500 redacted lines) =====\n' "$service"
+  for service in backend frontend worker; do
     log="/tmp/amc-${service}.log"
+    # Only the background-mode job starts a worker.
+    [[ "$service" != worker || -e "$log" ]] || continue
+    printf '\n===== %s (last 500 redacted lines) =====\n' "$service"
     if [[ -r "$log" ]]; then
       # Redact before tailing so a private key crossing the tail boundary is removed.
       redact < "$log" | tail -n 500 || true
