@@ -110,7 +110,7 @@ def _render_fn(work_dir: Path):
 # 2/255 per channel on ~1% of pixels (soft blurs, gradients). Within this tolerance a stored preview of the same SVG
 # is reused, so identical inputs stay idempotent; anything larger is a real change.
 RENDER_TOLERANCE = 2
-TELEMETRY_ONLY = frozenset({"render_variance_vs_stored", "renderer_status"})
+TELEMETRY_ONLY = frozenset({"render_variance_vs_stored", "renderer_status", "renderer_findings"})
 
 
 def _produce(scene: SceneIR, intent: IntentIR, brand: BrandIR, work_dir: Path, *, parent_svg: Optional[str] = None,
@@ -152,7 +152,14 @@ def _produce(scene: SceneIR, intent: IntentIR, brand: BrandIR, work_dir: Path, *
                 scene, text, png_bytes, report = o.scene, o.svg_text or text, o.png, o.report or report
         metrics["missing_evidence"] = list(missing)
     metrics["repair_success_rate"] = (round(sum(x["accepted"] for x in repairs) / len(repairs), 3) if repairs else None)
+    if r["findings"]:
+        metrics["renderer_findings"] = list(r["findings"])
     return scene, text, png_bytes, report, repairs, {**metrics, "renderer_status": r["status"]}
+
+
+def _render_reasons(metrics: dict) -> list[str]:
+    """Why the renderer produced nothing (exit code, crash, capacity); empty when it rendered."""
+    return [f"RENDER_{metrics['renderer_status']}:{finding}" for finding in metrics.get("renderer_findings", [])]
 
 
 def compile_asset(principal: Principal, project_id: str, req: AssetRequirement, *, brand: BrandIR, style_profile: str,
@@ -207,7 +214,8 @@ def compile_asset(principal: Principal, project_id: str, req: AssetRequirement, 
     if not passed and get_artifact(_artifact_id(project_id, req.asset_id, "svg")) is not None:
         # Never replace an existing head with a failed candidate: report it and keep the parent.
         return {"status": "REJECTED", "parent_kept": True, "evaluation": report.model_dump(mode="json"), "coverage": coverage,
-                "repairs": repairs, "reasons": [f"{c.check}:{c.result.value}" for c in report.failures()] +
+                "repairs": repairs, "reasons": _render_reasons(metrics) +
+                [f"{c.check}:{c.result.value}" for c in report.failures()] +
                 [f"UNMAPPED:{u}" for u in coverage["unmapped"]]}
     entries: dict[str, dict] = {}
     entries["intent"] = _put(principal, project_id, req.asset_id, "intent", _json({"requirement": req.model_dump(mode="json"),
@@ -246,6 +254,7 @@ def compile_asset(principal: Principal, project_id: str, req: AssetRequirement, 
     }), adapter=adapter, depends_on=(entries["evaluation"]["artifact_id"],))
     return {"status": status, "asset_id": req.asset_id, "candidate": candidate.model_dump(mode="json"),
             "evaluation": report.model_dump(mode="json"), "coverage": coverage, "repairs": repairs, "metrics": metrics,
+            **({"reasons": _render_reasons(metrics)} if status == "BLOCKED" else {}),
             "artifacts": {k: {f: v[f] for f in ("artifact_id", "version", "action", "sha256", "role", "file")}
                           for k, v in entries.items()}}
 
@@ -322,7 +331,8 @@ def edit_asset(principal: Principal, project_id: str, asset_id: str, *, op: str,
     child, text, png_bytes, report, repairs, metrics = _produce(child, intent, brand, work_dir / f"edit-{child.scene_hash[:12]}",
                                                           parent_svg=parent_svg)
     if not report.passed or png_bytes is None:
-        return {"status": "REJECTED", "reasons": [f"{c.check}:{c.result.value}" for c in report.failures()] or ["NOT_RENDERED"],
+        return {"status": "REJECTED", "reasons": _render_reasons(metrics) + [f"{c.check}:{c.result.value}" for c in report.failures()]
+                or ["NOT_RENDERED"],
                 "evaluation": report.model_dump(mode="json"), "repairs": repairs, "parent_kept": True}
     edit_record = {"op": op, "parent_svg_sha256": heads["svg"], "transformations": [r.model_dump(mode="json") for r in records]}
     try:
@@ -391,7 +401,8 @@ def recompile_asset(principal: Principal, project_id: str, asset_id: str, *, ada
     scene2, text, png_bytes, report, repairs, metrics = _produce(scene, intent, brand, work_dir / f"recompile-{scene.scene_hash[:12]}",
                                                                  stored=stored)
     if not report.passed or png_bytes is None:
-        return {"status": "REJECTED", "reasons": [f"{c.check}:{c.result.value}" for c in report.failures()] or ["NOT_RENDERED"],
+        return {"status": "REJECTED", "reasons": _render_reasons(metrics) + [f"{c.check}:{c.result.value}" for c in report.failures()]
+                or ["NOT_RENDERED"],
                 "evaluation": report.model_dump(mode="json"), "repairs": repairs}
     try:
         e = _commit(principal, project_id, asset_id, intent=intent, scene=scene2, text=text, png_bytes=png_bytes, report=report,
