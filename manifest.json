@@ -1520,7 +1520,7 @@
     },
     {
       "path": "services/langgraph/agency/obscura_runtime.py",
-      "git_blob_sha": "3670f287fb003cb011530a602a47907ba8462053"
+      "git_blob_sha": "efcdf85ea6e98ce611feab5b7f99bd3604d185a1"
     },
     {
       "path": "scripts/acceptance/discover.py",
