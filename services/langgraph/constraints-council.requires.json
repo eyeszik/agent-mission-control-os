@@ -5,7 +5,7 @@
   "os_name": "posix",
   "platform_machine": "x86_64",
   "platform_python_implementation": "CPython",
-  "platform_release": "6.18.44-fc-v2771",
+  "platform_release": "6.18.44-fc-v3140",
   "platform_system": "Linux",
   "platform_version": "#1 SMP PREEMPT_DYNAMIC @0",
   "python_full_version": "3.11.18",
@@ -1048,7 +1048,7 @@
     "sphinx; extra == \"doc\"",
     "sphinx_book_theme; extra == \"doc\""
    ],
-   "version": "2.2.0"
+   "version": "2.2.2"
   },
   "markdown-it-py": {
    "requires": [
@@ -1125,7 +1125,7 @@
     "pytest-timeout ; extra == \"testing\"",
     "sphinx-book-theme ; extra == \"rtd\""
    ],
-   "version": "0.7.0"
+   "version": "0.8.0"
   },
   "mdurl": {
    "requires": [],
@@ -1189,7 +1189,7 @@
    "requires": [
     "typing-extensions>=4.5.0"
    ],
-   "version": "1.46.1"
+   "version": "1.46.2"
   },
   "opentelemetry-exporter-http-transport": {
    "requires": [
@@ -1197,59 +1197,59 @@
     "requests~=2.25; extra == 'requests'",
     "urllib3>=1.26; extra == 'urllib3'"
    ],
-   "version": "0.67b1"
+   "version": "0.67b2"
   },
   "opentelemetry-exporter-otlp-common": {
    "requires": [
-    "opentelemetry-exporter-http-transport==0.67b1; extra == 'http'",
-    "opentelemetry-sdk~=1.46.1"
+    "opentelemetry-exporter-http-transport==0.67b2; extra == 'http'",
+    "opentelemetry-sdk~=1.46.2"
    ],
-   "version": "0.67b1"
+   "version": "0.67b2"
   },
   "opentelemetry-exporter-otlp-proto-common": {
    "requires": [
-    "opentelemetry-proto==1.46.1"
+    "opentelemetry-proto==1.46.2"
    ],
-   "version": "1.46.1"
+   "version": "1.46.2"
   },
   "opentelemetry-exporter-otlp-proto-http": {
    "requires": [
     "googleapis-common-protos~=1.52",
     "opentelemetry-api~=1.15",
     "opentelemetry-exporter-credential-provider-gcp>=0.59b0; extra == 'gcp-auth'",
-    "opentelemetry-exporter-http-transport[requests]==0.67b1",
-    "opentelemetry-exporter-http-transport[requests]==0.67b1; extra == 'requests'",
-    "opentelemetry-exporter-otlp-common==0.67b1",
-    "opentelemetry-exporter-otlp-proto-common==1.46.1",
-    "opentelemetry-proto==1.46.1",
-    "opentelemetry-sdk~=1.46.1",
+    "opentelemetry-exporter-http-transport[requests]==0.67b2",
+    "opentelemetry-exporter-http-transport[requests]==0.67b2; extra == 'requests'",
+    "opentelemetry-exporter-otlp-common==0.67b2",
+    "opentelemetry-exporter-otlp-proto-common==1.46.2",
+    "opentelemetry-proto==1.46.2",
+    "opentelemetry-sdk~=1.46.2",
     "requests~=2.7",
     "requests~=2.7; extra == 'requests'",
     "typing-extensions>=4.5.0"
    ],
-   "version": "1.46.1"
+   "version": "1.46.2"
   },
   "opentelemetry-proto": {
    "requires": [
     "protobuf<8.0,>=5.0"
    ],
-   "version": "1.46.1"
+   "version": "1.46.2"
   },
   "opentelemetry-sdk": {
    "requires": [
-    "opentelemetry-api==1.46.1",
-    "opentelemetry-configuration==0.67b1; extra == 'file-configuration'",
-    "opentelemetry-semantic-conventions==0.67b1",
+    "opentelemetry-api==1.46.2",
+    "opentelemetry-configuration==0.67b2; extra == 'file-configuration'",
+    "opentelemetry-semantic-conventions==0.67b2",
     "typing-extensions>=4.5.0"
    ],
-   "version": "1.46.1"
+   "version": "1.46.2"
   },
   "opentelemetry-semantic-conventions": {
    "requires": [
-    "opentelemetry-api==1.46.1",
+    "opentelemetry-api==1.46.2",
     "typing-extensions>=4.5.0"
    ],
-   "version": "0.67b1"
+   "version": "0.67b2"
   },
   "ormsgpack": {
    "requires": [],
@@ -1498,7 +1498,7 @@
   },
   "pyyaml": {
    "requires": [],
-   "version": "6.0.3"
+   "version": "6.0.5"
   },
   "referencing": {
    "requires": [
@@ -1708,7 +1708,7 @@
   },
   "uv": {
    "requires": [],
-   "version": "0.13.15"
+   "version": "0.14.0"
   },
   "uvicorn": {
    "requires": [
