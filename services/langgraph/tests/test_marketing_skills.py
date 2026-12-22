@@ -21,9 +21,11 @@ from services.langgraph.agency.kernel.roles import ROLE_REGISTRY, RoleContractEr
 from services.langgraph.agency.skills import dispatcher
 from services.langgraph.agency.skills.dispatcher import SkillDispatchError
 from services.langgraph.agency.skills.marketing import cases as cases_mod
-from services.langgraph.agency.skills.marketing import cli, context, registry, source
-from services.langgraph.agency.skills.marketing.evaluation import ACCEPTANCE_PATH, evaluate
+from services.langgraph.agency.skills.marketing import blind, cli, context, domain, registry, router, source
+from services.langgraph.agency.skills.marketing.evaluation import ACCEPTANCE_PATH, evaluate, evaluate_blind
 from services.langgraph.agency.skills.marketing.router import RoutingRequest, route_marketing_methods
+
+WHEELS_ENV = "AMC_MARKETING_BLIND_WHEELS"
 
 PREFIX = source.PACI_UPSTREAM_PREFIX
 COPY_PROMPT = ("Write homepage copy for a SaaS tool that automates employee onboarding for HR directors. "
@@ -358,10 +360,61 @@ def test_routing_meets_frozen_threshold(routing_report, threshold):
     assert routing_report[threshold]["status"] == "PASS", routing_report[threshold]
 
 
-@pytest.mark.xfail(strict=True, reason="Known FAIL: non-marketing abstention 0.545 < frozen 0.75 on the holdouts. "
-                   "Not re-tuned against holdouts; needs a new unread holdout set. See docs/marketing-skills.md.")
 def test_routing_abstains_on_non_marketing_prompts(routing_report):
     assert routing_report["G03.none.abstention_rate"]["status"] == "PASS"
+
+
+# --------------------------------------------------------------------------- domain gate and unseen draws
+
+
+@pytest.fixture(scope="module")
+def unseen_report():
+    wheels = os.environ.get(WHEELS_ENV, "").strip() or None
+    return {t["id"]: t for t in evaluate_blind(wheels)["thresholds"]}
+
+
+def test_gate_rejects_a_request_the_ranking_alone_accepted():
+    """A tuning `none` prompt: its words score past ABSTAIN_BELOW on ranking alone."""
+    text = "Write a SQL query that returns the top 10 customers by total order value."
+    result = route_marketing_methods(RoutingRequest(objective=text, identity_ready=True))
+    assert result.ranked[0][1] >= router.ABSTAIN_BELOW
+    assert result.status == "NO_MATCH"
+
+
+@pytest.mark.parametrize("draw", ["blind", "confirm"])
+def test_unseen_marketing_prompts_still_route(unseen_report, draw):
+    assert unseen_report[f"G03.{draw}.positive.top3_recall"]["status"] == "PASS"
+    assert unseen_report[f"G03.{draw}.positive.top1_accuracy"]["status"] == "PASS"
+
+
+@pytest.mark.skipif(not os.environ.get("AMC_MARKETING_BLIND_WHEELS"), reason="pinned dataset wheels not supplied")
+@pytest.mark.parametrize("draw", ["blind", "confirm"])
+def test_unseen_non_marketing_prompts_are_rejected(unseen_report, draw):
+    assert unseen_report[f"G03.{draw}.none.abstention_rate"]["status"] == "PASS", unseen_report
+
+
+def test_unseen_draws_are_disjoint_and_held_out_of_the_index():
+    cases = blind.load_blind()
+
+    def hashes(entries):
+        return {c["prompt_sha256"] for c in entries}
+
+    assert hashes(cases["negative"]).isdisjoint(hashes(cases["dev"]))
+    assert hashes(cases["positive"]).isdisjoint(hashes(cases["confirm"]["positive"]))
+    held = frozenset(hashes(cases["positive"]))
+    indexed = router._index(held).docs
+    assert any(indexed[m] != router._index().docs[m] for m in indexed)
+
+
+@pytest.mark.parametrize("loader,path", [(blind.load_blind, blind.BLIND_PATH),
+                                         (domain.load_background, domain.BACKGROUND_PATH)])
+def test_tampered_gate_data_is_rejected(tmp_path, loader, path):
+    body = json.loads(path.read_text())
+    body["schema_note"] = "edited"
+    bad = tmp_path / path.name
+    bad.write_text(json.dumps(body))
+    with pytest.raises(RuntimeError, match="seal mismatch"):
+        loader(bad)
 
 
 # --------------------------------------------------------------------------- CLI

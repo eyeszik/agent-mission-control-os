@@ -83,10 +83,10 @@ def _context(args: argparse.Namespace) -> int:
 
 
 def _blind_set(args: argparse.Namespace) -> int:
-    from services.langgraph.agency.skills.marketing import blind
+    from services.langgraph.agency.skills.marketing import blind, domain
 
     cases, background = blind.build_blind(args.source, args.wheels)
-    built = [(blind.render(cases), blind.BLIND_PATH), (blind.render(background), blind.BACKGROUND_PATH)]
+    built = [(blind.render(cases), blind.BLIND_PATH), (blind.render(background), domain.BACKGROUND_PATH)]
     return max(_write_or_check(text, path, args.check) for text, path in built)
 
 

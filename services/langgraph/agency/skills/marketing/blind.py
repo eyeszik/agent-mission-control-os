@@ -29,7 +29,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
-from services.langgraph.agency.skills.marketing.domain import BACKGROUND_PATH, BACKGROUND_SCHEMA
+from services.langgraph.agency.skills.marketing.domain import BACKGROUND_SCHEMA
 from services.langgraph.agency.skills.marketing.router import tokenize
 from services.langgraph.agency.skills.marketing.source import (
     DATA_DIR,
