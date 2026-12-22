@@ -106,6 +106,9 @@ def build_fixture() -> dict:
         "PublicationAttempt": m.PublicationAttempt(attempt_id="pa1", tenant_id="t1", project_id="p1", job_id="j1", content_item_id="ci1", provider="dry-run",
                                                    mode="DRY_RUN", state="VERIFIED", request_hash=H, idempotency_key="k", external_ref="dryrun:x",
                                                    readback={"request_hash": H}, created_at=T, updated_at=T),
+        "ChannelEligibility": m.ChannelEligibility(channel="linkedin", eligible=False, requirements=(
+            m.LiveRequirement(requirement="CONSENT", met=True, detail="public channel"),
+            m.LiveRequirement(requirement="PROVIDER", met=False, detail="no reviewed live provider installed"))),
         "PublicationReceipt": m.PublicationReceipt(receipt_id="rc1", attempt_id="pa1", tenant_id="t1", project_id="p1", kind="observation",
                                                    payload={"matches": True}, receipt_hash=H, created_at=T),
         "MemoryRecord": m.MemoryRecord(memory_id="mem1", tenant_id="t1", project_id="p1", scope="M1_BRAND_CANON", authority="BRAND_CANON", subject_key="brand.tagline",

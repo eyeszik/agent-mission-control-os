@@ -37,9 +37,28 @@ A read-back that does not match the request hash fails the attempt.
 
 ## What ships
 
-- **`DryRunProvider`** implements the whole contract in process, including idempotent dedup and read-back. A dry run proves the path. It **does not** move the content item to PUBLISHED, and its event says `dry_run: true`.
+- **`DryRunProvider`** implements the whole contract, including idempotent dedup, read-back and withdrawal. The scheduler gives it the tenant's durable sandbox (`persistence/publication_sandbox.py`, table `action_sandbox_effects`), so the read-back comes from storage and any process can repeat it. A dry run proves the path. It **does not** move the content item to PUBLISHED, and its event says `dry_run: true`.
 - **The live provider registry ships empty.** `AMC_PUBLICATION_MODE=live` resolves to no provider unless reviewed code registers one, and production config already rejects `live`.
 - `GET /projects/{id}/publications` lists attempts and receipts and reports `DRY_RUN_ONLY` while no live provider exists.
+
+## Live eligibility
+
+`GET /projects/{id}/publications` returns `live_eligibility` for each channel the project has content for. It is separate from readiness: an entry can be ready for a dry run while its channel cannot publish.
+
+| Requirement | Met when |
+|---|---|
+| `MODE` | `AMC_PUBLICATION_MODE=live` (production configuration rejects this) |
+| `PROVIDER` | a reviewed live provider is registered |
+| `QUALIFICATION` | that provider passed every check of `distribution.qualify_provider` |
+| `DESTINATION` | the account it publishes to is named; the dispatch permit records it |
+| `SCOPES` | every required scope is granted |
+| `RATE_LIMIT` | a daily limit is set; the scheduler enforces it across the whole provider account |
+| `CONSENT` | the channel is public. Email, SMS, WhatsApp and push never pass, because no consent records exist |
+| `MONITORING`, `RECOVERY`, `REVIEW` | a reference to each is recorded |
+
+The last seven come from a `distribution.LiveProfile` that reviewed code registers next to the provider. None ships, and no setting or request can create one. `resolve_provider` refuses a live channel while any is missing. Live also refuses content nobody has written yet (`CONTENT_NOT_AUTHORED`) and paid placements (`PAID_PLACEMENT_NOT_AUTHORIZED`).
+
+`qualify_provider` drives the contract against the provider's own **sandbox**: an unknown key is absent, invalid content is refused, sending twice makes one post, the read-back matches, and withdrawal really removes it. It refuses to run against a live provider.
 
 ## Activating a real provider: EXTERNAL_ACTIVATION_REQUIRED
 
@@ -54,7 +73,8 @@ A read-back that does not match the request hash fails the attempt.
    - token rotation and rate limits;
    - allowlists and the kill switch;
    - reconciliation.
-4. Register the provider in `publishing._LIVE_PROVIDERS` through a reviewed change, then lift the production readiness rule for that channel.
+4. Run `qualify_provider` against the provider's sandbox, and record the result in a `LiveProfile`.
+5. Register the provider in `publishing._LIVE_PROVIDERS` and the profile in `publishing._LIVE_PROFILES` through a reviewed change, then lift the production readiness rule for that channel.
 
 ## Paid media: IMPLEMENTED_FAIL_CLOSED
 

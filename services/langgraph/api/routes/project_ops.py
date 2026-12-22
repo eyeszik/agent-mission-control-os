@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from services.langgraph.agency.project_os.calendar import ForecastInput, forecast_supply
 from services.langgraph.agency.project_os.content import exhaustion_map, derive_variant
 from services.langgraph.agency.project_os.models import ScheduleCadence
-from services.langgraph.agency.project_os.publishing import provider_capabilities
+from services.langgraph.agency.project_os.publishing import live_eligibility, provider_capabilities
 from services.langgraph.agency.project_os.vocabulary import ActivityType, ContentKind, ContentState
 from services.langgraph.api.routes._project_common import authorize_project_access, domain_errors, storage_adapter
 from services.langgraph.persistence.project_calendar import calendar_entries, cancel_job, move_job
@@ -405,5 +405,6 @@ def publications(project_id: str, content_item_id: Optional[str] = None, princip
     attempts = list_publication_attempts(project_id, content_item_id=content_item_id)
     return {
         "capabilities": provider_capabilities(),
+        "live_eligibility": [_dump(live_eligibility(channel)) for channel in sorted({i.channel for i in list_content_items(project_id)})],
         "attempts": [{**_dump(a), "receipts": _dump(list_publication_receipts(a.attempt_id))} for a in attempts],
     }

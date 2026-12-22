@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from _project_os_support import as_user, client, export_root, new_project  # noqa: F401
-from services.langgraph.agency.project_os import publishing
+from services.langgraph.agency.project_os import distribution, publishing
 from services.langgraph.agency.project_os.content import ContentLineageError, assert_lineage, derive_variant, evidence_for
 from services.langgraph.agency.project_os.publishing import ProviderResult, ProviderUncertain
 from services.langgraph.agency.project_os.vocabulary import ProviderMode
@@ -172,6 +172,7 @@ def test_forecast_reports_unknown_costs_instead_of_inventing_them():
 
 def _scheduled(monkeypatch, pid: str, *, when: datetime) -> dict:
     item = _item(pid, _atom(pid)["atom_id"])
+    client.post(f"/projects/{pid}/content/items/{item['content_item_id']}/revise", json={"expected_version": 1, "body_patch": {"hook": "Roasted this morning."}})
     _approve(monkeypatch, pid, item["content_item_id"])
     job = client.post(f"/projects/{pid}/content/items/{item['content_item_id']}/schedule", json={"scheduled_for": when.isoformat()})
     assert job.status_code == 201, job.text
@@ -239,7 +240,7 @@ def test_revising_scheduled_content_cancels_the_stale_job(monkeypatch):
     pid = new_project()["project_id"]
     sched = _scheduled(monkeypatch, pid, when=datetime.now(timezone.utc) + timedelta(hours=2))
     item_id = sched["item"]["content_item_id"]
-    client.post(f"/projects/{pid}/content/items/{item_id}/revise", json={"expected_version": 1, "body_patch": {"cta": "Buy"}})
+    client.post(f"/projects/{pid}/content/items/{item_id}/revise", json={"expected_version": 2, "body_patch": {"cta": "Buy"}})
     jobs = client.get(f"/projects/{pid}/calendar").json()["jobs"]
     assert jobs[0]["status"] == "CANCELLED" and jobs[0]["block_reasons"] == ["CONTENT_REVISED"]
 
@@ -283,9 +284,18 @@ class _FakeLive:
         return False
 
 
-def _live(monkeypatch, provider: _FakeLive) -> None:
+LIVE_PROFILE = distribution.LiveProfile(
+    destination_ref="linkedin:org:test", required_scopes=("w_organization_social",), granted_scopes=("w_organization_social",),
+    max_per_day=100_000, monitoring_ref="test", recovery_ref="test", reviewed_by="reviewer-1",
+    qualification=distribution.Qualification(provider="fake-live", checks={name: True for name in distribution.CHECKS}),
+)
+
+
+def _live(monkeypatch, provider: _FakeLive, profile: distribution.LiveProfile | None = LIVE_PROFILE) -> None:
     monkeypatch.setenv("AMC_PUBLICATION_MODE", "live")
     monkeypatch.setitem(publishing._LIVE_PROVIDERS, "linkedin", provider)
+    if profile is not None:
+        monkeypatch.setitem(publishing._LIVE_PROFILES, "linkedin", profile)
 
 
 def test_live_path_publishes_verifies_and_moves_lifecycle(monkeypatch):

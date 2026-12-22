@@ -12,7 +12,7 @@ may or may not have happened (timeout, dropped connection); it is resolved by
 
 The only provider shipped is :class:`DryRunProvider`. ``AMC_PUBLICATION_MODE``
 ``live`` resolves to *no* provider unless one has been registered by reviewed
-code, and production configuration already rejects ``live`` outright
+code together with a ``distribution.LiveProfile`` that meets every requirement, and production configuration already rejects ``live`` outright
 (``app/config.py``). Nothing here can make an unavailable provider look active.
 """
 
@@ -20,8 +20,10 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
-from typing import Any, Mapping, Optional, Protocol
+from typing import Any, Mapping, MutableMapping, Optional, Protocol
 
+from .distribution import LiveProfile, channel_eligibility, live_requirements
+from .models import ChannelEligibility
 from .vocabulary import PUBLICATION_TRANSITIONS, ProviderMode, PublicationState, can_transition
 from .workspace import canonical_json, sha256_bytes
 
@@ -82,7 +84,8 @@ class PublicationProvider(Protocol):
 class DryRunProvider:
     """Exercises the full contract without leaving the process.
 
-    It "publishes" into an in-memory ledger keyed by idempotency key, so a
+    It "publishes" into a ledger keyed by idempotency key (in memory here; the
+    scheduler passes the durable ``persistence.publication_sandbox``), so a
     repeated publish is deduplicated exactly as a real idempotent provider
     must be, and ``verify`` reads back what was recorded.
     """
@@ -90,7 +93,7 @@ class DryRunProvider:
     name: str = "dry-run"
     mode: ProviderMode = ProviderMode.DRY_RUN
     max_body_chars: int = 20_000
-    ledger: dict[str, ProviderResult] = field(default_factory=dict)
+    ledger: MutableMapping[str, ProviderResult] = field(default_factory=dict)
 
     def prepare(self, request: PublicationRequest) -> dict[str, Any]:
         return {
@@ -129,11 +132,16 @@ class DryRunProvider:
         return ProviderResult(external_ref=external_ref, observed={"request_hash": prepared["request_hash"]})
 
     def remove(self, external_ref: str) -> bool:
-        return any(result.external_ref == external_ref for result in self.ledger.values())
+        """Withdraw it, so a later read-back no longer finds it. False when there was nothing to withdraw."""
+        keys = [key for key, result in self.ledger.items() if result.external_ref == external_ref]
+        for key in keys:
+            del self.ledger[key]
+        return bool(keys)
 
 
 # Live providers must be installed by reviewed code. The registry ships empty.
 _LIVE_PROVIDERS: dict[str, PublicationProvider] = {}
+_LIVE_PROFILES: dict[str, LiveProfile] = {}
 _DRY_RUN = DryRunProvider()
 
 
@@ -154,10 +162,23 @@ def publication_unavailable_reason(channel: str) -> Optional[str]:
     provider = _LIVE_PROVIDERS.get(channel)
     if provider is None or provider.mode is not ProviderMode.LIVE:
         return f"no reviewed live provider installed for channel {channel!r}"
-    return None
+    unmet = [r.requirement for r in live_requirements(channel, provider, _LIVE_PROFILES.get(channel)) if not r.met]
+    return f"live requirements not met: {', '.join(unmet)}" if unmet else None
 
 
-def resolve_provider(channel: str) -> PublicationProvider:
+def live_eligibility(channel: str) -> ChannelEligibility:
+    """Whether ``channel`` could publish for real, and what is missing. Independent of whether a dry run is ready."""
+    return channel_eligibility(channel, _LIVE_PROVIDERS.get(channel), _LIVE_PROFILES.get(channel), mode=publication_mode())
+
+
+def live_profile(channel: str) -> Optional[LiveProfile]:
+    return _LIVE_PROFILES.get(channel)
+
+
+def resolve_provider(channel: str, *, read_only: bool = False) -> PublicationProvider:
+    """``read_only`` is for reading back work that was already sent: losing eligibility must not hide its outcome."""
+    if read_only and publication_mode() is ProviderMode.LIVE and channel in _LIVE_PROVIDERS:
+        return _LIVE_PROVIDERS[channel]
     reason = publication_unavailable_reason(channel)
     if reason is not None:
         raise PublicationBlocked(reason)

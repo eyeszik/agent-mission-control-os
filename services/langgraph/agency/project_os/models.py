@@ -597,6 +597,25 @@ class ScheduleCadence(Contract):
 # --------------------------------------------------------------------------
 
 
+LiveRequirementName = Literal[
+    "MODE", "PROVIDER", "QUALIFICATION", "DESTINATION", "SCOPES", "RATE_LIMIT", "CONSENT", "MONITORING", "RECOVERY", "REVIEW",
+]
+
+
+class LiveRequirement(Contract):
+    requirement: LiveRequirementName
+    met: bool
+    detail: str
+
+
+class ChannelEligibility(Contract):
+    """Whether a channel could publish for real. Never implied by a dry run being ready."""
+
+    channel: str
+    eligible: bool
+    requirements: tuple[LiveRequirement, ...]
+
+
 class PublicationAttempt(Contract):
     attempt_id: str
     tenant_id: str

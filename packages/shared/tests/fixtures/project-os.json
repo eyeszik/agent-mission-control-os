@@ -238,6 +238,22 @@
       }
     ]
   },
+  "ChannelEligibility": {
+    "channel": "linkedin",
+    "eligible": false,
+    "requirements": [
+      {
+        "detail": "public channel",
+        "met": true,
+        "requirement": "CONSENT"
+      },
+      {
+        "detail": "no reviewed live provider installed",
+        "met": false,
+        "requirement": "PROVIDER"
+      }
+    ]
+  },
   "ContentAtom": {
     "atom_id": "at1",
     "campaign_id": null,
