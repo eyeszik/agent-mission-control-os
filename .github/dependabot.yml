@@ -146,6 +146,14 @@ updates:
     ignore:
       - dependency-name: "@playwright/test"
         versions: [">=1.66"]
+    # Remotion refuses to load when two of its versions are bundled together, so #466 (remotion
+    # alone) and #470 (@remotion/player alone) each broke the Rendering adapters job. Update the
+    # family in one PR.
+    groups:
+      remotion:
+        patterns:
+          - "remotion"
+          - "@remotion/*"
 
   # =========================================================
   # 4. AISL PROXY — STANDALONE NPM

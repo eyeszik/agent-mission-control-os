@@ -35,12 +35,12 @@ from .contracts import SourceFile, SourceTreeManifest, WebsiteIR
 # Exact versions, as pinned in apps/web/package.json and installed by the workspace lockfile.
 # The build verifies the installed packages match before it runs anything.
 DEPENDENCIES = {
-    "next": "16.5.1",
+    "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
 }
 DEV_DEPENDENCIES = {
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
 }

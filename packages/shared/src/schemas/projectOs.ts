@@ -714,6 +714,42 @@ export const ScheduledJobSchema = z
   })
   .strict();
 
+export const CalendarDependencySchema = z
+  .object({ artifact_id: z.string(), version_ref: z.string(), status: z.string(), relationship: z.string() })
+  .strict();
+
+/** One scheduled job with everything needed to judge it. READY means the scheduler would run it when due, in `publication_mode`. */
+export const CalendarEntrySchema = z
+  .object({
+    job_id: z.string(),
+    job_kind: z.enum(SCHEDULED_JOB_KINDS),
+    status: z.enum(SCHEDULED_JOB_STATUSES),
+    idempotency_key: z.string(),
+    due_at: z.string(),
+    local_time: z.string(),
+    timezone: z.string(),
+    calendar_id: Nullable(z.string()),
+    slot_id: Nullable(z.string()),
+    content_item_id: Nullable(z.string()),
+    campaign_id: Nullable(z.string()),
+    title: Nullable(z.string()),
+    kind: Nullable(ContentKindSchema),
+    channel: Nullable(z.string()),
+    item_state: Nullable(ContentStateSchema),
+    scheduled_version: Nullable(z.number().int()),
+    current_version: Nullable(z.number().int()),
+    approved_version: Nullable(z.number().int()),
+    approval_ref: Nullable(z.string()),
+    artifact_ref: Nullable(z.string()),
+    dependencies: z.array(CalendarDependencySchema),
+    evidence_fresh_until: Nullable(z.string()),
+    readiness: z.enum(['READY', 'BLOCKED', 'CLOSED']),
+    readiness_reasons: Strings,
+    publication_mode: ProviderModeSchema,
+    publication_state: Nullable(PublicationStateSchema)
+  })
+  .strict();
+
 export const ScheduleCadenceSchema = z
   .object({
     channel: z.string(),
@@ -993,6 +1029,9 @@ export const CalendarViewSchema = z.object({
   items: z.array(ContentItemSchema)
 });
 
+export const CalendarEntriesResponseSchema = z.object({ entries: z.array(CalendarEntrySchema), truncated: z.boolean() });
+export const ScheduledJobResponseSchema = z.object({ job: ScheduledJobSchema });
+
 export const PortfolioProjectSchema = z
   .object({
     project_id: z.string(),
@@ -1022,6 +1061,7 @@ export const PortfolioSchema = z.object({
 });
 
 export type WorkspaceView = z.infer<typeof WorkspaceViewSchema>;
+export type CalendarEntry = z.infer<typeof CalendarEntrySchema>;
 export type CalendarView = z.infer<typeof CalendarViewSchema>;
 export type Portfolio = z.infer<typeof PortfolioSchema>;
 export type PortfolioProject = z.infer<typeof PortfolioProjectSchema>;

@@ -1,0 +1,88 @@
+{
+  "schema": "amc-marketing-method-overlay/v1",
+  "notice": "AMCOS-authored local extension. Upstream bytes are never edited; this file adds only AMCOS policy: which N3 capability gates a method, the phases it may run in, the structured inputs it needs and whether it may produce brand-voiced output without an approved identity. Capability assignments are judgments recorded here, not facts about the upstream collection.",
+  "inputs": {
+    "product_context": "What is sold, to whom, and how it is positioned (Project OS knowledge or an approved brief).",
+    "audience": "Defined audience segment(s).",
+    "existing_asset": "The page, listing, copy or URL being audited or edited.",
+    "performance_data": "Measured, sourced performance records.",
+    "competitor_set": "Named competitors or alternatives.",
+    "offer": "The offer: price, terms, bonuses, guarantee.",
+    "channel": "The target channel or platform.",
+    "research_material": "Interviews, reviews, survey responses or other customer evidence.",
+    "business_goal": "The business objective or decision being made."
+  },
+  "phases": ["DISCOVERY", "STRATEGY", "PRODUCTION", "DISTRIBUTION", "MEASUREMENT", "OPTIMIZATION"],
+  "categories": {
+    "STRATEGY": ["DISCOVERY", "STRATEGY"],
+    "SEARCH": ["STRATEGY", "PRODUCTION", "OPTIMIZATION"],
+    "CREATIVE": ["PRODUCTION", "OPTIMIZATION"],
+    "CONVERSION": ["STRATEGY", "PRODUCTION", "OPTIMIZATION"],
+    "MEASUREMENT": ["MEASUREMENT", "OPTIMIZATION"],
+    "RETENTION": ["STRATEGY", "PRODUCTION", "OPTIMIZATION"],
+    "GO_TO_MARKET": ["STRATEGY", "DISTRIBUTION"],
+    "REVENUE": ["STRATEGY", "PRODUCTION", "DISTRIBUTION"]
+  },
+  "methods": {
+    "product-marketing": {"category": "STRATEGY", "capability": "positioning", "required_inputs": ["product_context"]},
+    "customer-research": {"category": "STRATEGY", "capability": "research_synthesis", "required_inputs": ["research_material"]},
+    "marketing-plan": {"category": "STRATEGY", "capability": "campaign_planning", "required_inputs": ["product_context", "business_goal"]},
+    "marketing-council": {"category": "STRATEGY", "capability": "campaign_planning", "required_inputs": ["business_goal"]},
+    "marketing-ideas": {"category": "STRATEGY", "capability": "campaign_planning", "required_inputs": ["product_context"]},
+    "marketing-psychology": {"category": "STRATEGY", "capability": "positioning", "required_inputs": ["product_context"]},
+    "pricing": {"category": "STRATEGY", "capability": "product_definition", "required_inputs": ["product_context"]},
+    "offers": {"category": "STRATEGY", "capability": "product_definition", "required_inputs": ["offer"]},
+    "reverse-engineer-marketing": {"category": "STRATEGY", "capability": "research_synthesis", "required_inputs": ["competitor_set"]},
+    "competitor-profiling": {"category": "STRATEGY", "capability": "research_synthesis", "required_inputs": ["competitor_set"]},
+    "competitors": {"category": "STRATEGY", "capability": "copywriting", "required_inputs": ["competitor_set", "product_context"], "identity_required": true, "phases": ["STRATEGY", "PRODUCTION"]},
+
+    "seo-audit": {"category": "SEARCH", "capability": "implementation", "required_inputs": ["existing_asset"]},
+    "ai-seo": {"category": "SEARCH", "capability": "campaign_planning", "required_inputs": ["product_context"]},
+    "programmatic-seo": {"category": "SEARCH", "capability": "implementation", "required_inputs": ["product_context"]},
+    "schema": {"category": "SEARCH", "capability": "implementation", "required_inputs": ["existing_asset"]},
+    "site-architecture": {"category": "SEARCH", "capability": "implementation", "required_inputs": ["product_context"]},
+    "link-building": {"category": "SEARCH", "capability": "campaign_planning", "required_inputs": ["existing_asset"]},
+    "directory-submissions": {"category": "SEARCH", "capability": "campaign_planning", "required_inputs": ["product_context"], "phases": ["STRATEGY", "DISTRIBUTION"]},
+    "aso": {"category": "SEARCH", "capability": "copywriting", "required_inputs": ["product_context"], "identity_required": true},
+    "content-strategy": {"category": "SEARCH", "capability": "campaign_planning", "required_inputs": ["product_context", "audience"], "phases": ["DISCOVERY", "STRATEGY"]},
+
+    "copywriting": {"category": "CREATIVE", "capability": "copywriting", "required_inputs": ["product_context", "audience"], "identity_required": true},
+    "copy-editing": {"category": "CREATIVE", "capability": "copywriting", "required_inputs": ["existing_asset"], "identity_required": true},
+    "ad-creative": {"category": "CREATIVE", "capability": "copywriting", "required_inputs": ["product_context", "channel"], "identity_required": true},
+    "image": {"category": "CREATIVE", "capability": "art_direction", "required_inputs": ["product_context"], "identity_required": true},
+    "video": {"category": "CREATIVE", "capability": "art_direction", "required_inputs": ["product_context"], "identity_required": true},
+    "social": {"category": "CREATIVE", "capability": "copywriting", "required_inputs": ["product_context", "channel"], "identity_required": true},
+
+    "cro": {"category": "CONVERSION", "capability": "product_definition", "required_inputs": ["existing_asset"]},
+    "ab-testing": {"category": "CONVERSION", "capability": "measurement", "required_inputs": ["business_goal"], "phases": ["STRATEGY", "MEASUREMENT", "OPTIMIZATION"]},
+    "signup": {"category": "CONVERSION", "capability": "product_definition", "required_inputs": ["existing_asset"]},
+    "onboarding": {"category": "CONVERSION", "capability": "product_definition", "required_inputs": ["product_context"]},
+    "paywalls": {"category": "CONVERSION", "capability": "product_definition", "required_inputs": ["product_context"]},
+    "popups": {"category": "CONVERSION", "capability": "product_definition", "required_inputs": ["existing_asset"]},
+    "lead-magnets": {"category": "CONVERSION", "capability": "campaign_planning", "required_inputs": ["audience"]},
+    "free-tools": {"category": "CONVERSION", "capability": "campaign_planning", "required_inputs": ["audience"]},
+
+    "ads": {"category": "MEASUREMENT", "capability": "media_planning", "required_inputs": ["channel", "business_goal"], "phases": ["STRATEGY", "MEASUREMENT", "OPTIMIZATION"]},
+    "analytics": {"category": "MEASUREMENT", "capability": "measurement", "required_inputs": ["product_context"]},
+    "attribution": {"category": "MEASUREMENT", "capability": "measurement", "required_inputs": ["performance_data"]},
+    "conversion-tracking": {"category": "MEASUREMENT", "capability": "measurement", "required_inputs": ["channel"]},
+
+    "emails": {"category": "RETENTION", "capability": "copywriting", "required_inputs": ["product_context", "audience"], "identity_required": true},
+    "sms": {"category": "RETENTION", "capability": "copywriting", "required_inputs": ["audience"], "identity_required": true},
+    "churn-prevention": {"category": "RETENTION", "capability": "product_definition", "required_inputs": ["product_context"]},
+    "referrals": {"category": "RETENTION", "capability": "campaign_planning", "required_inputs": ["product_context"]},
+    "marketing-loops": {"category": "RETENTION", "capability": "campaign_planning", "required_inputs": ["business_goal"], "phases": ["STRATEGY", "MEASUREMENT", "OPTIMIZATION"]},
+
+    "launch": {"category": "GO_TO_MARKET", "capability": "campaign_planning", "required_inputs": ["product_context"]},
+    "public-relations": {"category": "GO_TO_MARKET", "capability": "copywriting", "required_inputs": ["product_context"], "identity_required": true, "phases": ["STRATEGY", "PRODUCTION", "DISTRIBUTION"]},
+    "events": {"category": "GO_TO_MARKET", "capability": "campaign_planning", "required_inputs": ["business_goal"]},
+    "co-marketing": {"category": "GO_TO_MARKET", "capability": "campaign_planning", "required_inputs": ["product_context"]},
+    "influencer-marketing": {"category": "GO_TO_MARKET", "capability": "campaign_planning", "required_inputs": ["audience"]},
+    "community-marketing": {"category": "GO_TO_MARKET", "capability": "campaign_planning", "required_inputs": ["audience"]},
+
+    "cold-email": {"category": "REVENUE", "capability": "copywriting", "required_inputs": ["audience", "offer"], "identity_required": true},
+    "prospecting": {"category": "REVENUE", "capability": "research_synthesis", "required_inputs": ["audience"], "phases": ["DISCOVERY", "STRATEGY"]},
+    "revops": {"category": "REVENUE", "capability": "campaign_planning", "required_inputs": ["business_goal"]},
+    "sales-enablement": {"category": "REVENUE", "capability": "copywriting", "required_inputs": ["product_context"], "identity_required": true}
+  }
+}

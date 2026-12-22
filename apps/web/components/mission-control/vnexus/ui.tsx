@@ -47,13 +47,13 @@ export function Field({ label, children, hint }: { label: string; children: Reac
     <label className="flex flex-col gap-1 text-xs text-zinc-400 min-w-0">
       <span>{label}</span>
       {children}
-      {hint && <span className="text-[11px] text-zinc-500">{hint}</span>}
+      {hint && <span className="text-[11px] text-zinc-400">{hint}</span>}
     </label>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-zinc-500 border border-dashed border-zinc-800 rounded-md p-3">{children}</p>;
+  return <p className="text-xs text-zinc-400 border border-dashed border-zinc-800 rounded-md p-3">{children}</p>;
 }
 
 export function Swatch({ color, label }: { color: string; label: string }) {
@@ -98,7 +98,7 @@ export function KeyValue({ rows }: { rows: [string, ReactNode][] }) {
   return (
     <dl className="grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-3 gap-y-1 text-xs">
       {rows.map(([k, v]) => (
-        <div key={k} className="contents"><dt className="text-zinc-500">{k}</dt><dd className="text-zinc-200 break-all min-w-0">{v}</dd></div>
+        <div key={k} className="contents"><dt className="text-zinc-400">{k}</dt><dd className="text-zinc-200 break-all min-w-0">{v}</dd></div>
       ))}
     </dl>
   );

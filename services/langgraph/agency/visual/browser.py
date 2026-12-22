@@ -464,6 +464,14 @@ def measure_svg_text(elements: list[dict], *, width: int, height: int, margin: f
             "browser_version": run["result"].get("browser_version")}
 
 
+def _runner_error(run: dict) -> list[str]:
+    """The runner's own first error line, without host paths, so a failed render says why and not only that it exited."""
+    lines = [line.strip() for line in run["stderr_tail"].splitlines() if line.strip()]
+    if run["exit_code"] == 0 or not lines:
+        return []
+    return ["RUNNER_ERROR:" + re.sub(r"(?<![\w.])/[^\s:'\")]+", "<path>", lines[0])[:200]]
+
+
 def rasterize_svg(svg: str, *, width: int, height: int, out_dir: Path, timeout_s: int = 120) -> dict:
     """Exact-size PNG of an SVG, rendered by local Chromium (transparent where the SVG is)."""
     run = _run({"mode": "raster", "svg": svg, "width": width, "height": height}, out_dir, timeout_s)
@@ -472,6 +480,7 @@ def rasterize_svg(svg: str, *, width: int, height: int, out_dir: Path, timeout_s
     findings = []
     if run["exit_code"] != 0:
         findings.append(f"BROWSER_EXIT:{run['exit_code']}")
+        findings += _runner_error(run)
     if not r.get("complete"):
         findings.append("SVG_NOT_DECODED")
     if run["result"].get("blocked_requests"):
