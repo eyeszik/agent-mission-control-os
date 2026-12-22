@@ -27,7 +27,12 @@ from typing import Optional
 REPO_ROOT = Path(__file__).resolve().parents[4]
 WEB_NODE_MODULES = REPO_ROOT / "apps" / "web" / "node_modules"
 ROOT_NODE_MODULES = REPO_ROOT / "node_modules"
-LIMITS = {"fsize_bytes": 256 * 1024 * 1024, "nofile": 4096, "nproc": 128, "core": 0}
+# RLIMIT_NPROC counts *threads*, not processes, and covers everything in the sandbox's user namespace. One ordinary
+# Chromium raster (node + browser + GPU + renderer) peaks at 123-127 threads on a 4-core host, so the former limit
+# of 128 left no headroom: whenever a few more threads overlapped, pthread_create failed and the render died with
+# "Target crashed". Root is exempt from the limit, so it never showed in a root container, only on CI runners.
+# 512 is about four times that peak and still stops a fork bomb.
+LIMITS = {"fsize_bytes": 256 * 1024 * 1024, "nofile": 4096, "nproc": 512, "core": 0}
 # /etc/alternatives is read-only and holds only symlinks. Debian and Ubuntu route
 # shared libraries through it (libblas.so.3 and liblapack.so.3, which ffmpeg
 # links), so without it those links dangle inside the chroot and every sandboxed
