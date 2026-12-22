@@ -37,8 +37,8 @@ export function StaleResearchList({ plan }: { plan: ResearchRegeneration }) {
       </ul>
       <div>
         <p className="text-zinc-400">Built on it ({affected.length})</p>
-        {affected.length === 0 ? <p className="text-zinc-500">Nothing stored derives from these genome versions.</p>
-          : <ul aria-label="Affected outputs" className="max-h-48 overflow-auto">{affected.map((a) => <li key={a.node_id} className="text-zinc-300 break-words">{a.kind}: {a.label}</li>)}</ul>}
+        {affected.length === 0 ? <p className="text-zinc-400">Nothing stored derives from these genome versions.</p>
+          : <ul tabIndex={0} aria-label="Affected outputs" className="max-h-48 overflow-auto focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500/60">{affected.map((a) => <li key={a.node_id} className="text-zinc-300 break-words">{a.kind}: {a.label}</li>)}</ul>}
       </div>
     </div>
   );

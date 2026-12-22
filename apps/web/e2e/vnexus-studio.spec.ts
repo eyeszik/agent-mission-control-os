@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 // VNEXUS studio against the real local stack (CI: one operator principal, no
@@ -73,6 +74,11 @@ test('VNEXUS studio: draft to review, honest refusals, keyboard navigation', asy
   await page.getByRole('button', { name: 'Sweep all brands' }).click();
   await page.getByRole('button', { name: 'Confirm sweep' }).click();
   await expect(refused('Research sweep, all brands')).toBeVisible({ timeout: 15_000 });
+
+  // Governance passes axe, and its scrolling audit trail is reachable by keyboard.
+  await expect(page.getByRole('list', { name: 'Recent audit entries' })).toHaveAttribute('tabindex', '0');
+  const axe = await new AxeBuilder({ page }).include('[role="tabpanel"]').analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 
   // Production refuses without an approved genome.
   await page.getByRole('tab', { name: 'Graphic Design', exact: true }).click();

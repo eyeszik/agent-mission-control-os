@@ -230,7 +230,7 @@ export function GovernanceArea() {
         <div className="text-xs">
           <KeyValue rows={[['Audit chain', <Badge key="c" value={audit.verification.intact ? 'PASSED' : 'BLOCKING'} label={audit.verification.intact ? 'intact' : `broken at ${audit.verification.break_at}`} />],
             ['Entries', audit.verification.entries]]} />
-          <ol className="list-decimal pl-5 text-zinc-400 max-h-48 overflow-auto mt-1">{audit.entries.slice(-25).reverse().map((e) => <li key={e.entry_id}>{e.created_at.slice(0, 19)} {e.actor} {e.action} {e.subject_type} {short(e.subject_id, 10)}{e.to_state ? ` → ${e.to_state}` : ''}</li>)}</ol>
+          <ol tabIndex={0} aria-label="Recent audit entries" className="list-decimal pl-5 text-zinc-400 max-h-48 overflow-auto mt-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500/60">{audit.entries.slice(-25).reverse().map((e) => <li key={e.entry_id}>{e.created_at.slice(0, 19)} {e.actor} {e.action} {e.subject_type} {short(e.subject_id, 10)}{e.to_state ? ` → ${e.to_state}` : ''}</li>)}</ol>
         </div>
       )}
     </Panel>
