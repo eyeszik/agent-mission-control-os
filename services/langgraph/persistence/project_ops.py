@@ -14,6 +14,7 @@ import json
 from datetime import datetime, timezone
 from typing import Any, Iterable, Mapping, Optional
 from uuid import uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from services.langgraph.agency.execution.models import DispatchPermit, ExecutionReceipt, ObservationReceipt
 from services.langgraph.agency.project_os.calendar import (
@@ -73,11 +74,17 @@ from services.langgraph.persistence.projects import (
 )
 
 PUBLICATION_TOPIC = "project.publication"
+AVAILABLE_SLOT_STATES = ("open", "released")
 CONTENT_REVIEW_STATES = {"REVIEW", "APPROVED", "READY", "SCHEDULED", "DUE"}
 
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def utc_iso(value: str | datetime) -> str:
+    """One stored form for every instant. SQLite compares these as text, so an offset would sort wrongly."""
+    return parse_ts(value).astimezone(timezone.utc).isoformat()
 
 
 def _list(value: Any) -> list:
@@ -424,8 +431,14 @@ def create_content_item_from_atom(
     adapter: StorageAdapter,
     campaign_id: Optional[str] = None,
     evidence_fresh_until: Optional[str] = None,
+    depends_on: Iterable[str] = (),
 ) -> ContentItem:
-    """Derive a channel-native variant and register it in the N4 registry."""
+    """Derive a channel-native variant and register it in the N4 registry.
+
+    ``depends_on`` names the project artifacts it was built from (a brand book, tokens, an image). Invalidating
+    one of them reaches this content through the ordinary artifact graph and blocks its calendar entry.
+    """
+    upstream = [_scoped_artifact(ref, project_id)["artifact_id"] for ref in dict.fromkeys(depends_on)]
     atom = get_content_atom(atom_id)
     if atom is None or atom.project_id != project_id:
         raise ProjectNotFoundError("content atom not found in project")
@@ -444,6 +457,7 @@ def create_content_item_from_atom(
         subtype=variant.kind.value,
         v2={"channel": channel, "campaign_id": campaign_id or atom.campaign_id, "evidence_refs": evidence,
             "source_refs": list(atom.source_refs), "mime_type": "application/json"},
+        depends_on=upstream,
     )
     now = _now()
     body = {"variant": variant.model_dump(mode="json"), "release_blockers": list(variant.release_blockers)}
@@ -591,8 +605,16 @@ def _job(row: Any) -> ScheduledJob:
     )
 
 
+def _require_timezone(name: str) -> None:
+    try:
+        ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError, OSError) as exc:
+        raise ValueError(f"unknown IANA timezone: {name!r}") from exc
+
+
 def create_calendar(*, tenant_id: str, project_id: str, name: str, timezone_name: str = "UTC") -> Calendar:
     require_project_workspace(project_id)
+    _require_timezone(timezone_name)
     calendar_id = f"cal-{uuid4().hex[:16]}"
     with transaction(write=True) as db:
         db.execute(
@@ -621,7 +643,7 @@ def plan_calendar(*, project_id: str, calendar_id: str, horizon_days: int, caden
     """Materialize open slots months ahead. Re-planning is idempotent: a slot
     for the same calendar, channel and time is never duplicated."""
     calendar = _scoped_calendar(calendar_id, project_id)
-    planned = plan_horizon(start=start, horizon_days=horizon_days, cadences=list(cadences))
+    planned = plan_horizon(start=parse_ts(start).astimezone(timezone.utc), horizon_days=horizon_days, cadences=list(cadences))
     created: list[ScheduleSlot] = []
     with transaction(write=True) as db:
         for slot in planned:
@@ -648,10 +670,10 @@ def list_slots(project_id: str, *, calendar_id: Optional[str] = None, start: Opt
         params.append(calendar_id)
     if start:
         query += " AND scheduled_for >= ?"
-        params.append(start)
+        params.append(utc_iso(start))
     if end:
         query += " AND scheduled_for < ?"
-        params.append(end)
+        params.append(utc_iso(end))
     query += " ORDER BY scheduled_for, slot_id"
     with transaction() as db:
         rows = db.execute(query, params).fetchall()
@@ -688,23 +710,67 @@ def _insert_job(db: Any, *, tenant_id: str, project_id: str, kind: str, due_at: 
     return job_id
 
 
+def available_slot(db: Any, *, slot_id: str, project_id: str, channel: str) -> ScheduleSlot:
+    row = db.execute(f"SELECT * FROM {table('schedule_slots')} WHERE slot_id = ?", (slot_id,)).fetchone()
+    slot = _slot(row) if row is not None else None
+    if slot is None or slot.project_id != project_id:
+        raise ProjectNotFoundError("slot not found in project")
+    if slot.state not in AVAILABLE_SLOT_STATES:
+        raise ProjectConflictError("slot is not open")
+    if slot.channel != channel:
+        raise ProjectConflictError(f"slot is for {slot.channel}, content is for {channel}")
+    return slot
+
+
+def fill_slot(db: Any, slot_id: str, item_id: Optional[str]) -> None:
+    """Compare-and-set: two jobs can never hold the same slot."""
+    filled = db.execute(
+        f"UPDATE {table('schedule_slots')} SET state = 'filled', content_item_id = ? WHERE slot_id = ? AND state IN ('open','released')",
+        (item_id, slot_id),
+    )
+    if filled.rowcount != 1:
+        raise ProjectConflictError("slot was taken concurrently")
+
+
+def release_slot(db: Any, slot_id: Optional[str]) -> None:
+    if slot_id:
+        db.execute(f"UPDATE {table('schedule_slots')} SET state = 'released', content_item_id = NULL WHERE slot_id = ? AND state = 'filled'", (slot_id,))
+
+
+def _place_publish_job(db: Any, *, item: ContentItem, due_at: str, slot_id: Optional[str]) -> str:
+    """The one job for this item version at this time.
+
+    A CANCELLED row was never enqueued (only PENDING/BLOCKED jobs can be cancelled), so it is revived. A row that
+    already ran is refused: handing it back would report scheduled work that will never execute.
+    """
+    key = f"publish:{item.content_item_id}:v{item.version}:{due_at}"
+    payload = {"version": item.version, "channel": item.channel}
+    row = db.execute(f"SELECT * FROM {table('scheduled_jobs')} WHERE idempotency_key = ?", (key,)).fetchone()
+    if row is None:
+        return _insert_job(db, tenant_id=item.tenant_id, project_id=item.project_id, kind="PUBLISH", due_at=due_at,
+                           idempotency_key=key, content_item_id=item.content_item_id, slot_id=slot_id, payload=payload)
+    job = _job(row)
+    revived = db.execute(
+        f"UPDATE {table('scheduled_jobs')} SET status = 'PENDING', due_at = ?, slot_id = ?, block_reasons = ?, payload = ?, updated_at = ? "
+        f"WHERE job_id = ? AND status = 'CANCELLED'",
+        (due_at, slot_id, json_param([]), json_param(payload), _now(), job.job_id),
+    )
+    if revived.rowcount != 1:
+        raise ProjectConflictError(f"this version already has a {job.status.value} job for that time; choose another time")
+    return job.job_id
+
+
 def schedule_content_item(*, project_id: str, item_id: str, actor: str, scheduled_for: Optional[str] = None, slot_id: Optional[str] = None) -> ScheduledJob:
     item = _scoped_item(item_id, project_id)
     if slot_id:
         with transaction() as db:
-            row = db.execute(f"SELECT * FROM {table('schedule_slots')} WHERE slot_id = ?", (slot_id,)).fetchone()
-        if row is None or _slot(row).project_id != project_id:
-            raise ProjectNotFoundError("slot not found in project")
-        slot = _slot(row)
-        if slot.state != "open":
-            raise ProjectConflictError("slot is not open")
-        scheduled_for = slot.scheduled_for
+            scheduled_for = available_slot(db, slot_id=slot_id, project_id=project_id, channel=item.channel).scheduled_for
     if not scheduled_for:
         raise ValueError("scheduled_for or slot_id is required")
     body = _item_body(item_id)
     assert_content_transition(item.state, "SCHEDULED", version=item.version, approved_version=item.approved_version,
                               release_blockers=body.get("release_blockers") or ())
-    key = f"publish:{item_id}:v{item.version}:{parse_ts(scheduled_for).isoformat()}"
+    due_at = utc_iso(scheduled_for)
     with transaction(write=True) as db:
         cursor = db.execute(
             f"UPDATE {table('content_items')} SET state = 'SCHEDULED', updated_at = ? WHERE content_item_id = ? AND state = ? AND version = ?",
@@ -713,12 +779,10 @@ def schedule_content_item(*, project_id: str, item_id: str, actor: str, schedule
         if cursor.rowcount != 1:
             raise ProjectConflictError("content item changed concurrently")
         if slot_id:
-            db.execute(f"UPDATE {table('schedule_slots')} SET state = 'filled', content_item_id = ? WHERE slot_id = ? AND state = 'open'", (item_id, slot_id))
-        job_id = _insert_job(db, tenant_id=item.tenant_id, project_id=project_id, kind="PUBLISH", due_at=parse_ts(scheduled_for).isoformat(),
-                             idempotency_key=key, content_item_id=item_id, slot_id=slot_id,
-                             payload={"version": item.version, "channel": item.channel})
+            fill_slot(db, slot_id, item_id)
+        job_id = _place_publish_job(db, item=item, due_at=due_at, slot_id=slot_id)
         _append_event(db, tenant_id=item.tenant_id, project_id=project_id, event_type=ActivityType.SCHEDULED, actor=actor,
-                      subject_ref=f"content:{item_id}:v{item.version}", payload={"job_id": job_id, "scheduled_for": scheduled_for})
+                      subject_ref=f"content:{item_id}:v{item.version}", payload={"job_id": job_id, "scheduled_for": due_at})
         row = db.execute(f"SELECT * FROM {table('scheduled_jobs')} WHERE job_id = ?", (job_id,)).fetchone()
     return _job(row)
 
@@ -727,7 +791,7 @@ def schedule_refresh(*, project_id: str, item_id: str, due_at: str) -> Scheduled
     """EvergreenRefreshEngine: one refresh job per item version."""
     item = _scoped_item(item_id, project_id)
     with transaction(write=True) as db:
-        job_id = _insert_job(db, tenant_id=item.tenant_id, project_id=project_id, kind="REFRESH", due_at=parse_ts(due_at).isoformat(),
+        job_id = _insert_job(db, tenant_id=item.tenant_id, project_id=project_id, kind="REFRESH", due_at=utc_iso(due_at),
                              idempotency_key=f"refresh:{item_id}:v{item.version}", content_item_id=item_id, slot_id=None,
                              payload={"version": item.version})
         row = db.execute(f"SELECT * FROM {table('scheduled_jobs')} WHERE job_id = ?", (job_id,)).fetchone()
@@ -747,7 +811,7 @@ def schedule_journey(*, tenant_id: str, project_id: str, journey: str, start: da
             item_row = db.execute(f"SELECT * FROM {table('content_items')} WHERE content_item_id = ?", (item_id,)).fetchone()
             if item_row is None or _item(item_row).project_id != project_id:
                 raise ProjectNotFoundError(f"journey step {index} references an unknown content item")
-            due = (start + timedelta(days=float(step.get("delay_days", 0)))).isoformat()
+            due = utc_iso(start + timedelta(days=float(step.get("delay_days", 0))))
             job_id = _insert_job(
                 db, tenant_id=tenant_id, project_id=project_id, kind="LIFECYCLE", due_at=due,
                 idempotency_key=f"journey:{journey}:{index}:{item_id}:{due}", content_item_id=item_id, slot_id=None,
@@ -762,9 +826,21 @@ def schedule_journey(*, tenant_id: str, project_id: str, journey: str, start: da
 # --------------------------------------------------------------------------
 
 
+def upstream_artifacts(artifact_id: str) -> list[dict[str, Any]]:
+    """The artifacts this one was directly built from, with their current version and status."""
+    with transaction() as db:
+        rows = db.execute(
+            f"SELECT a.artifact_id AS artifact_id, a.version AS version, a.status AS status, d.relationship AS relationship "
+            f"FROM {table('artifact_dependencies')} d JOIN {table('agency_artifacts')} a ON a.artifact_id = d.depends_on_artifact_id "
+            f"WHERE d.artifact_id = ? ORDER BY a.artifact_id",
+            (artifact_id,),
+        ).fetchall()
+    return [normalize_record(row) for row in rows]
+
+
 def _gate_for(item: ContentItem, *, now: datetime) -> list[str]:
     body = _item_body(item.content_item_id)
-    dependency_statuses: dict[str, str] = {}
+    dependency_statuses = {} if not item.artifact_id else {d["artifact_id"]: d["status"] for d in upstream_artifacts(item.artifact_id)}
     rights = None
     media_rights = False
     if item.artifact_id:
@@ -792,16 +868,37 @@ def _gate_for(item: ContentItem, *, now: datetime) -> list[str]:
     )
 
 
-def _set_job(db: Any, job_id: str, *, status: str, from_statuses: tuple[str, ...], reasons: Iterable[str] = (), outbox_message_id: Optional[str] = None, bump_attempt: bool = False) -> bool:
+def _is_stale_delivery(job: ScheduledJob, item: Optional[ContentItem]) -> bool:
+    if item is None:
+        return True
+    if job.job_kind.value == "LIFECYCLE":
+        return False
+    return item.version != job.payload.get("version") or item.state.value not in {"SCHEDULED", "DUE"}
+
+
+def _delivery_reasons(job: ScheduledJob, item: ContentItem, *, now: datetime) -> list[str]:
+    """Every reason this job may not run at ``now``. The tick and the calendar view share it, so they cannot disagree."""
+    reasons = _gate_for(item, now=now)
+    if not reasons:
+        try:
+            resolve_provider(str(job.payload.get("channel") or item.channel))
+        except PublicationBlocked as exc:
+            reasons = [f"PUBLICATION_UNAVAILABLE:{exc}"]
+    return reasons
+
+
+def _set_job(db: Any, job_id: str, *, status: str, from_statuses: tuple[str, ...], reasons: Iterable[str] = (), outbox_message_id: Optional[str] = None, bump_attempt: bool = False, due_at: Optional[str] = None) -> bool:
+    """Compare-and-set. ``due_at`` also pins the time the caller read, so a job moved meanwhile is not claimed."""
     placeholders = ",".join("?" for _ in from_statuses)
     cursor = db.execute(
         f"""
         UPDATE {table('scheduled_jobs')}
         SET status = ?, block_reasons = ?, outbox_message_id = COALESCE(?, outbox_message_id),
             attempts = attempts + ?, updated_at = ?
-        WHERE job_id = ? AND status IN ({placeholders})
+        WHERE job_id = ? AND status IN ({placeholders}){' AND due_at = ?' if due_at else ''}
         """,
-        (status, json_param(list(reasons)), outbox_message_id, 1 if bump_attempt else 0, _now(), job_id, *from_statuses),
+        (status, json_param(list(reasons)), outbox_message_id, 1 if bump_attempt else 0, _now(), job_id, *from_statuses,
+         *([due_at] if due_at else [])),
     )
     return cursor.rowcount == 1
 
@@ -836,7 +933,7 @@ def reschedule_blocked_job(*, project_id: str, job_id: str, actor: str, now: Opt
         candidates = [
             _slot(r) for r in db.execute(
                 f"SELECT * FROM {table('schedule_slots')} WHERE project_id = ? AND channel = ? "
-                f"AND state = 'open' AND scheduled_for > ? ORDER BY scheduled_for, slot_id",
+                f"AND state IN ('open','released') AND scheduled_for > ? ORDER BY scheduled_for, slot_id",
                 (project_id, channel, now.isoformat()),
             ).fetchall()
         ]
@@ -845,10 +942,8 @@ def reschedule_blocked_job(*, project_id: str, job_id: str, actor: str, now: Opt
             return {"job": job, "rescheduled": False, "previous_due_at": job.due_at, "new_due_at": None,
                     "reason": "NO_OPEN_SLOT: no open slot for this channel after now"}
         new_slot = next(s for s in candidates if s.scheduled_for == target)
-        db.execute(f"UPDATE {table('schedule_slots')} SET state = 'filled', content_item_id = ? WHERE slot_id = ? AND state = 'open'",
-                   (job.content_item_id, new_slot.slot_id))
-        if job.slot_id:
-            db.execute(f"UPDATE {table('schedule_slots')} SET state = 'released' WHERE slot_id = ? AND state = 'filled'", (job.slot_id,))
+        fill_slot(db, new_slot.slot_id, job.content_item_id)
+        release_slot(db, job.slot_id)
         moved = db.execute(
             f"UPDATE {table('scheduled_jobs')} SET due_at = ?, slot_id = ?, status = 'PENDING', block_reasons = ?, updated_at = ? "
             f"WHERE job_id = ? AND status = 'BLOCKED'",
@@ -899,19 +994,13 @@ def _run_refresh(job: ScheduledJob) -> dict[str, Any]:
 def _run_delivery(job: ScheduledJob, *, now: datetime, worker_id: str) -> dict[str, Any]:
     item = get_content_item(job.content_item_id or "")
     lifecycle = job.job_kind.value == "LIFECYCLE"
-    stale = item is None or (not lifecycle and (item.version != job.payload.get("version") or item.state.value not in {"SCHEDULED", "DUE"}))
-    if stale:
+    if _is_stale_delivery(job, item):
         with transaction(write=True) as db:
             _set_job(db, job.job_id, status="CANCELLED", from_statuses=("PENDING", "BLOCKED"), reasons=["ITEM_CHANGED_SINCE_SCHEDULING"])
         return {"job_id": job.job_id, "status": "CANCELLED"}
 
-    reasons = _gate_for(item, now=now)
     channel = str(job.payload.get("channel") or item.channel)
-    if not reasons:
-        try:
-            resolve_provider(channel)
-        except PublicationBlocked as exc:
-            reasons = [f"PUBLICATION_UNAVAILABLE:{exc}"]
+    reasons = _delivery_reasons(job, item, now=now)
     if reasons:
         with transaction(write=True) as db:
             changed = list(reasons) != list(job.block_reasons)
@@ -924,8 +1013,8 @@ def _run_delivery(job: ScheduledJob, *, now: datetime, worker_id: str) -> dict[s
     live = publication_mode() is ProviderMode.LIVE
     message_id = f"outbox-{job.job_id}"
     with transaction(write=True) as db:
-        if not _set_job(db, job.job_id, status="ENQUEUED", from_statuses=("PENDING", "BLOCKED"), outbox_message_id=message_id, bump_attempt=True):
-            # Another tick claimed it first: duplicate delivery prevented.
+        if not _set_job(db, job.job_id, status="ENQUEUED", from_statuses=("PENDING", "BLOCKED"), outbox_message_id=message_id, bump_attempt=True, due_at=job.due_at):
+            # Another tick claimed it first, or an operator moved it: duplicate or early delivery prevented.
             return {"job_id": job.job_id, "status": "ALREADY_CLAIMED"}
         if live and not lifecycle and item.state.value == "SCHEDULED":
             _move_item(db, item, "DUE")
