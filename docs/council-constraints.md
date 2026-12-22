@@ -21,7 +21,7 @@ python scripts/verify_council_constraints.py --strict   # also fail on stale sna
 ```
 
 It reads three files and needs no network and no council install. On the current pins it
-checks 326 edges in about 0.1 s:
+checks 268 edges in about 0.1 s:
 
 | Stage | What happens |
 |---|---|
