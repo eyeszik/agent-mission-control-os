@@ -17,6 +17,12 @@
   }
  },
  "catalog": {
+  "guidable_roles": [
+   "brand_strategist",
+   "copywriter",
+   "creative_director",
+   "design_lead"
+  ],
   "methods": [
    {
     "allowed_phases": [
@@ -997,6 +1003,7 @@
      "copy-editing"
     ],
     "objective": "Write the homepage copy for our new product. The headline and the call to action feel weak and vague.",
+    "role_id": "copywriter",
     "status": "draft",
     "version": 1
    }

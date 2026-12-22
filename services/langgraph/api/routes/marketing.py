@@ -27,9 +27,12 @@ from services.langgraph.agency.skills.marketing.contracts import (
 )
 from services.langgraph.api.routes._project_common import authorize_project_access, domain_errors, storage_adapter
 from services.langgraph.persistence.vnexus import VnexusNotFound
+from services.langgraph.graph.agency.nodes import GENERATING_STAGES, LIVE_STAGE_ROLE_BINDINGS
 from services.langgraph.security.auth import Principal, get_principal
 
 router = APIRouter()
+# Only these roles have a pipeline stage that calls a model, so only their briefs can guide a run.
+GUIDABLE_ROLES = tuple(sorted({LIVE_STAGE_ROLE_BINDINGS[stage] for stage in GENERATING_STAGES}))
 
 
 def _blocked(exc: service.MethodBriefBlocked) -> JSONResponse:
@@ -59,7 +62,7 @@ def method_errors(handler: Callable[..., Any]) -> Callable[..., Any]:
 @method_errors
 def methods(project_id: str, principal: Principal = Depends(get_principal)):
     authorize_project_access(principal, project_id)
-    return service.catalog(principal, project_id)
+    return service.catalog(principal, project_id).model_copy(update={"guidable_roles": list(GUIDABLE_ROLES)})
 
 
 @router.post("/{project_id}/marketing/route", response_model=RouteView)

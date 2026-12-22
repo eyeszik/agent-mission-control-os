@@ -42,6 +42,8 @@ class MethodView(_Model):
 class CatalogView(_Model):
     methods: list[MethodView]
     source_configured: bool
+    # Roles whose briefs a campaign run can use: those with a generating pipeline stage.
+    guidable_roles: list[str] = Field(default_factory=list)
 
 
 class IdentityView(_Model):
@@ -104,6 +106,7 @@ class BriefSummary(_Model):
     version: int
     content_hash: str
     status: str
+    role_id: str
     objective: str
     method_ids: list[str]
 

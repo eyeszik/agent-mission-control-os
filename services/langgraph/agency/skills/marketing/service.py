@@ -146,7 +146,7 @@ def _read(artifact_id: str, adapter: StorageAdapter) -> tuple[BriefDocument, dic
 def _summary(artifact_id: str, adapter: StorageAdapter) -> BriefSummary:
     brief, head = _read(artifact_id, adapter)
     return BriefSummary(artifact_id=artifact_id, version=int(head["version"]), content_hash=head["content_hash"],
-                        status=head["status"], objective=brief.objective,
+                        status=head["status"], role_id=brief.role_id, objective=brief.objective,
                         method_ids=[m.method_id for m in brief.methods])
 
 

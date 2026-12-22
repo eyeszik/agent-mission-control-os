@@ -4,13 +4,18 @@ import { apiFetch } from './client';
 export async function createAgencyRun(
   projectId: string,
   brief: CampaignBrief,
-  idempotencyKey: string
+  idempotencyKey: string,
+  methodBriefIds: readonly string[] = []
 ): Promise<AgencyRun> {
   return apiFetch(
     '/agency/runs',
     {
       method: 'POST',
-      body: JSON.stringify({ project_id: projectId, brief }),
+      body: JSON.stringify({
+        project_id: projectId,
+        brief,
+        ...(methodBriefIds.length > 0 ? { method_brief_ids: methodBriefIds } : {}),
+      }),
       idempotencyKey,
     },
     AgencyRunSchema

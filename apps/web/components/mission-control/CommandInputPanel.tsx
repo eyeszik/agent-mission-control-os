@@ -11,6 +11,8 @@ import { useProjectStore } from '../../lib/stores/projectStore';
 import { useDesignStore } from '../../lib/stores/designStore';
 import { summarizeProvenance, type ProvenanceSummary } from '../../lib/ai/provenance';
 import { AITrustEnvelope } from './AITrustEnvelope';
+import { MethodBriefPicker, MethodGuidanceResult } from './MethodBriefPicker';
+import type { MethodGuidanceRecord } from '@amc/shared';
 import { getLogger } from '../../lib/logger';
 
 export function CommandInputPanel() {
@@ -35,6 +37,10 @@ export function CommandInputPanel() {
   const upsertApproval = useApprovalStore((state) => state.upsertApproval);
   const updateNodeStatus = useNodeStatusStore((state) => state.updateNodeStatus);
   const activeProjectId = useProjectStore((state) => state.activeProjectId);
+  // Briefs belong to one project, so the choice is remembered with the project it was made in.
+  const [methodChoice, setMethodChoice] = useState<{ projectId: string; ids: string[] }>({ projectId: '', ids: [] });
+  const methodBriefIds = methodChoice.projectId === activeProjectId ? methodChoice.ids : [];
+  const [guidance, setGuidance] = useState<MethodGuidanceRecord[]>([]);
   const missingProject = !activeProjectId;
   // Stable references: these only change when a direction is attached or detached.
   const styleSelection = useDesignStore((state) => state.attached?.selection ?? null);
@@ -66,8 +72,10 @@ export function CommandInputPanel() {
           constraints: [],
           style_selection: styleSelection,
         },
-        generateIdempotencyKey()
+        generateIdempotencyKey(),
+        methodBriefIds
       );
+      setGuidance(run.method_guidance ?? []);
 
       upsertRun({
         id: run.run_id,
@@ -180,6 +188,18 @@ export function CommandInputPanel() {
 
         <label className="text-xs text-zinc-500" htmlFor="brand-style-notes">Brand style notes <span className="text-zinc-600">(comma separated)</span></label>
         <input id="brand-style-notes" value={brandStyleNotes} onChange={(event) => setBrandStyleNotes(event.target.value)} disabled={loading || !activeProjectId} className="w-full bg-zinc-950/50 border border-zinc-800/80 rounded-lg p-2 text-sm text-zinc-300 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500/60" />
+
+        {activeProjectId && (
+          <MethodBriefPicker
+            key={activeProjectId}
+            projectId={activeProjectId}
+            selected={methodBriefIds}
+            disabled={loading}
+            onChange={(ids) => setMethodChoice({ projectId: activeProjectId, ids })}
+          />
+        )}
+
+        <MethodGuidanceResult records={guidance} />
 
         {styleLabel && (
           <div className="flex items-center justify-between gap-2 text-xs bg-emerald-500/10 border border-emerald-500/20 rounded-sm px-3 py-2">

@@ -22,7 +22,7 @@ export const MarketingMethodSchema = z
   .strict();
 
 export const MarketingCatalogSchema = z
-  .object({ methods: z.array(MarketingMethodSchema), source_configured: z.boolean() })
+  .object({ methods: z.array(MarketingMethodSchema), source_configured: z.boolean(), guidable_roles: z.array(z.string()) })
   .strict();
 
 export const MarketingIdentitySchema = z
@@ -83,7 +83,7 @@ export const MarketingBriefDetailSchema = z
   .strict();
 
 export const MarketingBriefSummarySchema = z
-  .object({ ...artifactHead, status: z.string(), objective: z.string(), method_ids: z.array(z.string()) })
+  .object({ ...artifactHead, status: z.string(), role_id: z.string(), objective: z.string(), method_ids: z.array(z.string()) })
   .strict();
 
 export const MarketingBriefListSchema = z.object({ briefs: z.array(MarketingBriefSummarySchema) }).strict();

@@ -56,3 +56,20 @@ test('Marketing Methods: preview, save a brief, reopen it', async ({ page }) => 
   expect(overflow).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });
+
+test('A saved brief can guide a campaign run, and the result says what happened', async ({ page, request }) => {
+  const res = await request.post(`${API}/projects/${PROJECT}/marketing/briefs`, {
+    headers: { 'Idempotency-Key': `marketing-run-brief-${PROJECT}` },
+    data: { role_id: 'brand_strategist', objective: 'Apply behavioural principles to our positioning.', method_ids: ['marketing-psychology'] },
+  });
+  expect(res.status()).toBe(201);
+
+  await page.goto('/mission-control');
+  await page.getByRole('checkbox', { name: /marketing-psychology/ }).check();
+  await page.getByLabel('Brand name').fill('Marketing E2E run');
+  await page.getByLabel('Target audience').fill('Operators');
+  await page.getByRole('button', { name: 'Compile Idea Workspace' }).click();
+  // The CI stack has no upstream archive, so the run must say the procedure was not used.
+  await expect(page.getByRole('status', { name: 'Method guidance' }))
+    .toContainText('brand strategy: marketing-psychology — not used: procedure text not configured', { timeout: 30_000 });
+});

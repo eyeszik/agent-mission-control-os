@@ -8,3 +8,14 @@ export const ROUTE_EXPLANATION: Record<MarketingRoute['status'], string> = {
   IDENTITY_NOT_APPROVED: 'The best match writes in a brand voice. Choose a brand whose genome has been approved.',
   NO_ELIGIBLE_METHOD: 'The best match is outside what this role may do. Choose another role.',
 };
+
+const GUIDANCE_LABEL: Record<string, string> = {
+  APPLIED: 'procedure used',
+  NOT_APPLIED_DEGRADED: 'not used: no model output',
+  SOURCE_UNAVAILABLE: 'not used: procedure text not configured',
+};
+
+/** Any status that is not listed still reads as not used. */
+export function guidanceLabel(status: string): string {
+  return GUIDANCE_LABEL[status] ?? `not used: ${status.replaceAll('_', ' ').toLowerCase()}`;
+}
