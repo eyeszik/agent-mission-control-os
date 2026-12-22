@@ -38,9 +38,10 @@ updates:
     # A tomli >=2.1 pin in constraints-council.txt makes the council extra unresolvable
     # (#270 broke the Mission Council and Dependency audit jobs this way). Patch releases
     # within 2.0.x stay eligible. Remove this entry when the crewai pin moves past 2.0.
-    # googleapis-common-protos 1.76.0 requires protobuf>=6.33.5, but constraints-council.txt pins
-    # protobuf 5.29.6, so #268 made the council extra unresolvable again. Patch releases within
-    # 1.75.x stay eligible. Remove this entry when the protobuf pin moves to 6.x.
+    # googleapis-common-protos requires protobuf>=6.33.5 from 1.75.1 on, but constraints-council.txt
+    # pins protobuf 5.29.6 (autogen-core 0.7.5 requires ~=5.29.3), so #268 (1.76.0) and #490
+    # (1.75.5) made the council extra unresolvable. 1.75.0 is the newest release that fits.
+    # Remove this entry when the protobuf pin moves to 6.x.
     # mcp 2.x changed the client API that agency/council/mcp_client.py uses, so the council's MCP
     # tools fail closed on it. #318 bumped the pin to 2.3.0 and widened pyproject to <3 anyway.
     # Remove this entry when mcp_client.py is ported to the 2.x API.
@@ -48,7 +49,7 @@ updates:
       - dependency-name: "tomli"
         versions: [">=2.1"]
       - dependency-name: "googleapis-common-protos"
-        versions: [">=1.76"]
+        versions: [">=1.75.1"]
       - dependency-name: "mcp"
         versions: [">=2"]
       # crewai 1.15.44 requires httpx~=0.28.1 and instructor<1.16, so #319 (httpx 0.29.0) and
