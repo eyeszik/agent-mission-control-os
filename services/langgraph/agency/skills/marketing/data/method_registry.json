@@ -30,10 +30,7 @@
     "measurement"
    ],
    "category": "CONVERSION",
-   "dependencies": [
-    "analytics",
-    "cro"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "tracking setup",
@@ -160,10 +157,7 @@
     "copywriting"
    ],
    "category": "CREATIVE",
-   "dependencies": [
-    "ads",
-    "copywriting"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "campaign strategy",
@@ -356,11 +350,7 @@
     "media_planning"
    ],
    "category": "MEASUREMENT",
-   "dependencies": [
-    "ad-creative",
-    "conversion-tracking",
-    "cro"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "ad copy",
@@ -577,10 +567,7 @@
     "campaign_planning"
    ],
    "category": "SEARCH",
-   "dependencies": [
-    "schema",
-    "seo-audit"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "technical and on-page SEO",
@@ -783,11 +770,7 @@
     "measurement"
    ],
    "category": "MEASUREMENT",
-   "dependencies": [
-    "ab-testing",
-    "attribution",
-    "conversion-tracking"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "conversions in ad platforms",
@@ -923,10 +906,7 @@
     "copywriting"
    ],
    "category": "SEARCH",
-   "dependencies": [
-    "ad-creative",
-    "cro"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "app ad creative",
@@ -1049,12 +1029,7 @@
     "measurement"
    ],
    "category": "MEASUREMENT",
-   "dependencies": [
-    "ai-seo",
-    "analytics",
-    "conversion-tracking",
-    "revops"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "tracking and UTMs",
@@ -1189,10 +1164,7 @@
     "product_definition"
    ],
    "category": "RETENTION",
-   "dependencies": [
-    "emails",
-    "paywalls"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "win-back emails",
@@ -1311,11 +1283,7 @@
     "campaign_planning"
    ],
    "category": "GO_TO_MARKET",
-   "dependencies": [
-    "events",
-    "launch",
-    "referrals"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "referral programs",
@@ -1434,11 +1402,7 @@
     "copywriting"
    ],
    "category": "REVENUE",
-   "dependencies": [
-    "emails",
-    "prospecting",
-    "sales-enablement"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "the list",
@@ -1611,10 +1575,7 @@
     "campaign_planning"
    ],
    "category": "GO_TO_MARKET",
-   "dependencies": [
-    "influencer-marketing",
-    "referrals"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "referral programs",
@@ -1710,12 +1671,7 @@
     "research_synthesis"
    ],
    "category": "STRATEGY",
-   "dependencies": [
-    "competitors",
-    "prospecting",
-    "reverse-engineer-marketing",
-    "sales-enablement"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "comparison pages",
@@ -1846,10 +1802,7 @@
     "copywriting"
    ],
    "category": "STRATEGY",
-   "dependencies": [
-    "competitor-profiling",
-    "sales-enablement"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "researching competitors",
@@ -1971,11 +1924,7 @@
     "campaign_planning"
    ],
    "category": "SEARCH",
-   "dependencies": [
-    "copywriting",
-    "seo-audit",
-    "social"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "writing pieces",
@@ -2106,11 +2055,7 @@
     "measurement"
    ],
    "category": "MEASUREMENT",
-   "dependencies": [
-    "ads",
-    "analytics",
-    "attribution"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "tracking plans",
@@ -2572,9 +2517,7 @@
     "copywriting"
    ],
    "category": "CREATIVE",
-   "dependencies": [
-    "copywriting"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "new copy",
@@ -2703,11 +2646,7 @@
     "copywriting"
    ],
    "category": "CREATIVE",
-   "dependencies": [
-    "copy-editing",
-    "emails",
-    "offers"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "editing",
@@ -2845,12 +2784,7 @@
     "product_definition"
    ],
    "category": "CONVERSION",
-   "dependencies": [
-    "ab-testing",
-    "onboarding",
-    "popups",
-    "signup"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "signup flows",
@@ -2974,10 +2908,7 @@
     "research_synthesis"
    ],
    "category": "STRATEGY",
-   "dependencies": [
-    "copywriting",
-    "cro"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "copy from research",
@@ -3094,10 +3025,7 @@
     "campaign_planning"
    ],
    "category": "SEARCH",
-   "dependencies": [
-    "launch",
-    "link-building"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "the broader launch",
@@ -3240,11 +3168,7 @@
     "copywriting"
    ],
    "category": "RETENTION",
-   "dependencies": [
-    "cold-email",
-    "onboarding",
-    "sms"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "cold outreach",
@@ -3384,13 +3308,7 @@
     "campaign_planning"
    ],
    "category": "GO_TO_MARKET",
-   "dependencies": [
-    "co-marketing",
-    "community-marketing",
-    "emails",
-    "launch",
-    "public-relations"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "launches",
@@ -3509,9 +3427,7 @@
     "campaign_planning"
    ],
    "category": "CONVERSION",
-   "dependencies": [
-    "lead-magnets"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "downloadable lead magnets",
@@ -3619,10 +3535,7 @@
     "art_direction"
    ],
    "category": "CREATIVE",
-   "dependencies": [
-    "ad-creative",
-    "video"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "ad images",
@@ -3730,11 +3643,7 @@
     "campaign_planning"
    ],
    "category": "GO_TO_MARKET",
-   "dependencies": [
-    "ad-creative",
-    "community-marketing",
-    "referrals"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "affiliate payouts",
@@ -3851,10 +3760,7 @@
     "campaign_planning"
    ],
    "category": "GO_TO_MARKET",
-   "dependencies": [
-    "marketing-ideas",
-    "offers"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "marketing after launch",
@@ -3978,11 +3884,7 @@
     "campaign_planning"
    ],
    "category": "CONVERSION",
-   "dependencies": [
-    "emails",
-    "free-tools",
-    "popups"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "interactive tools",
@@ -4129,12 +4031,7 @@
     "campaign_planning"
    ],
    "category": "SEARCH",
-   "dependencies": [
-    "community-marketing",
-    "directory-submissions",
-    "public-relations",
-    "referrals"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "press",
@@ -4390,9 +4287,7 @@
     "campaign_planning"
    ],
    "category": "STRATEGY",
-   "dependencies": [
-    "marketing-plan"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "a full plan",
@@ -4489,10 +4384,7 @@
     "campaign_planning"
    ],
    "category": "RETENTION",
-   "dependencies": [
-    "ab-testing",
-    "marketing-ideas"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "one-off ideas",
@@ -4617,10 +4509,7 @@
     "campaign_planning"
    ],
    "category": "STRATEGY",
-   "dependencies": [
-    "marketing-ideas",
-    "product-marketing"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "positioning first",
@@ -4798,11 +4687,7 @@
     "positioning"
    ],
    "category": "STRATEGY",
-   "dependencies": [
-    "copywriting",
-    "cro",
-    "pricing"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "a page",
@@ -4920,12 +4805,7 @@
     "product_definition"
    ],
    "category": "STRATEGY",
-   "dependencies": [
-    "copywriting",
-    "launch",
-    "pricing",
-    "sales-enablement"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "price and tiers",
@@ -5057,10 +4937,7 @@
     "product_definition"
    ],
    "category": "CONVERSION",
-   "dependencies": [
-    "emails",
-    "signup"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "the signup flow itself",
@@ -5183,10 +5060,7 @@
     "product_definition"
    ],
    "category": "CONVERSION",
-   "dependencies": [
-    "cro",
-    "pricing"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "public pricing pages",
@@ -5303,9 +5177,7 @@
     "product_definition"
    ],
    "category": "CONVERSION",
-   "dependencies": [
-    "cro"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "forms and pages outside popups",
@@ -5414,10 +5286,7 @@
     "product_definition"
    ],
    "category": "STRATEGY",
-   "dependencies": [
-    "offers",
-    "paywalls"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "in-app upgrade screens",
@@ -5663,10 +5532,7 @@
     "implementation"
    ],
    "category": "SEARCH",
-   "dependencies": [
-    "content-strategy",
-    "seo-audit"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "SEO audits",
@@ -5777,10 +5643,7 @@
     "research_synthesis"
    ],
    "category": "REVENUE",
-   "dependencies": [
-    "cold-email",
-    "competitor-profiling"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "outreach",
@@ -5948,11 +5811,7 @@
     "copywriting"
    ],
    "category": "GO_TO_MARKET",
-   "dependencies": [
-    "cold-email",
-    "directory-submissions",
-    "launch"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "directories",
@@ -6093,10 +5952,7 @@
     "campaign_planning"
    ],
    "category": "RETENTION",
-   "dependencies": [
-    "influencer-marketing",
-    "launch"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "launch virality",
@@ -6247,10 +6103,7 @@
     "research_synthesis"
    ],
    "category": "STRATEGY",
-   "dependencies": [
-    "competitor-profiling",
-    "competitors"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "a snapshot profile",
@@ -6571,10 +6424,7 @@
     "campaign_planning"
    ],
    "category": "REVENUE",
-   "dependencies": [
-    "cold-email",
-    "emails"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "outbound copy",
@@ -6721,13 +6571,7 @@
     "copywriting"
    ],
    "category": "REVENUE",
-   "dependencies": [
-    "cold-email",
-    "competitors",
-    "copywriting",
-    "customer-research",
-    "offers"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "public comparison pages",
@@ -6889,10 +6733,7 @@
     "implementation"
    ],
    "category": "SEARCH",
-   "dependencies": [
-    "ai-seo",
-    "seo-audit"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "broader SEO",
@@ -7005,11 +6846,7 @@
     "implementation"
    ],
    "category": "SEARCH",
-   "dependencies": [
-    "ai-seo",
-    "programmatic-seo",
-    "schema"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "pages at scale",
@@ -7160,10 +6997,7 @@
     "product_definition"
    ],
    "category": "CONVERSION",
-   "dependencies": [
-    "cro",
-    "onboarding"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "what happens after signup",
@@ -7277,9 +7111,7 @@
     "implementation"
    ],
    "category": "SEARCH",
-   "dependencies": [
-    "schema"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "structured data",
@@ -7409,10 +7241,7 @@
     "copywriting"
    ],
    "category": "RETENTION",
-   "dependencies": [
-    "emails",
-    "popups"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "email",
@@ -7547,11 +7376,7 @@
     "copywriting"
    ],
    "category": "CREATIVE",
-   "dependencies": [
-    "ad-creative",
-    "content-strategy",
-    "public-relations"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "content strategy",
@@ -7733,10 +7558,7 @@
     "art_direction"
    ],
    "category": "CREATIVE",
-   "dependencies": [
-    "ad-creative",
-    "social"
-   ],
+   "dependencies": [],
    "exclusions": [
     {
      "topic": "what to post",
@@ -7839,7 +7661,7 @@
   }
  ],
  "overlay_hash": "f0e2fefab863db1936b30be7f36929591bdef879df60472ea1d8734f390e842d",
- "registry_hash": "d8266006a6d9050f3eb77c01b59d711f08cf044cb960fcf2e7c3bedfa998e6ed",
+ "registry_hash": "ba8c2030164ec3835a61fa254c6c8def9233e58178eb410b3b006a2871ff4a0b",
  "schema": "amc-marketing-method-registry/v1",
  "upstream_commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
  "upstream_release": "2.14.64"

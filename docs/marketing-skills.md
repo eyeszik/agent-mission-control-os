@@ -75,7 +75,9 @@ each exclusion with a reason code:
 It then ranks what survives with BM25 over each method's own scope (upstream
 "For X, see Y" handoffs are removed and kept as exclusions), name, headings,
 reference names and upstream example prompts. There is no model call, and
-identical requests route identically. If the best match is filtered out, the
+identical requests route identically. A handoff is never a prerequisite, so
+every entry's `dependencies` is empty: upstream declares none, and no dependency
+filter is applied. If the best match is filtered out, the
 router reports why (`NO_ELIGIBLE_METHOD`, `MISSING_INPUT`,
 `IDENTITY_NOT_APPROVED`) instead of substituting a weaker method. It abstains
 (`NO_MATCH`) below a score of 8.0 or with fewer than 2 distinctive shared terms.

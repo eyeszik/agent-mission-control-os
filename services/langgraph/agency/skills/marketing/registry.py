@@ -143,7 +143,8 @@ def _entry(skill_id: str, text: str, sha: str, overlay: Mapping[str, Any], ledge
         "allowed_phases": list(policy.get("phases") or overlay["categories"][policy["category"]]),
         "required_inputs": required,
         "optional_inputs": sorted(set(overlay["inputs"]) - set(required)),
-        "dependencies": sorted({h["use"] for h in handoffs if h["use"] in known and h["use"] != skill_id}),
+        # Upstream declares no prerequisites. Its "For X, see Y" handoffs are exclusions, not dependencies.
+        "dependencies": [],
         "references": _references(skill_id, ledger),
         "capabilities": [policy["capability"]], "authority": METHOD_AUTHORITY,
         "identity_required": bool(policy.get("identity_required", False)),

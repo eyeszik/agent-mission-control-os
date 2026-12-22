@@ -202,6 +202,12 @@ def test_handoffs_are_exclusions_not_routing_text():
     assert "see emails" not in copy.description
 
 
+def test_handoffs_are_not_recorded_as_dependencies():
+    """"For X, see Y" points away from a method. Upstream declares no prerequisites."""
+    for entry in registry.load_registry()["methods"]:
+        assert entry["dependencies"] == [], entry["id"]
+
+
 # --------------------------------------------------------------------------- routing hard filters
 
 
