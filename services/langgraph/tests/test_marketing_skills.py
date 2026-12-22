@@ -23,6 +23,7 @@ from services.langgraph.agency.skills.dispatcher import SkillDispatchError
 from services.langgraph.agency.skills.marketing import cases as cases_mod
 from services.langgraph.agency.skills.marketing import blind, cli, context, domain, registry, router, source
 from services.langgraph.agency.skills.marketing.evaluation import ACCEPTANCE_PATH, evaluate, evaluate_blind
+from services.langgraph.agency.skills.marketing.identity import ServerGrant
 from services.langgraph.agency.skills.marketing.router import RoutingRequest, route_marketing_methods
 
 WHEELS_ENV = "AMC_MARKETING_BLIND_WHEELS"
@@ -297,18 +298,26 @@ def test_unknown_role_and_method_are_refused():
         context.dispatch_marketing_method("copywriter", "not-a-method", {})
 
 
-def test_dispatch_needs_scope_and_identity(monkeypatch):
+@pytest.mark.parametrize("claim", [
+    {}, {"tenant_id": "t", "project_id": "p", "identity_ready": True},
+    {"grant": {"tenant_id": "t", "project_id": "p", "identity": {"brand_id": "b"}}},
+])
+def test_dispatch_refuses_a_caller_asserted_scope_or_identity(claim):
+    """No JSON value is a ServerGrant, so a request body cannot assert who it is or what is approved."""
+    outcome = context.dispatch_marketing_method("copywriter", "copywriting", claim)
+    assert outcome.status == "FAILED" and "ServerGrant" in outcome.error_message
+
+
+def test_identity_dependent_method_is_blocked_without_an_approved_identity(monkeypatch):
     monkeypatch.delenv(context.SOURCE_ENV, raising=False)
-    unscoped = context.dispatch_marketing_method("copywriter", "copywriting", {"tenant_id": "t"})
-    assert unscoped.status == "FAILED" and "project_id" in unscoped.error_message
-    blocked = context.dispatch_marketing_method("copywriter", "copywriting", {"tenant_id": "t", "project_id": "p"})
+    blocked = context.dispatch_marketing_method("copywriter", "copywriting", {"grant": ServerGrant("t", "p")})
     assert blocked.result["status"] == "BLOCKED" and blocked.result["reason"] == "IDENTITY_NOT_APPROVED"
 
 
 def test_without_a_source_procedures_are_unavailable_not_invented(monkeypatch):
     monkeypatch.delenv(context.SOURCE_ENV, raising=False)
     outcome = context.dispatch_marketing_method("market_researcher", "customer-research",
-                                                {"tenant_id": "t", "project_id": "p"})
+                                                {"grant": ServerGrant("t", "p")})
     assert outcome.succeeded
     assert outcome.result["status"] == "SOURCE_UNAVAILABLE_OR_REFUSED"
     assert outcome.result["context"]["procedures"][0]["status"] == "SOURCE_UNAVAILABLE"
@@ -423,8 +432,13 @@ def test_tampered_gate_data_is_rejected(tmp_path, loader, path):
 def test_cli_route_and_refusal(capsys):
     assert cli.main(["route", "--objective", COPY_PROMPT, "--role", "copywriter", "--identity-ready"]) == 0
     assert json.loads(capsys.readouterr().out)["selected"][0]["method_id"] == "copywriting"
-    assert cli.main(["context", "--role", "growth_lead", "--method", "copywriting", "--tenant", "t", "--project", "p"]) == 1
-    assert "may not invoke" in capsys.readouterr().err
+
+
+def test_cli_context_needs_a_local_operator(monkeypatch, capsys):
+    monkeypatch.delenv("AMC_AUTH_MODE", raising=False)
+    argv = ["context", "--role", "copywriter", "--method", "copywriting", "--project", "p"]
+    assert cli.main(argv) == 2
+    assert "AMC_AUTH_MODE=local" in capsys.readouterr().err
 
 
 # --------------------------------------------------------------------------- full package (pinned archive)

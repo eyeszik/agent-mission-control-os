@@ -68,9 +68,10 @@ def _route(args: argparse.Namespace) -> int:
 
 def _context(args: argparse.Namespace) -> int:
     from services.langgraph.agency.skills.marketing.context import dispatch_marketing_method
+    from services.langgraph.agency.skills.marketing.identity import operator_principal, server_grant
 
-    payload: dict[str, Any] = {"tenant_id": args.tenant, "project_id": args.project,
-                               "identity_ready": bool(args.identity_ready), "references": args.reference or []}
+    grant = server_grant(operator_principal(), args.project, args.brand)
+    payload: dict[str, Any] = {"grant": grant, "references": args.reference or []}
     if args.source:
         payload["source"] = args.source
     outcome = dispatch_marketing_method(args.role, args.method, payload)
@@ -146,9 +147,8 @@ def _add_context(sub: Any) -> None:
     context = sub.add_parser("context", help="Dispatch one method through the N3 capability gate.")
     context.add_argument("--role", required=True)
     context.add_argument("--method", required=True)
-    context.add_argument("--tenant", required=True)
-    context.add_argument("--project", required=True)
-    context.add_argument("--identity-ready", action="store_true")
+    context.add_argument("--project", required=True, help="Checked against the local operator's projects.")
+    context.add_argument("--brand", help="Brand whose approved genome is the identity; resolved on the server.")
     context.add_argument("--reference", action="append", help="Upstream reference path to load on request.")
     context.add_argument("--source", help="Overrides AMC_MARKETING_SKILLS_SOURCE.")
     context.add_argument("--full", action="store_true", help="Print loaded text instead of its length.")
@@ -160,9 +160,9 @@ def main(argv: list[str] | None = None) -> int:
     handler: Callable[[argparse.Namespace], int] = args.handler
     try:
         return handler(args)
-    except (RoleContractError, SkillDispatchError) as exc:
+    except (RoleContractError, SkillDispatchError, PermissionError) as exc:
         print(json.dumps({"status": "REFUSED", "error": str(exc)}), file=sys.stderr)
         return 1
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, LookupError) as exc:
         print(json.dumps({"status": "INPUT_ERROR", "error": str(exc)}), file=sys.stderr)
         return 2

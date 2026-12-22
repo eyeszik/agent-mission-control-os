@@ -5,7 +5,7 @@ Loading order for one routed request, smallest first:
 1. registry metadata (always; committed, no source needed);
 2. the selected methods' ``SKILL.md`` (only those, re-hashed against the ledger);
 3. references explicitly requested *and* belonging to a selected method;
-4. approved project context supplied by the caller (recorded by hash, as data);
+4. the approved brand identity from the server grant (recorded by hash, as data);
 5. the output contract (artifact type, required inputs).
 
 Nothing outside that set is read, so the whole collection is never loaded into
@@ -28,6 +28,7 @@ from typing import Any, Iterable, Mapping
 
 from services.langgraph.agency.compiled.role_sources import scan_for_injection
 from services.langgraph.agency.skills.dispatcher import Skill, SkillOutcome, SkillDispatchError, dispatch_skill
+from services.langgraph.agency.skills.marketing.identity import ServerGrant
 from services.langgraph.agency.skills.marketing.registry import CAPABILITY_OUTPUT, method_registry
 from services.langgraph.agency.skills.marketing.source import (
     PACI_UPSTREAM_PREFIX,
@@ -158,25 +159,25 @@ def _approved(context: Mapping[str, Any] | None) -> dict[str, Any] | None:
 # --------------------------------------------------------------------------- dispatch
 
 
-def _require_scope(payload: Mapping[str, Any]) -> None:
-    for key in ("tenant_id", "project_id"):
-        value = payload.get(key)
-        if not isinstance(value, str) or not value.strip():
-            raise ValueError(f"payload[{key!r}] must be a non-empty, server-resolved identifier")
+def _require_grant(payload: Mapping[str, Any]) -> ServerGrant:
+    grant = payload.get("grant")
+    if not isinstance(grant, ServerGrant):
+        raise ValueError("payload['grant'] must be a ServerGrant from identity.server_grant")
+    return grant
 
 
 def _method_handler(method_id: str, payload: dict[str, Any]) -> dict[str, Any]:
-    _require_scope(payload)
+    grant = _require_grant(payload)
     method = method_registry()[method_id]
-    if method.identity_required and payload.get("identity_ready") is not True:
+    if method.identity_required and grant.identity is None:
         return {"status": "BLOCKED", "reason": "IDENTITY_NOT_APPROVED", "method_id": method_id,
-                "detail": "resolve an approved identity through vnexus production.approved_projection first"}
+                "detail": grant.identity_gap or "no approved identity was resolved"}
     context = assemble_method_context([method_id], references=payload.get("references", ()),
-                                      approved_context=payload.get("approved_context"),
+                                      approved_context=grant.identity.as_context() if grant.identity else None,
                                       source=payload.get("source"))
     loaded = all(p["status"] == "LOADED" for p in context["procedures"])
     return {"status": "CONTEXT_READY" if loaded else "SOURCE_UNAVAILABLE_OR_REFUSED", "method_id": method_id,
-            "tenant_id": payload["tenant_id"], "project_id": payload["project_id"], "context": context}
+            "tenant_id": grant.tenant_id, "project_id": grant.project_id, "context": context}
 
 
 def _build_skills() -> dict[str, Skill]:
