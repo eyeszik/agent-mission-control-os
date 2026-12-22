@@ -6,6 +6,7 @@ import {
   ContentItemResponseSchema,
   ContentItemsResponseSchema,
   CreatedProjectResponseSchema,
+  LiveEligibilityResponseSchema,
   MessageResponseSchema,
   MessagesResponseSchema,
   PortfolioSchema,
@@ -84,6 +85,10 @@ export const getCalendar = (projectId: string) => apiFetch(`${project(projectId)
 export const getCalendarEntries = (projectId: string) =>
   apiFetch(`${project(projectId)}/calendar/entries`, { method: 'GET' }, CalendarEntriesResponseSchema);
 
+/** What still keeps each of the project's channels from publishing for real. */
+export const getLiveEligibility = (projectId: string) =>
+  apiFetch(`${project(projectId)}/publications`, { method: 'GET' }, LiveEligibilityResponseSchema);
+
 const scheduledJob = (projectId: string, jobId: string) => `${project(projectId)}/scheduled-jobs/${encodeURIComponent(jobId)}`;
 
 /** Move work that has not started. `expectedDueAt` is the time the operator was shown; the server answers 409 if it changed. */
@@ -122,4 +127,4 @@ export function reviseArtifact(
 
 export const getPortfolio = () => apiFetch('/portfolio', { method: 'GET' }, PortfolioSchema);
 
-export type { ArtifactRevisionResponse, CalendarEntry, CalendarView, ChangePreview, Portfolio, PortfolioProject, WorkspaceView } from '@amc/shared';
+export type { ArtifactRevisionResponse, CalendarEntry, CalendarView, ChangePreview, ChannelEligibility, Portfolio, PortfolioProject, WorkspaceView } from '@amc/shared';

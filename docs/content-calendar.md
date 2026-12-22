@@ -70,11 +70,13 @@ Each due job is processed in this order:
 2. **Evidence and freshness check:** `evidence_fresh_until` has not passed and there are no release blockers.
 3. **Rights check:** required for image, video and audio, or for any item with a rights reference. Expired or missing rights block.
 4. **Exact approval check:** the approval is bound to the current version.
-5. **Provider availability:** `AMC_PUBLICATION_MODE` must not be `disabled`.
-6. **Compare-and-set claim:** `PENDING|BLOCKED → ENQUEUED`, only if the due time is still the one the tick read. Overlapping ticks cannot both claim a job, and a job moved meanwhile is not delivered early.
-7. **Trust-kernel outbox enqueue,** then the `OutboxDispatcher`.
-8. **Adapter:** see [`publishing-providers.md`](publishing-providers.md).
-9. **Read-back, reconciliation and receipts.**
+5. **Incident freeze:** a system, tenant or project freeze (`/actions/freezes`, `AMC_ACTIONS_FREEZE`) blocks every job. Reading back work that was already sent continues.
+6. **Channel limits:** text over its channel's limit blocks with `CHANNEL_LIMIT:<channel>:<field>:<size>><limit>`.
+7. **Provider availability:** `AMC_PUBLICATION_MODE` must not be `disabled`. A live channel must also meet every live requirement and its daily limit ([`publishing-providers.md`](publishing-providers.md)).
+8. **Compare-and-set claim:** `PENDING|BLOCKED → ENQUEUED`, only if the due time is still the one the tick read. Overlapping ticks cannot both claim a job, and a job moved meanwhile is not delivered early.
+9. **Trust-kernel outbox enqueue,** then the `OutboxDispatcher`.
+10. **Adapter:** see [`publishing-providers.md`](publishing-providers.md).
+11. **Read-back, reconciliation and receipts.**
 
 A failing gate leaves the job `BLOCKED` with its reasons and records a `QA_BLOCKED` event. The next tick re-evaluates it, so granting the missing approval unblocks the job without rescheduling.
 
@@ -91,7 +93,7 @@ A claimed job is `ENQUEUED`, and that claim is a lease (`persistence/scheduled_c
 | `VERIFIED` | `VERIFIED` | Closes the outbox message and the job |
 | `FAILED` | `FAILED`, `BLOCKED` | Closes the job as failed |
 
-- **One exception.** A dry run may repeat its "send", because it has no effect and its in-memory ledger ends with the process.
+- **One exception.** A dry run the sandbox never recorded may repeat its "send", because it has no effect.
 - **Retries.** A job without a final outcome is released with `RETRY_PENDING:<phase>` and retried after 30 s, then 120 s. After three claims it ends `FAILED` with `RETRIES_EXHAUSTED:<phase>`. If something may have been sent, the attempt keeps its unknown state and an `AMBIGUOUS_EXTERNAL_RESULT` recovery case is opened for a person.
 - **Replaced workers.** A worker that lost its claim cannot record progress or reach the send step (`CLAIM_LOST`).
 - **Guarantee.** Local commits are not duplicated. External effects are **not** exactly-once: a provider must honour the idempotency key and answer read-backs truthfully.

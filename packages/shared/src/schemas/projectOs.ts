@@ -760,6 +760,17 @@ export const ScheduleCadenceSchema = z
   })
   .strict();
 
+export const LIVE_REQUIREMENTS = [
+  'MODE', 'PROVIDER', 'QUALIFICATION', 'DESTINATION', 'SCOPES', 'RATE_LIMIT', 'CONSENT', 'MONITORING', 'RECOVERY', 'REVIEW'
+] as const;
+
+export const LiveRequirementSchema = z.object({ requirement: z.enum(LIVE_REQUIREMENTS), met: z.boolean(), detail: z.string() }).strict();
+
+/** Whether a channel could publish for real. Never implied by a dry run being ready. */
+export const ChannelEligibilitySchema = z
+  .object({ channel: z.string(), eligible: z.boolean(), requirements: z.array(LiveRequirementSchema) })
+  .strict();
+
 export const PublicationAttemptSchema = z
   .object({
     attempt_id: z.string(),
@@ -1030,6 +1041,7 @@ export const CalendarViewSchema = z.object({
 });
 
 export const CalendarEntriesResponseSchema = z.object({ entries: z.array(CalendarEntrySchema), truncated: z.boolean() });
+export const LiveEligibilityResponseSchema = z.object({ live_eligibility: z.array(ChannelEligibilitySchema) });
 export const ScheduledJobResponseSchema = z.object({ job: ScheduledJobSchema });
 
 export const PortfolioProjectSchema = z
@@ -1061,6 +1073,7 @@ export const PortfolioSchema = z.object({
 });
 
 export type WorkspaceView = z.infer<typeof WorkspaceViewSchema>;
+export type ChannelEligibility = z.infer<typeof ChannelEligibilitySchema>;
 export type CalendarEntry = z.infer<typeof CalendarEntrySchema>;
 export type CalendarView = z.infer<typeof CalendarViewSchema>;
 export type Portfolio = z.infer<typeof PortfolioSchema>;

@@ -126,7 +126,9 @@ export class DryRunProvider implements PublicationProvider {
   }
 
   remove(externalRef: string): boolean {
-    return [...this.ledger.values()].some((result) => result.external_ref === externalRef);
+    const keys = [...this.ledger].filter(([, result]) => result.external_ref === externalRef).map(([key]) => key);
+    keys.forEach((key) => this.ledger.delete(key));
+    return keys.length > 0;
   }
 }
 

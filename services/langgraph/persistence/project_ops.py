@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Mapping, Optional
 from uuid import uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -32,6 +32,7 @@ from services.langgraph.agency.project_os.calendar import (
     requires_rights,
 )
 from services.langgraph.agency.project_os.content import atom_hash, derive_variant
+from services.langgraph.agency.project_os.distribution import content_problems
 from services.langgraph.agency.project_os.models import (
     Calendar,
     Claim,
@@ -49,9 +50,11 @@ from services.langgraph.agency.project_os.models import (
 )
 from services.langgraph.agency.project_os.semantic_refs import ItemLink, claim_seed_artifacts, compile_semantic_refs
 from services.langgraph.agency.project_os.publishing import (
+    DryRunProvider,
     PublicationProvider,
     PublicationRequest,
     ProviderUncertain,
+    live_profile,
     publication_mode,
     publication_unavailable_reason,
     resolve_provider,
@@ -67,6 +70,7 @@ from services.langgraph.agency.project_os.workspace import canonical_json, sha25
 from services.langgraph.persistence import scheduled_claims as claims
 from services.langgraph.persistence.agency_kernel import StaleArtifactVersionError, get_artifact
 from services.langgraph.persistence.database import decode_json, json_param, normalize_record, table, transaction
+from services.langgraph.persistence.publication_sandbox import SandboxLedger
 from services.langgraph.persistence.projects import (
     ProjectConflictError,
     ProjectNotFoundError,
@@ -812,8 +816,6 @@ def schedule_refresh(*, project_id: str, item_id: str, due_at: str) -> Scheduled
 def schedule_journey(*, tenant_id: str, project_id: str, journey: str, start: datetime, steps: Iterable[Mapping[str, Any]]) -> list[ScheduledJob]:
     """CRM/lifecycle journeys reuse the scheduler: each step is a LIFECYCLE job
     that delivers an approved content item through the same publication path."""
-    from datetime import timedelta
-
     require_project_workspace(project_id)
     jobs: list[ScheduledJob] = []
     with transaction(write=True) as db:
@@ -892,8 +894,33 @@ def _delivery_reasons(job: ScheduledJob, item: ContentItem, *, now: datetime) ->
     reasons = _gate_for(item, now=now)
     if reasons:
         return reasons
-    unavailable = publication_unavailable_reason(str(job.payload.get("channel") or item.channel))
-    return [f"PUBLICATION_UNAVAILABLE:{unavailable}"] if unavailable else []
+    channel, live = str(job.payload.get("channel") or item.channel), publication_mode() is ProviderMode.LIVE
+    reasons = [f"DISPATCH_FROZEN:{reason}" for reason in _freeze_reasons(item)]
+    reasons += content_problems(channel, item.kind.value, _item_body(item.content_item_id), live=live)
+    unavailable = publication_unavailable_reason(channel)
+    if unavailable:
+        return [*reasons, f"PUBLICATION_UNAVAILABLE:{unavailable}"]
+    return [*reasons, *_rate_limit_reasons(channel, now=now)] if live else reasons
+
+
+def _freeze_reasons(item: ContentItem) -> list[str]:
+    """An incident freeze covers every dispatch, not only the action gateway's. Reading back sent work is not gated."""
+    from services.langgraph.agency.actions.governance import freeze_reasons
+
+    return freeze_reasons(item.tenant_id, item.project_id)
+
+
+def _rate_limit_reasons(channel: str, *, now: datetime) -> list[str]:
+    """The provider account is shared, so everything it was asked to send in the last day counts, whoever asked."""
+    provider, profile = resolve_provider(channel), live_profile(channel)
+    limit = profile.max_per_day if profile else 0
+    with transaction() as db:
+        row = db.execute(
+            f"SELECT COUNT(*) AS n FROM {table('publication_attempts')} WHERE provider = ? AND mode = 'LIVE' AND created_at >= ? "
+            f"AND state NOT IN ('SPEC','VALIDATED','AUTHORIZED','APPROVED','BLOCKED')",
+            (provider.name, utc_iso(now - timedelta(days=1))),
+        ).fetchone()
+    return [f"RATE_LIMIT_REACHED:{limit}/day"] if row["n"] >= limit else []
 
 
 def _set_job(db: Any, job_id: str, *, status: str, from_statuses: tuple[str, ...], reasons: Iterable[str] = (), outbox_message_id: Optional[str] = None, bump_attempt: bool = False, due_at: Optional[str] = None, token: Optional[int] = None) -> bool:
@@ -1267,10 +1294,16 @@ class _Delivery:
                     events=[(ActivityType.FAILED, {})], **fields)
 
 
-def _open_delivery(job: ScheduledJob, claim: claims.Claim) -> _Delivery:
+def _provider_for(channel: str, tenant_id: str, *, read_only: bool) -> PublicationProvider:
+    """A dry run writes to the tenant's durable sandbox, so any process can read it back."""
+    provider = resolve_provider(channel, read_only=read_only)
+    return DryRunProvider(ledger=SandboxLedger(tenant_id)) if provider.mode is ProviderMode.DRY_RUN else provider
+
+
+def _open_delivery(job: ScheduledJob, claim: claims.Claim, *, read_only: bool) -> _Delivery:
     item = get_content_item(job.content_item_id or "")
     channel = str(job.payload.get("channel") or item.channel)
-    provider = resolve_provider(channel)
+    provider = _provider_for(channel, item.tenant_id, read_only=read_only)
     body = _item_body(item.content_item_id)
     request = PublicationRequest(
         tenant_id=item.tenant_id, project_id=item.project_id, content_item_id=item.content_item_id, version=item.version,
@@ -1310,7 +1343,7 @@ def execute_publication(*, claim: claims.Claim, worker_id: str) -> str:
         return prior.attempt_id
     if phase == claims.FAILED:
         raise RuntimeError("PUBLICATION_ALREADY_FAILED")
-    d = _open_delivery(job, claim)
+    d = _open_delivery(job, claim, read_only=phase in claims.MAYBE_SENT)
     if prior is not None and phase in claims.MAYBE_SENT and prior.provider != d.provider.name:
         raise RuntimeError("PUBLICATION_PROVIDER_CHANGED")  # only the provider that was called can say what happened
     attempt = _own_attempt(d)
@@ -1323,7 +1356,7 @@ def execute_publication(*, claim: claims.Claim, worker_id: str) -> str:
 
 
 def _resend_is_harmless(d: _Delivery) -> bool:
-    """Only a dry run may be repeated: it has no effect, and its in-memory ledger dies with the worker."""
+    """Only a dry run the sandbox never recorded may be repeated: it has no effect."""
     return d.provider.mode is ProviderMode.DRY_RUN and d.provider.verify(idempotency_key=d.job.idempotency_key) is None
 
 
@@ -1340,6 +1373,11 @@ def _authorize(d: _Delivery, attempt: PublicationAttempt, prepared: Mapping[str,
     d.record(attempt, PublicationState.APPROVED)
 
 
+def _destination_refs(d: _Delivery) -> tuple[str, ...]:
+    profile = live_profile(d.request.channel) if d.provider.mode is ProviderMode.LIVE else None
+    return (f"destination:{profile.destination_ref}",) if profile else ()
+
+
 def _permit(d: _Delivery, attempt: PublicationAttempt, *, worker_id: str) -> DispatchPermit:
     item = d.item
     return DispatchPermit(
@@ -1350,7 +1388,7 @@ def _permit(d: _Delivery, attempt: PublicationAttempt, *, worker_id: str) -> Dis
         dependency_version_refs=((f"{item.artifact_id}:v{get_artifact(item.artifact_id)['version']}",) if item.artifact_id else ()),
         authority_refs=(f"scheduler:{worker_id}",),
         approval_refs=((item.approval_ref,) if item.approval_ref else ()),
-        tool_contract_refs=(f"publication-provider:{d.provider.name}",),
+        tool_contract_refs=(f"publication-provider:{d.provider.name}", *_destination_refs(d)),
         eligibility_policy_version="amc-project-os/v1",
     )
 

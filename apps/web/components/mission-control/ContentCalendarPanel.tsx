@@ -6,12 +6,15 @@ import {
   cancelScheduledJob,
   getCalendar,
   getCalendarEntries,
+  getLiveEligibility,
   moveScheduledJob,
   transitionContentItem,
   type CalendarEntry,
   type CalendarView,
+  type ChannelEligibility,
 } from '../../lib/api/projects';
 import { useProjectStore } from '../../lib/stores/projectStore';
+import { LiveEligibilityList } from './LiveEligibilityList';
 import { ScheduledWorkList } from './ScheduledWorkList';
 
 // Operator actions only. Publication states (DUE → VERIFIED) are entered by
@@ -48,6 +51,7 @@ export function ContentCalendarPanel() {
   const projectId = useProjectStore((state) => state.activeProjectId);
   const [view, setView] = useState<CalendarView | null>(null);
   const [entries, setEntries] = useState<{ entries: CalendarEntry[]; truncated: boolean }>({ entries: [], truncated: false });
+  const [channels, setChannels] = useState<ChannelEligibility[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -56,9 +60,10 @@ export function ContentCalendarPanel() {
       return;
     }
     try {
-      const [calendar, scheduled] = await Promise.all([getCalendar(projectId), getCalendarEntries(projectId)]);
+      const [calendar, scheduled, live] = await Promise.all([getCalendar(projectId), getCalendarEntries(projectId), getLiveEligibility(projectId)]);
       setView(calendar);
       setEntries(scheduled);
+      setChannels(live.live_eligibility);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load calendar');
@@ -111,6 +116,7 @@ export function ContentCalendarPanel() {
         <div><p className="text-zinc-500">Blocked work</p><p className={`font-mono ${blockedCount ? 'text-amber-300' : 'text-zinc-100'}`}>{blockedCount}</p></div>
       </div>
       <ScheduledWorkList entries={entries.entries} truncated={entries.truncated} onReschedule={onReschedule} onCancel={onCancel} />
+      <LiveEligibilityList channels={channels} />
       <ul className="overflow-auto max-h-64">{(view?.items ?? []).map((item) => <ItemRow key={item.content_item_id} item={item} onMove={onMove} />)}</ul>
     </section>
   );

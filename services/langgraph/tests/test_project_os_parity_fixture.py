@@ -1015,7 +1015,8 @@ def _publishing_cases() -> list[dict[str, Any]]:
            {"op": "verify", "key": "k1"}, {"op": "publish", "prepared": prepared, "key": "k1"},
            {"op": "publish", "prepared": big, "key": "k1"}, {"op": "verify", "key": "k1"},
            {"op": "update", "ref": "dryrun:zzz", "prepared": prepared},
-           {"op": "remove", "ref": "dryrun:" + prepared["request_hash"][:24]}, {"op": "remove", "ref": "nope"}]
+           {"op": "remove", "ref": "dryrun:" + prepared["request_hash"][:24]}, {"op": "remove", "ref": "nope"},
+           {"op": "verify", "key": "k1"}, {"op": "remove", "ref": "dryrun:" + prepared["request_hash"][:24]}]
     cases.append(_case("dry_run", ops))
     modes = [None, "", "disabled", "DRY_RUN", " dry_run ", "live", "LIVE", "bogus"]
     cases += [_case("resolve_provider", m, "x") for m in modes]
