@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import threading
 from pathlib import Path
 from uuid import uuid4
 
@@ -17,7 +18,7 @@ import pytest
 
 from services.langgraph.agency.avic import (brand as brandmod, edits, evaluate as evalmod, intent as intentmod, materials,
                                             optimize, png, profiles, references, render, repair, scene as scenemod, svg)
-from services.langgraph.agency.avic.contracts import (CandidateStatus, Check, Classification, EvaluationReport, OutputProfile,
+from services.langgraph.agency.avic.contracts import (CandidateStatus, CapabilityState, Check, Classification, EvaluationReport, OutputProfile,
                                                       Provenance, ReferenceRole, Result, SceneIR)
 from services.langgraph.agency.prompt_compiler import AssetRequirement
 from services.langgraph.agency.visual.browser import probe_browser
@@ -618,8 +619,9 @@ def test_cache_divergence_is_rejected(root, tmp_path, monkeypatch):
 
     adapter = LocalStorageAdapter(root)
     tenant, pid, alice = _project(root)
-    assert service.compile_asset(alice, pid, _req(), brand=profiles.psem_brand(), style_profile=PROFILE, adapter=adapter,
-                                 work_dir=tmp_path)["status"] == "EVALUATED"
+    compiled = service.compile_asset(alice, pid, _req(), brand=profiles.psem_brand(), style_profile=PROFILE, adapter=adapter,
+                                     work_dir=tmp_path)
+    assert compiled["status"] == "EVALUATED", compiled.get("reasons")
     real = svg.emit
     monkeypatch.setattr(svg, "emit", lambda s: real(s).replace("<title", "<!-- drift --><title", 1))
     out = service.compile_asset(alice, pid, _req(), brand=profiles.psem_brand(), style_profile=PROFILE, adapter=adapter,
@@ -682,8 +684,9 @@ def test_a_writer_that_slips_in_between_read_and_write_is_detected(root, tmp_pat
 
     adapter = LocalStorageAdapter(root)
     _tenant, pid, alice = _project(root)
-    assert service.compile_asset(alice, pid, _req(), brand=profiles.psem_brand(), style_profile=PROFILE, adapter=adapter,
-                                 work_dir=tmp_path)["status"] == "EVALUATED"
+    compiled = service.compile_asset(alice, pid, _req(), brand=profiles.psem_brand(), style_profile=PROFILE, adapter=adapter,
+                                     work_dir=tmp_path)
+    assert compiled["status"] == "EVALUATED", compiled.get("reasons")
     real_produce, intruder = service._produce, b'{"someone":"else"}'
 
     def racing_produce(*a, **k):
@@ -706,8 +709,9 @@ def test_a_crash_between_stage_writes_fails_closed_and_recompile_recovers(root, 
 
     adapter = LocalStorageAdapter(root)
     _tenant, pid, alice = _project(root)
-    assert service.compile_asset(alice, pid, _req(), brand=profiles.psem_brand(), style_profile=PROFILE, adapter=adapter,
-                                 work_dir=tmp_path)["status"] == "EVALUATED"
+    compiled = service.compile_asset(alice, pid, _req(), brand=profiles.psem_brand(), style_profile=PROFILE, adapter=adapter,
+                                     work_dir=tmp_path)
+    assert compiled["status"] == "EVALUATED", compiled.get("reasons")
     assert service.consistency(pid, "halden-kiln-poster", adapter=adapter) == {"consistent": True, "stale": []}
     real_put = service._put
 
@@ -876,3 +880,61 @@ def test_capacity_probe_does_not_consume_a_slot():
     before = render.render_slots_free()
     assert render.render_slots_free() == before
     assert 0 <= before <= render.RENDER_SLOTS
+
+
+# ------------------------------------------------------------------ intermittent BLOCKED renders (sandbox thread limit)
+
+
+def _sandbox_threads(own_ns: str) -> int:
+    """Most threads in any one user namespace other than this process's: what RLIMIT_NPROC counts in the sandbox."""
+    counts: dict[str, int] = {}
+    for proc in Path("/proc").glob("[0-9]*"):
+        try:
+            ns = (proc / "ns" / "user").readlink().name
+            if ns != own_ns:
+                counts[ns] = counts.get(ns, 0) + len(list((proc / "task").iterdir()))
+        except OSError:  # the process ended, or belongs to another user
+            continue
+    return max(counts.values(), default=0)
+
+
+@NEEDS_BROWSER
+def test_a_render_stays_far_below_the_sandbox_thread_limit(tmp_path):
+    """Regression witness: a render peaked at ~125 threads against a limit of 128, so CI failed now and then with
+    "Target crashed". Root is exempt from the limit; measuring the headroom catches it on any host."""
+    from services.langgraph.agency.ucpo.sandbox import LIMITS
+
+    own_ns, peak, done = Path("/proc/self/ns/user").readlink().name, [0], threading.Event()
+
+    def watch() -> None:
+        while not done.is_set():
+            peak[0] = max(peak[0], _sandbox_threads(own_ns))
+            done.wait(0.01)
+    watcher = threading.Thread(target=watch)
+    watcher.start()
+    try:
+        r = _render('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="200" height="200"/></svg>',
+                    400, 400, tmp_path)
+    finally:
+        done.set()
+        watcher.join()
+    assert r["status"] == "PASSED", r["findings"]
+    assert peak[0] > 0, "the render's threads were not observed, so the headroom is unproven"
+    assert peak[0] * 2 <= LIMITS["nproc"], f"peak {peak[0]} threads leaves too little room under {LIMITS['nproc']}"
+
+
+def test_a_crashed_render_reports_its_cause_without_host_paths(root, tmp_path, monkeypatch):
+    from services.langgraph.agency.avic import service
+    from services.langgraph.agency.project_os.storage import LocalStorageAdapter
+    from services.langgraph.agency.visual import browser
+
+    stderr = "browserContext.newPage: Target crashed at /home/someone/app/runner.cjs:327\n    at main (/home/someone/x.cjs:1)\n"
+    monkeypatch.setattr(browser, "_run", lambda *_a, **_k: {"exit_code": 1, "stderr_tail": stderr, "result": {}, "output_files": []})
+    monkeypatch.setattr(render, "renderer_state", lambda: (CapabilityState.IMPLEMENTED_VERIFIED, [], None))
+    _tenant, pid, alice = _project(root)
+    out = service.compile_asset(alice, pid, _req(), brand=profiles.psem_brand(), style_profile=PROFILE,
+                                adapter=LocalStorageAdapter(root), work_dir=tmp_path)
+    assert out["status"] == "BLOCKED"
+    assert "RENDER_FAILED:BROWSER_EXIT:1" in out["reasons"]
+    assert "RENDER_FAILED:RUNNER_ERROR:browserContext.newPage: Target crashed at <path>:327" in out["reasons"]
+    assert "/home/" not in json.dumps(out)

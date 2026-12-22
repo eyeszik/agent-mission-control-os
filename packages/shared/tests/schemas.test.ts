@@ -168,6 +168,16 @@ describe('Shared Schemas', () => {
   });
 
   describe('AgencyRunSchema', () => {
+    it('accepts the queued answer of a background run', () => {
+      // What POST /agency/runs returns when AMC_EXECUTION_MODE=background.
+      const queued = {
+        run_id: '2f4c1c0e-8c1e-4c59-9d4e-0a4a2f1f8a11', status: 'queued', pipeline: 'branding_marketing_agency',
+        job_id: 'job-1', execution_mode: 'background', pending_approval: null, degraded: false,
+      };
+      expect(AgencyRunSchema.safeParse(queued).success).toBe(true);
+      expect(AgencyRunSchema.safeParse({ ...queued, status: 'cancelled' }).success).toBe(true);
+    });
+
     it('accepts the minimal resume response shape (only run_id/status/delivery)', () => {
       const resumeResponse = {
         run_id: '123e4567-e89b-12d3-a456-426614174000',

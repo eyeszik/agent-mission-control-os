@@ -225,8 +225,8 @@ def main() -> None:
         raise SystemExit("Root package still advertises an unimplemented recursive lint command")
 
     web_package = json.loads((ROOT / "apps/web/package.json").read_text(encoding="utf-8"))
-    if web_package.get("dependencies", {}).get("next") != "16.5.1":
-        raise SystemExit("Web package must remain pinned to audited Next.js 16.5.1")
+    if web_package.get("dependencies", {}).get("next") != "16.5.3":
+        raise SystemExit("Web package must remain pinned to audited Next.js 16.5.3")
     if web_package.get("devDependencies", {}).get("@playwright/test") != "1.65.2":
         raise SystemExit("Browser gate must pin @playwright/test to 1.65.2")
     if web_package.get("scripts", {}).get("test") != "vitest run tests":
@@ -238,7 +238,7 @@ def main() -> None:
 
     lockfile = (ROOT / "pnpm-lock.yaml").read_text(encoding="utf-8")
     for required in [
-        "specifier: 16.5.1",
+        "specifier: 16.5.3",
         "sharp@0.35.6",
         "postcss@8.5.35",
         "'@playwright/test@1.65.2'",

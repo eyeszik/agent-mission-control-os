@@ -9,6 +9,10 @@ and provider status in a request body are discarded and replaced with the
 server's view: there is no persisted approval bound to compiled node ids yet
 and no live publication/paid-media adapter, so external actions always plan
 as ``PROVIDER_UNAVAILABLE`` + ``AUTHORITY_UNRESOLVED`` here.
+
+Planning facts (evidence, validation results, generation modes, decisions,
+existing artifacts) are still the caller's, so a plan can be asked "what if".
+Nothing here checks them, and the response names the ones that were supplied.
 """
 
 from __future__ import annotations
@@ -30,6 +34,14 @@ from services.langgraph.app.runtime_support import role_os_registry
 from services.langgraph.security.auth import Principal, authorize_project, get_principal
 
 router = APIRouter()
+
+
+_CALLER_FACTS = ("evidence", "validation_results", "generation_modes", "decisions", "existing_artifacts")
+
+
+def _caller_asserted(req: CompiledAgencyRequest) -> list[str]:
+    """Supplied facts the plan relies on that the server has not verified."""
+    return [name for name in _CALLER_FACTS if getattr(req, name)]
 
 
 def _ledger() -> dict[str, Any]:
@@ -94,6 +106,7 @@ def plan(req: CompiledAgencyRequest, principal: Principal = Depends(get_principa
         "authority_inputs": {
             "source": "SERVER_ONLY",
             "discarded_client_fields": discarded,
+            "caller_asserted_unverified_fields": _caller_asserted(req),
             "provider_status": _server_provider_status(),
         },
         "plan": compiled.model_dump(mode="json"),

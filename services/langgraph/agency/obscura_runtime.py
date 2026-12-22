@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
+import logging
 import os
 from pathlib import Path
 import re
@@ -20,6 +21,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_PROFILE = ROOT / '.amc/obscura-runtime.json'
+_LOG = logging.getLogger(__name__)
+# `docker info` can take several seconds on a busy host, for example straight after an image build.
+DOCKER_INFO_TIMEOUT_SECONDS = 10
 _CACHE_LOCK = threading.Lock()
 _CACHE: tuple[tuple[str, ...], float, dict] | None = None
 
@@ -99,14 +103,16 @@ def resource_limits_status() -> dict:
     try:
         command = subprocess.run(['docker','info','--format',
             '{{json .}}'],
-            capture_output=True,text=True,timeout=3,
+            capture_output=True,text=True,timeout=DOCKER_INFO_TIMEOUT_SECONDS,
             env={'PATH':'/usr/local/bin:/usr/bin:/bin','LANG':'C.UTF-8'})
         if command.returncode != 0:
             return {'supported':False,'reason':'DOCKER_UNAVAILABLE'}
         capabilities = json.loads(command.stdout)
         supported = all(capabilities.get(key) is True for key in ('MemoryLimit','SwapLimit','PidsLimit','CpuCfsQuota','CpuCfsPeriod')) and capabilities.get('CgroupDriver') in {'systemd','cgroupfs'}
         return {'supported':supported,'reason':None if supported else 'RESOURCE_LIMITS_UNAVAILABLE'}
-    except (OSError, ValueError, subprocess.SubprocessError):
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        # The reason code covers a timeout, a missing binary and bad output; only the type tells them apart.
+        _LOG.warning('docker info probe failed: %s', type(error).__name__)
         return {'supported':False,'reason':'DOCKER_CAPABILITIES_UNAVAILABLE'}
 
 
