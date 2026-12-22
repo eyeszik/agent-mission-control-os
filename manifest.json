@@ -16,7 +16,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "git_blob_sha": "6b876d0532f17e6a551b7e1d1af0b9dcf484c2db"
+      "git_blob_sha": "c092f4c508d47ce00dca7ed4c814616f198177a1"
     },
     {
       "path": ".github/workflows/export-to-drive.yml",
