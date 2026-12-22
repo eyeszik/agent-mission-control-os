@@ -234,6 +234,8 @@ class ProductionTrustKernel:
         current = self.store.state.outbox.get(message_id)
         if current is None:
             raise ReliabilityError("UNKNOWN_OUTBOX_MESSAGE")
+        if current.status == OutboxStatus.DELIVERED:
+            return current  # already closed: no second delivery time or audit entry
         updated = current.model_copy(update={
             "status": OutboxStatus.DELIVERED,
             "delivered_at": datetime.now(timezone.utc),
@@ -248,6 +250,8 @@ class ProductionTrustKernel:
         current = self.store.state.outbox.get(message_id)
         if current is None:
             raise ReliabilityError("UNKNOWN_OUTBOX_MESSAGE")
+        if current.status == OutboxStatus.DELIVERED:
+            return current  # a replaced worker's late failure does not reopen delivered work
         updated = current.model_copy(update={"status": OutboxStatus.FAILED, "last_error": error})
         with self.store.transaction() as tx:
             self.store.put_outbox(tx, updated)

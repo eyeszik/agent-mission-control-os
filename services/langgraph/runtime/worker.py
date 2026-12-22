@@ -1,7 +1,12 @@
 from __future__ import annotations
 
+import json
+import os
+import signal
+import socket
 import threading
 import time
+from datetime import datetime, timezone
 from typing import Optional
 
 from services.langgraph.graph.agency.build import build_agency_workflow
@@ -11,6 +16,7 @@ from services.langgraph.persistence.approvals import get_approvals_for_run
 from services.langgraph.persistence.events import record_event
 from services.langgraph.persistence.idempotency import complete_idempotency, fail_idempotency
 from services.langgraph.persistence.jobs import (
+    LeaseHeartbeat as _LeaseHeartbeat,
     claim_job,
     complete_job,
     expire_stale_leases,
@@ -37,31 +43,8 @@ from services.langgraph.runtime.execution import (
     run_pin,
 )
 
+WORKER_ID = f"worker:{socket.gethostname()}:{os.getpid()}"
 AGENCY_PIPELINE_NAME = "branding_marketing_agency"
-
-
-class _LeaseHeartbeat:
-    """Renews the worker's job lease in a daemon thread while work is executing,
-    so a legitimately long pipeline is not stolen by lease expiry."""
-
-    def __init__(self, job_id: str, claim_token: str, interval_seconds: float) -> None:
-        self._job_id = job_id
-        self._token = claim_token
-        self._interval = interval_seconds
-        self._stop = threading.Event()
-        self._thread = threading.Thread(target=self._loop, daemon=True)
-        self._thread.start()
-
-    def _loop(self) -> None:
-        while not self._stop.wait(self._interval):
-            try:
-                renew_job_lease(self._job_id, self._token)
-            except Exception:
-                continue
-
-    def stop(self) -> None:
-        self._stop.set()
-        self._thread.join(timeout=2)
 
 
 def _record_run_failure(job: dict, phase: str, exc: Exception, idempotent: bool = True) -> None:
@@ -105,8 +88,6 @@ def _ensure_run_running(job: dict, metadata: dict) -> Optional[dict]:
 
 
 def _run_model_from_record(record: dict, metadata: dict) -> AgentRun:
-    from datetime import datetime
-
     return AgentRun(
         id=str(record["run_id"]),
         tenant_id=record["tenant_id"],
@@ -274,7 +255,7 @@ def handle_job(job: dict) -> str:
     from services.langgraph.persistence.jobs import default_lease_seconds
 
     lease_seconds = default_lease_seconds()
-    heartbeat = _LeaseHeartbeat(job["job_id"], job["claim_token"], max(5.0, lease_seconds / 3))
+    heartbeat = _LeaseHeartbeat(lambda: renew_job_lease(job["job_id"], job["claim_token"]), max(5.0, lease_seconds / 3))
     try:
         # Cancellation fence: the job may have been cancelled between claim and
         # execution start; only the live lease holder may honor it.
@@ -322,16 +303,40 @@ def poll_once(kind: Optional[str] = None) -> int:
     return attempted
 
 
-def run_worker_loop(poll_interval: float = 2.0, max_jobs: Optional[int] = None) -> None:
-    """Long-running worker loop. Cancellation: NOT graceful shutdown-safe, the
-    lease expiry recovery guarantees correctness after abrupt termination."""
+def run_scheduler_once() -> dict:
+    """One pass of the project scheduler: recover abandoned jobs, then deliver due ones.
 
-    processed = 0
-    while max_jobs is None or processed < max_jobs:
+    Prints one JSON line when something other than an already-blocked job was handled. Publication mode and every
+    release gate still apply; running the scheduler grants no authority to publish.
+    """
+    from services.langgraph.persistence.project_ops import run_scheduler_tick
+
+    tick = run_scheduler_tick(now=datetime.now(timezone.utc), worker_id=WORKER_ID)
+    handled = [{"job_id": r["job_id"], "status": r["status"]} for r in tick["results"] if r["status"] != "BLOCKED"]
+    if handled:
+        print(json.dumps({"scheduler_tick": tick["tick_at"], "worker": WORKER_ID, "results": handled}, sort_keys=True), flush=True)
+    return tick
+
+
+def run_worker_loop(poll_interval: float = 2.0, max_jobs: Optional[int] = None, *, scheduler_interval: Optional[float] = None,
+                    stop: Optional[threading.Event] = None) -> None:
+    """Long-running worker loop. ``scheduler_interval`` also runs the project scheduler that often.
+
+    Setting ``stop`` ends the loop after the work in hand; after abrupt
+    termination, lease expiry recovery guarantees correctness."""
+
+    stop = stop or threading.Event()
+    processed, next_tick = 0, 0.0
+    while not stop.is_set() and (max_jobs is None or processed < max_jobs):
+        if scheduler_interval is not None and time.monotonic() >= next_tick:
+            run_scheduler_once()
+            next_tick = time.monotonic() + scheduler_interval
+        if stop.is_set():
+            break
         attempted = poll_once()
         processed += attempted
         if attempted == 0:
-            time.sleep(poll_interval)
+            stop.wait(poll_interval)
 
 
 def cancel_job(job_id: str) -> bool:
@@ -355,14 +360,23 @@ def cancel_job_report(job_id: str) -> dict:
             "status_after": after.get("status"), "completed_effects_rolled_back": False}
 
 
+def _stop_on_signal() -> threading.Event:
+    stop = threading.Event()
+    for signum in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(signum, lambda *_: stop.set())
+    return stop
+
+
 def _main(argv: list[str] | None = None) -> int:
     import argparse
-    import json
 
     parser = argparse.ArgumentParser(description="AMC durable execution worker")
     parser.add_argument("--once", action="store_true", help="drain the queue then exit")
     parser.add_argument("--max-jobs", type=int, default=None)
     parser.add_argument("--poll-interval", type=float, default=2.0)
+    parser.add_argument("--scheduler", action="store_true",
+                        help="also run the project scheduler (scheduled_jobs): recover abandoned jobs and deliver due ones")
+    parser.add_argument("--scheduler-interval", type=float, default=30.0, help="seconds between scheduler passes")
     parser.add_argument("--cancel", metavar="JOB_ID", help="cancel one queued or running job, print the outcome and exit")
     args = parser.parse_args(argv)
     if args.cancel:
@@ -371,8 +385,12 @@ def _main(argv: list[str] | None = None) -> int:
         return 0 if report["outcome"] == "CANCELLED" else 1
     if args.once:
         print(f"drained {poll_once()} jobs")
+        if args.scheduler:
+            print(f"scheduler processed {run_scheduler_once()['processed']} jobs")
     else:
-        run_worker_loop(poll_interval=args.poll_interval, max_jobs=args.max_jobs)
+        run_worker_loop(poll_interval=args.poll_interval, max_jobs=args.max_jobs, stop=_stop_on_signal(),
+                        scheduler_interval=args.scheduler_interval if args.scheduler else None)
+        print("worker stopped")
     return 0
 
 

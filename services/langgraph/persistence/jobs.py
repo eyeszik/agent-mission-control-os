@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import logging
 import os
 import secrets
+import threading
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Callable, Optional
 
 from services.langgraph.persistence.database import (
     decode_json,
@@ -13,6 +15,8 @@ from services.langgraph.persistence.database import (
     transaction,
 )
 from services.langgraph.persistence.tenancy import ensure_tenant_project
+
+logger = logging.getLogger(__name__)
 
 _VALID_JOB_KINDS = {"agency.create", "agency.resume"}
 _TERMINAL_JOB_STATUSES = {"completed", "failed", "dead_letter", "cancelled"}
@@ -39,6 +43,29 @@ def default_lease_seconds() -> int:
     except ValueError:
         return 900
     return max(30, min(value, 24 * 60 * 60))
+
+
+class LeaseHeartbeat:
+    """Renews a lease in a daemon thread while work is executing, so legitimately
+    long work is not taken over by another worker."""
+
+    def __init__(self, renew: Callable[[], object], interval_seconds: float) -> None:
+        self._renew = renew
+        self._interval = interval_seconds
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._loop, daemon=True)
+        self._thread.start()
+
+    def _loop(self) -> None:
+        while not self._stop.wait(self._interval):
+            try:
+                self._renew()
+            except Exception as exc:  # noqa: BLE001 - one missed beat must not end the work; the next one retries
+                logger.warning("lease renewal failed: %s", type(exc).__name__)
+
+    def stop(self) -> None:
+        self._stop.set()
+        self._thread.join(timeout=2)
 
 
 def _row_to_job(row) -> dict:

@@ -26,6 +26,7 @@ python -m pip install -e "./services/langgraph[dev]"
 ```bash
 python -m uvicorn services.langgraph.app.main:app --host 127.0.0.1 --port 8000 --reload
 NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000 pnpm --filter @amc/web dev --hostname 127.0.0.1 --port 3000
+infra/run/amc-worker.sh   # optional: durable worker + project scheduler on the same database (docs/content-calendar.md, "Leases and recovery")
 ```
 
 Copy `.env.example`; minimum local config uses `AMC_ENV=local`, `AMC_AUTH_MODE=local`, `AMC_DATABASE_BACKEND=sqlite`. Without a usable credential for the selected provider (`OPENAI_API_KEY` by default), agency generation is explicitly `FALLBACK_DEGRADED` and delivery is blocked — that's intended behavior, not a bug, when testing without a key.
