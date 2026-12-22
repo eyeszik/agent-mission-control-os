@@ -27,18 +27,20 @@ from functools import lru_cache
 from typing import Iterable, Mapping
 
 from services.langgraph.agency.kernel.roles import get_role
+from services.langgraph.agency.skills.marketing.domain import DOMAIN_MIN, domain_score
 from services.langgraph.agency.skills.marketing.registry import MarketingMethod, method_registry
+from services.langgraph.agency.skills.marketing.source import sha256_bytes
 
-ROUTER_VERSION = "amc-marketing-router/v1"
+ROUTER_VERSION = "amc-marketing-router/v2"
 BM25_K1 = 1.2
 BM25_B = 0.75
 ID_WEIGHT = 3
 SCOPE_WEIGHT = 2
 HEADING_WEIGHT = 1
 EXAMPLE_WEIGHT = 1
-# Abstain unless the best method scores at least ABSTAIN_BELOW *and* shares at
-# least MIN_DISTINCT_TERMS distinctive (idf > DISTINCT_IDF) terms with the
-# request. Set on the tuning set only (see docs/marketing-skills.md).
+# Abstain unless the request reads as marketing (domain.py) *and* the best method
+# scores at least ABSTAIN_BELOW *and* shares at least MIN_DISTINCT_TERMS
+# distinctive (idf > DISTINCT_IDF) terms with it. Set on tuning data only.
 ABSTAIN_BELOW = 8.0
 MIN_DISTINCT_TERMS = 2
 DISTINCT_IDF = 1.0
@@ -153,11 +155,12 @@ def _applied(request: RoutingRequest) -> tuple[str, ...]:
 # --------------------------------------------------------------------------- ranking
 
 
-def _document(method: MarketingMethod) -> list[str]:
+def _document(method: MarketingMethod, held: frozenset[str]) -> list[str]:
+    examples = [e for e in method.routing_examples if not held or sha256_bytes(e.encode("utf-8")) not in held]
     return (tokenize(method.id.replace("-", " ")) * ID_WEIGHT
             + tokenize(method.description) * SCOPE_WEIGHT
             + tokenize(" ".join(method.routing_headings)) * HEADING_WEIGHT
-            + tokenize(" ".join(method.routing_examples)) * EXAMPLE_WEIGHT)
+            + tokenize(" ".join(examples)) * EXAMPLE_WEIGHT)
 
 
 @dataclass(frozen=True)
@@ -166,20 +169,23 @@ class _Index:
     lengths: Mapping[str, int]
     idf: Mapping[str, float]
     avg_length: float
+    df: Mapping[str, int]
 
 
-@lru_cache(maxsize=1)
-def _index() -> _Index:
-    docs = {m.id: Counter(_document(m)) for m in method_registry().values()}
+@lru_cache(maxsize=2)
+def _index(held: frozenset[str] = frozenset()) -> _Index:
+    """The ranking index. ``held`` drops those example prompts (by SHA-256) so an
+    evaluation can score them as unseen; live routing always passes none."""
+    docs = {m.id: Counter(_document(m, held)) for m in method_registry().values()}
     lengths = {k: sum(v.values()) for k, v in docs.items()}
     df: Counter[str] = Counter(t for d in docs.values() for t in d)
     n = len(docs)
     idf = {t: math.log(1 + (n - c + 0.5) / (c + 0.5)) for t, c in df.items()}
-    return _Index(docs, lengths, idf, sum(lengths.values()) / n)
+    return _Index(docs, lengths, idf, sum(lengths.values()) / n, df)
 
 
-def score(query_tokens: Iterable[str], method_id: str) -> float:
-    index = _index()
+def score(query_tokens: Iterable[str], method_id: str, index: _Index | None = None) -> float:
+    index = index or _index()
     doc, length = index.docs[method_id], index.lengths[method_id]
     total = 0.0
     for term in set(query_tokens):
@@ -190,19 +196,25 @@ def score(query_tokens: Iterable[str], method_id: str) -> float:
     return round(total, 6)
 
 
-def rank(objective: str, method_ids: Iterable[str]) -> list[tuple[str, float]]:
+def rank(objective: str, method_ids: Iterable[str], index: _Index | None = None) -> list[tuple[str, float]]:
     tokens = tokenize(objective)
-    return sorted(((m, score(tokens, m)) for m in method_ids), key=lambda item: (-item[1], item[0]))
+    return sorted(((m, score(tokens, m, index)) for m in method_ids), key=lambda item: (-item[1], item[0]))
 
 
-def distinct_matches(objective: str, method_id: str) -> int:
-    index = _index()
+def distinct_matches(objective: str, method_id: str, index: _Index | None = None) -> int:
+    index = index or _index()
     doc = index.docs[method_id]
     return len({t for t in tokenize(objective) if t in doc and index.idf[t] > DISTINCT_IDF})
 
 
-def _confident(objective: str, best: tuple[str, float]) -> bool:
-    return best[1] >= ABSTAIN_BELOW and distinct_matches(objective, best[0]) >= MIN_DISTINCT_TERMS
+def reads_as_marketing(objective: str, index: _Index | None = None) -> bool:
+    index = index or _index()
+    return domain_score(tokenize(objective), index.df, len(index.docs)) >= DOMAIN_MIN
+
+
+def _confident(objective: str, best: tuple[str, float], index: _Index | None = None) -> bool:
+    return (best[1] >= ABSTAIN_BELOW and distinct_matches(objective, best[0], index) >= MIN_DISTINCT_TERMS
+            and reads_as_marketing(objective, index))
 
 
 def _compose(ranked: list[tuple[str, float]], limit: int) -> list[tuple[str, float]]:
@@ -213,12 +225,13 @@ def _compose(ranked: list[tuple[str, float]], limit: int) -> list[tuple[str, flo
 # --------------------------------------------------------------------------- entry point
 
 
-def route_marketing_methods(request: RoutingRequest) -> RoutingResult:
+def route_marketing_methods(request: RoutingRequest, *, held_examples: frozenset[str] = frozenset()) -> RoutingResult:
     methods = method_registry()
     held = _held_capabilities(request.role_id)
     excluded = [x for x in (_filter_reason(m, request, held) for m in methods.values()) if x]
     eligible = sorted(set(methods) - {x.method_id for x in excluded})
-    ranked_all = rank(request.objective, methods)
+    index = _index(held_examples)
+    ranked_all = rank(request.objective, methods, index)
     ranked = [item for item in ranked_all if item[0] in eligible]
     base = dict(excluded=tuple(sorted(excluded, key=lambda x: x.method_id)), filters_applied=_applied(request),
                 ranked=tuple(ranked_all[:10]))
@@ -226,7 +239,7 @@ def route_marketing_methods(request: RoutingRequest) -> RoutingResult:
         # Hard filters precede ranking: with nothing eligible the answer is the
         # filter that blocked the best match, whatever its relevance.
         return RoutingResult(status=_blocked_status(ranked_all[0][0], excluded), selected=(), **base)
-    if not ranked_all or not _confident(request.objective, ranked_all[0]):
+    if not ranked_all or not _confident(request.objective, ranked_all[0], index):
         return RoutingResult(status="NO_MATCH", selected=(), **base)
     if not ranked or ranked[0][0] != ranked_all[0][0]:
         return RoutingResult(status=_blocked_status(ranked_all[0][0], excluded), selected=(), **base)

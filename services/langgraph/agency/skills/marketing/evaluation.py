@@ -20,15 +20,16 @@ from services.langgraph.agency.skills.marketing.router import RoutingRequest, ro
 from services.langgraph.agency.skills.marketing.source import DATA_DIR, strict_json_loads
 
 ACCEPTANCE_PATH = DATA_DIR / "acceptance.json"
+BLIND_ACCEPTANCE_PATH = DATA_DIR / "acceptance_blind.json"
 SHORTLIST = 3
 
 
-def _route(case: Mapping[str, Any]):
+def _route(case: Mapping[str, Any], held: frozenset[str] = frozenset()):
     inputs = case.get("available_inputs")
     return route_marketing_methods(RoutingRequest(
         objective=case["prompt"], identity_ready=True,
         available_inputs=frozenset(inputs) if inputs is not None else None,
-    ))
+    ), held_examples=held)
 
 
 def _shortlist(result) -> list[str]:
@@ -41,13 +42,13 @@ def _rate(hits: int, total: int) -> float | None:
     return round(hits / total, 4) if total else None
 
 
-def _accuracy(cases: list[Mapping[str, Any]]) -> dict[str, Any]:
+def _accuracy(cases: list[Mapping[str, Any]], held: frozenset[str] = frozenset()) -> dict[str, Any]:
     top1 = top3 = 0
     by_category: dict[str, dict[str, int]] = defaultdict(lambda: {"tp": 0, "fp": 0, "fn": 0})
     methods = method_registry()
     misses = []
     for case in cases:
-        result = _route(case)
+        result = _route(case, held)
         first = result.method_ids[0] if result.method_ids else None
         hit = first in case["expect"]
         top1 += hit
@@ -165,10 +166,33 @@ _METRIC_PATHS: dict[str, tuple[str, str]] = {
 }
 
 
-def judge(report: Mapping[str, Any], acceptance_path: Path = ACCEPTANCE_PATH) -> list[dict[str, Any]]:
+_BLIND_PATHS: dict[str, tuple[str, str]] = {
+    "G03.blind.none.abstention_rate": ("negative", "abstention_rate"),
+    "G03.blind.positive.top3_recall": ("positive", "top3_recall"),
+    "G03.blind.positive.top1_accuracy": ("positive", "top1_accuracy"),
+}
+
+
+def evaluate_blind(wheels: Path | str | None = None) -> dict[str, Any]:
+    """The unseen set. Negatives need the pinned wheels; without them they are NOT_RUN."""
+    from services.langgraph.agency.skills.marketing.blind import load_blind, resolve_prompts
+
+    cases = load_blind()
+    positive = [dict(c, kind="direct") for c in cases["positive"]]
+    held = frozenset(c["prompt_sha256"] for c in positive)
+    report: dict[str, Any] = {"positive": _accuracy(positive, held)}
+    if wheels is not None:
+        prompts = resolve_prompts(cases["negative"], wheels)
+        report["negative"] = _abstention([{"id": e["id"], "prompt": p} for e, p in zip(cases["negative"], prompts)])
+    report["thresholds"] = judge(report, BLIND_ACCEPTANCE_PATH, _BLIND_PATHS)
+    return report
+
+
+def judge(report: Mapping[str, Any], acceptance_path: Path = ACCEPTANCE_PATH,
+          paths: Mapping[str, tuple[str, str]] = _METRIC_PATHS) -> list[dict[str, Any]]:
     thresholds = strict_json_loads(Path(acceptance_path).read_text(encoding="utf-8"))["thresholds"]
     out = []
-    for key, (section, metric) in _METRIC_PATHS.items():
+    for key, (section, metric) in paths.items():
         rule = thresholds[key]
         value = report.get(section, {}).get(metric)
         out.append({"id": key, "observed": value, "rule": {k: v for k, v in rule.items() if k in {"min", "max"}},

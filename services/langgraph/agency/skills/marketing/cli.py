@@ -82,10 +82,21 @@ def _context(args: argparse.Namespace) -> int:
     return 0 if outcome.succeeded and body.get("status") == "CONTEXT_READY" else 1
 
 
-def _eval(args: argparse.Namespace) -> int:
-    from services.langgraph.agency.skills.marketing.evaluation import evaluate
+def _blind_set(args: argparse.Namespace) -> int:
+    from services.langgraph.agency.skills.marketing import blind
 
-    report = evaluate(sets=("tuning",) if args.tuning_only else ("tuning", "holdout"))
+    cases, background = blind.build_blind(args.source, args.wheels)
+    built = [(blind.render(cases), blind.BLIND_PATH), (blind.render(background), blind.BACKGROUND_PATH)]
+    return max(_write_or_check(text, path, args.check) for text, path in built)
+
+
+def _eval(args: argparse.Namespace) -> int:
+    from services.langgraph.agency.skills.marketing.evaluation import evaluate, evaluate_blind
+
+    if args.blind or args.blind_wheels:
+        report = evaluate_blind(args.blind_wheels)
+    else:
+        report = evaluate(sets=("tuning",) if args.tuning_only else ("tuning", "holdout"))
     print(json.dumps(report if args.json else report["thresholds"], indent=1))
     blocking = [t for t in report["thresholds"] if t["blocking"] and t["status"] != "PASS"]
     return 1 if blocking else 0
@@ -105,11 +116,18 @@ def build_parser() -> argparse.ArgumentParser:
         if name != "verify":
             cmd.add_argument("--check", action="store_true", help="Exit 1 if the committed file differs.")
         cmd.set_defaults(handler=handler)
+    blind = sub.add_parser("blind-set", help="Rebuild (or --check) the unseen set and background table.")
+    blind.add_argument("--source", required=True, help="Pinned PACI ZIP or an extracted upstream tree.")
+    blind.add_argument("--wheels", required=True, help="Directory holding the pinned wheels.")
+    blind.add_argument("--check", action="store_true", help="Exit 1 if the committed files differ.")
+    blind.set_defaults(handler=_blind_set)
     _add_route(sub)
     _add_context(sub)
     evaluation = sub.add_parser("eval", help="Score routing against the frozen cases and thresholds (G03).")
     evaluation.add_argument("--tuning-only", action="store_true", help="Never read the holdouts.")
     evaluation.add_argument("--json", action="store_true", help="Print the full report.")
+    evaluation.add_argument("--blind", action="store_true", help="Score the unseen set (negatives need --blind-wheels).")
+    evaluation.add_argument("--blind-wheels", help="Directory holding the pinned wheels of the unseen negatives.")
     evaluation.set_defaults(handler=_eval)
     return parser
 

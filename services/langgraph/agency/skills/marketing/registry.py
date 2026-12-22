@@ -170,19 +170,10 @@ def build_registry(source: Path | str, overlay: Mapping[str, Any] | None = None,
             skills[parts[1]] = (item.content.decode("utf-8"), _verified_sha(item.path, item.content, trusted))
         elif len(parts) == 4 and parts[0] == "skills" and parts[2:] == ("evals", "evals.json"):
             _verified_sha(item.path, item.content, trusted)
-            examples[parts[1]] = _indexable(strict_json_loads(item.content)["evals"])
+            examples[parts[1]] = [e["prompt"] for e in strict_json_loads(item.content)["evals"]]
     methods = [_entry(sid, text, sha, overlay, ledger, _eval_ids(cases_by_skill or {}, sid), examples.get(sid, []))
                for sid, (text, sha) in sorted(skills.items())]
     return _seal(methods, overlay, lock, ledger)
-
-
-def _indexable(evals: list[Mapping[str, Any]]) -> list[str]:
-    """Upstream example prompts the router may index: all but the held-out evaluation draw."""
-    from services.langgraph.agency.skills.marketing.blind import load_blind
-    from services.langgraph.agency.skills.marketing.source import sha256_bytes
-
-    held = {case["prompt_sha256"] for case in load_blind()["positive"]}
-    return [e["prompt"] for e in evals if sha256_bytes(e["prompt"].encode("utf-8")) not in held]
 
 
 def _verified_sha(path: str, content: bytes, trusted: Mapping[str, str]) -> str:

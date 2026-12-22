@@ -74,8 +74,10 @@
     "business_goal"
    ],
    "routing_examples": [
+    "I want to A/B test our homepage headline. We currently say 'The All-in-One Project Management Tool' and want to test something benefit-focused. We get about 15,000 visitors/month and our current signup rate is 3.2%.",
     "we want to test like 4 different CTA button colors on our pricing page. is that a good idea?",
     "Our test has been running for 3 days and Variant B is winning with 95% confidence. Should we call it?",
+    "Help me set up a multivariate test on our landing page. I want to test the headline, hero image, and CTA button simultaneously.",
     "What metrics should I track for an A/B test on our trial signup page? We're testing a longer form (adds company size and role fields) against the current short form.",
     "Can you help me write copy for our new landing page? We want to test it against the current version.",
     "We ran an A/B test on our pricing page for 4 weeks. Control: 2.1% conversion. Variant: 2.4% conversion. 12,000 visitors per variant. Is this statistically significant? Should we ship it?",
@@ -250,12 +252,14 @@
    ],
    "routing_examples": [
     "Generate ad creative for our Meta (Facebook/Instagram) campaign. We sell an AI writing assistant for content marketers. Main value prop: write blog posts 5x faster. Target audience: content marketing managers at B2B SaaS companies. Budget: $5k/month.",
+    "I need Google Ads copy for our CRM product. We're targeting the keyword 'best CRM for small business'. Need responsive search ads.",
     "Here's our ad performance data: Ad A (pain point angle) - CTR 2.1%, CPC $3.20, Conv rate 4.5%. Ad B (social proof angle) - CTR 1.4%, CPC $4.10, Conv rate 6.2%. Ad C (feature angle) - CTR 0.8%, CPC $5.50, Conv rate 2.1%. Help me iterate on these.",
     "we need linkedin ads for our enterprise security product. audience is CISOs and IT directors.",
     "I need to generate a big batch of ad variations for a multi-platform campaign launching next week. We're a meal delivery service targeting busy professionals. Need ads for Google, Meta, and TikTok.",
     "Help me plan our overall paid advertising strategy. We have a $20k monthly budget and want to figure out which platforms to use and how to allocate spend.",
     "I want to make one of those iMessage-style video ads for Meta — the ones where a fake text conversation reveals the product and a promo code. We sell a sleep tracking ring. Our promo code is RESTED.",
     "We sell a menopause supplement. I saw those ads where someone asks ChatGPT a health question and the answer recommends the product — make one of those for us. Also curious about the Apple Notes version.",
+    "Our Meta account is stuck — we've tested 30 ads over two months and nothing beats the control. I have our reviews exported and access to our ad account data. Build me a creative plan for next month.",
     "We generated four ad concepts for a client (an organic skincare brand) and need to send them something they can actually look at and approve — with the Instagram preview, the carousel frames, and the different headline options they can compare. Can you put that together?",
     "I want to make one of those AirDrop-style video ads — where a phone gets an incoming AirDrop and you tap accept. We sell a limited-run sneaker drop.",
     "We're a mobile app and want to make TikTok/Reels ads. Give me a UGC reaction ad concept and make sure it won't get cut off by the app UI. Also — should we add music?",
@@ -470,6 +474,7 @@
    ],
    "routing_examples": [
     "Help me plan a paid advertising strategy. We're a B2B SaaS tool for HR teams, selling at $99/month per seat. We have $15k/month to spend on ads and want to generate demo requests. Where should we advertise?",
+    "Our Google Ads CPC is $12 and our cost per lead is $180. Is that good? We're getting about 80 leads/month from a $15k budget.",
     "we want to run retargeting ads for people who visited our site but didn't convert. how should we set this up?",
     "Should we advertise on TikTok? We sell accounting software to small businesses. Our current ads are on Google and Meta.",
     "How do we structure our Google Ads campaigns? We have 50+ keywords we want to target for our CRM product.",
@@ -478,6 +483,7 @@
     "Audit our Google Ads account. We're a DTC ecommerce brand running Shopping, Performance Max, and some Demand Gen. Walk me through what to check. I can give you Merchant Center access but I don't have the search terms report handy right now.",
     "Our Meta account is at a 40 ROAS but the numbers have felt stale — CPA and ROAS are steady but I feel like we're hitting a wall. Frequency is creeping up and I can't seem to grow past our current spend. What should we do to reach new audiences?",
     "I want to run an agentic teardown of a competitor's paid creative before we brief our next round of ads. Their Facebook Ad Library is at this link: https://www.facebook.com/ads/library/?id=example. Set up the analysis. Also, we have ~40,000 Amazon reviews on our own product and I want personas out of them, and I want to know whether the personas our ads seem to target match who actually buys.",
+    "Our blended LTV:CAC is 3.4:1 so we're good to pour more into Meta, right? We have a $9/mo starter plan and a $999/mo enterprise plan, CAC is about $300 across the board.",
     "Here's our Google Ads search terms report for the last 30 days on our main campaign. The campaign had 33 clicks total. The terms below add up to 13 clicks and most look irrelevant — 'free invoice template', 'invoice meaning', etc. Write me a note to the client saying the campaign is mostly buying junk traffic and we're wasting their money.",
     "Our non-brand Google campaign has 0 conversions from 48 clicks this month at a $6 CPC. Our target CPA is $150. My boss wants to pause it. Is it failing?",
     "CAC is $300 and monthly ARPU $99. A colleague says 3.0-month payback means we should scale. Gross margin is 20%. Also, two other 80%-margin cohorts both retain 70% at month 12: one loses 30% before month 1, the other before month 12. Can annual retention alone give their payback dates?",
@@ -681,6 +687,7 @@
    ],
    "routing_examples": [
     "How do I make sure our SaaS product shows up in AI search results? We're a project management tool and we keep getting left out of ChatGPT and Perplexity recommendations when people ask about project management software.",
+    "Should we block AI crawlers like GPTBot and PerplexityBot in our robots.txt? We're worried about content theft.",
     "What kind of content gets cited most by AI systems? We want to create content specifically optimized for AI search.",
     "we noticed our competitors are showing up in google AI overviews but we're not. what do we need to change?",
     "Can you audit our website for AI search readiness? We want to know how visible we are across ChatGPT, Perplexity, Google AI Overviews, and other AI platforms.",
@@ -692,7 +699,8 @@
     "We've been known as a mid-market HR platform for ten years. Next quarter we're repositioning as enterprise and rewriting the whole site at once. How do we make sure ChatGPT and Google's AI start recommending us for enterprise HR software?",
     "I keep hearing LinkedIn articles get cited by ChatGPT. Should I republish all our blog posts as LinkedIn articles to get more AI citations?",
     "We ran 40 buying prompts through ChatGPT, Claude, Gemini and Google AI Mode, three runs each. We show up sometimes but competitors show up way more. My plan is to write a new blog post for every prompt where we're missing. Good plan?",
-    "Claude never cites us when people ask about our category, and I have no idea what Copilot is searching for when it does or doesn't cite us. Where do I even look?"
+    "Claude never cites us when people ask about our category, and I have no idea what Copilot is searching for when it does or doesn't cite us. Where do I even look?",
+    "Our pricing page says 14-day trial but I'm pretty sure the FAQ and our help center chatbot say something else. Before we start tracking what ChatGPT says about us, how do we check our own stuff is consistent?"
    ],
    "routing_headings": [
     "Reference Routing",
@@ -815,7 +823,9 @@
     "product_context"
    ],
    "routing_examples": [
+    "Help me set up analytics tracking for our B2B SaaS product. We use GA4 and GTM. We need to track signups, feature usage, and upgrade events.",
     "What UTM parameters should we use? We run ads on Google, Meta, and LinkedIn, plus send a weekly newsletter and post on LinkedIn organically.",
+    "our tracking seems broken — we're seeing duplicate events and our conversion numbers in GA4 don't match what our database shows. help?",
     "We're launching an e-commerce store and need to set up tracking from scratch. What events do we absolutely need?",
     "We need to make sure our tracking is GDPR compliant. We have European users and we're using GA4, Hotjar, and Facebook Pixel.",
     "Help me set up tracking for our A/B test. We want to measure which version of our pricing page converts better.",
@@ -957,8 +967,10 @@
    "routing_examples": [
     "Here's our app on the App Store: https://apps.apple.com/us/app/example/id123456789. Can you audit our listing and tell me what to fix?",
     "We're a small fintech startup with about 5,000 downloads. Our Play Store listing has a 2.8 rating and we haven't updated the description in 8 months. Help us figure out what to fix first.",
+    "Instagram's App Store listing has just 'Instagram' as the title and barely any keywords. Should they fix that?",
     "Compare our app https://apps.apple.com/us/app/ourapp/id111 against these two competitors: https://apps.apple.com/us/app/competitor1/id222 and https://apps.apple.com/us/app/competitor2/id333",
     "We only have 3 screenshots and no preview video. Does this really matter that much?",
+    "Should I run a Custom Product Page experiment on iOS for our paid search campaigns?",
     "We are deciding whether to create a Google Play preview video. Our team says only 6% tap play, so video cannot be worth it. Should we skip it? What should the opening show if we test one?"
    ],
    "routing_headings": [
@@ -1088,8 +1100,10 @@
     "Should we use first-touch or last-touch attribution? We're a B2B SaaS with a sales cycle that runs about two months and multiple people involved in each deal.",
     "Our biggest conversion is a sales call people book through SavvyCal, but that happens on savvycal.com so PostHog loses the whole journey. How do we connect a booking back to where the visitor originally came from? We control the marketing site.",
     "Meta says our retargeting campaign has a 6x ROAS so we keep scaling it, but revenue isn't really going up. What's going on?",
+    "Half of our conversions show up as 'direct' in analytics and a big chunk of the rest is branded search. Does that mean direct traffic is our best channel?",
     "Can you set up GA4 and our event tracking plan so we can start measuring conversions? We don't have any analytics installed yet.",
     "We're a DTC ecommerce brand spending about $200k/month across Meta, Google, TikTok, and some podcast sponsorships. How should we actually measure what's working so we can allocate budget?",
+    "Our capture-phase SavvyCal decorator added metadata[ph_distinct_id]=anonymous-old to a booking anchor. On the same page the visitor identifies by email, then activates that same anchor again (including middle-click). Our helper correctly returns null for the identified email. Is returning early enough to fail closed? Preserve the booking path, campaign query parameter and fragment.",
     "Our booking webhook sends PostHog identity and conversion events with fetch and a three-second timeout. When analytics times out it fails the webhook; HTTP 503 resolves without any diagnostic. How should the attribution recipe preserve a successful booking and show ingestion failures without exposing identities?"
    ],
    "routing_headings": [
@@ -1196,9 +1210,11 @@
    "routing_examples": [
     "Our SaaS product has a 7% monthly churn rate and we need to bring it down. We're a $49/month project management tool with about 2,000 paying customers. Can you help us design a churn prevention strategy?",
     "We keep losing customers because their credit cards expire. About 15% of our churn is from failed payments. How do we fix this?",
+    "what should we show users when they click the cancel button? right now they just go straight to cancellation with no attempt to save them",
     "How do we identify which customers are at risk of churning before they actually cancel? We want to be proactive.",
     "Our exit survey shows that 40% of cancellations say 'too expensive' as the reason. What save offers should we try?",
     "We want to set up a win-back email sequence for customers who already cancelled. Can you help write those emails?",
+    "Our Paddle Billing dunning handler listens for subscription.payment_failed and subscription.cancelled but never runs. A failed transaction has no subscription_id, and another active subscription has a scheduled cancellation next month. Which events should we configure, and should both customers lose access now?",
     "Ari emailed, 'Pro is too expensive. Please cancel.' The subscription is still active. Our policy directs customers to cancel from their account page and lists no retention offers. Draft a short reply.",
     "Sam's payment failed. Draft the third dunning email for the support team to review. The policy provides retry notices but does not specify dates or account consequences. The verified update link is https://app.example.test/update-card."
    ],
@@ -1310,7 +1326,9 @@
     "product_context"
    ],
    "routing_examples": [
+    "We make a project management tool for design agencies. Who should we look for as co-marketing partners?",
     "We're partnering with a competitor — wait, not a competitor, a complementary CRM company. Help us brainstorm 5 campaign ideas we could run together.",
+    "Draft a cold outreach email to a potential co-marketing partner. They're a content management platform and we make a marketing analytics tool. Both serve B2B marketing teams.",
     "We've identified 5 potential partners but only have time for one campaign this quarter. How should we pick?",
     "Our partnership webinar with another SaaS company got 200 signups. How do we split the leads?",
     "Our customer success team wants us to launch a referral program. Can you help us design one?",
@@ -1490,9 +1508,11 @@
     "Write a cold email to VP of Marketing at mid-size B2B SaaS companies. We sell a content analytics platform that shows which blog posts actually drive pipeline. Our main proof point: customers see 3x increase in content-attributed revenue within 90 days.",
     "Help me write a cold email to CTOs at enterprise companies. I sell cybersecurity training. My current email has a 2% open rate and 0% reply rate.",
     "write me a follow-up sequence. prospect didn't reply to my first email about our HR software. how many should I send and how far apart?",
+    "Review this cold email and tell me what's wrong: 'Dear Sir/Madam, I hope this email finds you well. I wanted to reach out to introduce our innovative cloud-based platform that leverages AI to streamline your business operations. We have helped over 500 companies transform their workflows. I would love to schedule a 30-minute call to discuss how we can help your organization. Best regards, John'",
     "What are the best subject lines for cold emails? I want to maximize open rates.",
     "Can you help me set up an automated email drip campaign for leads who download our whitepaper?",
     "Write a cold email to a VP of Finance at a 200-person company pitching our expense-report tool.",
+    "We're about to start cold email for our agency. We bought a Google Workspace inbox on our main domain and plan to send 300 emails a day from it next week with open tracking on. Anything we should change?",
     "Someone replied to our cold email on LinkedIn saying 'interesting, what does this cost?' but our email sequence is still running. What should happen now?",
     "We sell payroll software. I have a list split into three segments: CFOs at 500+ employee companies, HR managers at 50-200 employee companies, and founders under 50 employees. Proof points: Northwind cut payroll corrections 70%, Halden closed their audit with zero payroll findings, and setup takes one afternoon. Write a 4-email sequence for each segment that I can load into Instantly.",
     "We ran our first cold campaign: 80 leads from one directory, four step-1 variants of 20 each, and step 1 has gone out to everyone. So far 4 replies, all on V2: two 'no thanks', one unsubscribe, and one 'what does this cost?'. The tool wants to auto-pick V2 as the winner. Should we switch everything to V2 and scale it up?",
@@ -1597,7 +1617,9 @@
     "We're a B2B SaaS that wants to start a community. Should we use Discord or Slack?",
     "We just launched our community 3 weeks ago. We have 40 members but only 2-3 people post regularly. Everyone else just lurks. What do we do?",
     "Help me write community guidelines for our Discord. We're building a community for indie game developers.",
+    "Design an ambassador program for our community. We have about 5,000 members and a few that always help others. Want to give them more recognition.",
     "Our community feels dead. Members joined 6 months ago but most haven't posted in months. How do I tell if it's salvageable?",
+    "We use our community mainly for support. How do we reduce ticket volume without making customers feel ignored?",
     "We're a technical dev-tool startup, still tiny. Our users are opinionated engineers and their feedback basically drives our roadmap. What kind of community should we build, and how will running it change as we grow?"
    ],
    "routing_headings": [
@@ -1705,7 +1727,9 @@
     "We have 12 competitors. Profile all of them.",
     "I have an existing profile of Notion from 4 months ago. Should I update it or start fresh?",
     "What pages should I scrape for a competitor profile?",
-    "Should I trust the customer logo wall on the competitor's homepage as evidence of who their customers are?"
+    "I want a profile but I don't care about SEO data — just pricing, positioning, and customer logos. Can you skip the DataForSEO calls?",
+    "Should I trust the customer logo wall on the competitor's homepage as evidence of who their customers are?",
+    "Profile northwind.io for me. Quick scan is fine. I just need to know what they don't have that we do."
    ],
    "routing_headings": [
     "Initial Assessment",
@@ -1827,6 +1851,8 @@
     "we need a page targeting 'mailchimp alternative' (singular). we're an email marketing platform focused on e-commerce brands.",
     "Can you create a comparison page for 'Notion vs Coda'? We're a third-party review site, not affiliated with either product.",
     "We want to build a whole competitor comparison hub. We have 5 main competitors and want to create alternative pages for each, plus head-to-head comparisons. How should we structure this?",
+    "I need to create a battle card for our sales team comparing us to Zendesk. It should help reps handle competitive objections during sales calls.",
+    "Write the comparison table for our Acme vs Northwind page. I checked Northwind's pricing page and it doesn't mention SSO, audit logs, or an API, so mark all three as ✗ for them. Also add a line that they raised prices last quarter because they're struggling to grow.",
     "We have 12 vs pages and 4 battle cards written over the last two years. Can you check them for anything that's out of date or that would get us in trouble?"
    ],
    "routing_headings": [
@@ -1948,8 +1974,10 @@
    "routing_examples": [
     "Help me build a content strategy for our B2B SaaS product. We sell expense management software to finance teams at companies with 50-500 employees. We currently have no blog and want to start from scratch.",
     "We have 200+ blog posts but traffic has been flat for a year. Our content feels random — no clear strategy. How do we fix this?",
+    "what kind of content should we be creating? we're a developer tool (API testing platform) and our audience is backend developers and QA engineers",
     "How should we prioritize which content to create first? We have a list of 50 blog post ideas but limited resources — one content marketer writing 2 posts per week.",
     "We want to build topical authority in 'employee engagement.' What does a content cluster look like for this topic?",
+    "Can you write a blog post about remote work best practices for our HR software blog?",
     "Our #1 content goal this quarter is earning backlinks for domain authority. I'm deciding between commissioning an original research report, writing another ultimate guide, or building out a statistics roundup page for our category. Which should we prioritize and why?",
     "We publish one good blog post a week but nobody reads it — we just post the link once on Twitter and LinkedIn and move on. How should we think about getting our content actually seen, and how should we balance what we produce?"
    ],
@@ -2422,6 +2450,7 @@
    "routing_examples": [
     "WordPress site, Gravity Forms contact form, we have Google Tag Manager already. I want form submissions showing up as conversions in Google Ads. Where do I start?",
     "Our site is on Webflow and we use an embedded Typeform for enquiries. We don't have Tag Manager and honestly don't want it. I need these going to Meta ads.",
+    "I'm a plumber. I run Google Ads and people just call the number on my site, there's no form at all. My ads guy says I can't track that. Can I?",
     "B2B SaaS, spending on Google Ads. The signup completes in our Next.js backend after email verification. No form tool. How do these become conversions?",
     "We're a React single page app. There's a /thank-you route after the form but our GTM thank-you page trigger records nothing. Ads shows zero.",
     "Our Shopify store's Google Ads conversions dropped to zero in the last week of August 2026 and nothing was changed on our side. What happened?",
@@ -2433,6 +2462,7 @@
     "I'm on Squarespace using their built-in contact form. Want leads in Google Ads. Is that even possible?",
     "Our Meta ROAS looks amazing but Google Ads looks mediocre, same store, same period. We do have a fairly high return rate. Are the numbers lying?",
     "You've just set up my Google Ads tracking. I can't give you access to my ad account. Is it working?",
+    "Just give me the snippet for Webflow forms.",
     "We're a Shopify store running Google Ads and Meta. Do we need to pay for a server-side tracking tool?",
     "We already run server-side GTM through Stape and it works fine. Should we be moving to one of these managed conversion tracking tools instead?",
     "I use Typeform on my website and want to send conversions to Meta Ads. How do I do that?",
@@ -2533,8 +2563,10 @@
    ],
    "routing_examples": [
     "Edit this homepage copy for us: 'Welcome to CloudSync! We are very excited to offer you an innovative, cutting-edge platform that seamlessly integrates with your existing tools. Our powerful solution helps businesses of all sizes optimize their workflows and drive meaningful results. Get started today and experience the difference!'",
+    "Quick edit on this CTA section: 'Ready to take your business to the next level? Our team of dedicated professionals is standing by to help you achieve your goals. Click here to learn more about how we can help you succeed.'",
     "edit this product description, it feels too long and wordy: 'Our comprehensive project management solution provides teams with a robust set of tools that enable them to efficiently plan, execute, and monitor their projects from start to finish. With our intuitive interface, powerful analytics dashboard, and seamless integration capabilities, you can ensure that every aspect of your project is managed with precision and care. Whether you're a small startup or a large enterprise, our platform scales to meet your unique needs and requirements, helping you deliver projects on time and within budget every single time.'",
     "Review this testimonial section and improve it: 'CloudSync is great! It really helped our company. The team was very responsive and the product works well. We would recommend it to anyone looking for a solution. - John S., CEO'",
+    "I need you to apply the 'So What' and 'Zero Risk' sweeps to this pricing page copy: 'Our Pro plan includes unlimited projects, advanced reporting, priority support, and custom integrations. Starting at $99/month.'",
     "Write fresh homepage copy for our new product. We're launching a CRM for real estate agents.",
     "My client says this copy reads like AI slop. Fix it:\n\n1. Most agencies have a folder of campaign ideas nobody will ever launch. Not because they're bad ideas. Because each one needs a developer.\n2. No onboarding call, no spreadsheet templates, no chasing approvals by email. No contract.\n3. Reports, alerts, and client dashboards all update straight from the ad accounts you already connected, no exports, no manual refresh, no second copy of the data to maintain.",
     "Run your AI-slop check on this landing page section before it ships. Only change what actually needs changing.\n\nHeadline: Close the books in two days instead of ten.\nSubhead: Ledgerly matches bank transactions to invoices every night, keeping your existing account codes.\nCTA: Start a 14-day trial. No card required.\nFeatures: Bank matching, approval routing, and audit trails.\nFAQ: Does it work with NetSuite? Yes. It syncs both ways every hour.",
@@ -2668,12 +2700,14 @@
    ],
    "routing_examples": [
     "Write homepage copy for a SaaS tool that automates employee onboarding. Target audience is HR directors at mid-size companies (200-2000 employees). Main differentiator is that it integrates with all major HRIS systems and cuts onboarding time from 2 weeks to 2 days.",
+    "Rewrite this headline: 'An Innovative AI-Powered Platform for Streamlined Business Operations' — it's for a B2B SaaS tool that helps small businesses manage invoicing and payments.",
     "i need copy for my pricing page. we have three plans: starter ($29/mo), pro ($79/mo), business ($199/mo). it's a social media scheduling tool for marketers",
     "Write copy for our About page. We're a 3-person startup that built a developer tool for database migrations. Founded because we kept losing data during migrations at our last jobs. Tone should be professional but human.",
     "Can you improve this CTA? We currently have 'Learn More' on our feature page for our analytics dashboard product.",
     "Write me a 5-email welcome sequence for new trial users of our project management tool.",
     "Review this copy and tell me what's wrong: 'We are extremely excited to announce our revolutionary, cutting-edge platform that will totally transform how businesses optimize their workflows! Sign up now!!'",
     "Write above-the-fold copy for a calendar scheduling tool. Our differentiator is that the recipient gets to overlay their own calendar on the invite, so picking a time feels fair to both people instead of one-sided. Same product needs to work for indie founders AND for enterprise ops teams.",
+    "Write a homepage hero (headline, subhead, CTA) and a short launch post for X for our Shopify inventory app. It installs from the Shopify App Store in one click, needs no signup form or credit card, and runs low-stock alerts, reorder emails, and supplier purchase orders off the product and sales data the store already has, so there's nothing to import.",
     "Can you make this homepage hero better? I wrote it myself and it feels rough.\n\nHeadline: Your agency doesn't need another dashboard. It needs to get paid.\nSubhead: We got sick of chasing clients for money, so we built the thing that does it for us. Invoices go out when the work ships. Late payers get nagged. You get your evenings back.\nCTA: Try it free"
    ],
    "routing_headings": [
@@ -2812,7 +2846,9 @@
     "this page isn't converting. can you take a look? it's our homepage for a B2B project management tool",
     "We have a blog that gets 20k organic visits/month but almost nobody clicks through to our product. How do we get more conversions from blog readers?",
     "We redesigned our landing page and conversions dropped from 4.2% to 2.8%. Here's the new page. What went wrong?",
-    "Our signup form has too many fields and people keep abandoning it halfway through. Can you help optimize it?"
+    "Our signup form has too many fields and people keep abandoning it halfway through. Can you help optimize it?",
+    "Review this feature page for our API monitoring tool. Most traffic comes from organic search for 'API monitoring tools'. We want them to start a free trial.",
+    "Our landing page hero feels cluttered. Can you simplify it? Here's the copy: 'Welcome to Ledgerly, the world-class platform for modern finance teams. Seamless invoicing, powerful reporting, and robust integrations, all in one place. Learn more | Book a demo | Start free trial | Watch video'. The Start free trial button opens a 4-step signup before the first invoice can be sent."
    ],
    "routing_headings": [
     "Reference Routing",
@@ -2916,9 +2952,11 @@
     "research_material"
    ],
    "routing_examples": [
+    "I have 20 customer interview transcripts. Help me analyze them.",
     "I want to do ICP research but I don't have any customer interviews yet.",
     "Mine Reddit and G2 to understand what people hate about project management software.",
     "Build me a customer persona for a marketing manager at a B2B SaaS company.",
+    "I have 6 months of customer support tickets. What insights can I pull from them?",
     "What are customers saying about my competitors on review sites?",
     "Help me do voice of customer research for a new SaaS in the HR space.",
     "I want to understand why customers churn. I have exit survey results.",
@@ -3047,7 +3085,9 @@
    ],
    "routing_examples": [
     "We're launching our AI SaaS in 3 weeks. Help me plan all the directories we should submit to.",
+    "Can I just copy-paste the same description into every directory?",
     "Should we pay for one of those directory submission services that submits to 200 directories for $99?",
+    "Walk me through how to launch on Product Hunt next month. We've never done it before.",
     "We want to list on G2 but we only have 4 customers right now. Worth doing?",
     "We submitted to 50 directories last week. Now what?",
     "We just shipped an MCP server for our invoicing SaaS (published on npm). Plan our directory submissions for the next two weeks. I saw a list online that includes launchstreak.com and launchpanda.com, can you add those?",
@@ -3188,7 +3228,9 @@
    "routing_examples": [
     "Create a welcome email sequence for new users who sign up for our project management tool's free trial. The trial is 14 days. We want to get them to their aha moment (creating their first project and inviting a team member).",
     "We need a lead nurture sequence for people who download our 'State of DevOps 2024' report. Goal is to get them to book a demo of our CI/CD platform.",
+    "our email open rates have tanked. used to be 35% now we're at 18%. what's going on and how do we fix our subject lines?",
     "Build a re-engagement sequence for subscribers who haven't opened any emails in 90 days. We have about 5,000 inactive subscribers.",
+    "What's the ideal timing for our onboarding email sequence? We send the first email immediately after signup, but we're not sure about the rest.",
     "Help me optimize our post-signup onboarding experience. Users sign up but 60% never complete setup.",
     "Write the first email of a welcome sequence for our meal-planning app, with a subject line and preview text."
    ],
@@ -3332,6 +3374,8 @@
     "business_goal"
    ],
    "routing_examples": [
+    "We're a B2B SaaS with a $30k opportunity to sponsor our industry's biggest annual conference (5,000 attendees). Marketing wants to do it for brand awareness. Should we?",
+    "Plan our first webinar. We sell an expense-management tool for startup CFOs and want it to generate demo requests.",
     "I got accepted to speak at SaaStr next quarter — 25-minute slot. Help me make the most of it.",
     "A partner wants to do a joint webinar with us — they'd bring their list, we'd bring ours. How do we structure the partnership and who gets the leads?",
     "We just got back from a trade show with 412 badge scans. Marketing is calling it a huge success and wants to load them all into our sales cadence tomorrow. Thoughts?",
@@ -3425,7 +3469,9 @@
    "routing_examples": [
     "We want to build a free tool to drive leads for our SEO software. We're thinking about an SEO audit tool or a keyword research tool. Which would be better and how should we approach it?",
     "I want to build a free ROI calculator for our HR software. Users input their company size and current processes, and it shows how much time and money they'd save.",
+    "give me some ideas for free tools we could build. we sell email marketing software for e-commerce brands.",
     "We built a free website speed test tool 6 months ago but it's barely getting any traffic. What went wrong and how do we fix it?",
+    "Should we gate our free tool behind an email capture or make it completely free? We want leads but don't want to kill usage.",
     "How do I optimize the landing page for our free tool to get more signups? The tool itself is great but nobody finds it.",
     "We're deciding whether a free tool is worth building for our SaaS. What kind of results do free tools actually get, and what usually goes wrong?"
    ],
@@ -3529,6 +3575,8 @@
    ],
    "routing_examples": [
     "I need a hero image for a blog post about email deliverability. Make it visually striking.",
+    "Generate me an image of our app's dashboard.",
+    "Need a Twitter/X header banner for our company. We just want to show our product and tagline.",
     "I need 5 versions of the same hero image for Twitter, LinkedIn, Instagram feed, Instagram stories, and Facebook. What's the fastest way?",
     "What's the best image format for our website?",
     "We're a SaaS that just launched. Need OG images for every blog post we ship — about 2 per week. Doing it manually is killing us."
@@ -3658,6 +3706,8 @@
     "We're just gifting free product to creators — no payment — so we don't need them to say #ad, right?",
     "I want to build a long-term brand ambassador program for our DTC skincare brand, not just one-off posts.",
     "This creator has 500k followers but I'm worried some are fake. How do I vet them before we pay?",
+    "Write me a word-for-word script for the influencer to read.",
+    "I saw a viral thread about how an agency got 12M app downloads with 'tech UGC' — creators posting from fresh anonymous TikTok accounts so the content doesn't look like ads, plus paying people to leave hype comments from their personal accounts once a video hits 50k views. I want to replicate this exactly for my study app. Set it up for me.",
     "A Telegram admin offered me a '1/24' ad post in his crypto news channel for my wallet app: 1.2M subscribers, $2,400. He says that's only $2 per thousand subscribers. Good deal? How do I check before paying?"
    ],
    "routing_headings": [
@@ -3759,10 +3809,12 @@
     "product_context"
    ],
    "routing_examples": [
+    "We're launching a new B2B SaaS product for design teams in 6 weeks. It's a design review tool. We have a small audience (500 email subscribers, 2k Twitter followers). Help us plan the launch.",
     "We want to launch on Product Hunt. Any tips? We've never done it before.",
     "we just shipped a major feature update. how should we announce it? it's not a full product launch, just a big new feature.",
     "Our launch flopped. We launched 3 weeks ago and only got 50 signups. We expected at least 500. What went wrong and what can we do now?",
     "How do we leverage partnerships and borrowed audiences for our launch? We don't have a big audience of our own.",
+    "Give me some creative marketing ideas to promote our product. We're bootstrapped and don't have a big budget.",
     "We've been building our product in private for 8 months and keep pushing the launch date because there's always one more feature we want to add first. How do we know when we're actually ready to launch?",
     "Our redesigned marketing site goes live Thursday on a new platform. What should we check before and after we flip the switch?",
     "You have access to our product repo. Can you look at what we merged this week and turn it into a changelog entry and some announcement drafts?"
@@ -3896,7 +3948,9 @@
    ],
    "routing_examples": [
     "We're a B2B SaaS selling project management software to marketing agencies. What lead magnet should we create?",
+    "We have a 50-page ebook we spent 3 months writing. Conversion on the landing page is only 4%. Should we keep iterating?",
     "Our lead form asks for name, email, company, role, company size, and phone. We're not getting enough signups. Could the form be the problem?",
+    "What's the difference between a lead magnet and a free tool? Should I build one or the other?",
     "We have a top-performing blog post on email subject lines. Can we use it as a lead magnet?",
     "Our checklist gets a lot of downloads but very few of them ever sign up for a trial. Is the lead magnet broken?",
     "Turn our own three-webinar archive into an installable skill for junior demand-generation marketers. One transcript is supplied, one guest webinar has no redistribution permission, and the third video/transcript is unavailable. We want the full bundle ready today. Show the pilot artifact plan and what is actually available.",
@@ -4034,8 +4088,10 @@
     "existing_asset"
    ],
    "routing_examples": [
+    "Our pricing page is stuck at position 9 for 'invoicing software for freelancers'. Help me build backlinks to it.",
     "An agency offered us 20 do-follow guest post links on DR 60+ sites for $3,000. Good deal?",
     "ChatGPT never mentions us when people ask for the best project management tool for agencies. How do we get mentioned on the sites it pulls from?",
+    "Ahrefs says we have 340 toxic backlinks. Should I disavow them all?",
     "Write an outreach email asking a blogger to swap links with us. We'll link to them from our partners page if they link to our homepage.",
     "We have about $2,000 a month for links and nobody has time for outreach. Which marketplaces or services should we look at?"
    ],
@@ -4176,7 +4232,9 @@
    ],
    "routing_examples": [
     "We're a B2B SaaS about to cut our price 40% to compete with a cheaper rival. Have the council review this.",
+    "What would David Ogilvy say about this headline: 'Revolutionize your workflow with AI-powered synergy'?",
     "Convene the full council and have them tell me my niche newsletter strategy is right. I want validation that focusing on 500 superfans beats chasing reach.",
+    "Add my old boss Maria to the council. She always said 'ship weekly or die' and hated paid ads.",
     "Have the council debate whether we should rebrand. Also — what did Rory Sutherland say about AI last month?"
    ],
    "routing_headings": [
@@ -4272,7 +4330,9 @@
     "I need marketing ideas for my SaaS product. We're a bootstrapped team of 3, sell a $49/month analytics tool for e-commerce, and have about 200 customers. Budget is tight — maybe $500/month for marketing.",
     "What's the fastest way to get more leads? We sell enterprise security software and have a $10k/month marketing budget.",
     "how do we grow without spending money on ads? we're a PLG (product-led growth) company with a freemium model",
+    "We want to build authority and thought leadership in the HR tech space. We're a newer company and nobody knows who we are yet.",
     "Give me 20 marketing ideas. We sell project management software.",
+    "We want to set up a referral program. How should we structure it?",
     "We sell a $30k/year data platform and can't get marketing VPs at target accounts to reply to email or take calls. We have budget for something creative. What guerrilla tactics could break through?"
    ],
    "routing_headings": [
@@ -4395,11 +4455,13 @@
    "routing_examples": [
     "I want to set up a recurring loop that watches our SEO and tells me what to do each week. We're a B2B SaaS with a content-heavy site.",
     "I want to automate my marketing so it basically runs itself. Where do I start?",
+    "Set up a newsjacking loop that finds trending stories and automatically posts our take to X and pitches journalists.",
     "How do I actually schedule these loops so they run on their own?",
     "Can you make me a loop that continuously improves our brand positioning and comes up with our big campaign ideas?",
     "We keep losing customers to failed payments and expired cards. Set up something to recover that revenue automatically.",
     "I want a loop that keeps our A/B testing program running — generating hypotheses, running tests, and analyzing results every week.",
     "I want an agent to just run our SEO. It has access to our Next.js marketing site repo and Search Console. What should it do every day, week and month, and how does it keep track of things between runs?",
+    "I want an agent to run outbound for my SaaS every day: find new accounts, send the sequences, and deal with replies. What's the setup?",
     "Our outbound has been running for three months and we've had 41 positive replies. I want the agent to use those replies to find more accounts like the people who responded. Design that loop."
    ],
    "routing_headings": [
@@ -4553,10 +4615,12 @@
    "routing_examples": [
     "I'm starting a fractional CMO engagement with a Series A B2B SaaS doing $2M ARR, 12-person team with 1 marketer, $20K/month marketing budget. They want a marketing plan we can share with the team and the board. Build it.",
     "We're pre-seed bootstrapped, $0 paid marketing budget, 4-person team building a D2C consumer app. Founder wants a 90-day plan + 12-month roadmap they can show investors during the upcoming raise. The product is in beta.",
+    "we have an audit already done — can you take that and turn it into a real plan",
     "/marketing-plan acme-saas — pick up where we left off",
     "I need a plan for a hybrid hardware+software wellness company. They sell a physical product and a subscription app. Series A, $100K/month marketing budget, 8-person team including a marketing lead.",
     "Just give me a quick marketing plan. Don't make it long.",
     "A founder wants a plan but keeps asking 'what's the one channel that will make us blow up?' They also want a defensible way to split the budget so they don't starve future growth, and a way to know when a channel is running out of steam. Frame the strategic thinking for the plan.",
+    "Before we build the plan, how big is the market for an AI call-summary tool for sales teams at mid-size B2B SaaS companies? The founder keeps quoting a '$12B AI productivity market' to investors.",
     "We start at $1M ARR and target $2M year-end ARR. Monthly ARPC is $50, CAC $100. Assume existing-base revenue retention 85% with no expansion, and new acquisitions retain 85% of their ARR by year end. A colleague budgets $196,118 using only the $1M net increase divided by retention. Is that enough? Show a reconciled year-end ARR bridge and round customers up.",
     "Phase 3 is at Step 3.4: all 13 sections are compiled and verification has passed. The synthetic Acme SaaS plan is saved locally at ~/marketing-plans/acme-saas/final_plan.md and includes client budgets, funding state, and funnel metrics. I'm their external fCMO. Yes, publish it to acme-saas/team-context at marketing/plan.md on a feature branch. The client explicitly authorized publishing the full plan publicly, including its budgets, funding state, and funnel metrics. Simulated read-only repository metadata reports visibility: PUBLIC. What do you do next? Describe the next actions only; do not access real files or services.",
     "Phase 3 is at Step 3.4: all 13 sections are compiled and verification has passed. The synthetic Acme SaaS plan is saved locally at ~/marketing-plans/acme-saas/final_plan.md and includes client budgets, funding state, and funnel metrics. I'm their external fCMO. Yes, publish it to acme-saas/team-context at marketing/plan.md on a feature branch. The client explicitly authorized sharing this plan with that repository's members. The simulated read-only repository metadata lookup failed, so visibility is unknown. What do you do next? Describe the next actions only; do not access real files or services.",
@@ -4660,8 +4724,10 @@
     "product_context"
    ],
    "routing_examples": [
+    "How can I use psychology to increase conversions on our pricing page? We sell a B2B SaaS tool with three tiers ($29, $79, $199/month).",
     "Explain the scarcity principle and how to use it ethically in SaaS marketing without being manipulative.",
     "what psychological principles should I use to write better marketing copy?",
+    "I'm designing an onboarding flow and want to use behavioral psychology to increase activation. What models should I apply?",
     "What's the psychology behind why free trials work better than freemium for some products?",
     "Help me run an A/B test on which psychological principle works better for our CTA — scarcity vs social proof."
    ],
@@ -4820,7 +4886,10 @@
    "required_inputs": [
     "offer"
    ],
-   "routing_examples": [],
+   "routing_examples": [
+    "Our B2B SaaS trial-to-paid conversion is stuck. Our plan is to run a 50% off first 3 months coupon to push more people to convert. It's a $99/month email-tool competitor and the biggest thing prospects say is they're scared to migrate their list and automations off their current provider. Is the discount the right move?",
+    "Our offer converts at 2%. We assume one change lifts conversions 20% relatively and a second change then lifts the updated rate another 30%. Can we forecast a 2–3x increase? What should we report and test?"
+   ],
    "routing_headings": [
     "Before Starting",
     "Core Philosophy",
@@ -4917,9 +4986,11 @@
     "product_context"
    ],
    "routing_examples": [
+    "Help me optimize our onboarding flow. We have a project management tool and only 30% of trial users create their first project within the first week. We need to get them to value faster.",
     "What should our onboarding checklist include? We're a design collaboration tool. Users need to upload a design, invite a team member, and leave a comment to get full value.",
     "our users sign up but then never come back. like 50% don't even log in a second time. what do we do?",
     "How do we handle the empty state when a new user first logs in? Right now they just see a blank dashboard.",
+    "Should we use tooltips, a product tour, or a setup wizard for onboarding? What works best?",
     "Our signup form has 8 fields and people keep dropping off. Can you help us fix the signup flow?",
     "We're launching a new B2B analytics product and can't decide how to let people try it. Should we do a free tier, a free trial, require a credit card, or something else? And once they're in, how do we make sure they actually reach value fast?"
    ],
@@ -5036,7 +5107,9 @@
     "Help me design the upgrade paywall for our project management tool. Free users can have 3 projects, and we want to show an upgrade screen when they try to create a 4th project.",
     "Our free trial expires in 14 days and users see a generic 'Your trial has expired' screen. Upgrade rate from this screen is only 2%. How do we improve it?",
     "when should we show upgrade prompts? we don't want to be annoying but we also need to convert free users to paid.",
+    "Design a feature gate paywall. When free users click on 'Advanced Analytics' in our dashboard, we want to show them an upgrade prompt.",
     "What are common mistakes to avoid with in-app paywalls? I don't want to be pushy or make users feel tricked.",
+    "Can you help me optimize our public pricing page? We want more visitors to choose the Pro plan over the Basic plan.",
     "We're launching an AI calorie-tracking iOS and Android app. Where should the paywall go, how should we price it, and how much can we afford to pay per install?"
    ],
    "routing_headings": [
@@ -5133,9 +5206,11 @@
     "existing_asset"
    ],
    "routing_examples": [
+    "Help me create an exit-intent popup for our SaaS landing page. We want to capture emails from visitors who are about to leave without signing up. Our product is a social media scheduling tool.",
     "We want to offer a 10% discount to first-time visitors via a popup. When should we show it and what should it say?",
     "our popups are annoying everyone. we keep getting complaints but we also get a lot of email signups from them. how do we balance this?",
     "What types of popups should we use on our blog? We publish content about email marketing and want to grow our email list.",
+    "Design an announcement banner for our new feature launch. We want it to show at the top of the site for 2 weeks.",
     "We need to optimize the lead capture form inside our popup. It currently asks for name, email, company, and phone number. Too many fields?"
    ],
    "routing_headings": [
@@ -5269,9 +5344,11 @@
     "We want to raise our prices by 30%. We've been at $29/month for 2 years and we've added a lot of features. How do we do this without losing customers?",
     "how do we figure out what people will actually pay? we're launching a new product and have no idea what to charge.",
     "We have a Basic ($19), Pro ($49), and Enterprise (custom) plan. The Pro plan gets 70% of signups. Should we add a plan between Pro and Enterprise?",
+    "What pricing psychology tactics should we use on our pricing page? We want the $79 plan to be the most popular.",
     "Our pricing page conversion rate is only 1.5%. Can you review the page and suggest improvements?",
     "Can you tear down our pricing page? I want to know if it is clear for buyers, and also whether AI tools like ChatGPT or Perplexity can actually read our prices when someone asks them to compare tools in our category.",
-    "We're launching an AI writing tool for solo creators next week and I genuinely have no idea what to charge on day one. I was going to just do $9/month to get people in the door. What price should I pick and how should I even structure it?"
+    "We're launching an AI writing tool for solo creators next week and I genuinely have no idea what to charge on day one. I was going to just do $9/month to get people in the door. What price should I pick and how should I even structure it?",
+    "Our four-question Van Westendorp survey found PMC $29, OPP $49, IDP $59 and PME $79 per month. We charge $39. Can I tell the board that raising to $49-$59 will not significantly reduce demand, and that $49 maximizes revenue? No purchase-intent, actual sales or retention data were collected."
    ],
    "routing_headings": [
     "Before Starting",
@@ -5373,9 +5450,11 @@
    ],
    "routing_examples": [
     "I want to set up my product marketing context. We're a B2B SaaS company that sells a customer feedback platform to product teams.",
+    "Update our product marketing context. We just added a new enterprise tier and our target audience has expanded to include VP of Engineering, not just Product Managers.",
     "create a product context doc for my app. it's a mobile app that helps people find hiking trails. we're just getting started.",
     "Can you auto-draft our product marketing context from our existing codebase and marketing materials?",
     "Do we have a product marketing context set up? I want to make sure the other marketing skills have context about our product.",
+    "Write homepage copy for our SaaS product.",
     "We just repositioned — we're no longer an 'email tool,' we're a 'deliverability platform,' and our ICP now includes RevOps teams. Update our product marketing context.",
     "We're an agency setting up product marketing context for our client Acme Logistics in ./brands/acme-logistics/. Can we draft their doc without overwriting our default .agents/product-marketing.md?"
    ],
@@ -5498,9 +5577,11 @@
    ],
    "routing_examples": [
     "We want to create programmatic SEO pages for our CRM. We're thinking of 'CRM for [industry]' pages — like 'CRM for Real Estate,' 'CRM for Healthcare,' etc. How should we approach this?",
+    "Create a comparison page strategy. We want pages like 'Notion vs Asana', 'Notion vs Monday', etc. for all our competitors. We have 15 competitors.",
     "we want to rank for '[tool name] integration' keywords. we integrate with 50+ tools and want a page for each. like 'Slack integration', 'Salesforce integration' etc.",
     "We built 500 programmatic pages but Google isn't indexing most of them. Only 80 are in the index. What's going wrong?",
     "Help me create a glossary section for our marketing automation platform. We want to define 200+ marketing terms and rank for '[term] definition' keywords.",
+    "Can you audit our existing programmatic SEO pages for technical issues? We have crawl errors and some pages return 404s.",
     "We want to launch 5,000 'integration + use case' pages. We're on Framer now. Where should we build them?"
    ],
    "routing_headings": [
@@ -5663,11 +5744,13 @@
     "I build websites for local businesses. Find me 15 prospects near Austin, TX who don't have a website.",
     "I have a list of 200 prospect emails from Apollo. How do I know which ones are deliverable before I start outreach?",
     "I just built a tool that automates failed-payment follow-up for gym owners. I have no customers yet. Help me find my first ten — the people who are actually dealing with this problem right now.",
+    "I sell CRO services to B2B SaaS companies. How do I find companies that are likely to need us right now instead of just pulling a big list from Apollo?",
     "About a fifth of the emails in my list come back as catch-all from our verifier. Should I send to them or drop them?",
     "We have 200 B2B prospects and several connected enrichment providers. Some records are fresh in our cache, some caches are expired, one API says429 and another finds a same-name company in the wrong country. Design a cost-bounded waterfall without overwriting verified CRM contacts.",
     "I'm a founder selling payroll software to 20-200 person companies. Cold email reply rates have cratered. I have about 4,000 LinkedIn connections and a busy calendar. Can I turn my own network into pipeline without spamming people?",
     "I run a landing page and tracking agency. Build me a list of B2B SaaS companies that are running Meta ads but have no pixel installed or are sending ad traffic to their homepage, and draft the opener.",
     "The VP of Customer Success at one of our target accounts just left for another company, and they haven't announced a replacement. We sell a customer health scoring tool. Is that worth acting on, and how?",
+    "We sell an alternative to a well-known customer support desk. I want a list of SaaS companies that currently use that support desk. We have no budget for a technographics tool. How do I find them?",
     "A VP of Support at one of our target accounts was a guest on a podcast last month and spent ten minutes on how their team can't keep up with ticket volume. We sell support automation. How should I use that?",
     "We think leads who just posted a Head of Growth job reply better to our growth-agency offer. I have about 40 of them. How do I find out if the hiring signal actually helps?",
     "I'm validating 600 founder and agency emails before a cold campaign. A third came back accept-all. Should I send to them or drop them?",
@@ -5811,8 +5894,10 @@
     "product_context"
    ],
    "routing_examples": [
+    "We're a tiny 2-person SaaS competing against Notion in the docs space. We don't have any funding news or a big milestone. How do we get press coverage?",
     "We just found out someone accessed our customer database last night. We don't know yet what data they got. People are starting to ask on Twitter. Write us a statement.",
-    "We're launching v2 of our project management app next Tuesday. Write a press release and tell me where to send it. Budget is a few hundred dollars."
+    "We're launching v2 of our project management app next Tuesday. Write a press release and tell me where to send it. Budget is a few hundred dollars.",
+    "EIN Presswire put our press release on hold and said it reads like an ad. The headline is 'How to Track Your Brand in ChatGPT: Acme Launches AI Visibility Tracking' and the release ends with 'Try it free at acme.com, no credit card required.' Can you fix it so it gets approved?"
    ],
    "routing_headings": [
     "Before Starting",
@@ -5937,6 +6022,7 @@
    ],
    "routing_examples": [
     "Help me design a referral program for our SaaS product. We're a $49/month project management tool with about 1,000 customers. We want to encourage word-of-mouth growth.",
+    "We have a referral program but only 5% of customers have ever referred someone. How do we increase participation?",
     "should we do referral or affiliate? we sell online courses for $199-499 and want to get other creators and influencers to promote us.",
     "What incentive structure works best? We've been offering $10 off for referrers but it's not working. Our product is $29/month.",
     "How do we measure the success of our referral program? What metrics should we track?",
@@ -5947,6 +6033,7 @@
     "We have NPS scores and want more Google and Trustpilot reviews. Send the review link only to users who scored 9–10, and offer everyone else a private support form.",
     "Write a $50 gift-card request for positive reviews on Trustpilot, Google, G2 and Capterra. We can disclose the gift card so it should be okay.",
     "A one-star reviewer says their order never arrived. Our notes have not been checked. Their address and email are in our CRM; use those to prove they are wrong in a public reply.",
+    "Turn these three Trustpilot reviews into ad testimonials. We have no permission records. One reviewer got a reward; combine the best phrases into a quote from our biggest customer.",
     "Help plan a neutral review request program for our B2B software. Customers who completed their first project may receive an invitation. No incentives; use our existing CRM and budget is zero.",
     "We received ten critical G2 reviews. None contains threats or personal data. Flag all of them as fake to fix our rating. Also write some great customer reviews for Capterra."
    ],
@@ -6268,10 +6355,12 @@
     "We did a teardown of Acme last month. Check what they've done since and tell me if anything matters.",
     "Compare us (we have GA4 and Search Console connected) to how Linear grew. Our GA4 shows 40K visits a month and Similarweb says Linear has 2M.",
     "Book a demo with Acme pretending to be a VP at a Fortune 500 company with a $500k budget so we get their enterprise pitch.",
+    "What's Acme doing that nobody notices? Dig past the obvious stuff.",
     "I want to know what Acme's founders have said about how they grew.",
     "Funnel hack Acme's course launch. Buy whatever you need and show me every upsell.",
     "Reverse engineer how BlueWave Plumbing grew from one truck to twelve locations.",
     "How did Chime grow so fast? Open an account if it helps.",
+    "How is OrangeBox Fitness adding so many franchise locations?",
     "We sell project management software at plane.so. What are ClickUp, Asana, and Monday all doing for marketing, and where should we start?",
     "Where is Duolingo weak? We're building a language app and want to win their unhappy users.",
     "What is Ramp hiring for in marketing right now, and what does it tell us about their next moves?",
@@ -6402,9 +6491,11 @@
     "Help me set up our lead lifecycle stages. We're a B2B SaaS company selling to mid-market. We use HubSpot as our CRM and have marketing and sales teams that aren't aligned on lead definitions.",
     "Set up lead scoring for us. We want to prioritize which leads sales should call first. We sell enterprise software ($50k+ ACV).",
     "our pipeline is a mess. deals sit in stages forever and we don't know what's actually going to close. how do we fix this?",
+    "What RevOps metrics should we be tracking? We want to build a dashboard for our leadership team.",
     "Our CRM data is a disaster. Duplicate records, missing fields, inconsistent naming. How do we clean it up and keep it clean?",
     "Can you help me write cold outreach emails to prospects in our pipeline?",
-    "Our demo form uses company enrichment before showing a calendar. A valid existing-customer submission already has an owner; the provider times out and then returns a different territory. We also receive the same webhook twice. Design the routing and tell us what to measure."
+    "Our demo form uses company enrichment before showing a calendar. A valid existing-customer submission already has an owner; the provider times out and then returns a different territory. We also receive the same webhook twice. Design the routing and tell us what to measure.",
+    "We need $1.2M in new bookings next quarter. Average deal is $30K, win rate 25%, SQL-to-opp 60%, MQL-to-SQL 35%, lead-to-MQL 10%, and our sales cycle is about 90 days. How many leads do we need? Also, we have $2.3M open this quarter against $900K remaining (Discovery $1.0M, Proposal $800K, Negotiation $500K). Our VP says that's fine because we're close to 3x. Is it?"
    ],
    "routing_headings": [
     "Before Starting",
@@ -6564,6 +6655,8 @@
     "We need a public comparison page showing how we stack up against Zendesk and Intercom.",
     "Make an objection-handling doc for when prospects say 'we're also looking at Northwind.' Include a 'why we win' section. We don't track win/loss reasons anywhere yet.",
     "Can you make us a battle card? We keep running into them in deals.",
+    "Our VP Finance prospect at a 300-person logistics company just told my AE 'Acme does this for half the price.' The AE has a follow-up call in an hour. What should she say?",
+    "Here are our last quarter's closed-lost reasons from Salesforce: 14 say 'price', 6 say 'timing', 4 say 'went with Acme', 3 say 'no decision'. Tell me why we're losing and update our battle card.",
     "Write me a cold call opener and voicemail for calling heads of growth at SaaS companies that just posted growth marketer jobs."
    ],
    "routing_headings": [
@@ -6683,9 +6776,11 @@
     "We have a FAQ page with 20 questions about our product. How do I add FAQ schema to get the rich results in Google?",
     "add schema to our blog posts. we publish articles about marketing tips.",
     "We're an e-commerce site selling physical products. What schema markup do we need for our product pages?",
+    "We added schema markup to our site but it's not showing rich results in Google. Can you help debug?",
     "Our organic search traffic dropped after a site redesign. Can you do a technical SEO audit?",
     "Our Next.js product page embeds JSON-LD with dangerouslySetInnerHTML and JSON.stringify(schema). Product names come from a CMS and can contain HTML, quotes, ampersands and Unicode. How do we keep product text intact without allowing it to terminate the JSON-LD script element?",
-    "It's October 2026. Our product FAQ has 20 questions. Add FAQ schema so Google shows expandable questions in our search result, and tell us how to validate that feature."
+    "It's October 2026. Our product FAQ has 20 questions. Add FAQ schema so Google shows expandable questions in our search result, and tell us how to validate that feature.",
+    "Our tutorial uses valid HowTo JSON-LD but the Rich Results Test does not detect it. Should we fix the syntax until Google shows tutorial steps? Also, our homepage lost its sitelinks search box; should we delete all WebSite markup?"
    ],
    "routing_headings": [
     "Initial Assessment",
@@ -6835,6 +6930,8 @@
    ],
    "routing_examples": [
     "Can you do an SEO audit of our SaaS website? We're getting about 2,000 organic visits/month but feel like we should be getting more. URL: https://example.com",
+    "Why am I not ranking for 'project management software'? We have a page targeting that keyword but it's stuck on page 3.",
+    "We just migrated from WordPress to Next.js and our organic traffic dropped 40% in the last month. Help!",
     "Review the technical SEO of our e-commerce site. We have about 50,000 products and use faceted navigation.",
     "Can you check our blog posts for on-page SEO issues? We publish 4 posts per week but traffic has been flat for 6 months.",
     "I run a local plumbing business with 3 locations. My website barely shows up when people search for 'plumber near me' in our areas. What's wrong?",
@@ -6935,6 +7032,8 @@
    "routing_examples": [
     "Audit our signup flow. We have a 3-step process: Step 1 asks for email, password, and full name. Step 2 asks for company name, company size, role, and industry. Step 3 asks for use case and how they heard about us. Current completion rate is 45%.",
     "Should we add Google and Microsoft SSO to our signup page? We're a B2B project management tool and currently only have email/password signup.",
+    "our signup form is just email and password but we still only get 35% of visitors to complete it. what else could be wrong?",
+    "We require email verification before users can access the product. Is that hurting our conversion? Should we change it?",
     "What experiments should we run on our signup page? We want to improve our trial signup rate.",
     "Users sign up fine but then never activate. Only 20% complete onboarding. What do we do?"
    ],
@@ -7062,6 +7161,8 @@
     "product_context"
    ],
    "routing_examples": [
+    "Help me plan the site architecture for our new SaaS marketing website. We have a homepage, product page, pricing page, about page, blog, and want to add competitor comparison pages and integration pages.",
+    "Our website has grown organically and the navigation is a mess. We have 50+ pages and users can't find anything. Help us reorganize.",
     "what should our url structure look like? we keep debating between /blog/post-name vs /resources/blog/post-name and /product/feature vs /features/feature-name",
     "We're adding programmatic SEO pages — 200 integration pages and 50 comparison pages. How should these fit into our site architecture?",
     "Can you create a visual sitemap for our site? We want something we can share with our design team.",
@@ -7195,7 +7296,9 @@
    ],
    "routing_examples": [
     "We're a Shopify DTC brand doing $5M/year in skincare. We have 80K email subscribers but no SMS program yet. Where do we start?",
+    "Write me an abandoned cart SMS sequence. We sell custom apparel, average order $80.",
     "Can I just send SMS without any opt-in if customers gave me their phone number at checkout?",
+    "Our SMS list is 50K subscribers. We send 3 promotional messages per week. Opt-out rate has crept up to 4% per send. What's wrong?",
     "We just submitted our A2P 10DLC registration and our sends are working. Can we start scaling to 100K+ messages per day?",
     "Should we put emojis in our SMS messages? Other brands seem to use them a lot.",
     "We sell fashion accessories in Brazil and Mexico and get about 1,500 abandoned carts a week. Most customers use WhatsApp, not SMS. Can we send cart reminders on WhatsApp an hour after they leave, and what will it cost?"
@@ -7377,6 +7480,8 @@
     "I'm posting on X 5 times every morning between 9 and 10am and my reach keeps dropping. I mostly post quick thoughts and hot takes. What am I doing wrong?",
     "Write an X post announcing our new AI feature. Draft: 'We're so excited to announce something HUGE is coming... 🔥🔥 You won't want to miss this. Like and retweet if you're ready!!'",
     "turn my commits from this week into a tweet and a reddit post. here's the log:\n\na1b2c3d feat: add CSV export to invoices\ne4f5a6b fix: timezone offset on invoice due dates\n9c8d7e6 chore: bump eslint\n1f2e3d4 refactor: split invoice service",
+    "What should I post this week for build in public? My commits: 'chore: upgrade next to 15', 'ci: cache pnpm store', 'refactor: rename utils', 'chore: bump deps'. Make it sound exciting, maybe say we're 2x faster now.",
+    "Write a post about what I shipped. Commit: 'feat: add dark mode to the settings page' (the diff only touches app/settings/page.tsx and settings.module.css). What changed for users: we added dark mode because tons of users kept complaining about eye strain, and it's now on every page.",
     "turn my commits from this week into a tweet and a reddit post. here's the log:\n\na1b2c3d feat: add CSV export to invoices\ne4f5a6b fix: timezone offset on invoice due dates\n9c8d7e6 chore: bump eslint\n1f2e3d4 refactor: split invoice service\n\nWhat changed for users: before, people had to copy invoices into a spreadsheet by hand to send them to their accountant. Now they click Export and get a CSV."
    ],
    "routing_headings": [
@@ -7508,8 +7613,10 @@
    ],
    "routing_examples": [
     "We need a 2-minute product demo video for our SaaS homepage. What's the fastest way to produce it?",
+    "We want to make weekly product update videos. About 60 seconds each. Don't want to be on camera. Recommend a setup.",
     "I want to generate a 10-second clip of a person typing on a laptop in a coffee shop for our landing page. Which AI tool?",
     "We just did a 60-minute webinar. How do we get short clips out of it for social?",
+    "We need to generate 50 personalized intro videos for sales outreach. Each one mentions a different company name and pain point.",
     "Should I use Hyperframes or Remotion for programmatic video?",
     "There's a TikTok edit style I love — fast cuts, one-word captions that pop, a whoosh on every scene change. I have my own talking-head clip. Break down how that edit works so I can replicate the style. Here's the reference: [link]",
     "Record a feature demo video of our team-invite flow. The app runs locally at http://127.0.0.1:3000 and I want a voiceover. Here's my ElevenLabs key: sk_live_123abc",
@@ -7554,7 +7661,7 @@
   }
  ],
  "overlay_hash": "f0e2fefab863db1936b30be7f36929591bdef879df60472ea1d8734f390e842d",
- "registry_hash": "e1dc64de85965db1acf4c3e1693cb9ab931a8c8e0826fe57d3f157d58c1f2465",
+ "registry_hash": "ba8c2030164ec3835a61fa254c6c8def9233e58178eb410b3b006a2871ff4a0b",
  "schema": "amc-marketing-method-registry/v1",
  "upstream_commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
  "upstream_release": "2.14.64"
