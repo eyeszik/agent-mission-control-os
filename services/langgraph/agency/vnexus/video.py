@@ -40,6 +40,7 @@ from services.langgraph.agency.foundry.contracts import CreativeGenome
 from services.langgraph.agency.foundry.motion import EASING
 
 from .genome import _Strict
+from .master import placed
 
 VIDEO_PIPELINE = "amc-vnexus-video/v1"
 STAGES = ("brief", "script", "storyboard", "shot_list", "asset_plan", "animation_plan", "render_jobs", "compositing", "audio",
@@ -180,7 +181,14 @@ def _headline_lines(text: str, *, width: int, height: int, kind: ShotKind) -> tu
     return lines, size
 
 
-def shot_frame(shot: Shot, genome: CreativeGenome, t: float, *, width: int, height: int) -> str:
+def _mark_body(genome: CreativeGenome, pal: dict[str, str], mark_svg: Optional[str]) -> str:
+    """200 x 200 units of mark: the approved master when there is one, otherwise the genome's composed mark."""
+    if mark_svg:
+        return placed(mark_svg, x=0, y=0, width=200, height=200)
+    return "".join(compose._shape(p, pal) for p in compose.mark(genome, size=200).primitives)  # noqa: SLF001 - same renderer
+
+
+def shot_frame(shot: Shot, genome: CreativeGenome, t: float, *, width: int, height: int, mark_svg: Optional[str] = None) -> str:
     """One frame of a procedural shot at local time t in [0, 1]. Pure."""
     pal = genome.palette.roles()
     display = ", ".join(genome.typography_rules["stacks"]["display"])
@@ -191,8 +199,7 @@ def shot_frame(shot: Shot, genome: CreativeGenome, t: float, *, width: int, heig
             raise ValueError("VIDEO_COPY_EXCEEDS_LAYOUT: wordmark is missing or too wide")
         e = _ease(t / 0.6)
         size = min(width, height) * 0.42
-        mark = compose.mark(genome, size=200)
-        body_svg = "".join(compose._shape(p, pal) for p in mark.primitives)  # noqa: SLF001 - same renderer
+        body_svg = _mark_body(genome, pal, mark_svg)
         s = (size / 200) * (0.7 + 0.3 * e)
         layers.append(f'<g opacity="{e:.3f}" transform="translate({width / 2 - 100 * s:.2f} {height * 0.45 - 100 * s:.2f}) scale({s:.4f})">'
                       f"{body_svg}</g>")
@@ -226,7 +233,8 @@ def shot_frame(shot: Shot, genome: CreativeGenome, t: float, *, width: int, heig
             f'{"".join(layers)}</svg>')
 
 
-def frames_for(shots: list[Shot], genome: CreativeGenome, *, width: int, height: int, fps: int) -> tuple[list[str], list[dict[str, Any]]]:
+def frames_for(shots: list[Shot], genome: CreativeGenome, *, width: int, height: int, fps: int,
+               mark_svg: Optional[str] = None) -> tuple[list[str], list[dict[str, Any]]]:
     frames: list[str] = []
     timeline = []
     for shot in shots:
@@ -234,7 +242,7 @@ def frames_for(shots: list[Shot], genome: CreativeGenome, *, width: int, height:
             continue
         n = max(2, int(round(shot.duration_s * fps)))
         start = len(frames)
-        frames += [shot_frame(shot, genome, i / (n - 1), width=width, height=height) for i in range(n)]
+        frames += [shot_frame(shot, genome, i / (n - 1), width=width, height=height, mark_svg=mark_svg) for i in range(n)]
         timeline.append({"shot_id": shot.shot_id, "start_frame": start, "frames": n, "start_s": start / fps, "end_s": (start + n) / fps})
     return frames, timeline
 
@@ -357,14 +365,16 @@ def mux_audio(video: Path, audio: Path, out: Path) -> dict[str, Any]:
     return {"status": "SUCCEEDED", "streams": ["audio", "video"], "video_frames": original_video[0]["nb_read_frames"]}
 
 
-def plan(brief: VideoBrief, genome: CreativeGenome) -> dict[str, Any]:
+def plan(brief: VideoBrief, genome: CreativeGenome, *, mark_svg: Optional[str] = None,
+         master_sha256: Optional[str] = None) -> dict[str, Any]:
     """Every pre-render stage, deterministic and hashed."""
     s = script(brief, genome.brand_name)
     shots = shot_list(brief, genome.brand_name)
     storyboard = [{"shot_id": sh.shot_id, "kind": sh.kind.value, "path": sh.path, "keyframe_svg_sha":
-                   canonical_hash(shot_frame(sh, genome, 1.0, width=brief.width, height=brief.height)) if sh.path == "A_PROCEDURAL" else None}
+                   canonical_hash(shot_frame(sh, genome, 1.0, width=brief.width, height=brief.height, mark_svg=mark_svg)) if sh.path == "A_PROCEDURAL" else None}
                   for sh in shots]
-    assets = {"available": ["mark (genome)", "wordmark (genome)", "palette (genome)", "typography stacks (genome)"],
+    assets = {"master_sha256": master_sha256,
+              "available": ["mark (approved master)" if mark_svg else "mark (genome)", "wordmark (genome)", "palette (genome)", "typography stacks (genome)"],
               "required_from_providers": [{"shot_id": sh.shot_id, "need": sh.kind.value} for sh in shots if sh.path == "B_AI_PROVIDER"],
               "audio": {"artifact_id": brief.audio_artifact_id, "licence": brief.audio_licence} if brief.audio_artifact_id else None}
     animation = {"easing": "ease_out", "fps": brief.fps, "shots": [{"shot_id": sh.shot_id, "duration_s": sh.duration_s,

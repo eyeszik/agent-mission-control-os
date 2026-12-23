@@ -472,7 +472,8 @@ jobs:
       - name: Install application dependencies
         run: |
           pnpm install --frozen-lockfile
-          python -m pip install -e "./services/langgraph[dev]"
+          # Pillow is the independent decoder that verifies stored PNGs; without it they are never accepted.
+          python -m pip install -e "./services/langgraph[dev,rendering]"
 
       # The sandbox runs Chromium with HOME set to a scratch dir, so browsers live at a fixed path.
       - name: Install Chromium runtime
@@ -558,7 +559,7 @@ jobs:
           AMC_DB_PATH: /tmp/amc-avic-${{ github.run_id }}.db
         run: |
           set -o pipefail
-          python -m pytest services/langgraph/tests/test_avic.py services/langgraph/tests/test_avic_api.py services/langgraph/tests/test_avic_contracts.py services/langgraph/tests/test_vnexus_brandbook.py services/langgraph/tests/test_vnexus_brandbook_contracts.py services/langgraph/tests/test_vnexus_directions.py services/langgraph/tests/test_vnexus_directions_contracts.py -q -rs --junitxml=/tmp/junit-avic.xml | tee /tmp/avic.log
+          python -m pytest services/langgraph/tests/test_avic.py services/langgraph/tests/test_avic_api.py services/langgraph/tests/test_avic_contracts.py services/langgraph/tests/test_vnexus_brandbook.py services/langgraph/tests/test_vnexus_brandbook_contracts.py services/langgraph/tests/test_vnexus_directions.py services/langgraph/tests/test_vnexus_directions_contracts.py services/langgraph/tests/test_vnexus_master_production.py -q -rs --junitxml=/tmp/junit-avic.xml | tee /tmp/avic.log
           if grep -q "SKIPPED" /tmp/avic.log; then
             echo "::error::AVIC, brand book or creative-direction browser tests were skipped; Chromium is not available to the renderer on this runner"
             exit 1

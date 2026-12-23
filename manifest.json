@@ -16,7 +16,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "git_blob_sha": "a06a0b2ec0e61ff6f8b646c24c927279020ea411"
+      "git_blob_sha": "4739fd332c9d9c8cd1636796f17ac43a33fd877c"
     },
     {
       "path": ".github/workflows/export-to-drive.yml",
@@ -908,11 +908,11 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/directions/service.py",
-      "git_blob_sha": "b169a3fbdcd196932c8c9c2cc2015ebc2158f1f4"
+      "git_blob_sha": "b8c16aa2f6c066610ac8e914d62eedac1a607a67"
     },
     {
       "path": "services/langgraph/agency/vnexus/fabric_service.py",
-      "git_blob_sha": "140f658b4b444b1442761e1264b81c6737e21d56"
+      "git_blob_sha": "ab718e686613858f866228020737a0bc83337a23"
     },
     {
       "path": "services/langgraph/agency/vnexus/intelligence_service.py",
@@ -924,7 +924,7 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/production.py",
-      "git_blob_sha": "1046ca115a4d116913fcf44d2a4b108697547da6"
+      "git_blob_sha": "cfe0f6edde010c149a52d4106300edd43343d93d"
     },
     {
       "path": "services/langgraph/agency/vnexus/service.py",
@@ -940,7 +940,7 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/video.py",
-      "git_blob_sha": "2f8b3932561b20759415fba4387717f59150e15d"
+      "git_blob_sha": "1f8abffad6b979b173f466430b942c24e71c4546"
     },
     {
       "path": "services/langgraph/api/routes/_project_common.py",
@@ -1653,6 +1653,14 @@
     {
       "path": "services/langgraph/agency/operating_framework/metrics.py",
       "git_blob_sha": "e68550996232e06ac6ae78e39bfcc2d7f0328d43"
+    },
+    {
+      "path": "services/langgraph/agency/vnexus/master.py",
+      "git_blob_sha": "1e224cd4bef41f61a024c00eba810aac83c9dc84"
+    },
+    {
+      "path": "services/langgraph/agency/vnexus/directions/lineage.py",
+      "git_blob_sha": "c19c54ba234daf3173c9e28c0cf1bc7209bd789d"
     }
   ]
 }

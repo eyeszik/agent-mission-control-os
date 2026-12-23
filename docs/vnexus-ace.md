@@ -87,12 +87,14 @@ GenomeVersion and `GENERATED_BY` the ProviderJob.
   genome), `INFERRED`, `EXPERIMENTAL` or `UNSUPPORTED`. References with unknown rights are excluded. The rubric
   splits `MEASURED` criteria from `HUMAN_REQUIRED` ones, and scores are explicitly "not an objective quality
   measure".
-- **Identity** (`identity.py`). It produces eleven deliverables: logo mark, logo lockup, monogram, icon family,
+- **Identity** (`identity.py`). It produces twelve deliverables: logo mark, logo lockup, logo variants (inverse, one
+  colour, inverse lockup, wordmark), monogram, icon family,
   colour system, typography specimen, poster, social graphics, presentation title slide, editorial layout and brand
   guidelines, as SVG with PNG, WEBP and PDF renditions. Encoders are used only where present (Chromium for PNG and
   PDF, Pillow for WEBP). Deterministic validators cover contrast, safe area, crop behaviour,
   stroke consistency, palette conformance (ΔE76), raster metrics, transparency, optical centre and minimum
-  reproduction size.
+  reproduction size. Once a creative direction is frozen, everything that shows the logo is drawn from its approved
+  master (`master.py`; see `docs/vnexus-directions.md`, "Downstream binding").
 - **Video** (`video.py`). Path A is procedural: a script of copy and placeholders only, a shot list, SVG frames,
   then Chromium, then FFmpeg, with WebVTT captions and a reduced-motion still. Audio is muxed only with a recorded
   licence and a same-project artifact. Path B shots (AI video) are planned against the disabled hosted providers and

@@ -14,6 +14,7 @@ import {
   type ArtDirectionReport,
   type ExperienceReport,
   type IdentityReport,
+  type MasterBinding,
   type MediaJob,
   type MediaProvider,
   type VideoReport,
@@ -139,7 +140,18 @@ export function ArtDirectionArea() {
   );
 }
 
-const IDENTITY = ['logo_mark', 'logo_lockup', 'monogram', 'icon_family', 'color_system', 'typography_specimen', 'poster', 'social_graphics', 'presentation', 'editorial_layout', 'brand_guidelines'];
+export const IDENTITY = ['logo_mark', 'logo_lockup', 'logo_variants', 'monogram', 'icon_family', 'color_system', 'typography_specimen', 'poster', 'social_graphics', 'presentation', 'editorial_layout', 'brand_guidelines'];
+
+/** Says which logo the files were drawn from, and never claims a direction that is not on record. */
+export function MasterLine({ binding }: { binding: MasterBinding }) {
+  if (binding.status === 'NONE') return <p className="text-zinc-400">No approved logo yet: these files use the built-in mark.</p>;
+  if (binding.status !== 'BOUND') return <p className="text-amber-300">The approved logo could not be used: {binding.detail}</p>;
+  return (
+    <p className="text-zinc-400">
+      Drawn from the approved logo {short(binding.sha256, 12)}; {binding.direction ? `selected direction ${binding.direction.candidate_id}` : 'no recorded direction'}.
+    </p>
+  );
+}
 
 export function GraphicArea() {
   const { brandId, projectId, target } = useProduction();
@@ -165,6 +177,7 @@ export function GraphicArea() {
       {report && (
         <div className="flex flex-col gap-3 text-xs">
           <p><Badge value={report.status} /> human review still required: {report.human_review_required.join(', ')}</p>
+          <MasterLine binding={report.master_binding} />
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {report.outputs.map((o) => (
               <figure key={o.job_id} className="flex flex-col gap-1">

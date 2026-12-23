@@ -38,6 +38,7 @@ from .. import service as genome_service
 from ..genome import GenomeDocument, Scope, document_from_flat
 from . import intent as intentmod
 from . import measure, reconstruct, review as reviewmod
+from .lineage import with_direction
 from .providers import Task, decide
 from .records import (LOGO_ROLES, ApprovalBinding, CandidateObserved, CandidateReported, CreativeIntent, DirectionBrief, FindingIn,
                       GenerationCandidate, ProvenanceClass, ReviewMode, ReviewSession, Verdict, VectorReconstruction, record_id)
@@ -490,6 +491,20 @@ def _head(artifact_id: str) -> dict:
     return head
 
 
+def _alternatives(project_id: str, intent_id: str) -> list[str]:
+    """Directions a person could really choose between: not simulated, not a copy of another, not a reconstruction of one."""
+    ledger, _ = _ledger(project_id, intent_id)
+    cands = [load_candidate(project_id, intent_id, cid) for cid in ledger["candidates"]]
+    return [c.candidate_id for c in cands
+            if c.provenance is not ProvenanceClass.SIMULATED and not c.near_duplicate_of and not c.derived_from]
+
+
+def _choice_note(alternatives: list[str]) -> str:
+    if len(alternatives) < 2:
+        return "no distinct alternative was recorded"
+    return f"chosen from {len(alternatives)} distinct directions"
+
+
 def request_selection(principal: Principal, brand_id: str, intent_id: str, project_id: str, *, candidate_id: str,
                       session_id: str) -> dict[str, Any]:
     """Open the existing approval on the candidate's exact bytes. The reviewer decides on /approvals/{id}/decide."""
@@ -519,15 +534,18 @@ def request_selection(principal: Principal, brand_id: str, intent_id: str, proje
     if reasons:
         return {"status": "BLOCKED", "reasons": reasons}
     head = _head(cand.observed.artifact_id or "")
+    alternatives = _alternatives(project_id, intent_id)
     approval = open_artifact_approval(
         principal, tenant_id=principal.tenant_id, project_id=project_id,
         mission_id=f"{project_id}:vnexus-direction:{intent_id}:{candidate_id}",
         contract_hash=canonical_hash({"policy": APPROVAL_POLICY, "intent": intent.dependency_hash, "session": session_id}),
         artifact_id=head["artifact_id"], version=int(head["version"]), content_hash=head["content_hash"],
         run_pipeline="vnexus.directions", policy_version=APPROVAL_POLICY, subject_type=SUBJECT_SELECTION,
-        reason=f"Select direction {outcome.label if outcome else ''} for {intent.asset_role.value} ({brand_id}); "
+        reason=f"Select direction {outcome.label if outcome else ''} for {intent.asset_role.value} ({brand_id}), "
+               f"{_choice_note(alternatives)}; "
                f"review verdict {outcome.verdict.value if outcome else 'n/a'} is a recommendation, not an approval",
-        metadata={"brand_id": brand_id, "intent_id": intent_id, "candidate_id": candidate_id, "session_id": session_id})
+        metadata={"brand_id": brand_id, "intent_id": intent_id, "candidate_id": candidate_id, "session_id": session_id,
+                  "alternatives": alternatives})
     binding = ApprovalBinding(binding_id=record_id("vdb", {"kind": "SELECTION", "c": candidate_id, "a": approval["approval_id"]}),
                               kind="SELECTION", intent_id=intent_id, subject_artifact_id=head["artifact_id"],
                               subject_version=int(head["version"]), subject_sha256=cand.observed.sha256,
@@ -694,7 +712,8 @@ def freeze(principal: Principal, brand_id: str, intent_id: str, project_id: str,
     base = GenomeDocument.model_validate(approved["document"]) if approved else GenomeDocument()
     key_ref, key_sha = master_keys(intent)
     flat = {**base.flatten(), key_ref: master.observed.artifact_id, key_sha: master.observed.sha256}
-    doc = document_from_flat(flat, constraints=base.constraints, provenance=base.provenance)
+    doc = document_from_flat(flat, constraints=base.constraints, provenance=with_direction(
+        base.provenance, (key_ref, key_sha), intent_id=intent_id, candidate_id=master_candidate_id, sha256=master.observed.sha256))
     draft = genome_service.create_draft(principal, brand_id, scope=Scope(intent.scope), scope_ref=intent.scope_ref, document=doc)
     submitted = genome_service.submit_version(principal, draft["version_id"])
     binding = ApprovalBinding(binding_id=record_id("vdb", {"kind": "MASTER", "c": master_candidate_id, "v": draft["version_id"]}),

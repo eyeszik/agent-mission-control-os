@@ -159,6 +159,26 @@ def _counts(w):
     return approvals, jobs, versions
 
 
+def _reason(approval_id):
+    from services.langgraph.persistence.database import table, transaction
+
+    with transaction() as conn:
+        return conn.execute(f"SELECT reason FROM {table('approvals')} WHERE approval_id = ?", (approval_id,)).fetchone()["reason"]
+
+
+def test_the_reviewer_is_told_when_no_alternative_was_considered(world):
+    """The approval names the real number of alternatives; a copy, or a reconstruction, is not a second direction."""
+    w, _ = world
+    it = _intent(w)
+    a = _import(w, it, disc_png(), rights_basis="operator-owned")
+    copy = _import(w, it, disc_png(), slot=2, rights_basis="operator-owned")          # the same picture again
+    s = _review(w, it, "COMPARE", [a["candidate_id"], copy["candidate_id"]])
+    sel = client.post(_base(w, it) + "/selection", json={"project_id": w["owner"], "candidate_id": a["candidate_id"],
+                                                          "session_id": s["session_id"]}, headers=headers()).json()
+    assert sel["status"] == "PENDING", sel
+    assert "no distinct alternative was recorded" in _reason(sel["approval_id"])
+
+
 def test_disabled_route_refuses_and_offers_handoff_while_local_compose_records(world):
     w, _ = world
     it = _intent(w)
@@ -363,6 +383,7 @@ def test_end_to_end_brief_to_version_pinned_brand_book(world, monkeypatch):
     sel = client.post(_base(w, it) + "/selection", json={"project_id": w["owner"], "candidate_id": a["candidate_id"],
                                                           "session_id": s["session_id"]}, headers=headers()).json()
     assert sel["status"] == "PENDING"
+    assert "chosen from 2 distinct directions" in _reason(sel["approval_id"])
     assert client.post(f"/approvals/{sel['approval_id']}/decide", json={"decision": "approve"}, headers=headers()).status_code == 403
     as_user(monkeypatch, "bob", role="reviewer", tenant=w["tenant"])
     assert client.post(f"/approvals/{sel['approval_id']}/decide", json={"decision": "approve"}, headers=headers()).status_code == 200
@@ -394,8 +415,15 @@ def test_end_to_end_brief_to_version_pinned_brand_book(world, monkeypatch):
                                                                              "project_id": w["owner"], "mode": "PREVIEW"}).json()
     assert gaps["mark"]["kind"] == "VECTOR" and gaps["mark"]["sha256"] == vec["observed"]["sha256"]
     ident = client.post(f"/vnexus/brands/{w['brand']}/production/identity", json={"scope": "brand", "scope_ref": w["brand"],
-                        "project_id": w["owner"], "deliverables": ["color_system"]}, headers=headers()).json()
+                        "project_id": w["owner"], "deliverables": ["color_system", "logo_mark"]}, headers=headers()).json()
     assert ident["master_binding"]["status"] == "BOUND" and ident["master_binding"]["sha256"] == vec["observed"]["sha256"]
+    # The selected direction governs what is produced: the primary mark is its bytes, and the report names where they came from.
+    assert ident["master_binding"]["direction"] == {"intent_id": it["intent_id"], "candidate_id": vec["candidate_id"]}
+    marks = {o["name"]: o for o in ident["outputs"]}
+    assert marks["logo-mark.svg"]["sha256"] == vec["observed"]["sha256"]
+    checks = {(c["output"], c["check"]): c["status"] for c in ident["validations"]}
+    assert checks[("logo-mark-transparent.png", "transparency")] == "PASSED"
+    assert checks[("logo-mark-transparent.png", "matches_master")] == "PASSED"
     # The old intent is now stale against the new genome; a changed master head is never used under the old pin.
     state = client.get(_base(w, it), params={"project_id": w["owner"]}).json()
     assert state["stale"] is True

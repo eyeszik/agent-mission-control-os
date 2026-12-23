@@ -3,7 +3,7 @@
 Deliverables are composed from the bridged foundry genome (vector first) and
 rendered through the media fabric's local providers, so a format is offered
 only where a working encoder exists on this host (SVG always; PNG, WebP and
-PDF through local Chromium and Pillow).
+PDF through local Chromium, WebP also needs Pillow). Measuring needs neither.
 
 Validators measure things a machine can measure on the produced bytes or the
 composition IR: reproduction at small sizes, optical centring, stroke
@@ -13,9 +13,10 @@ transparency and dimensions. Whether a design is good stays a human call.
 
 from __future__ import annotations
 
-import io
+import hashlib
 import re
 import statistics
+from collections import Counter
 from typing import Any, Optional
 from xml.sax.saxutils import escape
 
@@ -26,10 +27,12 @@ from services.langgraph.agency.ui_ux.tokens import wcag_contrast_ratio
 
 from .art_director import PLATFORM_PRESETS
 from .genome import _Strict
+from .master import MasterMark, knockout, on_canvas, paints, parse, placed, recoloured
 from .media_fabric import Capability
 
-IDENTITY_DELIVERABLES = ("logo_mark", "logo_lockup", "monogram", "icon_family", "color_system", "typography_specimen", "poster",
+IDENTITY_DELIVERABLES = ("logo_mark", "logo_lockup", "logo_variants", "monogram", "icon_family", "color_system", "typography_specimen", "poster",
                          "social_graphics", "presentation", "editorial_layout", "brand_guidelines")
+MARK_DELIVERABLES = frozenset({"logo_mark", "logo_lockup", "logo_variants", "brand_guidelines"})   # these show the mark
 PROVIDER_FOR = {Capability.VECTOR_SVG: "local.svg", Capability.RASTER_PNG: "local.chromium_raster",
                 Capability.RASTER_WEBP: "local.pillow_webp", Capability.DOCUMENT_PDF: "local.chromium_pdf",
                 Capability.MOTION_MP4: "local.svg_motion"}
@@ -52,6 +55,48 @@ def transparent_svg(svg: str, ir: CompositionIR, genome: CreativeGenome) -> str:
     if bg not in svg:
         raise ValueError("background rectangle not found")
     return svg.replace(bg, "", 1)
+
+
+def composed_master(genome: CreativeGenome) -> MasterMark:
+    """The genome's own mark as a master, for a brand that has not frozen a direction yet."""
+    ir = compose.mark(genome, size=512)
+    return parse(transparent_svg(compose.to_svg(ir, genome), ir, genome).encode(), artifact_id="composed:visual.logo.mark")
+
+
+def mark_specs(genome: CreativeGenome, master: MasterMark) -> list[OutputSpec]:
+    """The approved master itself, byte for byte, and the same geometry on transparency."""
+    width, height = master.size()
+    clear = on_canvas(knockout(master, genome.palette.roles()["paper"]), width=512, height=512, title=f"{genome.brand_name} mark")
+    return [OutputSpec(deliverable="logo_mark", name="logo-mark.svg", capability=Capability.VECTOR_SVG, width=width, height=height,
+                       source={"svg": master.svg}),
+            OutputSpec(deliverable="logo_mark", name="logo-mark-transparent.png", capability=Capability.RASTER_PNG, width=512,
+                       height=512, source={"svg": clear}, transparent=True)]
+
+
+def lockup_svg(genome: CreativeGenome, mark: str, *, on: str = "paper") -> tuple[str, CompositionIR]:
+    """The composed lockup with the given mark markup in the mark's box (40, 40, 280, 280 of 1200 x 360)."""
+    ir = compose.lockup(genome, width=1200, height=360, on=on).model_copy(update={"primitives": ()})
+    svg = compose.to_svg(ir, genome)
+    cut = svg.index("<text")
+    return svg[:cut] + placed(mark, x=40, y=40, width=280, height=280) + "\n" + svg[cut:], ir
+
+
+def variant_specs(genome: CreativeGenome, master: MasterMark) -> tuple[list[OutputSpec], dict[str, CompositionIR]]:
+    """Inverse, one-colour and wordmark versions derived from one master by swapping exact paints; geometry is untouched."""
+    pal = genome.palette.roles()
+    clear = master.model_copy(update={"svg": knockout(master, pal["paper"])})
+    inverse = recoloured(clear, {pal["ink"]: pal["paper"], pal["paper"]: pal["ink"]})
+    one = recoloured(clear, {c: pal["ink"] for c in paints(clear.svg) if c != pal["paper"].lower()})
+    lockup, lockup_ir = lockup_svg(genome, inverse, on="ink")
+    word_ir = compose.lockup(genome, width=1200, height=360).model_copy(update={"primitives": (), "title": f"{genome.brand_name} wordmark"})
+    word_ir = word_ir.model_copy(update={"text": tuple(t.model_copy(update={"x": 40}) for t in word_ir.text)})
+    name = genome.brand_name
+    rows = (("mark-inverse.svg", on_canvas(inverse, width=512, height=512, title=f"{name} mark, inverse", ground=pal["ink"]), 512, 512),
+            ("mark-one-colour.svg", on_canvas(one, width=512, height=512, title=f"{name} mark, one colour", ground=pal["paper"]), 512, 512),
+            ("lockup-inverse.svg", lockup, 1200, 360), ("wordmark.svg", compose.to_svg(word_ir, genome), 1200, 360))
+    out = [OutputSpec(deliverable="logo_variants", name=n, capability=Capability.VECTOR_SVG, width=w, height=h, source={"svg": s})
+           for n, s, w, h in rows]
+    return out, {"lockup-inverse.svg": lockup_ir, "wordmark.svg": word_ir}
 
 
 def monogram_svg(genome: CreativeGenome, *, size: int = 512) -> str:
@@ -109,9 +154,11 @@ def typography_specimen_svg(genome: CreativeGenome, *, width: int = 1200, height
 
 
 def specs(genome: CreativeGenome, deliverables: tuple[str, ...], *, copy: dict[str, str], constraints: list[dict[str, Any]],
-          genome_ref: str, guidelines: Optional[tuple[str, int, int]] = None) -> tuple[list[OutputSpec], dict[str, CompositionIR]]:
+          genome_ref: str, guidelines: Optional[tuple[str, int, int]] = None,
+          master: Optional[MasterMark] = None) -> tuple[list[OutputSpec], dict[str, CompositionIR]]:
     """Output specifications. ``guidelines`` is the brand book HTML and page size rendered from the approved
-    projection by ``vnexus.brandbook`` (the guidelines are never a fixed template with invented rules)."""
+    projection by ``vnexus.brandbook`` (the guidelines are never a fixed template with invented rules).
+    ``master`` is the approved identity master: when there is one, every output that shows the mark is drawn from it."""
     unknown = sorted(set(deliverables) - set(IDENTITY_DELIVERABLES))
     if unknown:
         raise ValueError(f"unknown identity deliverables: {unknown}")
@@ -119,7 +166,9 @@ def specs(genome: CreativeGenome, deliverables: tuple[str, ...], *, copy: dict[s
     irs: dict[str, CompositionIR] = {}
     S = OutputSpec
     want = set(deliverables)
-    if "logo_mark" in want:
+    if "logo_mark" in want and master is not None:
+        out += mark_specs(genome, master)
+    elif "logo_mark" in want:
         ir = compose.mark(genome, size=512)
         irs["logo_mark"] = ir
         svg = compose.to_svg(ir, genome)
@@ -127,11 +176,18 @@ def specs(genome: CreativeGenome, deliverables: tuple[str, ...], *, copy: dict[s
                 S(deliverable="logo_mark", name="logo-mark-transparent.png", capability=Capability.RASTER_PNG, width=512, height=512,
                   source={"svg": transparent_svg(svg, ir, genome)}, transparent=True)]
     if "logo_lockup" in want:
-        ir = compose.lockup(genome, width=1200, height=360)
+        if master is not None:
+            svg, ir = lockup_svg(genome, knockout(master, genome.palette.roles()["paper"]))
+        else:
+            ir = compose.lockup(genome, width=1200, height=360)
+            svg = compose.to_svg(ir, genome)
         irs["logo_lockup"] = ir
-        svg = compose.to_svg(ir, genome)
         out += [S(deliverable="logo_lockup", name="logo-lockup.svg", capability=Capability.VECTOR_SVG, width=1200, height=360, source={"svg": svg}),
                 S(deliverable="logo_lockup", name="logo-lockup.pdf", capability=Capability.DOCUMENT_PDF, width=1200, height=360, source={"svg": svg})]
+    if "logo_variants" in want:
+        made, made_irs = variant_specs(genome, master or composed_master(genome))
+        out += made
+        irs.update(made_irs)
     if "monogram" in want:
         out.append(S(deliverable="monogram", name="monogram.svg", capability=Capability.VECTOR_SVG, width=512, height=512,
                      source={"svg": monogram_svg(genome)}))
@@ -286,25 +342,85 @@ def palette_check(svg: str, genome: CreativeGenome) -> dict[str, Any]:
     return _check("palette_conformance", v.passed, v.detail)
 
 
-def raster_metrics(png: bytes) -> dict[str, Any]:
-    from PIL import Image
+def stored_palette(data: bytes, genome: CreativeGenome) -> dict[str, Any]:
+    """Palette conformance of the bytes that were stored, not of the markup that was requested."""
+    v = palette_conformance(data.decode("utf-8", errors="replace"), genome.palette.roles().values())
+    return _check("stored_palette", v.passed, v.detail)
 
-    with Image.open(io.BytesIO(png)) as im:
-        rgba = im.convert("RGBA")
-        w, h = rgba.size
-        px = rgba.load()
-        corners = [px[0, 0][3], px[w - 1, 0][3], px[0, h - 1][3], px[w - 1, h - 1][3]]
-        total = sx = sy = 0
-        for y in range(0, h, max(1, h // 128)):
-            for x in range(0, w, max(1, w // 128)):
-                a = px[x, y][3]
-                if a > 16:
-                    total += a
-                    sx += x * a
-                    sy += y * a
-        mode = im.mode
+
+def master_bytes(data: bytes, master: MasterMark) -> dict[str, Any]:
+    digest = hashlib.sha256(data).hexdigest()
+    return _check("master_bytes", digest == master.sha256, f"stored {digest[:16]}, approved master {master.sha256[:16]}")
+
+
+def mark_contrast(svg: str, ground: str) -> dict[str, Any]:
+    """Each paint of the mark against its ground, 3:1 (WCAG 2.2 SC 1.4.11). Logos are exempt from WCAG, so this warns."""
+    low = [f"{c} {wcag_contrast_ratio(c, ground)}:1" for c in paints(svg) if c != ground.lower() and wcag_contrast_ratio(c, ground) < 3]
+    return _check("mark_contrast", not low, f"below 3:1 on {ground}: {', '.join(low)}" if low else f"every paint is at least 3:1 on {ground}",
+                  severity="WARNING")
+
+
+def one_colour_separation(master: MasterMark, paper: str) -> dict[str, Any]:
+    merged = [c for c in paints(knockout(master, paper)) if c != paper.lower()]
+    return _check("one_colour_separation", len(merged) <= 1, f"{len(merged)} colours became one; shapes that touch may merge, so look at it"
+                  if len(merged) > 1 else "the master already uses one colour", severity="WARNING")
+
+
+MATCH_TOLERANCE = 0.05   # differing pixels as a share of the mark's own area: antialiased edges and the trace's half-unit tile overlap
+MATCH_DELTA_E = 10.0
+
+
+def matches_master(png_bytes: bytes, master: MasterMark, *, ground: str, work: Any) -> dict[str, Any]:
+    """The stored PNG laid over the master's ground, compared with a fresh render of the approved master."""
+    from pathlib import Path
+
+    from services.langgraph.agency.avic import png
+    from services.langgraph.agency.visual.browser import probe_browser, rasterize_svg
+
+    from .directions.measure import delta_e, hex_rgb
+
+    if not probe_browser().get("available"):
+        return _check("matches_master", None, "NOT_RUN: local Chromium unavailable")
+    made = png.decode(png_bytes)
+    reference = on_canvas(master.svg, width=made.width, height=made.height, title="master", ground=ground)
+    run = rasterize_svg(reference, width=made.width, height=made.height, out_dir=Path(work))
+    if run["status"] != "PASSED":
+        return _check("matches_master", None, "NOT_RUN: " + ", ".join(run["findings"]))
+    want, base = png.decode(Path(run["capture"]).read_bytes()), hex_rgb(ground)
+    step = max(1, min(made.width, made.height) // 128)
+    spots = [(y * made.width + x) * 4 for y in range(0, made.height, step) for x in range(0, made.width, step)]
+
+    def over(raster: Any, i: int) -> tuple[int, int, int]:
+        r, g, b, a = raster.rgba[i:i + 4]
+        return tuple(round((c * a + p * (255 - a)) / 255) for c, p in zip((r, g, b), base))  # type: ignore[return-value]
+    pairs = [(over(made, i), over(want, i)) for i in spots]
+    drawn = sum(1 for _, b in pairs if delta_e(b, base) > MATCH_DELTA_E)
+    if not drawn:
+        return _check("matches_master", False, "the approved master shows nothing on its ground")
+    share = sum(1 for a, b in pairs if a != b and delta_e(a, b) > MATCH_DELTA_E) / drawn
+    return _check("matches_master", share <= MATCH_TOLERANCE, f"differs from the approved master by {share:.1%} of the mark's area "
+                                                              f"(limit {MATCH_TOLERANCE:.0%}, {len(spots)} sampled pixels)")
+
+
+_PNG_MODES = {0: "L", 2: "RGB", 4: "LA", 6: "RGBA"}   # the colour type byte of the header
+
+
+def raster_metrics(data: bytes) -> dict[str, Any]:
+    from services.langgraph.agency.avic import png
+
+    r = png.decode(data)
+    w, h = r.width, r.height
+    corners = [r.pixel(x, y)[3] for x, y in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1))]
+    total = sx = sy = 0
+    for y in range(0, h, max(1, h // 128)):
+        for x in range(0, w, max(1, w // 128)):
+            a = r.pixel(x, y)[3]
+            if a > 16:
+                total += a
+                sx += x * a
+                sy += y * a
     centroid = (sx / total / w, sy / total / h) if total else (None, None)
-    return {"mode": mode, "size": (w, h), "corner_alpha": corners, "centroid": centroid}
+    return {"mode": _PNG_MODES[data[25]], "size": (w, h), "corner_alpha": corners, "centroid": centroid}
 
 
 def transparency(png: bytes) -> dict[str, Any]:
@@ -322,29 +438,31 @@ def optical_centre(png: bytes, *, tolerance: float = 0.06) -> dict[str, Any]:
                   severity="WARNING")
 
 
+def _foreground_share(data: bytes) -> float:
+    """Share of pixels whose luma differs from the most common one."""
+    from services.langgraph.agency.avic import png
+
+    px = png.decode(data).rgba
+    luma = [(299 * px[i] + 587 * px[i + 1] + 114 * px[i + 2]) // 1000 for i in range(0, len(px), 4)]
+    hist = Counter(luma)
+    background = max(range(256), key=lambda v: hist[v])
+    return sum(n for v, n in hist.items() if abs(v - background) > 24) / len(luma)
+
+
 def min_reproduction(svg: str, *, sizes: tuple[int, ...] = (16, 24, 32), work: Any) -> dict[str, Any]:
     """Render the mark small in Chromium and require visible, non-solid coverage at every size."""
-    from PIL import Image
-
     from services.langgraph.agency.visual.browser import capture_svg_sizes, probe_browser
 
     if not probe_browser().get("available"):
         return _check("min_reproduction", None, "NOT_RUN: local Chromium unavailable")
     run = capture_svg_sizes(svg, sizes=sizes, out_dir=work)
-    results = []
-    for entry in run.get("result", {}).get("sizes", []):
-        with Image.open(work / entry["capture"]) as im:
-            g = im.convert("L")
-            hist = g.histogram()
-            n = sum(hist)
-            background = max(range(256), key=lambda i: hist[i])
-            fg = sum(c for i, c in enumerate(hist) if abs(i - background) > 24) / n
-        results.append((entry["size"], round(fg, 3)))
+    results = [(entry["size"], round(_foreground_share((work / entry["capture"]).read_bytes()), 3))
+               for entry in run.get("result", {}).get("sizes", [])]
     ok = len(results) == len(sizes) and all(0.03 <= f <= 0.97 for _, f in results)
     return _check("min_reproduction", ok, "foreground coverage by size: " + ", ".join(f"{s}px {f:.0%}" for s, f in results))
 
 
-__all__ = ["IDENTITY_DELIVERABLES", "OutputSpec", "PROVIDER_FOR", "color_system_svg", "crop_behavior",
+__all__ = ["IDENTITY_DELIVERABLES", "MARK_DELIVERABLES", "OutputSpec", "PROVIDER_FOR", "color_system_svg", "crop_behavior",
            "min_reproduction", "monogram_svg", "optical_centre", "palette_check", "raster_metrics", "safe_area", "specs",
            "stroke_consistency", "text_contrast", "text_overlap", "rendered_text_layout", "transparency", "transparent_svg",
            "typography_specimen_svg"]

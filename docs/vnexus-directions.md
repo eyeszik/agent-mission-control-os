@@ -206,8 +206,21 @@ visibly stair-stepped. Bezier contour fitting, DiffVG and LIVE are PROPOSED. For
 - **Brand book.** It resolves the master through `visual.logo.master_artifact`. When the genome pins
   `visual.logo.master_sha256`, any other bytes give `MISSING` ("no longer matches the pinned sha256"); nothing is
   substituted.
-- **Identity production.** `production.produce_identity` uses the pinned master for the guidelines deliverable and
-  reports `master_binding` as `BOUND`, `MISMATCH`, `UNREADABLE` or `NONE`. A mismatch is a failed ERROR validation.
+- **Identity production.** With a pinned master, `logo-mark.svg` is the master's own bytes, and the transparent PNG, the
+  lockup, the variants and the guidelines are drawn from it (`vnexus/master.py`). `master_binding` is `BOUND`,
+  `MISMATCH`, `UNREADABLE`, `UNUSABLE` (not native, safe vector geometry) or `NONE`. It names the intent and candidate the
+  master was selected as, read from the genome's provenance and only while the genome still pins those bytes.
+- **No fallback.** When the genome names a master that cannot be used, every output that shows the logo (including landing
+  pages and the video reveal) is refused with 409. The built-in mark is used only when no master is approved. Outputs
+  without a logo still run, and report the unusable master as a failed check.
+- **Checks on stored bytes.** The master hash, palette, transparency, small-size reproduction and `matches_master` (a
+  pixel comparison with a fresh render of the master, limit 5% of the mark's area) read the stored files back.
+  `mark_contrast` and `one_colour_separation` only warn: whether a variant works is a person's decision.
+- **Variants.** Only exact colour swaps on plain hex paints. A master painted through styles, gradients, masks or named
+  colours is refused for variants; a designer has to supply them.
+- **Dependencies.** Outputs in the master's project depend on it, so revising the master invalidates them.
+- **Alternatives.** The selection approval tells the reviewer how many distinct directions were recorded. Simulated
+  candidates, near-duplicates and reconstructions do not count. SVG candidates are compared by exact bytes only.
 - **Genome changes.** A new approved genome makes the intent, its candidates and sessions `stale`. Selection and
   freeze then refuse with `GENOME_CHANGED`, and the brand book build is stale through its own freshness check.
 - **Changed artifacts.** A revised candidate or master marks pending approvals on the old hash stale
