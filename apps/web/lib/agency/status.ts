@@ -35,6 +35,11 @@ export const STATUS_LABELS: Record<string, string> = {
   ATTENTION: 'Needs attention',
   READY: 'Ready',
   READY_TO_LAUNCH: 'Ready to launch',
+  READY_TO_SAVE: 'Ready to save to the project',
+  SAVED: 'Saved',
+  UNREADABLE: 'Stored file is missing or changed',
+  UNRESOLVED: 'Not answered yet',
+  NOT_OPENED: 'Opens when saved',
   NEEDS_CLARIFICATION: 'Needs clarification',
   EXECUTABLE: 'Ready to run',
   PASSED: 'Passed',
@@ -52,12 +57,12 @@ export const STATUS_LABELS: Record<string, string> = {
 export type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
 const TONES: Record<Tone, string[]> = {
-  success: ['COMPLETED', 'VERIFIED', 'DONE', 'IMPLEMENTED', 'TESTED', 'PASSED', 'READY_TO_LAUNCH', 'AUTHORIZED', 'ACTIVE', 'READY',
+  success: ['COMPLETED', 'VERIFIED', 'DONE', 'IMPLEMENTED', 'TESTED', 'PASSED', 'READY_TO_LAUNCH', 'READY_TO_SAVE', 'SAVED', 'AUTHORIZED', 'ACTIVE', 'READY',
     'EXECUTABLE', 'WOULD_RUN_WITHOUT_APPROVAL', 'approve', 'SIGNED', 'RECORDED'],
   warning: ['AWAITING_APPROVAL', 'PENDING', 'pending', 'IN_PROGRESS', 'RECONCILING', 'UNKNOWN', 'NEEDS_HUMAN', 'OFFBOARDING',
     'BLOCKED_DEPENDENCY', 'NEEDS_CLARIFICATION', 'WOULD_REQUEST_APPROVAL', 'RESERVED', 'DISPATCHING', 'OBSERVING', 'INCONCLUSIVE',
     'UNSIGNED', 'NOT_RECORDED', 'ATTENTION', 'PROVIDER_GAP'],
-  danger: ['FAILED', 'REJECTED', 'BLOCKED', 'EXPIRED', 'WOULD_BE_BLOCKED', 'reject', 'stale', 'ARCHIVED'],
+  danger: ['UNREADABLE', 'FAILED', 'REJECTED', 'BLOCKED', 'EXPIRED', 'WOULD_BE_BLOCKED', 'reject', 'stale', 'ARCHIVED'],
   info: ['LIVE_GATED', 'SIMULATED', 'NOT_MEASURED', 'VOID_DETECTED', 'NOT_IMPLEMENTED', 'UNAVAILABLE', 'CANCELLED', 'NOT_STARTED'],
   neutral: [],
 };

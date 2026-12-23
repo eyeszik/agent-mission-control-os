@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from 'react';
-import type { ActionPreview, CatalogEntry, MissionPreview, MissionSummary } from '@amc/shared';
+import type { ActionPreview, CatalogEntry, MissionPreview, MissionSummary, SavedBrief } from '@amc/shared';
 import {
-  getCatalog, getRecovery, launchMission, listActions, listMissions, newKey, previewAction, previewMission, proposeAction,
-  reconcileAction, retryAction,
+  getCatalog, getRecovery, launchMission, listActions, listBriefs, listMissions, newKey, previewAction, previewMission, proposeAction,
+  reconcileAction, retryAction, saveBrief,
 } from '../../../lib/api/agencyOs';
+import { EMPTY_FORM, detailsFrom, formFrom, savedFor, type BriefForm } from '../../../lib/agency/brief';
 import { RISK_LABELS, formatMinor, labelOf, riskTone } from '../../../lib/agency/status';
 import { useAgencyStore } from '../../../lib/stores/agencyStore';
 import { Badge, Button, Card, Empty, ErrorNote, Field, Hash, KeyValue, RunnerOutput, Skeleton, inputClass, useLoad, useRunner } from '../ui';
+import { BriefDetailsForm, HandoffSummary, SavedBriefs } from './BriefHandoff';
 
 const DRAFT_KEY = (projectId: string) => `amc.agency.brief.${projectId}`;
 
@@ -23,13 +25,16 @@ function readDraft(projectId: string): Draft | null {
   }
 }
 
-function MissionBuilder({ projectId }: { projectId: string }) {
+function MissionBuilder({ projectId, saved, editing, onSaved }: {
+  projectId: string; saved: SavedBrief[] | null; editing: SavedBrief | null; onSaved: () => void;
+}) {
   const refresh = useAgencyStore((s) => s.refresh);
   const [brief, setBrief] = useState('');
   const [loadedAt, setLoadedAt] = useState(0);
   const [conflict, setConflict] = useState<Draft | null>(null);
   const [preview, setPreview] = useState<MissionPreview | null>(null);
   const [result, setResult] = useState<MissionSummary | null>(null);
+  const [form, setForm] = useState<BriefForm>(EMPTY_FORM);
   const runner = useRunner();
 
   useEffect(() => {
@@ -39,6 +44,28 @@ function MissionBuilder({ projectId }: { projectId: string }) {
     setPreview(null);
     setResult(null);
   }, [projectId]);
+
+  useEffect(() => {
+    if (!editing?.request) return;
+    setBrief(editing.request);
+    setForm(formFrom(editing));
+    setPreview(null);
+    setResult(null);
+    document.getElementById('brief')?.focus();
+  }, [editing]);
+
+  const showPreview = async (): Promise<string> => {
+    const earlier = savedFor(saved ?? [], brief);
+    const kept = earlier && form === EMPTY_FORM ? formFrom(earlier) : form;
+    const p = await previewMission(brief, projectId, detailsFrom(kept));
+    setForm(kept); setPreview(p); setResult(null);
+    return `Plan: ${labelOf(p.outcome)}`;
+  };
+  const save = async (): Promise<string> => {
+    const made = await saveBrief(projectId, brief, detailsFrom(form), newKey());
+    setPreview(null); setForm(EMPTY_FORM); onSaved();
+    return `Brief saved to the project (version ${made.version})`;
+  };
 
   // Autosave with conflict detection: a draft saved elsewhere (another tab) after
   // this one loaded is never silently overwritten.
@@ -68,13 +95,14 @@ function MissionBuilder({ projectId }: { projectId: string }) {
       <Field label="Brief" htmlFor="brief" hint="For example: “Create an SVG logo mark for the spring collection.” Drafts autosave in this browser.">
         <textarea id="brief" rows={4} maxLength={4000} value={brief} onChange={(e) => { setBrief(e.target.value); setPreview(null); }} className={inputClass} />
       </Field>
+      {preview?.handoff && <BriefDetailsForm form={form} onChange={setForm} />}
       <div className="flex flex-wrap gap-2">
-        <Button disabled={runner.busy || brief.trim().length < 3} onClick={() => runner.run('Preview plan', async () => {
-          const p = await previewMission(brief, projectId); setPreview(p); setResult(null); return `Plan: ${labelOf(p.outcome)}`;
-        })}>Preview plan</Button>
-        <Button variant="primary" disabled={!canLaunch} onClick={() => runner.run('Launch', async () => {
+        <Button disabled={runner.busy || !saved || brief.trim().length < 3} onClick={() => runner.run('Preview plan', showPreview)}>Preview plan</Button>
+        {preview?.handoff ? (
+          <Button variant="primary" disabled={runner.busy} onClick={() => runner.run('Save brief', save)}>Save to project</Button>
+        ) : <Button variant="primary" disabled={!canLaunch} onClick={() => runner.run('Launch', async () => {
           const r = await launchMission(brief, projectId, newKey()); setResult(r); refresh(); return `Mission: ${r.status_label}`;
-        })}>Launch local work</Button>
+        })}>Launch local work</Button>}
       </div>
       <RunnerOutput message={runner.message} error={runner.error} />
       {preview && (
@@ -84,8 +112,12 @@ function MissionBuilder({ projectId }: { projectId: string }) {
             <span className="text-sm text-fg">{preview.label}</span>
           </div>
           {preview.reasons.length > 0 && <ul className="list-disc pl-5 text-sm text-fg-strong">{preview.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
+          {preview.also_requested.length > 0 && !preview.handoff && (
+            <p className="text-sm text-fg-strong">This brief also asks for: {preview.also_requested.map((a) => a.replace('_', ' ').toLowerCase()).join(', ')}. That needs its own brief.</p>
+          )}
+          {preview.handoff && <HandoffSummary handoff={preview.handoff} />}
           <KeyValue items={[
-            ['Deliverable', String((preview.intent.deliverable as string | null) ?? 'Not recognised')],
+            ['Deliverable', String(preview.handoff?.title ?? (preview.intent.deliverable as string | null) ?? 'Not recognised')],
             ['Cost', `${formatMinor(preview.cost.amount_minor, preview.cost.currency)} — ${preview.cost.basis}`],
             ['External actions', preview.external_effects.length ? preview.external_effects.map((e) => `${e.effect}: ${e.status_label} (never sent from here)`).join('; ') : 'None requested'],
           ]} />
@@ -102,10 +134,12 @@ function MissionBuilder({ projectId }: { projectId: string }) {
               </ol>
             </div>
           )}
-          <details>
-            <summary className="cursor-pointer text-sm font-semibold text-fg-strong">Acceptance criteria</summary>
-            <ul className="mt-2 list-disc pl-5 text-sm">{preview.acceptance_criteria.map((p) => <li key={String(p.predicate_id)}>{String(p.description)}</li>)}</ul>
-          </details>
+          {!preview.handoff && (
+            <details>
+              <summary className="cursor-pointer text-sm font-semibold text-fg-strong">Acceptance criteria</summary>
+              <ul className="mt-2 list-disc pl-5 text-sm">{preview.acceptance_criteria.map((p) => <li key={String(p.predicate_id)}>{String(p.description)}</li>)}</ul>
+            </details>
+          )}
         </div>
       )}
       {result && (
@@ -261,10 +295,17 @@ function MissionTimeline({ projectId }: { projectId: string }) {
 export function MissionsView() {
   const projectId = useAgencyStore((s) => s.projectId);
   if (!projectId) return <Empty title="No project selected">Pick or create a project first.</Empty>;
+  return <ProjectMissions projectId={projectId} />;
+}
+
+function ProjectMissions({ projectId }: { projectId: string }) {
+  const briefs = useLoad(() => listBriefs(projectId), [projectId]);
+  const [editing, setEditing] = useState<SavedBrief | null>(null);
   return (
     <div className="grid gap-6 2xl:grid-cols-2">
       <div className="flex flex-col gap-6">
-        <MissionBuilder projectId={projectId} />
+        <MissionBuilder projectId={projectId} saved={briefs.data ?? (briefs.error ? [] : null)} editing={editing} onSaved={briefs.reload} />
+        <SavedBriefs briefs={briefs.data} error={briefs.error} onReload={briefs.reload} onEdit={(b) => setEditing({ ...b })} />
         <MissionTimeline projectId={projectId} />
       </div>
       <div className="flex flex-col gap-6">

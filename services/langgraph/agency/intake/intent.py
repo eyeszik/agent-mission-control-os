@@ -31,18 +31,10 @@ from .contracts import (
     SideEffect,
     UtteranceType,
 )
+from .handoff import DELIVERABLE_PATTERNS, requested_handoff
 
 MAX_REQUEST_CHARS = 4000
 MAX_CLARIFICATIONS = 3
-
-# Order matters: the first family whose pattern matches wins, and the more
-# specific families come first (an "SVG logo" is a vector mark, not an image).
-_DELIVERABLE_PATTERNS: tuple[tuple[Deliverable, re.Pattern[str]], ...] = (
-    (Deliverable.VECTOR_MARK, re.compile(r"\b(svg|vector|logo|logomark|wordmark|monogram|brand mark|mark)\b", re.I)),
-    (Deliverable.DESIGN_TOKENS, re.compile(r"\b(design tokens?|dtcg|token set|colour tokens?|color tokens?)\b", re.I)),
-    (Deliverable.GENERATED_VIDEO, re.compile(r"\b(video|reel|animation|clip)\b", re.I)),
-    (Deliverable.RASTER_IMAGE, re.compile(r"\b(image|photo|photograph|illustration|picture|render(?:ing)?|poster)\b", re.I)),
-)
 
 _SIDE_EFFECT_PATTERNS: tuple[tuple[SideEffect, re.Pattern[str]], ...] = (
     (SideEffect.PUBLISH, re.compile(r"\b(publish|post it|post to|go live|launch it|push live|put it live)\b", re.I)),
@@ -83,18 +75,23 @@ def compile_intent(raw_request: str, *, requested_mode: Optional[ExecutionMode] 
     facts: list[IntentFact] = []
     questions: list[str] = []
 
+    handoff = requested_handoff(text)
+    if handoff:
+        facts.append(IntentFact(kind="handoff", value=handoff.family.value, fact_type=FactType.EXPLICIT, span=handoff.span,
+                                note=f"matched '{text[slice(*handoff.span)]}'; another part of the agency produces it"))
     deliverable: Optional[Deliverable] = None
-    for family, pattern in _DELIVERABLE_PATTERNS:
+    for family, pattern in () if handoff else DELIVERABLE_PATTERNS:
         match = pattern.search(text)
         if match:
             deliverable = family
             facts.append(IntentFact(kind="deliverable", value=family.value, fact_type=FactType.EXPLICIT, span=_span(match),
                                     note=f"matched '{match.group(0)}'"))
             break
-    if deliverable is None:
+    if deliverable is None and handoff is None:
         facts.append(IntentFact(kind="deliverable", value=None, fact_type=FactType.AMBIGUOUS_CRITICAL,
                                 note="no deliverable family this slice can route was named"))
-        questions.append("What should be made: a vector mark (SVG), design tokens, an image or a video?")
+        questions.append("What should be made: a vector mark (SVG), design tokens, an image, a video, "
+                         "a website, a campaign or a brand strategy?")
 
     side_effects: list[SideEffect] = []
     for effect, pattern in _SIDE_EFFECT_PATTERNS:
@@ -139,6 +136,7 @@ def compile_intent(raw_request: str, *, requested_mode: Optional[ExecutionMode] 
         mode=mode,
         facts=tuple(facts),
         clarifications=tuple(questions[:MAX_CLARIFICATIONS]),
+        handoff=handoff.family if handoff else None,
     )
 
 

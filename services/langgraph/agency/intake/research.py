@@ -20,17 +20,17 @@ What it will not do:
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Optional, Union
 
 from services.langgraph.agency.project_os.research import ResearchArea, ResearchQuestion
 from services.langgraph.persistence.project_knowledge import list_memory
 from services.langgraph.persistence.project_research import define_question
 
-from .contracts import CompiledIntent, Deliverable, ExecutionMode
+from .contracts import CompiledIntent, Deliverable, ExecutionMode, HandoffFamily
 
 _AUDIENCE = (ResearchArea.AUDIENCE, "Which audience must this deliverable reach, and where will they first see it?")
 
-_QUESTIONS: dict[Deliverable, tuple[tuple[ResearchArea, str], ...]] = {
+_QUESTIONS: dict[Union[Deliverable, HandoffFamily], tuple[tuple[ResearchArea, str], ...]] = {
     Deliverable.VECTOR_MARK: (
         (ResearchArea.COMPETITORS, "Which marks do the brand's direct competitors use, so a new mark stays distinct?"),
         _AUDIENCE,
@@ -47,19 +47,35 @@ _QUESTIONS: dict[Deliverable, tuple[tuple[ResearchArea, str], ...]] = {
         (ResearchArea.COMMUNICATIONS, "Which channels will carry this video, and which formats and lengths do they require?"),
         _AUDIENCE,
     ),
+    HandoffFamily.WEBSITE: (
+        (ResearchArea.AUDIENCE, "Who will use this website, and what must each visitor be able to do there?"),
+        (ResearchArea.COMPETITORS, "Which websites will visitors compare this one with, and what do those do well or badly?"),
+        (ResearchArea.DIGITAL, "Which existing pages, accounts or systems must the website keep, replace or link to?"),
+    ),
+    HandoffFamily.CAMPAIGN: (
+        (ResearchArea.AUDIENCE, "Which audience segments must this campaign reach, and what evidence describes them?"),
+        (ResearchArea.COMMUNICATIONS, "Which channels does that audience use, and what does each channel allow?"),
+        (ResearchArea.BUSINESS, "Which business result is the campaign for, and how is it measured today?"),
+    ),
+    HandoffFamily.BRAND_STRATEGY: (
+        (ResearchArea.BUSINESS, "What does the business offer, and which facts about it can be proven?"),
+        (ResearchArea.AUDIENCE, "Which customers matter most, and what do they need that is not met today?"),
+        (ResearchArea.COMPETITORS, "How do direct competitors position themselves, and what is left unclaimed?"),
+    ),
 }
 
 
-def question_id(deliverable: Deliverable, area: ResearchArea) -> str:
-    return f"intake-{deliverable.value.lower().replace('_', '-')}-{area.value}"
+def question_id(family: Union[Deliverable, HandoffFamily], area: ResearchArea) -> str:
+    return f"intake-{family.value.lower().replace('_', '-')}-{area.value}"
 
 
 def intake_research_questions(intent: CompiledIntent) -> tuple[ResearchQuestion, ...]:
     """The questions a compiled intent opens; empty when nothing may be written."""
-    if intent.mode is not ExecutionMode.REAL_EXECUTION or intent.deliverable is None:
+    family = intent.deliverable or intent.handoff
+    if intent.mode is not ExecutionMode.REAL_EXECUTION or family is None:
         return ()
-    return tuple(ResearchQuestion(question_id=question_id(intent.deliverable, area), area=area, text=text)
-                 for area, text in _QUESTIONS[intent.deliverable])
+    return tuple(ResearchQuestion(question_id=question_id(family, area), area=area, text=text)
+                 for area, text in _QUESTIONS[family])
 
 
 def open_research_questions(*, tenant_id: str, project_id: Optional[str], actor: str,

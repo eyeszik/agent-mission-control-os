@@ -24,7 +24,7 @@ The repository reported `knowledge_fetching: NOT_AVAILABLE`: a restricted fetch 
 
 | Acceptance | Existing owner (per repo docs) | State after this session | Next dependency-ordered work |
 |---|---|---|---|
-| A01 intake → persistent project | `agency/intake`, Project OS | PARTIAL (slice 4): a real mission bound to a project opens its deliverable family's research questions there through `define_question`; the project binding, context and approval path were already owned by intake | Intake still routes only the four media/token families; briefs for strategy, campaigns or sites do not enter through intake yet |
+| A01 intake → persistent project | `agency/intake`, `agency_os/briefs.py`, Project OS | PARTIAL (slices 4 and 20). VERIFIED locally: website, campaign and brand-strategy briefs enter through intake, are saved to the project and resume from its current state; media briefs open their research as before | Saved details are not filled into the owner's screen. No family for mobile or server applications. Among media families, the fixed matching order still decides |
 | A02 research acquisition | this slice | PARTIAL: fixture-broker VERIFIED; live public fetch BLOCKED here | Run the acquisition test on a host whose egress admits IP-pinned CONNECT; add a search/discovery provider (none is approved: PROVIDER_GAP) |
 | A03 research → strategy → genome | `agency/vnexus/evidence.py`, `service.readiness`, `intelligence_service.plan_campaign` | VERIFIED (slice 2): a genome version citing `knowledge:` / `strategy.decision:` in provenance cannot be submitted or settled as APPROVED unless each resolves in its project; a decision invalidated during review returns the version to DRAFT; RESEARCHED segments and proof points citing research must resolve | Carry genome-property → derivative lineage into production outputs; feed research revisions into the invalidation closure (A13) |
 | A04 qualified skill execution | `agency/operating_framework/execution.py` over the fabric skills in `agency/skills` | PARTIAL (slices 6 and 10): a framework task with a task-level qualified local method (six AGM-11 tasks: indexability, canonical inventory, on-page SEO, mobile usability, structured data, static-DOM accessibility) is executed through `dispatch_skill` under its module's N3 role; the validated report is stored through `foundry.studio.store` with `depends_on` its inputs and feeds the unchanged second-person `/verify` | Qualify more tasks only where a local method answers them; most catalog tasks have no local executor (authored content is PROVIDER_GAP:llm_drafting) |
@@ -321,6 +321,21 @@ answer whether the website and the media still followed the same brand.
 
 Not claimed: WCAG conformance, performance scores, or that an entry survives the visitor clearing their browser. The
 media check needs tenant-wide project access; a member limited to one project is told it was not run.
+
+## Slice 20 — A01: briefs for websites, campaigns and brand strategy
+
+**Gap found.** Intake understood only images, video, logos and tokens. "Build a website with our logo" was planned as a
+logo, and "a landing page about our video course" as a video. The business name, address, objectives and constraints had
+nowhere to go.
+
+| Requirement | Owner / path | Implementation | Evidence | Status |
+|---|---|---|---|---|
+| The request decides the work | `intake/handoff.py` | Rules on phrases, no model call. A mention does not decide the family, and a second request is reported. Existing media matching is unchanged | `test_intake_handoff.py` (17 worded briefs) | VERIFIED locally |
+| Normalized brief, sources, questions, open points | `agency_os/briefs.py` | One Project OS artifact, versioned per request text; facts that were not stated are listed, not guessed | `…opens_real_project_work` | VERIFIED locally |
+| Resumes through native state | `GET /agency-os/projects/{id}/briefs` | Stored bytes are re-read and shown beside live brand, research and framework state; changed bytes are `UNREADABLE` | `…resumes_with_the_projects_current_state` | VERIFIED locally |
+| Applicability | Operating Framework (unchanged) | Proposed per module. A person starts the plan and confirms; decided tasks are left alone | `…proposed_never_decided`, `e2e/saved-briefs.spec.ts` | VERIFIED locally |
+| Nothing is granted by a brief | `intake/runner.py`, `briefs.py` | No approval, no generation, no request to the stated address. Publish and spend wording is listed as not authorized | `…never_authority` | VERIFIED locally |
+| The operator can use it | `MissionsView.tsx`, `BriefHandoff.tsx` | Details form, save, saved briefs, link to the owner's screen | `brief-handoff.test.tsx`, `e2e/saved-briefs.spec.ts` | VERIFIED locally |
 
 ## Completion levels (this slice)
 

@@ -284,14 +284,51 @@ export const MissionNodeSchema = z.object({
   role: nullableString,
 }).strict();
 
+/** A brief for work another part of the agency produces, beside the project's current state (`agency_os/briefs.py`). */
+export const HandoffSchema = z.object({
+  family: z.enum(['WEBSITE', 'CAMPAIGN', 'BRAND_STRATEGY']),
+  title: z.string(),
+  owner: z.object({ section: z.enum(['websites', 'projects']).nullable(), href: nullableString, label: z.string(), next_step: z.string() }).strict(),
+  brief: z.object({
+    business_name: nullableString, url: nullableString, description: nullableString,
+    objectives: z.array(z.string()), constraints: z.array(z.string()), not_stated: z.array(z.string()),
+  }).strict(),
+  prerequisites: z.array(z.object({ id: z.string(), met: z.boolean(), detail: z.string() }).strict()),
+  research_questions: z.array(z.object({
+    question_id: z.string(), area: z.string(), text: z.string(), status: z.string(),
+  }).strict()),
+  framework: z.array(z.object({
+    module_id: z.string(), title: z.string(), proposal: z.enum(['REQUIRED', 'CONDITIONAL']), reason: z.string(),
+    tasks: z.number().int(), undecided: z.number().int(),
+  }).strict()),
+  sources: z.array(z.object({ kind: z.enum(['BRAND', 'ARTIFACT', 'KNOWLEDGE']), ref: z.string(), label: z.string() }).strict()),
+  existing_work: z.array(z.object({
+    artifact_id: z.string(), artifact_type: z.string(), label: z.string(), version: z.number().int(), status: z.string(),
+  }).strict()),
+  unresolved: z.array(z.string()),
+}).strict();
+
+export const SavedBriefSchema = z.object({
+  brief_id: nullableString,
+  artifact_id: z.string(),
+  version: z.number().int(),
+  status: z.enum(['SAVED', 'UNREADABLE']),
+  request: nullableString,
+  also_requested: z.array(z.string()),
+  framework_plan_id: nullableString,
+  handoff: HandoffSchema.nullable(),
+}).strict();
+
 export const MissionPreviewSchema = z.object({
   preview: z.literal(true),
   label: z.string(),
-  outcome: z.enum(['READY_TO_LAUNCH', 'BLOCKED', 'PROVIDER_GAP', 'NEEDS_CLARIFICATION']),
+  outcome: z.enum(['READY_TO_LAUNCH', 'BLOCKED', 'PROVIDER_GAP', 'NEEDS_CLARIFICATION', 'READY_TO_SAVE']),
   reasons: z.array(z.string()),
   intent: record,
   project: record,
   external_effects: z.array(record),
+  also_requested: z.array(z.string()),
+  handoff: HandoffSchema.optional(),
   acceptance_criteria: z.array(record),
   cost: z.object({ currency: nullableString, amount_minor: z.number().int(), basis: z.string() }).strict(),
   live_execution: z.literal('DISABLED'),
@@ -373,6 +410,8 @@ export type RecoveryItem = z.infer<typeof RecoveryItemSchema>;
 export type AgencyClient = z.infer<typeof ClientSchema>;
 export type Lifecycle = z.infer<typeof LifecycleSchema>;
 export type AttentionItem = z.infer<typeof AttentionItemSchema>;
+export type Handoff = z.infer<typeof HandoffSchema>;
+export type SavedBrief = z.infer<typeof SavedBriefSchema>;
 export type MissionPreview = z.infer<typeof MissionPreviewSchema>;
 export type MissionSummary = z.infer<typeof MissionSummarySchema>;
 export type Deliverable = z.infer<typeof DeliverableSchema>;

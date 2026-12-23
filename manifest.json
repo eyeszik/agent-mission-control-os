@@ -60,7 +60,7 @@
     },
     {
       "path": "apps/web/e2e/agency-os.spec.ts",
-      "git_blob_sha": "796f153a4da7e3df3c3c1c7be3da93fe8d416dd3"
+      "git_blob_sha": "c2fcd5135869ffbbcfa0fa2f6d4e5ae2b9096a68"
     },
     {
       "path": "apps/web/e2e/agency-smoke.spec.ts",
@@ -676,7 +676,7 @@
     },
     {
       "path": "services/langgraph/agency/intake/runner.py",
-      "git_blob_sha": "c05cd2e3eb9e6bfaf92aa5116e13661ccccce4da"
+      "git_blob_sha": "875a2065aa850832e94f4cd76216d6212182cdb6"
     },
     {
       "path": "services/langgraph/agency/kernel/__init__.py",
@@ -960,7 +960,7 @@
     },
     {
       "path": "services/langgraph/api/routes/agency_os.py",
-      "git_blob_sha": "5697e64579b5f4e54c9a108ffcc20eda943603ab"
+      "git_blob_sha": "349df6e702e31831f26d4921d41d4ca1950b0eeb"
     },
     {
       "path": "services/langgraph/api/routes/analytics.py",
@@ -1685,6 +1685,10 @@
     {
       "path": "services/langgraph/tests/test_ucpo_brand_build.py",
       "git_blob_sha": "1a19b0f2e49ed656797cd0e5df06d7dcb8d12195"
+    },
+    {
+      "path": "services/langgraph/agency/agency_os/briefs.py",
+      "git_blob_sha": "9cd40df072f09e4d2bfc6ffb12c4f50bb56c7e74"
     }
   ]
 }

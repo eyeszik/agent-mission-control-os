@@ -46,7 +46,7 @@ test('Agency OS: shell, client, plan preview, refused external effect, honest st
   await expect(status('Linked the selected project')).toBeVisible({ timeout: 15_000 });
 
   await go('Missions');
-  await page.getByLabel('Brief').fill('Create an SVG logo mark for the spring collection.');
+  await page.getByLabel('Brief', { exact: true }).fill('Create an SVG logo mark for the spring collection.');
   await page.getByRole('button', { name: 'Preview plan' }).click();
   await expect(status(/^Plan: /)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('PREVIEW: nothing was executed')).toBeVisible();
@@ -82,7 +82,7 @@ test('Agency OS: shell, client, plan preview, refused external effect, honest st
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Open navigation' }).click();
   await page.getByRole('dialog', { name: 'Navigation' }).getByRole('button', { name: 'Missions', exact: true }).click();
-  await expect(page.getByLabel('Brief')).toBeVisible();
+  await expect(page.getByLabel('Brief', { exact: true })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 

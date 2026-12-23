@@ -147,9 +147,29 @@ those sources must be supplied for the actual project.
 
 `media_asset` was added to the N1 ontology for rendered media, but the compiled planner's `ARTIFACT_STAGE` map was not updated. Planning a `media_asset` deliverable raised `KeyError`. The map now places `media_asset` in `S14` (PRODUCE). The backchain also returns an `ARTIFACT_STAGE_UNMODELED` blocker instead of crashing if another N1 type is ever added without a stage. A test asserts every N1 type has a stage.
 
+## Briefs another part of the agency produces
+
+Websites, campaigns and brand strategy already have owners, so intake does not produce them. It reads the brief, saves it and hands it over:
+
+| Family | Owner screen | Must exist first |
+|---|---|---|
+| Website | Website Production | An approved brand |
+| Campaign | Mission Control: VNEXUS Studio | An approved brand |
+| Brand strategy | Projects | Nothing |
+
+- `POST /agency-os/missions/preview` returns `READY_TO_SAVE` with a `handoff`, and writes nothing.
+- `POST /agency-os/projects/{id}/briefs` (`Idempotency-Key`) stores the brief as one Project OS artifact and opens its research questions. The same request text with new details becomes a new version.
+- `GET /agency-os/projects/{id}/briefs` reads the stored bytes back and shows them beside the project's state now: brand approval, research, framework decisions, existing work. Bytes that are missing or changed are reported as `UNREADABLE`, never shown as the brief.
+- Framework applicability is proposed from the kind of work. A person starts the framework plan (its engagement type and scope can't be changed later) and confirms each module. Tasks that already have a decision are left alone.
+- The stated web address is recorded. It is never visited.
+
+**How a brief is read.** Rules, no model call. Words after "for", "with" or "about" describe the request and don't decide it, so "Build a website with our logo" is a website. A phrase that asks outranks one that states a fact, so "Our campaign starts on Friday. Create a poster" is a poster. Anything else asked for is listed as needing its own brief.
+
+**Known limits.** Among media families the original fixed order still applies, so "Create a poster with our logo" is read as a logo. Mobile apps and server applications have no family. The saved details are not filled into the owner's screen. The project's first 1000 artifacts are read.
+
 ## Not covered by this slice
 
-- No HTTP route of its own. The slice is reached over HTTP only through Agency OS: `POST /agency-os/missions` (Idempotency-Key required) calls `agency_os.missions.launch`, which calls `run_mission` unchanged, and `POST /agency-os/missions/preview` plans without executing. The `/agency` page's Missions view (`apps/web/components/agency/views/MissionsView.tsx`) drives both. The slice's own tests call it from Python and drive the existing approval route over HTTP.
+- No HTTP route of its own for missions. They are reached over HTTP only through Agency OS: `POST /agency-os/missions` (Idempotency-Key required) calls `agency_os.missions.launch`, which calls `run_mission` unchanged, and `POST /agency-os/missions/preview` plans without executing. The `/agency` page's Missions view (`apps/web/components/agency/views/MissionsView.tsx`) drives both. The slice's own tests call it from Python and drive the existing approval route over HTTP.
 - No `InteractionDecisionReceipt`, `ProjectAffinityGraph`, `ProofDAG`, metric dictionary or OpenTelemetry spans.
 - SVG media and DTCG design-token sets have independent read-back checks; other
   persisted types verify as `INCONCLUSIVE`, never `PASSED`.
@@ -158,4 +178,4 @@ those sources must be supplied for the actual project.
   decisions, or provide a general-purpose missing-upstream producer.
 - Temporal memory beyond `fresh_until` (valid time versus observed time) is not modelled.
 
-Tests: `services/langgraph/tests/test_intake_mission.py`.
+Tests: `services/langgraph/tests/test_intake_mission.py`, `test_intake_handoff.py`, `apps/web/e2e/saved-briefs.spec.ts`.
