@@ -31,8 +31,27 @@ TILE_OVERLAP = 0.5   # agency.avic.optimize widens every tile by this so neighbo
 TRACE_LAYER = 'id="fidelity-layer"'   # agency.avic.optimize: rectangles that partition the canvas, ground included
 
 
+# Every reason a master is refused, in the words a person reads. Reports look the sentence up by code, so parser and
+# exception text never reaches a response.
+UNUSABLE = {
+    "MALFORMED": "the file is not well-formed SVG",
+    "RASTER": "the master embeds a raster; it is not vector geometry",
+    "UNSAFE": "the master is too large, or has a forbidden element, an event handler or an external reference",
+    "ROOT_PREFIXED": "the master uses a prefixed svg root; export it with the default namespace",
+    "NO_ROOT": "the master has no svg root",
+    "VIEW_BOX": "the master needs a numeric viewBox with a positive size",
+    "NO_SHAPES": "the master has no native shapes",
+    "STYLED_PAINT": "the master is painted through styles, masks or filters; a designer has to supply this variant",
+    "UNDECLARED_PAINT": "the master has undeclared, named or gradient paints; a designer has to supply this variant",
+}
+
+
 class MasterUnusable(ValueError):
-    pass
+    """``code`` is a key of ``UNUSABLE``."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(UNUSABLE[code])
+        self.code = code
 
 
 class MasterMark(_Strict):
@@ -53,9 +72,9 @@ def _view_box(root: ET.Element) -> tuple[float, float, float, float]:
     try:
         box = [float(v) for v in re.split(r"[\s,]+", (root.get("viewBox") or "").strip())]
     except ValueError as exc:
-        raise MasterUnusable("the master needs a numeric viewBox") from exc
+        raise MasterUnusable("VIEW_BOX") from exc
     if len(box) != 4 or not all(math.isfinite(v) for v in box) or box[2] <= 0 or box[3] <= 0:
-        raise MasterUnusable("the master needs a viewBox with a positive size")
+        raise MasterUnusable("VIEW_BOX")
     return box[0], box[1], box[2], box[3]
 
 
@@ -68,17 +87,16 @@ def parse(data: bytes, *, artifact_id: str) -> MasterMark:
         text = data.decode("utf-8")
         root = ET.fromstring(text)
     except (UnicodeDecodeError, ET.ParseError) as exc:
-        raise MasterUnusable(f"SVG_MALFORMED: {exc}") from exc
+        raise MasterUnusable("MALFORMED") from exc
     if classify_svg(text) is not AssetKind.VECTOR:
-        raise MasterUnusable("the master embeds a raster; it is not vector geometry")
-    safety = svg_safety(text)
-    if not safety.passed:
-        raise MasterUnusable(f"the master failed svg safety: {safety.detail}")
+        raise MasterUnusable("RASTER")
+    if not svg_safety(text).passed:
+        raise MasterUnusable("UNSAFE")
     if not _ROOT.search(text):
-        raise MasterUnusable("the master uses a prefixed svg root; export it with the default namespace")
+        raise MasterUnusable("ROOT_PREFIXED")
     box = _view_box(root)
     if next(_drawn(root), None) is None:
-        raise MasterUnusable("the master has no native shapes")
+        raise MasterUnusable("NO_SHAPES")
     return MasterMark(artifact_id=artifact_id, sha256=hashlib.sha256(data).hexdigest(), svg=text, view_box=box)
 
 
@@ -100,7 +118,7 @@ def placed(svg: str, *, x: float, y: float, width: float, height: float) -> str:
     """The master's own markup as a nested ``<svg>``; its aspect ratio is kept and it is centred in the box."""
     root = _ROOT.search(svg)
     if root is None:
-        raise MasterUnusable("the master has no svg root")
+        raise MasterUnusable("NO_ROOT")
     opening = _SIZING.sub("", root.group(0))
     opening = f'<svg x="{x:.2f}" y="{y:.2f}" width="{width:.2f}" height="{height:.2f}"' + opening.removeprefix("<svg")
     return opening + svg[root.end():].rstrip()
@@ -176,11 +194,11 @@ def paints(svg: str) -> tuple[str, ...]:
     """Every colour the mark is painted with. Raises when a paint is not a plain hex attribute."""
     root = ET.fromstring(svg)
     if any(_local(el) in ("style", "mask", "pattern", "filter") or "style" in el.attrib or "class" in el.attrib for el in root.iter()):
-        raise MasterUnusable("the master is painted through styles, masks or filters; a designer has to supply this variant")
+        raise MasterUnusable("STYLED_PAINT")
     found = set()
     for _, have in _drawn(root):
         if not _plain(have.get("fill"), needed=True) or not _plain(have.get("stroke"), needed=False):
-            raise MasterUnusable("the master has undeclared, named or gradient paints; a designer has to supply this variant")
+            raise MasterUnusable("UNDECLARED_PAINT")
         found |= {_long(v) for k, v in have.items() if k in ("fill", "stroke") and v != "none"}
     return tuple(sorted(found))
 
@@ -193,4 +211,4 @@ def recoloured(master: MasterMark | str, colours: dict[str, str]) -> str:
     return _PAINT.sub(lambda m: f'{m.group(1)}="{wanted.get(_long(m.group(2)), m.group(2))}"', svg)
 
 
-__all__ = ["MasterMark", "MasterUnusable", "knockout", "on_canvas", "paints", "parse", "placed", "recoloured"]
+__all__ = ["UNUSABLE", "MasterMark", "MasterUnusable", "knockout", "on_canvas", "paints", "parse", "placed", "recoloured"]

@@ -924,7 +924,7 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/production.py",
-      "git_blob_sha": "8aadb63f867dc7371713456499a872af91c420b3"
+      "git_blob_sha": "cfe0f6edde010c149a52d4106300edd43343d93d"
     },
     {
       "path": "services/langgraph/agency/vnexus/service.py",
@@ -1656,7 +1656,7 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/master.py",
-      "git_blob_sha": "4f63beb9292e6e42a3b00b6c2c3ac08802647a45"
+      "git_blob_sha": "1e224cd4bef41f61a024c00eba810aac83c9dc84"
     },
     {
       "path": "services/langgraph/agency/vnexus/directions/lineage.py",

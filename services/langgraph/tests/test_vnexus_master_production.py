@@ -87,7 +87,7 @@ def test_parse_keeps_the_exact_bytes_and_hash():
     (svg(view_box="0 0 0 10"), "viewBox"),
     (svg(view_box="0 0 nan 10"), "viewBox"),
     (svg("<title>empty</title>"), "no native shapes"),
-    ("not svg", "MALFORMED"),
+    ("not svg", "not well-formed"),
 ])
 def test_a_master_that_cannot_be_drawn_from_is_refused(bad, why):
     with pytest.raises(mastermod.MasterUnusable, match=why):
@@ -201,6 +201,13 @@ def test_a_raster_master_is_not_replaced_by_the_built_in_mark(world):
     w = _pin(world, disc_png(size=32), mime="image/png")
     r = _produce(w, "identity", {"deliverables": ["logo_lockup"]})
     assert r.status_code == 409 and r.json()["detail"]["readiness"]["status"] == "UNUSABLE"
+
+
+def test_the_refusal_names_the_problem_without_parser_internals(world):
+    w = _pin(world, b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><rect></svg>')
+    detail = _produce(w, "identity", {"deliverables": ["logo_lockup"]}).json()["detail"]["readiness"]["detail"]
+    assert "not well-formed SVG" in detail
+    assert not any(leak in detail for leak in ("line ", "column", "mismatched", "SVG_MALFORMED"))
 
 
 @needs_browser

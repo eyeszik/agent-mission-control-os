@@ -27,7 +27,7 @@ from . import art_director, experience, fabric_service, identity, service, video
 from .bridge import GenomeProjection, creative_genome
 from .genome import Scope
 from .graph import EdgeKind, NodeKind, node_hash
-from .master import MasterMark, MasterUnusable, knockout, on_canvas, parse
+from .master import UNUSABLE, MasterMark, MasterUnusable, knockout, on_canvas, parse
 from .media_fabric import Capability, MediaRequest
 
 
@@ -95,7 +95,7 @@ def approved_master(principal: Principal, values: dict[str, Any], projects: set[
     try:
         out["_master"] = parse(data, artifact_id=ref)
     except MasterUnusable as exc:
-        return {**out, "status": "UNUSABLE", "detail": f"master {ref} cannot be drawn from: {exc}"}
+        return {**out, "status": "UNUSABLE", "detail": f"master {ref} cannot be drawn from: {UNUSABLE[exc.code]}"}
     return out
 
 
