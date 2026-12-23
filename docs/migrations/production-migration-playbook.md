@@ -9,7 +9,7 @@ This is the ordered procedure for moving the AMC schema forward on the productio
 | Field-level mapping | `acceptance/migration_mapping.json`; summary in [`sqlite-to-postgres-mapping.md`](sqlite-to-postgres-mapping.md) |
 | Tooling | `scripts/db_migrations.py`. Its scratch `--dsn` must resolve to loopback after libpq parsing (`assert_ephemeral`), and it is the only connection the tool writes. A hosted `--target` is accepted only by `detect`/`manifest`/`verify-manifest`, in a server-confirmed READ ONLY transaction. Write commands refuse `--target`. The tool never applies to production. |
 
-This playbook does not change who runs the production migration step or when; it adds the guards, the rollback and the evidence. The repository does not define a production migration runner or ledger: [`docs/production-activation.md`](../production-activation.md) §1 covers the Vercel projects only, and AMC writes no ledger table. Until the owner names the runner that applied production and where it records history, that history is **UNKNOWN**. See §0b.
+This playbook does not change who runs the production migration step or when; it adds the guards, the rollback and the evidence. The repository does not define a production migration runner or ledger: [`docs/production-activation.md`](../production-activation.md) §1 covers the hosts only, and AMC writes no ledger table. Until the owner names the runner that applied production and where it records history, that history is **UNKNOWN**. See §0b.
 
 ## 0. Preconditions (stop if any fails)
 
@@ -18,6 +18,8 @@ This playbook does not change who runs the production migration step or when; it
 - the production API deployment's `DATABASE_URL` host is `db.<ref>.supabase.co` (or its pooler) for that ref; the owner reads the host in the deployment dashboard and never shares the password;
 - `GET <production API>/ready` returns 200 and `GET /version` reports the deployed commit;
 - the database's own catalog holds the `amc` schema with live data (`select count(*) from amc.runs`, `select max(created_at) from amc.runs`).
+
+**First launch:** before the first deployment there is no production API and no live data, so use §0e instead of this rule. It applies only while every `amc` table is empty.
 
 On a **clean target** (first initialization, no `amc` schema), the third source cannot corroborate anything: "`amc` absent" is the expected observation, not evidence of identity. In that case **both** of the first two sources are required, plus the owner's written confirmation. The catalog check is then only a precondition (`detect` reports every file `PENDING` and no `amc` objects).
 
@@ -114,9 +116,27 @@ Run `verify-manifest` immediately before the §1 apply. After a failed or interr
 
 Limits: the catalog digest covers schema objects, not row data, so a data-only change on the target between manifest and apply is not detected. The rehearsal replays the repository's files on an empty scratch database, not a copy of the target's data.
 
+**0e. First launch (empty database, no production API yet).** The rules above identify production by its live API, its data and a recorded history. Before a first launch none of those exist, so they could never pass. `scripts/first_launch.py` replaces them with facts that can be proven while the database is empty:
+
+| Instead of | It checks |
+|---|---|
+| A live API and live data (§0a) | The DSN reaches the Supabase project whose reference the owner confirmed in writing |
+| Recorded history (§0b stop rules 3 to 5) | Every `amc` table has zero rows, so no migration can change or lose data |
+| One manifest per file (§0d) | What is applied is an unbroken prefix with matching definitions, and the remaining files rehearse cleanly in order and roll back to the same catalog |
+
+```bash
+python scripts/first_launch.py --dsn "$EPHEMERAL_DSN" --target "$TARGET_DSN" --project-ref <ref> --out record.json
+```
+
+`--dsn` must be a local server of the same major version as the target. The backup (0c) and the CI check still apply. The command reads the target only. `READY_FOR_APPROVAL_REVIEW` is not permission: the owner approves the record's `record_sha256`, naming the project, and that one approval covers exactly the files it lists.
+
+Immediately before applying, run it again with `--approved-sha256 <digest>`; it exits 0 only if nothing changed. Then apply the listed files in order as in §1, one transaction each, with a receipt per file. If one fails, stop: the approval no longer matches, so make a new record.
+
+One row in any `amc` table ends the first launch for good. From then on only §0a to §0d apply.
+
 ## 1. Expand (additive, online)
 
-Apply only the files that passed every §0b check and whose apply step was approved, in order, one transaction per file, with bounded locks. "`PENDING` in `detect`" on its own never qualifies a file:
+Apply only the files that passed every §0b check (or are listed in an approved §0e record) and whose apply step was approved, in order, one transaction per file, with bounded locks. "`PENDING` in `detect`" on its own never qualifies a file:
 
 ```sql
 -- run as: psql -X -v ON_ERROR_STOP=1 "$DSN" -f <this wrapper>   (stop at the first non-zero exit)

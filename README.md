@@ -33,7 +33,7 @@ Runs execute *inside* durable **projects** (the Project OS, [`docs/project-os.md
 - Publication audit/dry-run boundary; no live publication executor is installed.
 - Paid-media authorization ledger; no live spend executor is installed.
 - Canonical OpenAPI coverage for agency, approval, event, analytics, and operations APIs.
-- Vercel deployment manifests for frontend/backend project roots.
+- Vercel deployment manifest for the web app, and a production container image (`Dockerfile`) that runs the API and worker together. CI builds it and starts it against PostgreSQL 17.
 - Next.js `16.5.3` (exact workspace pin, enforced by `scripts/verify_repository_invariants.py`) with lockfile-pinned production dependencies; dependency-audit results are recorded separately in CI.
 - **Browser E2E release gate** using pinned Playwright/Chromium against the real local Next.js + FastAPI stack.
 - CI production-readiness and critical-file integrity gates.
@@ -70,8 +70,8 @@ Last checked read-only on 2026-12-08:
 
 ### Deliberately not claimed as active production
 
-- No Agent Mission Control Vercel project is currently verified/bound to this repository.
-- Production environment variables have not been injected into a verified Vercel project through this repository setup.
+- No Agent Mission Control Vercel project or API host is currently verified/bound to this repository. The first launch is planned in [`docs/production-launch-plan.md`](docs/production-launch-plan.md).
+- Production environment variables have not been injected into a verified deployment through this repository setup.
 - No Supabase Auth user currently exists for AMC, so no real production membership has been granted.
 - Authenticated production smoke testing has therefore not been performed.
 - Live external campaign publication is disabled until a concrete provider adapter is installed and reviewed.

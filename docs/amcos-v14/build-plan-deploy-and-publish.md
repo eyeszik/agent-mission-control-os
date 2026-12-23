@@ -33,6 +33,8 @@ Nothing is "live" until the app is deployed, authenticated, and smoke-tested. To
 4. Produce an exact, copy-pasteable env manifest for both Vercel projects (below).
 
 ### A2. Accounts / secrets (you)
+**Superseded 2026-12-23:** the API is a container, not a Vercel project; see `docs/production-activation.md` §1.
+
 Two Vercel projects bound to this repo + production branch:
 
 | Project | Root dir | Key env (backend secrets are **not** committed) |

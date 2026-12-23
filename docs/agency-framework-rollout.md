@@ -4,6 +4,8 @@ This runbook covers putting the Agency Operating Framework (PR #168, plus the ha
 
 ## 1. Hosting facts (observed 2026-10-24)
 
+**Superseded for the API on 2026-12-23:** the backend is now a container image, not a Vercel project, and its `vercel.json` is gone (`docs/production-activation.md` §1). Where the steps below say to deploy or roll back the backend on Vercel, deploy or redeploy the image instead.
+
 | Item | Status | Evidence |
 | --- | --- | --- |
 | Hosting provider declared in the repo | **CONFIRMED: Vercel**, two projects (frontend `apps/web`, backend `services/langgraph`) | `apps/web/vercel.json` (`framework: nextjs`), `services/langgraph/vercel.json` (Python function `app/main.py`, `maxDuration` 60); `docs/production-activation.md` §1 and §5 |
@@ -28,7 +30,7 @@ Consequence: today, nothing ships unless someone links Vercel projects and appli
 
 | Step | Approver |
 | --- | --- |
-| Link or create the two Vercel projects | Repository owner |
+| Create the Vercel web project and the API host | Repository owner |
 | Reactivate a Supabase project, or choose another PostgreSQL | Repository owner, after a backup decision |
 | Apply production migrations | Owner or admin, after a dry run (§5) |
 | Mark the environment ACTIVE | Owner, after `docs/production-activation.md` §6–§9 pass |
@@ -98,7 +100,7 @@ Receipts and observability: no new receipts. Check that framework writes appear 
 
 **Steps, in order:**
 
-1. **Application.** In Vercel, roll the backend and frontend back to the last verified deployment (`docs/production-activation.md` §10 step 4). The old code ignores the framework tables.
+1. **Application.** Redeploy the last verified API image and roll the Vercel web deployment back (`docs/production-activation.md` §10 step 4). The old code ignores the framework tables.
 2. **Data: keep by default.** The two tables are additive. Leaving them in place costs nothing and keeps the audit trail.
 3. **Data: remove only if required**, and only after taking a backup:
    ```sql

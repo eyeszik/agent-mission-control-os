@@ -172,6 +172,24 @@ updates:
       default-days: 3
 
   # =========================================================
+  # 4b. DOCKER — PRODUCTION API IMAGE (Dockerfile pins its bases by digest)
+  # =========================================================
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "11:00"
+      timezone: "America/Los_Angeles"
+    open-pull-requests-limit: 2
+    # The backend is tested on Python 3.11 and Node 22; moving either is a deliberate change.
+    ignore:
+      - dependency-name: "python"
+        versions: [">=3.12"]
+      - dependency-name: "node"
+        versions: [">=23"]
+
+  # =========================================================
   # 5. DOCKER — AISL PROXY
   # =========================================================
   - package-ecosystem: "docker"

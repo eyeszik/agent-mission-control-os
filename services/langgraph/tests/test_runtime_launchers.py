@@ -50,3 +50,26 @@ def test_web_launcher_never_downloads_next(tmp_path):
     assert lines[0]==str(repo/'apps/web')
     assert lines[1]=='start'
     assert '127.0.0.1' in lines
+
+
+def _launch_api(tmp_path, **env):
+    executable, output = tmp_path / 'fake-python', tmp_path / 'args.json'
+    executable.write_text('#!/usr/bin/env python3\nimport json,os,sys\nopen(os.environ["OBSERVED"],"w").write(json.dumps(sys.argv[1:]))\n')
+    executable.chmod(0o700)
+    result = subprocess.run(['bash', str(ROOT / 'infra/run/amc-api.sh')], capture_output=True, text=True,
+                            env={**os.environ, 'AMC_PYTHON_BIN': str(executable), 'OBSERVED': str(output), **env})
+    return result, json.loads(output.read_text()) if output.exists() else None
+
+
+def test_api_listens_on_loopback_unless_told_otherwise(tmp_path):
+    result, args = _launch_api(tmp_path, AMC_API_HOST='')
+    assert result.returncode == 0, result.stderr
+    assert args[args.index('--host') + 1] == '127.0.0.1'
+
+
+def test_only_bearer_authentication_may_be_reachable_from_other_hosts(tmp_path):
+    refused, args = _launch_api(tmp_path, AMC_API_HOST='0.0.0.0', AMC_AUTH_MODE='local')
+    assert refused.returncode == 1 and args is None and 'AMC_AUTH_MODE=supabase' in refused.stderr
+    allowed, args = _launch_api(tmp_path, AMC_API_HOST='0.0.0.0', AMC_AUTH_MODE='supabase')
+    assert allowed.returncode == 0, allowed.stderr
+    assert args[args.index('--host') + 1] == '0.0.0.0'

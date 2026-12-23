@@ -13,6 +13,8 @@ Effort sizes (rough, confidence medium unless noted):
 
 ## 0. FOUNDATION — Live deployment (nothing is "live" without this)
 
+**Superseded 2026-12-23:** the API is a container, not a Vercel project; see `docs/production-activation.md` §1.
+
 Everything below assumes a real, reachable, authenticated deployment. Today the DB is *prepared* (Supabase project, `amc` schema migrated, `tenant_1`/`proj_1` seeded) but there is **no verified Vercel deployment, no production auth user, and no authenticated smoke test has ever run.**
 
 | | Detail |

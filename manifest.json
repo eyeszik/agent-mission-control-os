@@ -4,7 +4,7 @@
   "files": [
     {
       "path": ".env.example",
-      "git_blob_sha": "e8651c40129dbbb2c63ce8b2bb27e2108ef14007"
+      "git_blob_sha": "a513e53f24a9d5effd3f51f82a573af42517e674"
     },
     {
       "path": ".github/scripts/annotate-junit-failures.py",
@@ -16,7 +16,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "git_blob_sha": "a84d794bb5457ae54adba56f20a31f40f1ba3d9f"
+      "git_blob_sha": "ed4c755caa3ed0b427b11c22d81c27191b6bac29"
     },
     {
       "path": ".github/workflows/export-to-drive.yml",
@@ -24,7 +24,7 @@
     },
     {
       "path": "README.md",
-      "git_blob_sha": "29d851f6f8619c9328085fa5e5152ad4ee3a054c"
+      "git_blob_sha": "6803680a0771d6a10f7dca5bc49d417f74244f72"
     },
     {
       "path": "apps/web/app/creative/page.tsx",
@@ -128,7 +128,7 @@
     },
     {
       "path": "docs/production-activation.md",
-      "git_blob_sha": "e7c3c19abcf2e2acb503971ae0fc7b973fe665a1"
+      "git_blob_sha": "3f17ca4674f3a5c30603c4e04d643450f6b4c0f3"
     },
     {
       "path": "docs/production-slo-contract.md",
@@ -288,7 +288,7 @@
     },
     {
       "path": "scripts/verify_auth_bindings.py",
-      "git_blob_sha": "b37af10802beb8533a840297c78955e1aef7ac2e"
+      "git_blob_sha": "2b321f65e787e1dee0940e1925e4ec562c38d09d"
     },
     {
       "path": "scripts/verify_design_tokens.py",
@@ -300,7 +300,7 @@
     },
     {
       "path": "scripts/verify_manifest.py",
-      "git_blob_sha": "b94af13eba9be4d09a203e4a5c70310c174b44bd"
+      "git_blob_sha": "36eb346b17cf0cb57c67d5498855fb2c99ab5ff1"
     },
     {
       "path": "scripts/verify_northline_bundle.py",
@@ -312,7 +312,7 @@
     },
     {
       "path": "scripts/verify_production_readiness.py",
-      "git_blob_sha": "4ae0ca933a89c5b5cbf89a344f1176f578985ad6"
+      "git_blob_sha": "895dd9c53912bbbfb429cae0f8b3b3a1d50b83bd"
     },
     {
       "path": "scripts/verify_repository_invariants.py",
@@ -1040,7 +1040,7 @@
     },
     {
       "path": "services/langgraph/app/main.py",
-      "git_blob_sha": "eb8376680551e5816c90c9bff8edb1adc5a515f6"
+      "git_blob_sha": "3956e12e8ebe35677f5556e9cd762146da0244fe"
     },
     {
       "path": "services/langgraph/app/observability.py",
@@ -1403,10 +1403,6 @@
       "git_blob_sha": "acb37a6c761700e0885fdc14d3c6e0075ebce50b"
     },
     {
-      "path": "services/langgraph/vercel.json",
-      "git_blob_sha": "31b6dc202f06d2e9e6b59caeef8db42c33bfc346"
-    },
-    {
       "path": "supabase/migrations/20260820_amc_production_foundation_v1.sql",
       "git_blob_sha": "700cc0c17b1e848b81234ce8ed92151da3509fb9"
     },
@@ -1516,7 +1512,7 @@
     },
     {
       "path": "infra/run/amc-api.sh",
-      "git_blob_sha": "1347670d438bcb37c9c1fbe10931f5c9672db776"
+      "git_blob_sha": "9d9e1e842a9d0b1adade6f4c88a6311cca4766ca"
     },
     {
       "path": "infra/run/amc-web.sh",
@@ -1552,7 +1548,7 @@
     },
     {
       "path": "scripts/db_migrations.py",
-      "git_blob_sha": "ea07b7b02449c664a558ec4b6d48b529ed7803bc"
+      "git_blob_sha": "f33d9aa2b22d815bc8256f55c3f311cf5a98b907"
     },
     {
       "path": "services/langgraph/agency/sop/contracts.py",
@@ -1689,6 +1685,46 @@
     {
       "path": "services/langgraph/agency/agency_os/briefs.py",
       "git_blob_sha": "9cd40df072f09e4d2bfc6ffb12c4f50bb56c7e74"
+    },
+    {
+      "path": "Dockerfile",
+      "git_blob_sha": "e03a75574a3fac58944f903aa2afb6d14fd42d58"
+    },
+    {
+      "path": ".dockerignore",
+      "git_blob_sha": "e5fbc71420f74354704c419eeb1457dcc3cfd580"
+    },
+    {
+      "path": "infra/run/amc-container.sh",
+      "git_blob_sha": "e56e0095119e8490f7c45ec116f1fceb31f36286"
+    },
+    {
+      "path": "scripts/first_launch.py",
+      "git_blob_sha": "fdba64137ca65b1d2dd8719062bb118435b35387"
+    },
+    {
+      "path": "services/langgraph/persistence/schema_expectations.json",
+      "git_blob_sha": "263367d06c2f6a753bdce2a425f11ee39c328daa"
+    },
+    {
+      "path": "services/langgraph/persistence/schema_readiness.py",
+      "git_blob_sha": "2d347aae628cee5f98098e09ffa48690c5fb8a28"
+    },
+    {
+      "path": "supabase/bootstrap/first_tenant.sql",
+      "git_blob_sha": "0aaf95704f9c9741f7e412e65bce31f97d84a4f4"
+    },
+    {
+      "path": "scripts/container_smoke.py",
+      "git_blob_sha": "8408af8bbd5e9e9665cf9bfd9bc5d20514abe0e5"
+    },
+    {
+      "path": "scripts/schema_expectations.py",
+      "git_blob_sha": "715d7a6cbf19526ad5af2bb9e41aa8ea5e1b50a1"
+    },
+    {
+      "path": "services/langgraph/tests/test_first_launch.py",
+      "git_blob_sha": "f252d8668c1dab01f7d804ed06b8c3ea84e87928"
     }
   ]
 }

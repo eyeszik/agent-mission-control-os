@@ -51,6 +51,7 @@ from services.langgraph.app.observability import AMCTracingMiddleware, configure
 from services.langgraph.security.hmac_ingress import HMACIngressConfig, HMACIngressMiddleware
 from services.langgraph.persistence.checkpoints import close_checkpointer
 from services.langgraph.persistence.database import database_backend, ping_database, pool_stats
+from services.langgraph.persistence.schema_readiness import schema_errors
 from services.langgraph.persistence.tenancy import ProjectOwnershipError
 
 API_VERSION = "0.2.0"
@@ -218,6 +219,7 @@ def readiness_check():
         try:
             if not ping_database():
                 errors.append("database ping did not return the expected result")
+            errors.extend(schema_errors())
         except Exception as exc:
             errors.append(f"database is unreachable ({exc.__class__.__name__})")
 

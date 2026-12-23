@@ -31,14 +31,16 @@ Base contract lives in `/env` example files; authoritative list:
 
 ## 2. Start / verify
 
-**Backend single-node (single container):**
+**Production (one container, API and worker together):** build the root `Dockerfile` and mount a volume at `/data`.
 ```bash
-python -m uvicorn services.langgraph.app.main:app --host 0.0.0.0 --port 8000
+docker build --build-arg AMC_BUILD_COMMIT_SHA=$(git rev-parse HEAD) -t amc-api .
+python scripts/container_smoke.py --image amc-api     # local proof on a throwaway database
 ```
-`/health` must return `production_ready: true` before traffic. Record
-`deployed_revision` in the deploy evidence.
+`/ready` must return 200 before traffic; it also refuses a database that is missing a migration. Record `/version`
+`commit_sha` in the deploy evidence. The container stops when either process stops, so the host must restart it.
+SIGTERM stops both; give the host at least 30 seconds before it kills the container.
 
-**Worker as its own process (multi-node, recommended):**
+**Worker as its own process:** only on the same host and volume as the API while storage is local.
 ```bash
 python -m services.langgraph.runtime.worker --poll-interval 2
 ```
@@ -83,7 +85,7 @@ API host, `NEXT_PUBLIC_*_SUPABASE_*` at the same Supabase project as the backend
 ## 4. Rollback
 
 - Frontend: redeploy previous immutable Vercel deployment (dashboard).
-- API: redeploy previous image/revision.
+- API and worker: redeploy the previous image.
 - Schema: **forward-only policy.** Migrations are additive (`create if not exists`);
   emergency use: restore from backup (§6) instead of downward DDL.
 - Execution mode fallback: `AMC_EXECUTION_MODE=inline` only for emergency,
@@ -133,7 +135,7 @@ Procedure:
 
 ## 8. Alerts worth wiring (requires alert receiver — deferred work)
 
-- `/health` `production_ready` false ⇒ page.
+- `/ready` not 200 ⇒ page.
 - `amc.amc_jobs` dead_letter count > 0 in 5 minutes ⇒ investigate.
 - p95 `/agency/runs` latency + 5xx rate via access logs (`amc.request`).
 - Artifact integrity failures (`ArtifactIntegrityError`) ⇒ treat as data-loss

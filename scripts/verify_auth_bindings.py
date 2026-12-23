@@ -2,7 +2,7 @@
 """Deterministic auth/hosting binding verifier (task node: auth-bind-check).
 
 This validator answers one question only: *are the Supabase authentication and
-Vercel hosting binding contracts structurally complete and fail-closed?*
+hosting binding contracts (web app and API image) structurally complete and fail-closed?*
 
 It deliberately does NOT contact Supabase or Vercel and does NOT accept live
 credentials. A verifier that needed real secrets could not run in CI, and
@@ -119,37 +119,30 @@ def check_tenant_binding_is_server_derived() -> None:
         )
 
 
-def check_vercel_manifests() -> None:
-    """Both deployment manifests must exist and be structurally coherent."""
+def check_web_manifest() -> None:
+    """The web app deploys to Vercel as a Next.js project."""
     web = json.loads(_read("apps/web/vercel.json"))
     if web.get("framework") != "nextjs":
         raise BindingError("apps/web/vercel.json must declare the nextjs framework")
 
-    api = json.loads(_read("services/langgraph/vercel.json"))
-    functions = api.get("functions") or {}
-    if "app/main.py" not in functions:
-        raise BindingError("services/langgraph/vercel.json must declare the app/main.py function")
 
-    entry = functions["app/main.py"]
-    max_duration = entry.get("maxDuration")
-    if not isinstance(max_duration, int) or max_duration <= 0:
-        raise BindingError("services/langgraph/vercel.json must set a positive maxDuration")
+def check_api_image() -> None:
+    """The API runs as a container: production settings by default, and never as a request-limited function.
 
-    # EC-006: the synchronous pipeline is bounded by this number. If the manifest
-    # ever drops below the observed synchronous envelope, the gate must fail
-    # rather than let a gateway timeout surface as a corrupt half-run.
-    if max_duration < 60:
-        raise BindingError(
-            f"services/langgraph/vercel.json maxDuration={max_duration}s is below the 60s "
-            "synchronous pipeline envelope (EC-006 gateway timeout)"
-        )
-
-    excluded = entry.get("excludeFiles") or ""
-    if "tests/**" not in excluded:
-        raise BindingError("services/langgraph/vercel.json must exclude tests from the deployed bundle")
-
-    if not api.get("rewrites"):
-        raise BindingError("services/langgraph/vercel.json must route requests to the ASGI entrypoint")
+    EC-006: a run executes inside its request, so a function time limit would cut it off half way. The image
+    also refuses to be reachable from other hosts unless bearer-token authentication is on.
+    """
+    image = _read("Dockerfile")
+    for token in ("AMC_ENV=production", "AMC_AUTH_MODE=supabase", "AMC_DATABASE_BACKEND=postgres",
+                  "AMC_PUBLICATION_MODE=disabled", "AMC_PAID_MEDIA_MODE=disabled", "infra/run/amc-container.sh"):
+        if token not in image:
+            raise BindingError(f"Dockerfile must set {token}")
+    if "setpriv --reuid amc" not in _read("infra/run/amc-container.sh"):
+        raise BindingError("infra/run/amc-container.sh must drop root before starting a service")
+    if '"$AMC_AUTH_MODE" != supabase' not in _read("infra/run/amc-api.sh"):
+        raise BindingError("infra/run/amc-api.sh must refuse a non-loopback address without Supabase authentication")
+    if (ROOT / "services/langgraph/vercel.json").exists():
+        raise BindingError("services/langgraph/vercel.json must not return: the API cannot run as a Vercel function")
 
 
 def check_no_committed_credentials() -> None:
@@ -157,7 +150,7 @@ def check_no_committed_credentials() -> None:
     surfaces = [
         ".env.example",
         "apps/web/vercel.json",
-        "services/langgraph/vercel.json",
+        "Dockerfile",
         "infra/cloudflare/wrangler.example.toml",
     ]
     for relative in surfaces:
@@ -174,9 +167,10 @@ def main() -> None:
     check_env_contract()
     check_production_config_gate()
     check_tenant_binding_is_server_derived()
-    check_vercel_manifests()
+    check_web_manifest()
+    check_api_image()
     check_no_committed_credentials()
-    print("auth-bind-check: Supabase and Vercel binding contracts verified (no live credentials required)")
+    print("auth-bind-check: Supabase, web and API image binding contracts verified (no live credentials required)")
 
 
 if __name__ == "__main__":
