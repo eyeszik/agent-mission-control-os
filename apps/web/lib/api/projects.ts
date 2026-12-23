@@ -8,6 +8,7 @@ import {
   CreatedProjectResponseSchema,
   ImprovementResponseSchema,
   ImprovementsResponseSchema,
+  MaterializeReportSchema,
   MeasurementsResponseSchema,
   MessageResponseSchema,
   MessagesResponseSchema,
@@ -28,7 +29,7 @@ import {
   type PublishedPost,
   type ContentState,
 } from '@amc/shared';
-import { apiFetch } from './client';
+import { apiFetch, apiFetchBlob } from './client';
 
 // Every project-OS response is validated against the shared contract
 // (packages/shared/src/schemas/projectOs.ts), so backend/frontend drift fails
@@ -59,6 +60,19 @@ export function listProjectArtifacts(projectId: string, filters: { media_type?: 
 }
 
 export const getWorkspace = (projectId: string) => apiFetch(`${project(projectId)}/workspace`, { method: 'GET' }, WorkspaceViewSchema);
+
+// A07: verified copies of stored artifacts. None of these publish or approve anything.
+export const materializeWorkspace = (projectId: string) =>
+  apiFetch(`${project(projectId)}/workspace/materialize`, { method: 'POST' }, MaterializeReportSchema);
+
+export const downloadPackage = (projectId: string, scope: 'approved' | 'working') =>
+  apiFetchBlob(`${project(projectId)}/workspace/package`, { scope });
+
+export const fetchArtifactFile = (projectId: string, artifactId: string, download = false) =>
+  apiFetchBlob(`${project(projectId)}/artifacts/${encodeURIComponent(artifactId)}/content${download ? '?download=true' : ''}`);
+
+export const recordArtifactRights = (projectId: string, artifactId: string, license: string) =>
+  apiFetch(`${project(projectId)}/artifacts/${encodeURIComponent(artifactId)}/rights`, { method: 'POST', body: JSON.stringify({ license }) });
 
 export const listThreads = (projectId: string) => apiFetch(`${project(projectId)}/threads`, { method: 'GET' }, ThreadsResponseSchema);
 

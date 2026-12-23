@@ -20,6 +20,7 @@ import {
   ImprovementCandidateSchema,
   MetricReadingSchema,
   KnowledgeCapsuleMetaSchema,
+  MaterializeReportSchema,
   MemoryRecordSchema,
   ProjectEventSchema,
   ProjectManifestSchema,
@@ -35,6 +36,7 @@ import {
   ScheduleSlotSchema,
   SemanticRefsSchema,
   StorageObjectSchema,
+  WorkspaceArtifactSchema,
   canTransitionContent,
   memoryAuthorityRank
 } from '../src';
@@ -50,6 +52,8 @@ const schemas = {
   ProjectEvent: ProjectEventSchema,
   StorageObject: StorageObjectSchema,
   ArtifactMetadataV2: ArtifactMetadataV2Schema,
+  WorkspaceArtifact: WorkspaceArtifactSchema,
+  MaterializeReport: MaterializeReportSchema,
   ArtifactVersionRecord: ArtifactVersionRecordSchema,
   ArtifactDiff: ArtifactDiffSchema,
   AssetRights: AssetRightsSchema,

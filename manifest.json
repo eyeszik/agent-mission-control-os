@@ -72,7 +72,7 @@
     },
     {
       "path": "apps/web/lib/api/client.ts",
-      "git_blob_sha": "6554e638e6b485c1d8f5deb9b4ca4728a2038eee"
+      "git_blob_sha": "60037198ee026f2a1aba017dcae4995e0834ea8f"
     },
     {
       "path": "apps/web/lib/api/rendering.ts",
@@ -584,7 +584,7 @@
     },
     {
       "path": "services/langgraph/agency/foundry/studio.py",
-      "git_blob_sha": "e591ae1cb15b0bbcfccf15f3d55a1eb90c010549"
+      "git_blob_sha": "20cf6e2dfc196437ea7a447320dc3be49aedcd37"
     },
     {
       "path": "services/langgraph/agency/full_service.py",
@@ -756,7 +756,7 @@
     },
     {
       "path": "services/langgraph/agency/project_os/storage.py",
-      "git_blob_sha": "7ab8b49b5a14cce2297d0ff34da1df85dd9278ca"
+      "git_blob_sha": "2447137becd0204435d419daa9e90ca35e950d41"
     },
     {
       "path": "services/langgraph/agency/prompt_compiler.py",
@@ -1016,7 +1016,7 @@
     },
     {
       "path": "services/langgraph/api/routes/projects.py",
-      "git_blob_sha": "7b04e1c0b9c2df3f1d1c886444bc7686615fbbe7"
+      "git_blob_sha": "77945e6e076d508588eef66dc0bb1aa1eeaaec06"
     },
     {
       "path": "services/langgraph/api/routes/rendering.py",
@@ -1176,7 +1176,7 @@
     },
     {
       "path": "services/langgraph/persistence/project_media.py",
-      "git_blob_sha": "5af794e9b20abede94536cbf2d42328257c12910"
+      "git_blob_sha": "d95b139b181ca7b5c0cfbf12014589edc93d8a95"
     },
     {
       "path": "services/langgraph/persistence/change_preview.py",
@@ -1196,7 +1196,7 @@
     },
     {
       "path": "services/langgraph/persistence/projects.py",
-      "git_blob_sha": "a60dd22955fb7ee11693dcd031f0e02e24b6c150"
+      "git_blob_sha": "25384372458cc010786d96d0bdcfd102f9af8bd1"
     },
     {
       "path": "services/langgraph/persistence/runs.py",
@@ -1661,6 +1661,14 @@
     {
       "path": "services/langgraph/agency/vnexus/directions/lineage.py",
       "git_blob_sha": "c19c54ba234daf3173c9e28c0cf1bc7209bd789d"
+    },
+    {
+      "path": "services/langgraph/agency/project_os/projection.py",
+      "git_blob_sha": "81f00761503b513a913bb8fa5ab3192a8af8892b"
+    },
+    {
+      "path": "services/langgraph/persistence/workspace_projection.py",
+      "git_blob_sha": "96c1a1f34cfa5b1778e248a2bd32b04fb3fdc84f"
     }
   ]
 }

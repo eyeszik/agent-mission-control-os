@@ -19,7 +19,7 @@ from typing import Any, Optional
 from xml.sax.saxutils import escape
 
 from services.langgraph.agency.execution.canonical import canonical_hash
-from services.langgraph.agency.project_os.storage import StorageAdapter
+from services.langgraph.agency.project_os.storage import StorageAdapter, assert_scoped
 from services.langgraph.security.auth import Principal
 
 from . import compose, experience, motion, scene, variants
@@ -120,7 +120,7 @@ def observe(artifact_id: str, adapter: StorageAdapter) -> tuple[bytes, dict]:
     head = get_artifact(artifact_id)
     if head is None:
         raise LookupError(artifact_id)
-    data = adapter.get_bytes(head["content_location"])
+    data = adapter.get_bytes(assert_scoped(head["content_location"], tenant_id=head["tenant_id"], project_id=head["project_id"]))
     return data, head
 
 

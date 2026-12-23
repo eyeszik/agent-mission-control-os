@@ -1,25 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { ArtifactMetadataV2, ProjectWorkspaceV2 } from '@amc/shared';
-import { createProject, getProject, getWorkspace, listProjectArtifacts, listProjects, type WorkspaceView } from '../../lib/api/projects';
+import type { ProjectWorkspaceV2 } from '@amc/shared';
+import { createProject, getProject, getWorkspace, listProjects, type WorkspaceView } from '../../lib/api/projects';
 import { useProjectStore } from '../../lib/stores/projectStore';
+import { WorkspaceFiles } from './WorkspaceFiles';
 
 type Snapshot = Awaited<ReturnType<typeof getProject>>['snapshot'];
-
-const MEDIA_FILTERS = ['', 'text', 'image', 'video', 'audio', 'data'] as const;
-
-function AssetRow({ asset }: { asset: ArtifactMetadataV2 }) {
-  return (
-    <li className="flex items-center justify-between gap-2 text-xs py-1 border-b border-zinc-800/40 last:border-0">
-      <span className="truncate text-zinc-200" title={asset.artifact_id}>{asset.artifact_key}</span>
-      <span className="shrink-0 text-zinc-500 font-mono">
-        {asset.artifact_type}{asset.channel ? ` · ${asset.channel}` : ''} · v{asset.version}
-        {asset.variant_of ? ' · variant' : ''}
-      </span>
-    </li>
-  );
-}
 
 export function ProjectWorkspacePanel() {
   const activeProjectId = useProjectStore((state) => state.activeProjectId);
@@ -27,8 +14,6 @@ export function ProjectWorkspacePanel() {
   const [projects, setProjects] = useState<ProjectWorkspaceV2[]>([]);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [workspace, setWorkspace] = useState<WorkspaceView | null>(null);
-  const [assets, setAssets] = useState<ArtifactMetadataV2[]>([]);
-  const [mediaType, setMediaType] = useState<string>('');
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -47,11 +32,10 @@ export function ProjectWorkspacePanel() {
   }, [refreshProjects]);
 
   useEffect(() => {
-    if (!activeProjectId) {
-      setSnapshot(null);
-      setWorkspace(null);
-      return;
-    }
+    // Cleared first, so one project's files are never shown (or acted on) under another.
+    setSnapshot(null);
+    setWorkspace(null);
+    if (!activeProjectId) return;
     let cancelled = false;
     Promise.all([getProject(activeProjectId), getWorkspace(activeProjectId)])
       .then(([detail, view]) => {
@@ -65,19 +49,11 @@ export function ProjectWorkspacePanel() {
     };
   }, [activeProjectId]);
 
-  useEffect(() => {
-    if (!activeProjectId) {
-      setAssets([]);
-      return;
-    }
-    let cancelled = false;
-    listProjectArtifacts(activeProjectId, { media_type: mediaType || undefined })
-      .then((result) => !cancelled && setAssets(result.artifacts))
-      .catch(() => !cancelled && setAssets([]));
-    return () => {
-      cancelled = true;
-    };
-  }, [activeProjectId, mediaType]);
+  const refreshWorkspace = useCallback(async () => {
+    if (!activeProjectId) return;
+    const view = await getWorkspace(activeProjectId);
+    if (useProjectStore.getState().activeProjectId === activeProjectId) setWorkspace(view);
+  }, [activeProjectId]);
 
   // ⚡ Bolt: folder counts derived once per workspace payload, not per render.
   const folderCounts = useMemo(() => {
@@ -153,24 +129,7 @@ export function ProjectWorkspacePanel() {
           )}
         </div>
       )}
-      {activeProjectId && (
-        <div className="flex flex-col gap-1 min-h-0">
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-zinc-500">Assets</p>
-            <label className="text-xs text-zinc-500 flex items-center gap-1">
-              Media
-              <select value={mediaType} onChange={(event) => setMediaType(event.target.value)} className="bg-zinc-950 border border-zinc-800 rounded-sm px-1 text-zinc-200">
-                {MEDIA_FILTERS.map((value) => <option key={value} value={value}>{value || 'all'}</option>)}
-              </select>
-            </label>
-          </div>
-          {assets.length === 0 ? (
-            <p className="text-xs text-zinc-600">No assets match.</p>
-          ) : (
-            <ul className="overflow-auto max-h-48">{assets.map((asset) => <AssetRow key={asset.artifact_id} asset={asset} />)}</ul>
-          )}
-        </div>
-      )}
+      {activeProjectId && workspace && <WorkspaceFiles projectId={activeProjectId} files={workspace.artifacts} onChanged={refreshWorkspace} />}
     </section>
   );
 }

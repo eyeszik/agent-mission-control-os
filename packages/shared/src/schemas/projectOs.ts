@@ -1092,9 +1092,47 @@ export const ArtifactRevisionResponseSchema = z.object({
 });
 export type ChangePreviewResponse = z.infer<typeof ChangePreviewResponseSchema>;
 export type ArtifactRevisionResponse = z.infer<typeof ArtifactRevisionResponseSchema>;
+// A07: a stored artifact as it appears in the workspace, and what a materialize call did.
+// `deliverable` is the server's verdict; `blocked_by` lists every reason it is not.
+export const WorkspaceArtifactSchema = z
+  .object({
+    artifact_id: z.string(),
+    artifact_key: z.string(),
+    artifact_type: z.string(),
+    subtype: Nullable(z.string()),
+    version: z.number().int().min(1),
+    version_ref: z.string(),
+    folder: z.string(),
+    path: z.string(),
+    mime_type: z.string(),
+    content_hash: Nullable(z.string()),
+    dependency_refs: Strings,
+    provenance_ref: Nullable(z.string()),
+    status: z.string(),
+    validation: z.string(),
+    approval: z.enum(['none', 'pending', 'approved', 'rejected']),
+    approval_id: Nullable(z.string()),
+    rights: z.string(),
+    disk_state: z.enum(['NOT_WRITTEN', 'CURRENT', 'OUT_OF_DATE', 'EDITED', 'UNSAFE_PATH']),
+    deliverable: z.boolean(),
+    blocked_by: Strings
+  })
+  .strict();
+export const MaterializeReportSchema = z
+  .object({
+    written: z.number().int().min(0),
+    unchanged: z.number().int().min(0),
+    removed: z.number().int().min(0),
+    edits_kept: Strings,
+    skipped: z.array(z.object({ artifact_key: z.string(), reason: z.string() }).strict())
+  })
+  .strict();
+export type WorkspaceArtifact = z.infer<typeof WorkspaceArtifactSchema>;
+export type MaterializeReport = z.infer<typeof MaterializeReportSchema>;
 export const WorkspaceViewSchema = z.object({
   root: z.string(),
   files: z.array(z.object({ folder: z.string(), path: z.string(), bytes: z.number() })),
+  artifacts: z.array(WorkspaceArtifactSchema),
   storage: z.record(z.string(), z.unknown()),
   objects: z.array(StorageObjectSchema),
   authority: z.string()

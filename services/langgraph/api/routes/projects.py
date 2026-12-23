@@ -4,16 +4,18 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 import os
 from pathlib import Path
-from typing import Any, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
+from pydantic import AfterValidator, BaseModel, Field
 
 from services.langgraph.agency.project_os.brand_drift import BrandFacts, analyze
 from services.langgraph.agency.project_os.paid_media import PaidMediaBrief, plan_campaign
+from services.langgraph.agency.project_os.projection import MaterializeReport, PackageScope, file_name
 from services.langgraph.agency.project_os.video import freevideoforge_capability, plan_video_production
 from services.langgraph.agency.project_os.vocabulary import CapabilityStatus, ProjectLifecycle
 from services.langgraph.agency.project_os.workspace import tree
@@ -23,6 +25,7 @@ from services.langgraph.api.routes._project_common import (
     domain_errors,
     storage_adapter,
 )
+from services.langgraph.persistence.agency_kernel import get_artifact
 from services.langgraph.persistence.change_preview import preview_artifact_change, revision_change_payload
 from services.langgraph.persistence.idempotency import complete_idempotency, fail_idempotency, hash_payload, reserve_idempotency
 from services.langgraph.persistence.project_media import (
@@ -56,12 +59,29 @@ from services.langgraph.persistence.projects import (
     workspace_root_for,
 )
 from services.langgraph.persistence.project_ops import add_artifact_comment, request_artifact_edit
+from services.langgraph.persistence.workspace_projection import build_package, head_bytes, materialize_workspace, workspace_artifacts
+from services.langgraph.security.approval_authority import approver_roles
 from services.langgraph.security.auth import Principal, get_principal
 
 router = APIRouter()
 
 PROJECT_CREATOR_ROLES = frozenset({"owner", "admin", "operator"})
 MAX_UPLOAD_BASE64_CHARS = 21 * 1024 * 1024
+# Types a browser may show directly. Everything else, and any download, is served as an attachment or opaque bytes.
+INLINE_TYPES = frozenset({"image/svg+xml", "image/png", "image/jpeg", "image/webp", "image/gif", "video/mp4", "video/webm",
+                          "audio/mpeg", "application/json", "text/css", "text/html", "text/plain", "text/markdown"})
+CONTENT_HEADERS = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store",
+                   "Content-Security-Policy": "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'"}
+
+
+def _client_v2(value: dict[str, Any]) -> dict[str, Any]:
+    """Where bytes live is recorded by the server when it stores them, never by the caller."""
+    if "storage_uri" in value:
+        raise ValueError("storage_uri is set by the server and cannot be supplied")
+    return value
+
+
+ClientV2 = Annotated[dict[str, Any], AfterValidator(_client_v2)]
 
 
 class CreateProjectRequest(BaseModel):
@@ -82,20 +102,20 @@ class CreateArtifactRequest(BaseModel):
     artifact_type: str
     content_text: str = Field(max_length=500_000)
     subtype: Optional[str] = Field(default=None, max_length=80)
-    v2: dict[str, Any] = Field(default_factory=dict)
+    v2: ClientV2 = Field(default_factory=dict)
     depends_on: list[str] = Field(default_factory=list, max_length=50)
 
 
 class ReviseArtifactRequest(BaseModel):
     expected_version: int = Field(ge=1)
     content_text: Optional[str] = Field(default=None, max_length=500_000)
-    v2_patch: dict[str, Any] = Field(default_factory=dict)
+    v2_patch: ClientV2 = Field(default_factory=dict)
     expected_preview_hash: Optional[str] = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
 
 class PreviewArtifactRequest(BaseModel):
     content_text: Optional[str] = Field(default=None, max_length=500_000)
-    v2_patch: dict[str, Any] = Field(default_factory=dict)
+    v2_patch: ClientV2 = Field(default_factory=dict)
 
 
 class RestoreRequest(BaseModel):
@@ -105,7 +125,7 @@ class RestoreRequest(BaseModel):
 
 class BranchRequest(BaseModel):
     branch_key: str = Field(min_length=1, max_length=120)
-    v2: dict[str, Any] = Field(default_factory=dict)
+    v2: ClientV2 = Field(default_factory=dict)
     content_text: Optional[str] = Field(default=None, max_length=500_000)
 
 
@@ -134,10 +154,16 @@ class RightsRequest(BaseModel):
     expires_at: Optional[str] = None
 
 
+class PackageRequest(BaseModel):
+    scope: PackageScope = "approved"
+
+    model_config = {"extra": "forbid"}
+
+
 class UploadRequest(BaseModel):
     artifact_key: str = Field(min_length=1, max_length=120)
     content_base64: str = Field(min_length=4, max_length=MAX_UPLOAD_BASE64_CHARS)
-    v2: dict[str, Any] = Field(default_factory=dict)
+    v2: ClientV2 = Field(default_factory=dict)
 
 
 class PromptRequest(BaseModel):
@@ -287,10 +313,37 @@ def workspace_view(project_id: str, principal: Principal = Depends(get_principal
     return {
         "root": str(root),
         "files": tree(root),
+        "artifacts": _dump(workspace_artifacts(project_id, root)),
         "storage": adapter.status(),
         "objects": _dump(list_storage_objects(project_id)),
         "authority": "relational store is canonical; this tree is a materialized view",
     }
+
+
+def _require_exporter(principal: Principal) -> None:
+    if principal.role.strip().lower() not in PROJECT_CREATOR_ROLES | approver_roles():
+        raise HTTPException(status_code=403, detail="exporting project files requires an operator or approver role")
+
+
+@router.post("/{project_id}/workspace/materialize", response_model=MaterializeReport)
+@domain_errors
+def materialize_files(project_id: str, principal: Principal = Depends(get_principal)):
+    """A07: write a verified copy of every stored artifact into its workspace folder. Safe to repeat."""
+    workspace = authorize_project_access(principal, project_id)
+    _require_exporter(principal)
+    return materialize_workspace(workspace, workspace_root_for(workspace.tenant_id, project_id), storage_adapter())
+
+
+@router.post("/{project_id}/workspace/package")
+@domain_errors
+def package_files(project_id: str, req: PackageRequest, principal: Principal = Depends(get_principal)) -> Response:
+    """A07: a zip of approved versions (or a labelled working copy). It releases, publishes and sends nothing."""
+    workspace = authorize_project_access(principal, project_id)
+    _require_exporter(principal)
+    data = build_package(workspace, storage_adapter(), scope=req.scope, actor=principal.user_id)
+    return Response(data, media_type="application/zip", headers={
+        **CONTENT_HEADERS, "X-AMC-Content-SHA256": hashlib.sha256(data).hexdigest(),
+        "Content-Disposition": f'attachment; filename="project-{req.scope}.zip"'})
 
 
 @router.post("/{project_id}/workspace/prompts/materialize")
@@ -357,6 +410,23 @@ def preview_artifact(project_id: str, artifact_id: str, req: PreviewArtifactRequ
     authorize_project_access(principal, project_id)
     proposed = revision_change_payload(content_text=req.content_text, v2_patch=req.v2_patch)
     return {"preview": _dump(preview_artifact_change(project_id=project_id, artifact_id=artifact_id, proposed_change=proposed))}
+
+
+@router.get("/{project_id}/artifacts/{artifact_id}/content")
+@domain_errors
+def artifact_content(project_id: str, artifact_id: str, download: bool = False, principal: Principal = Depends(get_principal)) -> Response:
+    """A07: reopen one stored artifact. The bytes are verified against the recorded hash before they are sent."""
+    authorize_project_access(principal, project_id)
+    head = get_artifact(artifact_id)
+    if head is None or head["project_id"] != project_id:
+        raise HTTPException(status_code=404, detail="Artifact not found in this project")
+    data, metadata = head_bytes(head, storage_adapter()), head.get("metadata") or {}
+    mime = str((metadata.get("v2") or {}).get("mime_type") or "")
+    headers = {**CONTENT_HEADERS, "X-AMC-Content-SHA256": head["content_hash"], "X-AMC-Artifact-Version": str(head["version"])}
+    if download:
+        name = file_name(str(metadata.get("artifact_key") or artifact_id), mime)
+        headers["Content-Disposition"] = f'attachment; filename="{name}"'
+    return Response(data, media_type=mime if mime in INLINE_TYPES else "application/octet-stream", headers=headers)
 
 
 @router.get("/{project_id}/artifacts/{artifact_id}/history")
