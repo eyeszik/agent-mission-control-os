@@ -18,6 +18,7 @@ from typing import Optional
 from services.langgraph.agency.foundry import psem
 
 from . import build as build_mod
+from .application import runner_journeys
 from .contracts import SourceTreeManifest, WebsiteBrief
 from .preview import serve
 from .qa import verify_build
@@ -50,7 +51,8 @@ def run_local(brief: WebsiteBrief, out: Path, *, preview_seconds: Optional[float
     try:
         if out_dir is not None:
             shutil.rmtree(evidence, ignore_errors=True)
-            qa = verify_build(out_dir, routes=routes, expected_output_hash=build.output_hash or "", evidence_dir=evidence)
+            qa = verify_build(out_dir, routes=routes, expected_output_hash=build.output_hash or "", evidence_dir=evidence,
+                              journeys=runner_journeys(ir.application))
             if preview_seconds and qa.status == "PASSED":
                 preview = serve(_export_bundle(out_dir), expected_output_hash=build.output_hash or "")
     finally:

@@ -101,8 +101,8 @@ def test_missing_copy_unsupported_palette_and_invalid_mapping_fail_before_write(
     response = request(w)
     assert response.status_code == 422 and "MISSING_APPROVED_COPY" in response.text
     assert not service.list_sites(w["owner"])
-    with pytest.raises(ValueError, match="UNSUPPORTED_BRAND_PALETTE"):
-        map_brief({**VALUES, "visual.color.accent": "#123456"}, BrandWebsiteMapping.model_validate(MAPPING))
+    with pytest.raises(ValueError, match="UNSUPPORTED_BRAND_PALETTE"):   # ink that cannot be read on its own paper
+        map_brief({**VALUES, "visual.color.ink": "#d8d8d8"}, BrandWebsiteMapping.model_validate(MAPPING))
     broken = copy.deepcopy(MAPPING)
     broken["pages"][0]["sections"][0]["heading_key"] = "visual.color.accent"
     assert request(w, mapping=broken).status_code == 422
@@ -494,3 +494,13 @@ def test_postgres_inflight_build_cannot_seal_after_a_competing_revision(world, m
     assert get_artifact(proof_id) is None  # the synthetic old observation never became a release proof
     new = durable_runs.get_job(revision_response.json()["site"]["job_id"])
     assert service.SiteBuildHandler().precheck(new) == (None, [])
+
+
+def test_the_sample_mapping_the_screen_points_to_is_accepted():
+    import json
+    from pathlib import Path
+
+    from services.langgraph.agency.ucpo.brand_web_contracts import BrandWebsiteMapping
+
+    sample = json.loads((Path(__file__).resolve().parents[3] / "sample_ucpo_brand_mapping.json").read_text())
+    assert BrandWebsiteMapping.model_validate(sample).application is not None

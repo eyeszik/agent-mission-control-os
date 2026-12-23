@@ -17,6 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable
 
+from .channel_rules import CHANNEL_LIMITS, normalize_channel
 from .models import Claim, ContentAtom, ContentVariantSpec
 from .vocabulary import ContentKind
 from .workspace import canonical_json, sha256_bytes
@@ -50,17 +51,6 @@ FORMAT_RULES: dict[ContentKind, FormatRule] = {
     ContentKind.AI_SEARCH_ANSWER: FormatRule(("direct_answer", "{claim}", "citations"), None, verified_only=True, constraints=("cite every claim",)),
     ContentKind.PAID_CREATIVE: FormatRule(("headline", "{claim}", "cta"), 1, verified_only=True, constraints=("platform ad policy review",)),
 }
-
-CHANNEL_LIMITS: dict[str, str] = {
-    "x": "<=280 chars per post",
-    "linkedin": "<=3000 chars",
-    "instagram": "caption <=2200 chars",
-    "tiktok": "caption <=2200 chars",
-    "youtube": "title <=100 chars",
-    "email": "subject <=60 chars",
-    "web": "semantic HTML headings",
-}
-
 
 class ContentLineageError(ValueError):
     pass
@@ -98,8 +88,8 @@ def derive_variant(atom: ContentAtom, kind: ContentKind | str, channel: str) -> 
     blockers += [f"UNVERIFIED_CLAIM:{claim.claim_id}" for claim in used if claim.verification != "VERIFIED"]
     blockers += [f"CLAIM_WITHOUT_EVIDENCE:{claim.claim_id}" for claim in used if not claim.evidence_refs]
     constraints = list(rule.constraints)
-    if channel in CHANNEL_LIMITS:
-        constraints.append(CHANNEL_LIMITS[channel])
+    if normalize_channel(channel) in CHANNEL_LIMITS:
+        constraints.append(CHANNEL_LIMITS[normalize_channel(channel)])
     return ContentVariantSpec(
         kind=kind,
         channel=channel,

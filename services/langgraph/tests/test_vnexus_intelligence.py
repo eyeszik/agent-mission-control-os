@@ -155,6 +155,21 @@ def _identity(w, deliverables):
     return r.json()
 
 
+def test_a_label_is_measured_against_what_it_is_drawn_on():
+    from services.langgraph.agency.vnexus.immune import svg_findings
+
+    def contrast(body):
+        page = f'<svg width="100" height="100"><rect width="100" height="100" fill="#ffffff"/>{body}</svg>'
+        return [f["evidence"]["ratio"] for f in svg_findings("x", page, palette={}, fonts=set()) if f["code"] == "TEXT_CONTRAST"]
+
+    dark, pale = '<rect x="10" y="10" width="40" height="40" fill="#111111"/>', '<rect x="10" y="10" width="40" height="40" fill="#eeeeee"/>'
+    label = '<text x="20" y="30" fill="#ffffff">a</text>'
+    assert contrast(dark + label) == []                       # light on its own dark swatch is legible
+    assert contrast(pale + label) and contrast(label)         # light on a pale swatch, or on the page, is not
+    assert contrast(label + dark)                             # a swatch painted later does not carry the label
+    assert contrast(dark + '<text x="80" y="80" fill="#ffffff">a</text>')
+
+
 def test_immune_scan_detects_drift_after_a_genome_change_and_remediates_only_what_is_safe(approved):
     w = approved
     produced = _identity(w, ["monogram", "icon_family", "typography_specimen"])

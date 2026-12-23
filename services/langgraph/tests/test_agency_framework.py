@@ -540,3 +540,23 @@ def test_no_external_effect_counters_move(afw, monkeypatch):
     assert ok(client.get(f"/agency-framework/plans/{plan_id}"))["readiness"]["externally_executed"] is False
     assert REVIEWER and VERIFIER
     _ = copy
+
+
+def test_an_unconfirmed_measurement_is_not_reported_as_measured(monkeypatch, afw):
+    plan_id = instantiate(create_project())["plan"]["plan_id"]
+
+    def leads(value: float, source: str = "crm:export") -> None:
+        ok(client.post(f"/agency-framework/plans/{plan_id}/measurements", headers=key(), json={
+            "metric_input": "qualified_leads", "value": value, "unit": "leads", "window": "2026-09", "source_ref": source}), 201)
+
+    def reported():
+        rows = ok(client.get(f"/agency-framework/plans/{plan_id}/metrics"))["metrics"]
+        return next((m["value"], m["origin"]) for m in rows if m["metric_id"] == "acquisition.qualified_leads")
+
+    as_user(monkeypatch, "afw-operator", "operator")
+    leads(900)
+    assert reported() == ("NOT_MEASURED", None)
+    as_user(monkeypatch, "afw-lead", "approver")
+    leads(18)
+    leads(500, "synthetic://fixture")
+    assert reported()[0] == 18 and reported()[1] == "MEASURED"

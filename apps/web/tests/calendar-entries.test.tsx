@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CalendarEntrySchema } from '@amc/shared';
-import { ScheduledWorkList, describeReadiness } from '../components/mission-control/ScheduledWorkList';
+import { ScheduledWorkList, describeReadiness, describeWarning } from '../components/mission-control/ScheduledWorkList';
 import { getCalendarEntries, moveScheduledJob, type CalendarEntry } from '../lib/api/projects';
 
 const fixture = JSON.parse(readFileSync(join(__dirname, '../../../packages/shared/tests/fixtures/project-os.json'), 'utf-8'));
@@ -30,6 +30,15 @@ describe('scheduled work', () => {
   it('never presents a dry run as a publication', () => {
     expect(describeReadiness(ready)).toContain('nothing is published');
     expect(describeReadiness({ ...ready, publication_mode: 'LIVE' })).toBe('Ready');
+  });
+
+  it('shows a warning beside work that is still ready', () => {
+    const html = render([{ ...ready, warnings: ['CHANNEL_RULES_UNKNOWN:facebook'] }]);
+    expect(html).toContain('nothing is published');
+    expect(html).toContain('Check: limits for facebook are not known, so the text was not checked');
+    expect(describeWarning('CHANNEL_TEXT_NOT_CHECKED:instagram:caption')).toBe('Check: the draft has no caption, so its length was not checked');
+    expect(describeWarning('CHANNEL_GUIDELINE:email:subject:61>60')).toBe('Check: the subject is longer than advised (61 of 60)');
+    expect(describeWarning('SOMETHING_NEW:a')).toBe('Check: SOMETHING_NEW:a');
   });
 
   it('offers edits only for work that has not started', () => {

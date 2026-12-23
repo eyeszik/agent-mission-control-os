@@ -159,10 +159,11 @@ export const jobAction = (jobId: string, action: 'authorize' | 'run' | 'retry' |
 // ---------------------------------------------------------------- production
 export interface ProductionOutput { deliverable: string; name: string; capability: string; job_id: string; state: string; error: string | null; artifact_id: string | null; sha256: string | null; claimable_as_generated: boolean }
 export interface Check { output?: string; check: string; status: 'PASSED' | 'FAILED' | 'NOT_RUN'; severity: string; detail: string }
-export interface IdentityReport { kind: 'identity'; status: string; outputs: ProductionOutput[]; validations: Check[]; human_review_required: string[]; genome_ref: string }
+export interface MasterBinding { status: 'NONE' | 'BOUND' | 'MISMATCH' | 'UNREADABLE' | 'UNUSABLE'; detail: string; sha256?: string; direction?: { intent_id: string; candidate_id: string } | null }
+export interface IdentityReport { kind: 'identity'; status: string; outputs: ProductionOutput[]; validations: Check[]; human_review_required: string[]; genome_ref: string; master_binding: MasterBinding }
 export const produceIdentity = (brandId: string, t: ProductionTarget, deliverables: string[], copy: Record<string, string>) =>
   apiFetch(`/vnexus/brands/${enc(brandId)}/production/identity`, post({ ...t, deliverables, copy_text: copy }, true),
-    keys<IdentityReport>('identity report', ['status', 'outputs', 'validations']));
+    keys<IdentityReport>('identity report', ['status', 'outputs', 'validations', 'master_binding']));
 export interface ExperienceReport { status: string; package: { stages: { stage: string; stage_hash: string; payload: Record<string, unknown> }[]; package_hash: string; assumptions: string[] }; stored: Record<string, string>; verification: { status: string; findings?: string[]; scenarios?: { id: string; passed: boolean }[]; reason?: string } }
 export const produceExperience = (brandId: string, t: ProductionTarget, request: Record<string, unknown>) =>
   apiFetch(`/vnexus/brands/${enc(brandId)}/production/experience`, post({ ...t, request }, true), keys<ExperienceReport>('experience report', ['status', 'package', 'verification']));

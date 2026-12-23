@@ -580,6 +580,7 @@ class CalendarEntry(Contract):
     evidence_fresh_until: Optional[str] = None
     readiness: Literal["READY", "BLOCKED", "CLOSED"]
     readiness_reasons: tuple[str, ...] = ()
+    warnings: tuple[str, ...] = ()
     publication_mode: ProviderMode
     publication_state: Optional[PublicationState] = None
 
@@ -598,7 +599,7 @@ class ScheduleCadence(Contract):
 
 
 LiveRequirementName = Literal[
-    "MODE", "PROVIDER", "QUALIFICATION", "DESTINATION", "SCOPES", "RATE_LIMIT", "CONSENT", "MONITORING", "RECOVERY", "REVIEW",
+    "MODE", "PROVIDER", "QUALIFICATION", "DESTINATION", "SCOPES", "RATE_LIMIT", "CHANNEL_RULES", "CONSENT", "MONITORING", "RECOVERY", "REVIEW",
 ]
 
 
@@ -634,12 +635,27 @@ class PublicationAttempt(Contract):
     updated_at: str
 
 
+class PublishedPost(Contract):
+    """One sent publication as a person sees it. ``public`` is false for every dry run and once a post is read back as gone."""
+
+    attempt_id: str
+    content_item_id: str
+    title: str
+    channel: str
+    mode: ProviderMode
+    state: PublicationState
+    public: bool
+    error: Optional[str] = None
+    withdraw_block: Optional[str] = None
+    updated_at: str
+
+
 class PublicationReceipt(Contract):
     receipt_id: str
     attempt_id: str
     tenant_id: str
     project_id: str
-    kind: Literal["dispatch_permit", "execution", "observation"]
+    kind: Literal["dispatch_permit", "execution", "observation", "withdrawal"]
     payload: dict[str, Any]
     receipt_hash: str = Field(pattern=HASH)
     created_at: str
@@ -743,6 +759,47 @@ class GrowthExperiment(Contract):
     learning_signal_id: Optional[str] = None
     created_at: str
     updated_at: str
+
+
+class MetricReading(Contract):
+    """One metric in one window. ``OPERATIONAL`` is this system's own work; ``MARKETING`` is an outcome someone measured outside it."""
+
+    metric_id: str
+    kind: Literal["OPERATIONAL", "MARKETING"]
+    label: str
+    unit: str
+    definition: str
+    status: Literal["MEASURED", "SYNTHETIC", "MIXED", "NOT_MEASURED"]
+    value: Optional[float] = None
+    reason: Optional[str] = None
+    window: Optional[str] = None
+    scope: Optional[str] = None
+    measured_at: Optional[str] = None
+    sources: tuple[str, ...] = ()
+    evidence_refs: tuple[str, ...] = ()
+    attribution_limits: str
+
+
+class ImprovementCandidate(Contract):
+    """A proposal drawn from measurements. Accepting one records a review; it never edits what it is about."""
+
+    candidate_id: str
+    project_id: str
+    kind: Literal[
+        "OPTIMIZATION", "RESEARCH_REFRESH", "CAMPAIGN_REVISION", "STRATEGY_REVISION", "DESIGN_SYSTEM_REVISION",
+        "CAPABILITY_IMPROVEMENT",
+    ]
+    status: Literal["PROPOSED", "ACCEPTED", "DISMISSED"]
+    proposed_by: str
+    statement: str
+    limits: str
+    evidence_refs: tuple[str, ...] = Field(min_length=1)
+    basis: tuple[MetricReading, ...] = ()
+    next_step: str
+    content_hash: str
+    reviewed_by: Optional[str] = None
+    review_reason: Optional[str] = None
+    learning_signal_id: Optional[str] = None
 
 
 class BrandDriftFinding(Contract):

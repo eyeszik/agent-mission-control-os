@@ -20,7 +20,8 @@ dependencies = [
     "jsonschema>=4.23.0",
     "fastapi>=0.111.0",
     "uvicorn>=0.30.0",
-    "vaderSentiment>=3.3.2"
+    "vaderSentiment>=3.3.2",
+    "regex>=2024.5.15"
 ]
 
 [project.optional-dependencies]

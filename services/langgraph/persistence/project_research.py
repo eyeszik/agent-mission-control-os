@@ -18,6 +18,7 @@ from typing import Any, Callable, Iterable, Mapping, Optional
 
 from services.langgraph.agency.project_os.knowledge import SourceDocument
 from services.langgraph.agency.project_os.models import KnowledgeCapsuleMeta
+from services.langgraph.agency.project_os.improvement import CANDIDATE_SUBJECT_PREFIX, REVIEW_SUBJECT_PREFIX
 from services.langgraph.agency.project_os.research import (
     ACQUISITION_SUBJECT_PREFIX,
     DECISION_SUBJECT_PREFIX,
@@ -219,6 +220,8 @@ def assert_not_reserved_subject(subject_key: str) -> None:
     not forge one (e.g. relabel a FIXTURE as PUBLIC_FETCH)."""
     if subject_key.startswith(ACQUISITION_SUBJECT_PREFIX):
         raise ProjectConflictError("research.acquisition:* memory is written only by research acquisition")
+    if subject_key.startswith((CANDIDATE_SUBJECT_PREFIX, REVIEW_SUBJECT_PREFIX)):
+        raise ProjectConflictError("improvement.* memory is written only by the improvement routes")
 
 
 # Written by promotion (promote_memory), not by the decision maker: excluded from a decision's substance so

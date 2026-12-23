@@ -18,6 +18,13 @@ export const BrandPageMappingSchema = z.object({
 export const BrandImageMappingSchema = z.object({
   asset_id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/), alt_key: key, motif_seed: z.number().int().min(0).max(10000).default(0),
 }).strict();
+export const BrandApplicationMappingSchema = z.object({
+  slug, title_key: key, description_key: key, noun_key: key, empty_key: key,
+  fields: z.array(z.object({
+    name: z.string().regex(/^[a-z][a-z0-9_]{0,23}$/), label_key: key, kind: z.enum(['text', 'number', 'date', 'choice']).default('text'),
+    required: z.boolean().default(true), options_key: key.nullable().default(null),
+  }).strict()).min(1).max(8),
+}).strict();
 export const BrandWebsiteMappingSchema = z.object({
   schema_version: z.literal('amc-brand-website-map/v1').default('amc-brand-website-map/v1'),
   organization_key: key.default('verbal.messaging.organization'), tagline_key: key.default('verbal.messaging.tagline'),
@@ -28,6 +35,7 @@ export const BrandWebsiteMappingSchema = z.object({
   pages: z.array(BrandPageMappingSchema).min(1).max(8),
   images: z.array(BrandImageMappingSchema).max(16).default([]),
   seed: z.number().int().min(0).max(2 ** 31 - 1).nullable().default(null),
+  application: BrandApplicationMappingSchema.optional(),
 }).strict().superRefine((mapping, ctx) => {
   if (new Set(mapping.pages.map((p) => p.slug)).size !== mapping.pages.length)
     ctx.addIssue({ code: 'custom', message: 'page slugs must be unique' });
@@ -47,7 +55,7 @@ const Layer = z.object({
 export const BrandSiteResponseSchema = z.object({
   site: UcpoCompileResponseSchema,
   brand: z.object({ brand_id: z.string(), resolution_hash: hash, layers: z.array(Layer).min(1),
-    keys_used: z.array(z.string()), unmapped_keys: z.array(z.string()), primary_accent: z.enum(['signal_red', 'amber']) }).strict(),
+    keys_used: z.array(z.string()), unmapped_keys: z.array(z.string()), primary_accent: z.enum(['signal_red', 'amber', 'brand']) }).strict(),
   handoff: z.object({ artifact_id: z.string(), version: z.number().int().positive(), content_hash: hash }).strict(),
   external_effects: z.literal('none'),
 }).strict();

@@ -3,6 +3,7 @@
 // origin; any request to another origin is aborted and recorded. Writes one JSON result file.
 // Usage: node qa_runner.cjs <config.json>
 "use strict";
+const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 
@@ -84,6 +85,125 @@ function motion() {
     scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior };
 }
 
+async function axeRun(page, axe) {
+  await page.addScriptTag({ content: axe });
+  return page.evaluate(async () => {
+    const res = await window.axe.run(document, { runOnly: { type: "tag",
+      values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, resultTypes: ["violations"] });
+    return { version: window.axe.version, violations: res.violations.map((v) => ({ id: v.id, impact: v.impact,
+      nodes: v.nodes.length, sample: (v.nodes[0] && v.nodes[0].target.join(" ")) || "" })) };
+  });
+}
+
+// ------------------------------------------------------------------ application journeys
+// Steps are data compiled from the brief. Controls are found by their accessible name, storage is read from the
+// browser and not from the page, and every expectation has a bounded wait.
+const WAIT = 4000;
+
+async function until(what, probe) {
+  const end = Date.now() + WAIT;
+  let last;
+  do {
+    last = await probe();
+    if (last === true) return;
+    await new Promise((r) => setTimeout(r, 40));
+  } while (Date.now() < end);
+  throw new Error(what + "; observed " + JSON.stringify(last).slice(0, 160));
+}
+
+const stored = (page, key) => page.evaluate((k) => window.localStorage.getItem(k), key);
+const rowTexts = (page) => page.locator("[data-app-row]").evaluateAll((els) => els.map((e) =>
+  [...e.querySelectorAll("dd")].map((d) => d.textContent)));
+const field = (page, label) => page.getByLabel(label, { exact: true });
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+const sees = (page, text) => until("text " + JSON.stringify(text) + " not visible",
+  () => page.getByText(text, { exact: true }).first().isVisible());
+
+const STEPS = {
+  open: async (page, s, env) => { await page.goto(ORIGIN + env.route, { waitUntil: "networkidle" }); },
+  reload: async (page) => { await page.reload({ waitUntil: "networkidle" }); },
+  fill: async (page, s) => {
+    const f = field(page, s.label);
+    if (s.kind === "choice") await f.selectOption({ label: s.value }, { timeout: WAIT }); else await f.fill(s.value, { timeout: WAIT });
+  },
+  click: async (page, s) => { await button(page, s.name).click({ timeout: WAIT }); },
+  rows: async (page, s) => until("expected " + s.count + " entries", async () => {
+    const n = (await rowTexts(page)).length; return n === s.count || n; }),
+  row_has: async (page, s) => until("no entry shows " + JSON.stringify(s.texts), async () => {
+    const rows = await rowTexts(page); return rows.some((r) => s.texts.every((t) => r.includes(t))) || rows; }),
+  absent: async (page, s) => until("an entry still shows " + JSON.stringify(s.text), async () => {
+    const rows = await rowTexts(page); return !rows.some((r) => r.includes(s.text)) || rows; }),
+  text: (page, s) => sees(page, s.text),
+  status: async (page, s) => until("status is not " + JSON.stringify(s.text), async () => {
+    const t = await page.getByRole("status").textContent(); return t === s.text || t; }),
+  value: async (page, s) => until(s.label + " does not hold " + JSON.stringify(s.value), async () => {
+    const v = await field(page, s.label).inputValue(); return v === s.value || v; }),
+  focused: async (page, s) => until(s.name + " is not focused", () => button(page, s.name).evaluate((e) => e === document.activeElement)),
+  field_focused: async (page, s) => until(s.label + " is not focused", () => field(page, s.label).evaluate((e) => e === document.activeElement)),
+  heading_focused: async (page, s) => until("focus is not on " + JSON.stringify(s.text), () => page.evaluate((text) => {
+    const e = document.activeElement; return (/^H[1-6]$/.test(e.tagName) && e.textContent === text) || e.tagName; }, s.text)),
+  invalid: async (page, s) => until(s.label + " is not refused, explained and focused", () => field(page, s.label).evaluate((e) => {
+    const error = (e.getAttribute("aria-describedby") || "").split(" ").map((id) => document.getElementById(id))
+      .find((n) => n && n.id.endsWith("-error"));
+    const got = { invalid: e.getAttribute("aria-invalid"), explained: !!error && error.checkVisibility() && !!error.textContent.trim(),
+      focused: e === document.activeElement };
+    return (got.invalid === "true" && got.explained && got.focused) || got;
+  })),
+  stored: async (page, s) => until("storage does not hold " + s.count + " entries", async () => {
+    const raw = await stored(page, s.key); return (raw === null ? null : JSON.parse(raw).length) === s.count || raw; }),
+  raw: async (page, s) => until("stored bytes changed", async () => { const r = await stored(page, s.key); return r === s.value || r; }),
+  seed: async (page, s) => {
+    await page.evaluate(([k, v]) => window.localStorage.setItem(k, v), [s.key, s.value]);
+    await page.reload({ waitUntil: "networkidle" });
+  },
+  refuse_storage: async (page) => { await page.evaluate(() => {
+    Storage.prototype.setItem = () => { throw new DOMException("refused", "QuotaExceededError"); }; }); },
+  type_form: async (page, s) => {
+    for (let i = 0; i < 40 && !(await field(page, s.entries[0].label).evaluate((e) => e === document.activeElement)); i++)
+      await page.keyboard.press("Tab");
+    for (const e of s.entries) {
+      if (!(await field(page, e.label).evaluate((n) => n === document.activeElement))) throw new Error("Tab did not reach " + e.label);
+      if (e.kind === "date") {
+        const [y, m, d] = e.value.split("-");
+        await page.keyboard.type(m + d + y);  // en-US segments: the runner sets that locale
+      } else await page.keyboard.type(e.value);
+      for (let i = 0; i < 6 && await field(page, e.label).evaluate((n) => n === document.activeElement); i++)
+        await page.keyboard.press("Tab");  // a date field has several stops of its own
+    }
+    if (!(await page.evaluate(() => document.activeElement.getAttribute("type") === "submit"))) throw new Error("Tab did not reach the save button");
+    await page.keyboard.press("Enter");
+  },
+  audit: async (page, s, env) => {
+    const axe = await axeRun(page, env.axe);
+    const colours = (await page.evaluate(collect)).colours;
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.waitForTimeout(50);
+    env.audits.push({ state: s.state, violations: axe.violations, colours, overflow: await page.evaluate(overflow) });
+    await page.setViewportSize({ width: 1280, height: 900 });
+  },
+};
+
+async function runJourney(browser, root, axe, journey) {
+  const out = { id: journey.id, ok: false, steps: 0, detail: "", audits: [], console: [], aborted: [] };
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "en-US" });
+  try {
+    await serve(ctx, root, out.aborted);
+    const page = await ctx.newPage();
+    page.on("console", (m) => { if (m.type() === "error") out.console.push(m.text().slice(0, 300)); });
+    page.on("pageerror", (e) => out.console.push("pageerror: " + String(e).slice(0, 300)));
+    for (const step of journey.steps) {
+      if (!Object.hasOwn(STEPS, step.op)) throw new Error("unknown step " + step.op);
+      await STEPS[step.op](page, step, { route: journey.route, axe, audits: out.audits });
+      out.steps++;
+    }
+    out.ok = journey.steps.length > 0;
+  } catch (e) {
+    const step = journey.steps[out.steps];
+    out.detail = "step " + (out.steps + 1) + " " + (step ? step.op : "") + ": " + String(e.message || e).split("\n")[0].slice(0, 240);
+  } finally { await ctx.close(); }
+  return out;
+}
+
 async function main() {
   const cfg = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
   const root = path.resolve(cfg.out_dir);
@@ -104,13 +224,14 @@ async function main() {
       const resp = await page.goto(ORIGIN + route, { waitUntil: "networkidle" });
       r.status = resp ? resp.status() : null;
       r.dom = await page.evaluate(collect);
-      await page.addScriptTag({ content: axe });
-      r.axe = await page.evaluate(async () => {
-        const res = await window.axe.run(document, { runOnly: { type: "tag",
-          values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, resultTypes: ["violations"] });
-        return { version: window.axe.version, violations: res.violations.map((v) => ({ id: v.id, impact: v.impact,
-          nodes: v.nodes.length, sample: (v.nodes[0] && v.nodes[0].target.join(" ")) || "" })) };
+      r.images = (await page.evaluate(() => [...document.images].map((i) => ({ src: i.getAttribute("src") || "",
+        ok: i.complete && i.naturalWidth > 0, req: i.getAttribute("data-req") })))).map((i) => {
+        // The bytes served for this image are the file under the export root; hash those, not a claim from the page.
+        const f = path.resolve(root, "." + new URL(i.src, ORIGIN + route).pathname);
+        const inside = f.startsWith(root + path.sep) && fs.existsSync(f);
+        return { ...i, sha256: inside ? crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex") : null };
       });
+      r.axe = await axeRun(page, axe);
       // Exercise links in a second page so clicks do not disturb screenshot/keyboard evidence.
       // Route fulfilment still applies and every non-local request is aborted and recorded.
       const clickPage = await ctx.newPage();
@@ -203,6 +324,8 @@ async function main() {
       r.aborted = aborted;
       result.routes[route] = r;
     }
+    result.journeys = [];
+    for (const journey of cfg.journeys || []) result.journeys.push(await runJourney(browser, root, axe, journey));
   } finally {
     await browser.close();
   }

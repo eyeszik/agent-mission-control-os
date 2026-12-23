@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Mapping, Optional
 
 from services.langgraph.agency.project_os.models import ArtifactMetadataV2
-from services.langgraph.agency.project_os.storage import StorageAdapter
+from services.langgraph.agency.project_os.storage import StorageAdapter, scoped_bytes
 from services.langgraph.agency.project_os.video import read_freevideoforge_output
 from services.langgraph.persistence.database import normalize_record, table, transaction
 from services.langgraph.persistence.projects import (
@@ -196,7 +196,7 @@ def collect_drift_subjects(project_id: str, adapter: StorageAdapter, *, max_text
         uri = v2.get("storage_uri")
         if uri and v2.get("media_type") in {None, "text", "data"}:
             try:
-                data = adapter.get_bytes(uri)
+                data = scoped_bytes(adapter, uri, tenant_id=record["tenant_id"], project_id=project_id)
                 if len(data) <= max_text_bytes:
                     text = data.decode("utf-8")
             except Exception:

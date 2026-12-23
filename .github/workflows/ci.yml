@@ -472,7 +472,8 @@ jobs:
       - name: Install application dependencies
         run: |
           pnpm install --frozen-lockfile
-          python -m pip install -e "./services/langgraph[dev]"
+          # Pillow is the independent decoder that verifies stored PNGs; without it they are never accepted.
+          python -m pip install -e "./services/langgraph[dev,rendering]"
 
       # The sandbox runs Chromium with HOME set to a scratch dir, so browsers live at a fixed path.
       - name: Install Chromium runtime
@@ -497,7 +498,7 @@ jobs:
           AMC_DATABASE_BACKEND: sqlite
         run: |
           set -o pipefail  # without it, tee hides a pytest failure
-          python -m pytest services/langgraph/tests/test_ucpo_build.py services/langgraph/tests/test_sandbox_mount_nesting.py services/langgraph/tests/test_browser_binary_resolution.py services/langgraph/tests/test_ci_annotation_scripts.py -q -rs --junitxml=/tmp/junit-ucpo.xml | tee /tmp/ucpo-sandbox.log
+          python -m pytest services/langgraph/tests/test_ucpo_build.py services/langgraph/tests/test_ucpo_brand_build.py services/langgraph/tests/test_ucpo_application_build.py services/langgraph/tests/test_sandbox_mount_nesting.py services/langgraph/tests/test_browser_binary_resolution.py services/langgraph/tests/test_ci_annotation_scripts.py -q -rs --junitxml=/tmp/junit-ucpo.xml | tee /tmp/ucpo-sandbox.log
           if grep -q "SKIPPED" /tmp/ucpo-sandbox.log; then
             echo "::error::UCPO sandbox tests were skipped; the sandbox is not available on this runner"
             exit 1
@@ -558,7 +559,7 @@ jobs:
           AMC_DB_PATH: /tmp/amc-avic-${{ github.run_id }}.db
         run: |
           set -o pipefail
-          python -m pytest services/langgraph/tests/test_avic.py services/langgraph/tests/test_avic_api.py services/langgraph/tests/test_avic_contracts.py services/langgraph/tests/test_vnexus_brandbook.py services/langgraph/tests/test_vnexus_brandbook_contracts.py services/langgraph/tests/test_vnexus_directions.py services/langgraph/tests/test_vnexus_directions_contracts.py -q -rs --junitxml=/tmp/junit-avic.xml | tee /tmp/avic.log
+          python -m pytest services/langgraph/tests/test_avic.py services/langgraph/tests/test_avic_api.py services/langgraph/tests/test_avic_contracts.py services/langgraph/tests/test_vnexus_brandbook.py services/langgraph/tests/test_vnexus_brandbook_contracts.py services/langgraph/tests/test_vnexus_directions.py services/langgraph/tests/test_vnexus_directions_contracts.py services/langgraph/tests/test_vnexus_master_production.py -q -rs --junitxml=/tmp/junit-avic.xml | tee /tmp/avic.log
           if grep -q "SKIPPED" /tmp/avic.log; then
             echo "::error::AVIC, brand book or creative-direction browser tests were skipped; Chromium is not available to the renderer on this runner"
             exit 1
@@ -814,6 +815,9 @@ jobs:
         env:
           CI: "true"
           E2E_BASE_URL: http://127.0.0.1:3000
+          # The withdrawal journey publishes its dry run from a second process, into the stack's own database.
+          AMC_DB_PATH: /tmp/amc_e2e_${{ github.run_id }}.db
+          AMC_EXPORT_ROOT: /tmp/amc-exports-${{ github.run_id }}
         run: |
           echo "Playwright artifacts: apps/web/playwright-report, apps/web/test-results (PNG, WebM, trace.zip)"
           ls -ld apps/web/playwright-report apps/web/test-results 2>/dev/null || true

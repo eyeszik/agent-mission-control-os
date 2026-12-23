@@ -116,8 +116,8 @@ test('Operating Framework: catalog, applicability, refused review and refs, assu
   // KPIs: nothing recorded, so nothing is measured.
   await page.getByRole('tab', { name: 'KPIs' }).click();
   const kpis = page.getByRole('table');
-  await expect(kpis.getByRole('row')).toHaveCount(14);
-  await expect(kpis.getByRole('cell', { name: 'Not measured' })).toHaveCount(13);
+  await expect(kpis.getByRole('row')).toHaveCount(16);
+  await expect(kpis.getByRole('cell', { name: 'Not measured' })).toHaveCount(15);
 
   // Assurance: arrow keys move between the five kinds; malformed input is refused client-side.
   await page.getByRole('tab', { name: 'Assurance' }).click();

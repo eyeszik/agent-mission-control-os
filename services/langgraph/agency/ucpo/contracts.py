@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer, model_validator
 
 from services.langgraph.agency.execution.canonical import canonical_hash
 
@@ -29,6 +29,17 @@ class _Strict(BaseModel):
     @property
     def content_hash(self) -> str:
         return canonical_hash(self.model_dump(mode="json"))
+
+
+class _OptionalApplication(_Strict):
+    """A record without an application serializes, and so hashes, exactly as it did before applications existed."""
+
+    @model_serializer(mode="wrap")
+    def _omit_absent_application(self, handler):
+        out = handler(self)
+        if out.get("application") is None:
+            out.pop("application", None)
+        return out
 
 
 # ------------------------------------------------------------------------------ brief
@@ -77,7 +88,46 @@ class PageBrief(_Strict):
     sections: tuple[SectionBrief, ...] = Field(min_length=1, max_length=10)
 
 
-class WebsiteBrief(_Strict):
+class AppField(_Strict):
+    name: str = Field(pattern=r"^[a-z][a-z0-9_]{0,23}$")
+    label: str = Field(min_length=1, max_length=60)
+    kind: Literal["text", "number", "date", "choice"] = "text"
+    required: bool = True
+    options: tuple[str, ...] = Field(default=(), max_length=12)
+
+    @model_validator(mode="after")
+    def _choices(self) -> "AppField":
+        if self.kind == "choice" and (len(self.options) < 2 or len(set(self.options)) != len(self.options)
+                                      or any(not o.strip() or len(o) > 60 for o in self.options)):
+            raise ValueError("a choice field needs at least two different options")
+        if self.kind != "choice" and self.options:
+            raise ValueError("only a choice field has options")
+        if self.name == "id" or self.label.strip().lower() == "filter":
+            raise ValueError("'id' and 'Filter' are reserved by the application page")
+        return self
+
+
+class ApplicationBrief(_Strict):
+    """One working list on its own page: create, edit, filter and delete entries. Stored in the visitor's browser only."""
+
+    slug: str = Field(pattern=_SLUG)
+    title: str = Field(min_length=1, max_length=80)
+    description: str = Field(min_length=1, max_length=200)
+    noun: str = Field(min_length=1, max_length=40)                    # what one entry is called, e.g. "request"
+    empty_text: str = Field(min_length=1, max_length=200)
+    fields: tuple[AppField, ...] = Field(min_length=1, max_length=8)
+
+    @model_validator(mode="after")
+    def _names_a_record(self) -> "ApplicationBrief":
+        if self.fields[0].kind != "text" or not self.fields[0].required:
+            raise ValueError("the first field names an entry, so it must be required text")
+        for values in ([f.name for f in self.fields], [f.label.strip().lower() for f in self.fields]):
+            if len(set(values)) != len(values):
+                raise ValueError("field names and labels must be unique")
+        return self
+
+
+class WebsiteBrief(_OptionalApplication):
     """What the operator asked for. A hint about the project is never authority (the server resolves the project)."""
 
     schema_version: Literal["amc-ucpo-brief/v1"] = "amc-ucpo-brief/v1"
@@ -94,6 +144,7 @@ class WebsiteBrief(_Strict):
     forbidden_phrases: tuple[str, ...] = Field(default=(), max_length=20)
     seed: Optional[int] = Field(default=None, ge=0, le=2**31 - 1)
     existing_project_id: Optional[str] = None
+    application: Optional[ApplicationBrief] = None
 
     @field_validator("cta_target")
     @classmethod
@@ -109,6 +160,10 @@ class WebsiteBrief(_Strict):
             raise ValueError("page slugs must be unique")
         if "index" not in slugs:
             raise ValueError("a site needs an 'index' page")
+        if self.application and self.application.slug in slugs:
+            raise ValueError("the application needs a page slug of its own")
+        if self.application and not self.locale.startswith("en"):
+            raise ValueError("APPLICATION_LOCALE_UNSUPPORTED: the application's fixed controls are written in English")
         images = {i.asset_id for i in self.images}
         if len(images) != len(self.images):
             raise ValueError("image asset ids must be unique")
@@ -145,6 +200,7 @@ RequirementKind = Literal[
     "LANG", "PAGE_EXISTS", "NAV_LINK", "BRAND_ON_PAGE", "SECTION_HEADING", "SECTION_BODY", "ITEM_TEXT", "LABEL_TEXT",
     "REQUIRED_PHRASE", "FORBIDDEN_PHRASE", "CTA", "IMAGE_ALT", "IMAGE_RIGHTS", "PSEM_COLOUR", "A11Y_AUTOMATED",
     "RESPONSIVE_REFLOW", "TEXT_ZOOM", "REDUCED_MOTION", "KEYBOARD_FOCUS", "NO_CONSOLE_ERRORS", "NO_EXTERNAL_REQUESTS",
+    "BRAND_MARK", "APP_TEXT", "APP_JOURNEY",
 ]
 Stage = Literal["ir", "source", "rendered"]
 
@@ -229,7 +285,27 @@ class SiteArchitecture(_Strict):
     accessibility_contracts: tuple[str, ...]
 
 
-class WebsiteIR(_Strict):
+class JourneySpec(_Strict):
+    journey_id: str
+    statement: str
+    steps: tuple[dict[str, Any], ...]            # executed by qa_runner.cjs, which owns the step vocabulary
+    req_ref: str
+
+
+class ApplicationSpec(_Strict):
+    page_id: str
+    route: str
+    noun: str
+    classification: Literal["FRONTEND_ONLY"] = "FRONTEND_ONLY"
+    fields: tuple[AppField, ...]
+    storage_key: str
+    texts: dict[str, str]                        # requirement id -> exact text on the page
+    data_contract: dict[str, Any]                # JSON Schema of one record's values
+    backend_boundary: dict[str, Any]             # what a server would have to provide; not implemented
+    journeys: tuple[JourneySpec, ...]
+
+
+class WebsiteIR(_OptionalApplication):
     schema_version: Literal["amc-ucpo-website-ir/v1"] = "amc-ucpo-website-ir/v1"
     project_ref: str
     organization: str
@@ -246,6 +322,7 @@ class WebsiteIR(_Strict):
     framework_target: Literal["next-static-export"] = FRAMEWORK_TARGET
     verification_contract: tuple[str, ...]       # requirement ids the rendered site must evidence
     compiler_version: str = COMPILER_VERSION
+    application: Optional[ApplicationSpec] = None
 
 
 # ------------------------------------------------------------------------------ source, build, preview, QA
@@ -373,6 +450,7 @@ def is_id(value: str) -> bool:
 
 
 __all__ = [
+    "AppField", "ApplicationBrief", "ApplicationSpec", "JourneySpec",
     "BrowserVerification", "BuildResult", "COMPILER_VERSION", "CheckResult", "ComponentSpec", "ConstraintWitness",
     "CoverageEntry", "FRAMEWORK_TARGET", "ImageAsset", "Item", "PageBrief", "PageSpec", "ReleaseProof", "Requirement",
     "RequirementsPackage", "RouteSpec", "SectionBrief", "SectionSpec", "SemanticCoverageReport", "SemanticDebtEntry",

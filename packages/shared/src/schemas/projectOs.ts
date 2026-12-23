@@ -76,6 +76,7 @@ export const ACTIVITY_TYPES = [
   'SCHEDULED',
   'PUBLISHED',
   'VERIFIED',
+  'WITHDRAWN',
   'FAILED',
   'RECOVERING',
   'COMMENT',
@@ -137,7 +138,7 @@ export const CONTENT_KINDS = [
   'paid_creative'
 ] as const;
 
-export const SCHEDULED_JOB_KINDS = ['PUBLISH', 'REFRESH', 'LIFECYCLE'] as const;
+export const SCHEDULED_JOB_KINDS = ['PUBLISH', 'REFRESH', 'LIFECYCLE', 'WITHDRAW'] as const;
 export const SCHEDULED_JOB_STATUSES = ['PENDING', 'BLOCKED', 'ENQUEUED', 'DELIVERED', 'FAILED', 'CANCELLED'] as const;
 
 export const PUBLICATION_STATES = [
@@ -151,7 +152,10 @@ export const PUBLICATION_STATES = [
   'VERIFIED',
   'BLOCKED',
   'FAILED',
-  'UNCERTAIN'
+  'UNCERTAIN',
+  'WITHDRAWING',
+  'WITHDRAWN',
+  'WITHDRAWAL_UNCERTAIN'
 ] as const;
 export const PROVIDER_MODES = ['DISABLED', 'DRY_RUN', 'LIVE'] as const;
 
@@ -745,6 +749,7 @@ export const CalendarEntrySchema = z
     evidence_fresh_until: Nullable(z.string()),
     readiness: z.enum(['READY', 'BLOCKED', 'CLOSED']),
     readiness_reasons: Strings,
+    warnings: Strings,
     publication_mode: ProviderModeSchema,
     publication_state: Nullable(PublicationStateSchema)
   })
@@ -761,7 +766,7 @@ export const ScheduleCadenceSchema = z
   .strict();
 
 export const LIVE_REQUIREMENTS = [
-  'MODE', 'PROVIDER', 'QUALIFICATION', 'DESTINATION', 'SCOPES', 'RATE_LIMIT', 'CONSENT', 'MONITORING', 'RECOVERY', 'REVIEW'
+  'MODE', 'PROVIDER', 'QUALIFICATION', 'DESTINATION', 'SCOPES', 'RATE_LIMIT', 'CHANNEL_RULES', 'CONSENT', 'MONITORING', 'RECOVERY', 'REVIEW'
 ] as const;
 
 export const LiveRequirementSchema = z.object({ requirement: z.enum(LIVE_REQUIREMENTS), met: z.boolean(), detail: z.string() }).strict();
@@ -791,13 +796,29 @@ export const PublicationAttemptSchema = z
   })
   .strict();
 
+/** A sent publication as a person sees it. `public` is false for every dry run and once a post is read back as gone. */
+export const PublishedPostSchema = z
+  .object({
+    attempt_id: z.string(),
+    content_item_id: z.string(),
+    title: z.string(),
+    channel: z.string(),
+    mode: ProviderModeSchema,
+    state: PublicationStateSchema,
+    public: z.boolean(),
+    error: Nullable(z.string()),
+    withdraw_block: Nullable(z.string()),
+    updated_at: z.string()
+  })
+  .strict();
+
 export const PublicationReceiptSchema = z
   .object({
     receipt_id: z.string(),
     attempt_id: z.string(),
     tenant_id: z.string(),
     project_id: z.string(),
-    kind: z.enum(['dispatch_permit', 'execution', 'observation']),
+    kind: z.enum(['dispatch_permit', 'execution', 'observation', 'withdrawal']),
     payload: Json,
     receipt_hash: Hash,
     created_at: z.string()
@@ -906,6 +927,53 @@ export const GrowthExperimentSchema = z
   })
   .strict();
 
+export const MetricReadingSchema = z
+  .object({
+    metric_id: z.string(),
+    kind: z.enum(['OPERATIONAL', 'MARKETING']),
+    label: z.string(),
+    unit: z.string(),
+    definition: z.string(),
+    status: z.enum(['MEASURED', 'SYNTHETIC', 'MIXED', 'NOT_MEASURED']),
+    value: Nullable(z.number()),
+    reason: Nullable(z.string()),
+    window: Nullable(z.string()),
+    scope: Nullable(z.string()),
+    measured_at: Nullable(z.string()),
+    sources: Strings,
+    evidence_refs: Strings,
+    attribution_limits: z.string()
+  })
+  .strict();
+
+export const ImprovementKindSchema = z.enum([
+  'OPTIMIZATION',
+  'RESEARCH_REFRESH',
+  'CAMPAIGN_REVISION',
+  'STRATEGY_REVISION',
+  'DESIGN_SYSTEM_REVISION',
+  'CAPABILITY_IMPROVEMENT'
+]);
+
+export const ImprovementCandidateSchema = z
+  .object({
+    candidate_id: z.string(),
+    project_id: z.string(),
+    kind: ImprovementKindSchema,
+    status: z.enum(['PROPOSED', 'ACCEPTED', 'DISMISSED']),
+    proposed_by: z.string(),
+    statement: z.string(),
+    limits: z.string(),
+    evidence_refs: z.array(z.string()).min(1),
+    basis: z.array(MetricReadingSchema),
+    next_step: z.string(),
+    content_hash: z.string(),
+    reviewed_by: Nullable(z.string()),
+    review_reason: Nullable(z.string()),
+    learning_signal_id: Nullable(z.string())
+  })
+  .strict();
+
 export const BrandDriftFindingSchema = z
   .object({
     category: z.enum([
@@ -977,10 +1045,13 @@ export type SemanticRefs = z.infer<typeof SemanticRefsSchema>;
 export type ChangePreview = z.infer<typeof ChangePreviewSchema>;
 export type ScheduleSlot = z.infer<typeof ScheduleSlotSchema>;
 export type ScheduledJob = z.infer<typeof ScheduledJobSchema>;
+export type PublishedPost = z.infer<typeof PublishedPostSchema>;
 export type PublicationAttempt = z.infer<typeof PublicationAttemptSchema>;
 export type MemoryRecord = z.infer<typeof MemoryRecordSchema>;
 export type KnowledgeCapsuleMeta = z.infer<typeof KnowledgeCapsuleMetaSchema>;
 export type ProviderCapabilityProfile = z.infer<typeof ProviderCapabilityProfileSchema>;
+export type MetricReading = z.infer<typeof MetricReadingSchema>;
+export type ImprovementCandidate = z.infer<typeof ImprovementCandidateSchema>;
 export type GrowthExperiment = z.infer<typeof GrowthExperimentSchema>;
 export type BrandDriftReport = z.infer<typeof BrandDriftReportSchema>;
 
@@ -1021,9 +1092,47 @@ export const ArtifactRevisionResponseSchema = z.object({
 });
 export type ChangePreviewResponse = z.infer<typeof ChangePreviewResponseSchema>;
 export type ArtifactRevisionResponse = z.infer<typeof ArtifactRevisionResponseSchema>;
+// A07: a stored artifact as it appears in the workspace, and what a materialize call did.
+// `deliverable` is the server's verdict; `blocked_by` lists every reason it is not.
+export const WorkspaceArtifactSchema = z
+  .object({
+    artifact_id: z.string(),
+    artifact_key: z.string(),
+    artifact_type: z.string(),
+    subtype: Nullable(z.string()),
+    version: z.number().int().min(1),
+    version_ref: z.string(),
+    folder: z.string(),
+    path: z.string(),
+    mime_type: z.string(),
+    content_hash: Nullable(z.string()),
+    dependency_refs: Strings,
+    provenance_ref: Nullable(z.string()),
+    status: z.string(),
+    validation: z.string(),
+    approval: z.enum(['none', 'pending', 'approved', 'rejected']),
+    approval_id: Nullable(z.string()),
+    rights: z.string(),
+    disk_state: z.enum(['NOT_WRITTEN', 'CURRENT', 'OUT_OF_DATE', 'EDITED', 'UNSAFE_PATH']),
+    deliverable: z.boolean(),
+    blocked_by: Strings
+  })
+  .strict();
+export const MaterializeReportSchema = z
+  .object({
+    written: z.number().int().min(0),
+    unchanged: z.number().int().min(0),
+    removed: z.number().int().min(0),
+    edits_kept: Strings,
+    skipped: z.array(z.object({ artifact_key: z.string(), reason: z.string() }).strict())
+  })
+  .strict();
+export type WorkspaceArtifact = z.infer<typeof WorkspaceArtifactSchema>;
+export type MaterializeReport = z.infer<typeof MaterializeReportSchema>;
 export const WorkspaceViewSchema = z.object({
   root: z.string(),
   files: z.array(z.object({ folder: z.string(), path: z.string(), bytes: z.number() })),
+  artifacts: z.array(WorkspaceArtifactSchema),
   storage: z.record(z.string(), z.unknown()),
   objects: z.array(StorageObjectSchema),
   authority: z.string()
@@ -1041,7 +1150,12 @@ export const CalendarViewSchema = z.object({
 });
 
 export const CalendarEntriesResponseSchema = z.object({ entries: z.array(CalendarEntrySchema), truncated: z.boolean() });
-export const LiveEligibilityResponseSchema = z.object({ live_eligibility: z.array(ChannelEligibilitySchema) });
+export const PublicationsResponseSchema = z.object({ live_eligibility: z.array(ChannelEligibilitySchema), posts: z.array(PublishedPostSchema) });
+export const PublishedPostResponseSchema = z.object({ post: PublishedPostSchema });
+export const MeasurementsResponseSchema = z.object({ project_id: z.string(), metric_inputs: z.array(z.string()), readings: z.array(MetricReadingSchema) });
+export const RecordedMeasurementSchema = z.object({ evidence_ref: z.string(), attested: z.boolean(), window: z.string() });
+export const ImprovementsResponseSchema = z.object({ candidates: z.array(ImprovementCandidateSchema) });
+export const ImprovementResponseSchema = z.object({ candidate: ImprovementCandidateSchema });
 export const ScheduledJobResponseSchema = z.object({ job: ScheduledJobSchema });
 
 export const PortfolioProjectSchema = z

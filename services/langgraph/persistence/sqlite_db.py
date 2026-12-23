@@ -1569,6 +1569,98 @@ _MIGRATIONS = [
         );
         CREATE INDEX IF NOT EXISTS idx_capability_jtis_expiry ON capability_jtis (expires_at);
     """),
+    (25, """
+        -- When, and to which account, a live publication may have been sent: the daily limit counts these.
+        -- Mirrors the Postgres migration 20261222_amc_publication_account_window_v1.
+        ALTER TABLE publication_attempts ADD COLUMN destination_ref TEXT;
+        ALTER TABLE publication_attempts ADD COLUMN sent_at TEXT;
+        CREATE INDEX IF NOT EXISTS idx_publication_attempts_account_window
+            ON publication_attempts (provider, destination_ref, sent_at) WHERE sent_at IS NOT NULL;
+    """),
+    (26, """
+        -- Withdrawing a published post: three attempt states, one receipt kind, one job kind.
+        -- Mirrors the Postgres migration 20261222_amc_publication_withdrawal_v1. SQLite cannot change a CHECK in
+        -- place, so each table is rebuilt. Foreign keys are off meanwhile: dropping publication_attempts would
+        -- otherwise delete every receipt that points at it.
+        PRAGMA foreign_keys = OFF;
+        BEGIN TRANSACTION;
+        CREATE TABLE scheduled_jobs_new (
+            job_id TEXT PRIMARY KEY,
+            tenant_id TEXT NOT NULL,
+            project_id TEXT NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
+            slot_id TEXT,
+            content_item_id TEXT,
+            job_kind TEXT NOT NULL CHECK (job_kind IN ('PUBLISH','REFRESH','LIFECYCLE','WITHDRAW')),
+            due_at TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('PENDING','BLOCKED','ENQUEUED','DELIVERED','FAILED','CANCELLED')),
+            idempotency_key TEXT NOT NULL UNIQUE,
+            outbox_message_id TEXT,
+            block_reasons TEXT NOT NULL,
+            payload TEXT NOT NULL,
+            attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        INSERT INTO scheduled_jobs_new
+            (job_id, tenant_id, project_id, slot_id, content_item_id, job_kind, due_at, status, idempotency_key,
+             outbox_message_id, block_reasons, payload, attempts, created_at, updated_at)
+            SELECT job_id, tenant_id, project_id, slot_id, content_item_id, job_kind, due_at, status, idempotency_key,
+                   outbox_message_id, block_reasons, payload, attempts, created_at, updated_at FROM scheduled_jobs;
+        DROP TABLE scheduled_jobs;
+        ALTER TABLE scheduled_jobs_new RENAME TO scheduled_jobs;
+        CREATE INDEX idx_jobs_due ON scheduled_jobs(status, due_at);
+        CREATE INDEX idx_jobs_project ON scheduled_jobs(project_id, due_at);
+        CREATE TABLE publication_attempts_new (
+            attempt_id TEXT PRIMARY KEY,
+            tenant_id TEXT NOT NULL,
+            project_id TEXT NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
+            job_id TEXT,
+            content_item_id TEXT NOT NULL,
+            provider TEXT NOT NULL,
+            mode TEXT NOT NULL CHECK (mode IN ('DISABLED','DRY_RUN','LIVE')),
+            state TEXT NOT NULL CHECK (state IN ('SPEC','VALIDATED','AUTHORIZED','APPROVED','EXECUTING','READBACK','RECONCILED','VERIFIED','BLOCKED','FAILED','UNCERTAIN','WITHDRAWING','WITHDRAWN','WITHDRAWAL_UNCERTAIN')),
+            request_hash TEXT NOT NULL,
+            idempotency_key TEXT NOT NULL,
+            external_ref TEXT,
+            readback TEXT NOT NULL,
+            error TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            destination_ref TEXT,
+            sent_at TEXT,
+            UNIQUE (provider, idempotency_key)
+        );
+        INSERT INTO publication_attempts_new
+            (attempt_id, tenant_id, project_id, job_id, content_item_id, provider, mode, state, request_hash,
+             idempotency_key, external_ref, readback, error, created_at, updated_at, destination_ref, sent_at)
+            SELECT attempt_id, tenant_id, project_id, job_id, content_item_id, provider, mode, state, request_hash,
+                   idempotency_key, external_ref, readback, error, created_at, updated_at, destination_ref, sent_at
+            FROM publication_attempts;
+        DROP TABLE publication_attempts;
+        ALTER TABLE publication_attempts_new RENAME TO publication_attempts;
+        CREATE INDEX idx_publication_attempts_item ON publication_attempts(content_item_id, created_at);
+        CREATE INDEX idx_publication_attempts_account_window
+            ON publication_attempts (provider, destination_ref, sent_at) WHERE sent_at IS NOT NULL;
+        CREATE TABLE publication_receipts_new (
+            receipt_id TEXT PRIMARY KEY,
+            attempt_id TEXT NOT NULL REFERENCES publication_attempts(attempt_id) ON DELETE CASCADE,
+            tenant_id TEXT NOT NULL,
+            project_id TEXT NOT NULL,
+            kind TEXT NOT NULL CHECK (kind IN ('dispatch_permit','execution','observation','withdrawal')),
+            payload TEXT NOT NULL,
+            receipt_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        INSERT INTO publication_receipts_new
+            (receipt_id, attempt_id, tenant_id, project_id, kind, payload, receipt_hash, created_at)
+            SELECT receipt_id, attempt_id, tenant_id, project_id, kind, payload, receipt_hash, created_at
+            FROM publication_receipts;
+        DROP TABLE publication_receipts;
+        ALTER TABLE publication_receipts_new RENAME TO publication_receipts;
+        CREATE INDEX idx_publication_receipts_attempt ON publication_receipts(attempt_id);
+        COMMIT;
+        PRAGMA foreign_keys = ON;
+    """),
 
 ]
 

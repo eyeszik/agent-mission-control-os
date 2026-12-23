@@ -306,7 +306,9 @@ def _receive(principal: Principal, row: dict, provider: Any, request: MediaReque
     target = "QC_PASSED" if result["passed"] else "FAILED"
     return db.transition_media_job(row["job_id"], expected_version=row["version"], from_state="ARTIFACT_RECEIVED", to_state=target,
                                    actor="system", reason="quality control", qc=result,
-                                   error=None if result["passed"] else "QC: " + ", ".join(c["check"] for c in result["checks"] if not c["passed"]))
+                                   error=None if result["passed"] else "QC: " + ", ".join(
+                                       [c["check"] for c in result["checks"] if not c["passed"]]
+                                       + [f"{name} NOT_RUN" for name in result["inconclusive"]]))
 
 
 def _ext(capability: Capability) -> str:

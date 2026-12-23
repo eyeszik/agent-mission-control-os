@@ -18,6 +18,7 @@ PROPOSE_REPAIR from the same evidence. It proposes; it never applies a repair.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from typing import Any, Optional
@@ -33,8 +34,10 @@ from .contracts import (
     SourceTreeManifest,
     WebsiteIR,
 )
+from . import application as appmod
 from .requirements import diff_requirements
 from .site import check_colour_plan, ir_texts
+from .source import MARK_PATH
 
 Verdict = tuple[str, str]  # ("PASS" | "FAIL" | "NOT_RUN" | "N/A", detail); FAIL detail starts "missing" or "changed"
 STAGES = ("ir", "source", "rendered")
@@ -120,6 +123,10 @@ def ir_stage(pkg: RequirementsPackage, arch: Optional[SiteArchitecture], ir: Opt
         elif r.kind == "FORBIDDEN_PHRASE":
             hit = [t for t in texts if subj["text"].lower() in t]
             out[r.req_id] = ("FAIL", f"changed: forbidden phrase present in {hit[0][:80]!r}") if hit else ("PASS", "")
+        elif r.kind in {"APP_TEXT", "APP_JOURNEY"}:
+            out[r.req_id] = appmod.stage_verdict(r, ir.application.model_dump(mode="json") if ir.application else None)
+        elif r.kind == "BRAND_MARK":
+            out[r.req_id] = _match([ir.token_refs.get("brand_mark", "")], subj["sha256"])
         elif r.kind == "PSEM_COLOUR":
             out[r.req_id] = ("FAIL", "changed: " + "; ".join(colour_errors)) if colour_errors else ("PASS", "")
         else:
@@ -138,7 +145,9 @@ def source_stage(pkg: RequirementsPackage, files: Optional[dict[str, bytes]],
     bound = {ref for f in manifest.files for ref in f.req_refs}
     sections = {ref: (s, field) for page in content["pages"].values() for s in page["sections"]
                 for field, ref in s["req_refs"].items()}
-    blob = files["content/site.json"].decode("utf-8").lower()
+    application = json.loads(files["content/app-contract.json"]) if "content/app-contract.json" in files else None
+    shown = {k: application[k] for k in ("texts", "noun", "fields")} if application else ""
+    blob = files["content/site.json"].decode("utf-8").lower() + json.dumps(shown, ensure_ascii=False).lower()
     out: dict[str, Verdict] = {}
     for r in pkg.requirements:
         if "source" not in r.stages:
@@ -189,6 +198,10 @@ def source_stage(pkg: RequirementsPackage, files: Optional[dict[str, bytes]],
             else:
                 out[r.req_id] = ("PASS", "") if img["rights"] == subj["rights"] and (img["license_ref"] or "") == subj[
                     "license_ref"] else ("FAIL", "changed: rights")
+        elif r.kind in {"APP_TEXT", "APP_JOURNEY"}:
+            out[r.req_id] = appmod.stage_verdict(r, application)
+        elif r.kind == "BRAND_MARK":
+            out[r.req_id] = _match([hashlib.sha256(files.get(MARK_PATH, b"")).hexdigest()], subj["sha256"])
         elif r.kind == "REQUIRED_PHRASE":
             out[r.req_id] = ("PASS", "") if subj["text"].lower() in blob else ("FAIL", "missing")
         elif r.kind == "FORBIDDEN_PHRASE":
@@ -242,7 +255,7 @@ def rendered_stage(pkg: RequirementsPackage, v: Optional[BrowserVerification]) -
             else:
                 title = (page.get("__title__") or [""])[0]
                 out[r.req_id] = ("PASS", "") if subj["text"] in title and page.get(r.req_id) else ("FAIL", f"changed: title {title!r}")
-        elif r.kind in {"SECTION_HEADING", "SECTION_BODY", "LABEL_TEXT", "CTA", "ITEM_TEXT"}:
+        elif r.kind in {"SECTION_HEADING", "SECTION_BODY", "LABEL_TEXT", "CTA", "ITEM_TEXT", "APP_TEXT"}:
             found = _visible(ev.get(subj["route"], {}).get(r.req_id, []))
             if r.kind == "CTA":
                 link = _match(found, f"{subj['text']} -> {subj['href']}")
@@ -296,7 +309,7 @@ def _proposal(r: Requirement, stage: Optional[str], detail: str) -> str:
     if r.kind == "FORBIDDEN_PHRASE":
         return f"Remove {r.subject['text']!r} from the brief copy, then regenerate."
     if r.kind == "PSEM_COLOUR":
-        return "Use only legal PSEM pairings: accents only on charcoal; fog on paper only for large text or graphics."
+        return "Use only the palette's legal pairings; for PSEM, accents only on charcoal and fog on paper only for large text or graphics."
     return f"Fix the template behaviour behind {r.kind} ({detail[:120]}), regenerate and re-verify."
 
 

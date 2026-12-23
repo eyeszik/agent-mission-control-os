@@ -14,6 +14,12 @@ _Guidance for this directory, moved verbatim from the root `CLAUDE.md` so it loa
   - Copy comes only from the brief.
   - Requirement ids are structural.
   - Every element in the generated source carries `data-req`.
+- **Brand look.** `palette.py` owns colour choice; the house look must stay byte-identical. The logo on a page is the approved master or nothing, never a substitute.
+- **Application page.**
+  - It is an optional page of the same site, not a second pipeline. A brief without one must hash as before (`_OptionalApplication`).
+  - It is `FRONTEND_ONLY`. Don't add a network call or imply a server; update `BACKEND_BOUNDARY` when one exists.
+  - A new behaviour needs a journey, and a step the runner doesn't know must fail.
+- **Brand check.** `inheritance.py` is read-only and reuses `vnexus` `scan` for media. Don't add a second media checker.
 - **Generated source is untrusted.**
   - `sandbox.probe_isolation` must *demonstrate* the sandbox: `unshare -rmn`, a read-only repo, `env -i`, `prlimit` and `timeout`. Otherwise return `BLOCKED_ISOLATION` and run nothing.
   - Build: `tsc` + `next build --webpack` inside the sandbox.

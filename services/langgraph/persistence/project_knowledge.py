@@ -9,7 +9,7 @@ rules are exactly the ones the planner already enforces.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Iterable, Mapping, Optional
+from typing import Any, Callable, Iterable, Mapping, Optional
 from uuid import uuid4
 
 from services.langgraph.agency.compiled.learning import (
@@ -40,6 +40,7 @@ from services.langgraph.agency.project_os.research import (
     decision_blockers,
     parse_evidence_ref,
 )
+from services.langgraph.agency.project_os.improvement import EXPERIMENT_METRIC
 from services.langgraph.agency.project_os.models import (
     GrowthExperiment,
     KnowledgeCapsuleMeta,
@@ -50,6 +51,12 @@ from services.langgraph.agency.project_os.models import (
 from services.langgraph.agency.project_os.vocabulary import LEARNING_PROMOTION_STAGES
 from services.langgraph.agency.project_os.workspace import canonical_json, sha256_bytes
 from services.langgraph.persistence.database import decode_json, is_postgres, json_param, normalize_record, table, transaction
+from services.langgraph.persistence.learning_evidence import (
+    EVIDENCE_PREFIX,
+    assert_plain_refs,
+    assert_shareable,
+    holding_evidence,
+)
 from services.langgraph.persistence.projects import ProjectConflictError, ProjectNotFoundError, require_project_workspace
 
 
@@ -119,6 +126,11 @@ def write_memory(
     if scope == "M1_BRAND_CANON" and not list(source_refs):
         raise MemoryPolicyError("brand canon must cite its approved source (e.g. the brand_core version ref)")
     _guard_strategy_decision(tenant_id=tenant_id, project_id=project_id, authority=authority, subject_key=subject_key, body=body)
+    if scope == "M0_AGENCY":
+        assert_shareable(tenant_id, [subject_key, dict(body)])
+        assert_plain_refs(source_refs := list(source_refs))
+    if scope == "M5_PERFORMANCE" and authority == "VERIFIED_EVIDENCE":
+        _require_measurement(tenant_id, project_id, source_refs := list(source_refs))
     if project_id is not None:
         require_project_workspace(project_id)
     content_hash = sha256_bytes(canonical_json({"scope": scope, "subject": subject_key, "body": dict(body)}))
@@ -209,6 +221,11 @@ def invalidate_memory(*, memory_id: str, project_id: Optional[str]) -> None:
         cursor = db.execute(f"UPDATE {table('memory_records')} SET status = 'INVALIDATED' WHERE memory_id = ? AND {scope}", params)
         if cursor.rowcount != 1:
             raise ProjectNotFoundError("memory record not found in this scope")
+
+
+def _require_measurement(tenant_id: str, project_id: Optional[str], refs: list[str]) -> None:
+    if project_id not in holding_evidence(tenant_id, refs).values():
+        raise MemoryPolicyError("verified performance memory must cite a confirmed measurement from this project (evidence:<id>)")
 
 
 def _guard_strategy_decision(*, tenant_id: str, project_id: Optional[str], authority: str, subject_key: str, body: Mapping[str, Any]) -> None:
@@ -430,34 +447,62 @@ def list_experiments(project_id: str) -> list[GrowthExperiment]:
     return [_experiment(row) for row in rows]
 
 
+def _recorded_result(tenant_id: str, project_id: str, experiment_id: str, ref: str) -> Optional[dict]:
+    """The lift and sample size recorded for this experiment under ``ref``, while that evidence holds."""
+    if holding_evidence(tenant_id, [ref]).get(ref) != project_id:
+        return None
+    with transaction() as db:
+        row = db.execute(f"SELECT evidence_type, payload FROM {table('agency_evidence')} WHERE evidence_id = ?", (ref[len(EVIDENCE_PREFIX):],)).fetchone()
+    payload = _dict(row["payload"])
+    matches = row["evidence_type"] == "measurement" and payload.get("metric_input") == EXPERIMENT_METRIC and payload.get("experiment_id") == experiment_id
+    return payload if matches else None
+
+
+def _experiment_decision(experiment: GrowthExperiment, observed: Mapping[str, Any]) -> tuple[str, str]:
+    """ADOPT or REJECT only on a recorded, confirmed result of this experiment that says what the caller says."""
+    sample, lift = int(observed.get("sample_size") or 0), observed.get("lift")
+    if sample < experiment.sample_requirement or lift is None:
+        return "INCONCLUSIVE", "SAMPLE_BELOW_REQUIREMENT" if lift is not None else "NO_RESULT"
+    recorded = _recorded_result(experiment.tenant_id, experiment.project_id, experiment.experiment_id, str(observed["evidence_ref"]))
+    if recorded is None:
+        return "INCONCLUSIVE", "EVIDENCE_NOT_VERIFIED"
+    if recorded["value"] != float(lift) or recorded["sample_size"] != sample:
+        return "INCONCLUSIVE", "EVIDENCE_DOES_NOT_MATCH"
+    return ("ADOPT" if float(lift) > 0 else "REJECT"), "MEASURED"
+
+
+def _close_experiment(experiment_id: str, observed: Mapping[str, Any], decision: str) -> None:
+    with transaction(write=True) as db:
+        cursor = db.execute(
+            f"UPDATE {table('growth_experiments')} SET status = 'CONCLUDED', observed_result = ?, decision = ?, updated_at = ? WHERE experiment_id = ? AND status IN ('DRAFT', 'RUNNING')",
+            (json_param(dict(observed)), decision, _now(), experiment_id),
+        )
+        if cursor.rowcount != 1:
+            raise ProjectConflictError("this experiment already has its result; start a new one to test again")
+
+
 def conclude_experiment(*, project_id: str, experiment_id: str, observed: Mapping[str, Any], actor: str) -> GrowthExperiment:
-    """Record an *observed* result. Below the declared sample requirement the
-    decision is INCONCLUSIVE regardless of the effect size reported."""
+    """Record an *observed* result, once. Below the declared sample requirement, or without a
+    recorded result to check against, the decision is INCONCLUSIVE whatever effect is reported."""
     with transaction() as db:
         row = db.execute(f"SELECT * FROM {table('growth_experiments')} WHERE experiment_id = ?", (experiment_id,)).fetchone()
     if row is None or _experiment(row).project_id != project_id:
         raise ProjectNotFoundError("experiment not found in project")
     experiment = _experiment(row)
-    sample = int(observed.get("sample_size") or 0)
     if not observed.get("evidence_ref"):
-        raise ValueError("an observed result needs an evidence_ref (analytics export, report id)")
-    lift = observed.get("lift")
-    if sample < experiment.sample_requirement or lift is None:
-        decision = "INCONCLUSIVE"
-    else:
-        decision = "ADOPT" if float(lift) > 0 else "REJECT"
+        raise ValueError("an observed result needs an evidence_ref (evidence:<id> of its recorded result)")
+    decision, why = _experiment_decision(experiment, observed)
+    _close_experiment(experiment_id, {**dict(observed), "recorded_by": actor, "decision_reason": why}, decision)
+    # The ledger is shared by the tenant, so it gets the outcome and not the experiment's own words.
     signal = append_learning_signal(
         tenant_id=experiment.tenant_id,
-        observation=f"experiment {experiment_id} on {experiment.target_metric}: {decision} (n={sample})",
-        evidence_refs=(str(observed["evidence_ref"]),),
+        observation=f"A growth experiment concluded {decision} ({why}).",
+        evidence_refs=(str(observed["evidence_ref"]),) if why == "MEASURED" else (),
         target_heuristic="estimation_hints",
-        run_refs=(),
+        fixed_wording=True,
     )
     with transaction(write=True) as db:
-        db.execute(
-            f"UPDATE {table('growth_experiments')} SET status = 'CONCLUDED', observed_result = ?, decision = ?, learning_signal_id = ?, updated_at = ? WHERE experiment_id = ?",
-            (json_param({**dict(observed), "recorded_by": actor}), decision, signal["signal_id"], _now(), experiment_id),
-        )
+        db.execute(f"UPDATE {table('growth_experiments')} SET learning_signal_id = ? WHERE experiment_id = ?", (signal["signal_id"], experiment_id))
         row = db.execute(f"SELECT * FROM {table('growth_experiments')} WHERE experiment_id = ?", (experiment_id,)).fetchone()
     return _experiment(row)
 
@@ -486,21 +531,37 @@ def append_learning_signal(
     target_heuristic: str,
     run_refs: Iterable[str] = (),
     confidence: Optional[float] = None,
+    signal_id: Optional[str] = None,
+    fixed_wording: bool = False,
 ) -> dict[str, Any]:
+    """Quarantine one signal. A caller that may repeat itself passes ``signal_id``; the first entry is kept.
+
+    ``fixed_wording`` is for text this code composes itself, which holds nothing a person typed."""
+    evidence_refs, run_refs = tuple(evidence_refs), tuple(run_refs)
+    if not fixed_wording:
+        assert_shareable(tenant_id, observation)
+    assert_plain_refs((*evidence_refs, *run_refs, target_heuristic))
     with transaction(write=True) as db:
         _ensure_tenant(db, tenant_id)
         if is_postgres():
             db.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"amc-learning|{tenant_id}",))
         rows = _ledger_rows(db, tenant_id)
         ledger = LearningLedger.replay(LearningSignal.model_validate(_dict(row["payload"])) for row in rows)
+        kept = next((entry for entry in ledger.entries(tenant_id) if entry.id == signal_id), None)
+        if kept is not None:
+            return _signal_summary(kept)
         signal = ledger.append(LearningSignal(
-            id=f"sig-{uuid4().hex[:20]}", tenant_scope=tenant_id, run_refs=tuple(run_refs), observation=observation,
-            evidence_refs=tuple(evidence_refs), target_heuristic=target_heuristic, confidence=confidence, created_at=_now(),
+            id=signal_id or f"sig-{uuid4().hex[:20]}", tenant_scope=tenant_id, run_refs=run_refs, observation=observation,
+            evidence_refs=evidence_refs, target_heuristic=target_heuristic, confidence=confidence, created_at=_now(),
         ))
         db.execute(
             f"INSERT INTO {table('learning_signals')} (signal_id, tenant_id, seq, status, payload, prev_hash, hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (signal.id, tenant_id, len(rows) + 1, signal.status.value, json_param(signal.model_dump(mode="json")), signal.prev_hash, signal.hash, _now()),
         )
+    return _signal_summary(signal)
+
+
+def _signal_summary(signal: LearningSignal) -> dict[str, Any]:
     return {"signal_id": signal.id, "status": signal.status.value, "hash": signal.hash,
             "governance_proposal": signal.target_heuristic in PROTECTED_TARGETS}
 
@@ -522,7 +583,7 @@ def _promotion(row: Any) -> dict:
     return record
 
 
-def start_promotion(*, tenant_id: str, signal_id: str) -> dict:
+def start_promotion(*, tenant_id: str, signal_id: str, actor: str) -> dict:
     ledger = load_ledger(tenant_id)
     signal = next((entry for entry in ledger.entries(tenant_id) if entry.id == signal_id), None)
     if signal is None:
@@ -531,61 +592,101 @@ def start_promotion(*, tenant_id: str, signal_id: str) -> dict:
         raise ProjectConflictError("protected targets are never promoted by the learning flow; they stay governance proposals")
     if signal.status.value != "QUARANTINED":
         raise ProjectConflictError(f"only QUARANTINED signals can enter promotion (signal is {signal.status.value})")
+    if len(holding_evidence(tenant_id, signal.evidence_refs)) != len(set(signal.evidence_refs)):
+        raise ProjectConflictError("a signal can enter promotion only while all its evidence is confirmed and not synthetic")
     promotion_id = f"promo-{uuid4().hex[:16]}"
     with transaction(write=True) as db:
         db.execute(
             f"INSERT INTO {table('learning_promotions')} (promotion_id, tenant_id, signal_id, stage, status, evidence, approved_by, created_at, updated_at) VALUES (?, ?, ?, 'QUARANTINE', 'IN_PROGRESS', ?, NULL, ?, ?)",
-            (promotion_id, tenant_id, signal_id, json_param({"QUARANTINE": {"signal_hash": signal.hash}}), _now(), _now()),
+            (promotion_id, tenant_id, signal_id, json_param({"QUARANTINE": {"signal_hash": signal.hash, "recorded_by": actor}}), _now(), _now()),
         )
         row = db.execute(f"SELECT * FROM {table('learning_promotions')} WHERE promotion_id = ?", (promotion_id,)).fetchone()
     return _promotion(row)
 
 
-_HUMAN_STAGES = {"HUMAN_APPROVAL"}
+_TEST_STAGES = frozenset({"SHADOW_TEST", "DIGITAL_TWIN", "REGRESSION_COMPARISON"})
+_APPROVER_STAGES = frozenset({"HUMAN_APPROVAL", "VERSIONED_PROMOTION", "ROLLBACK"})
+_STAGE_STATUS = {"GOVERNANCE_PROPOSAL": "AWAITING_HUMAN_APPROVAL", "VERSIONED_PROMOTION": "PROMOTED", "MONITOR": "PROMOTED", "ROLLBACK": "ROLLED_BACK"}
+MIN_HELD_OUT_CASES = 2
 
 
-def advance_promotion(*, tenant_id: str, promotion_id: str, evidence: Mapping[str, Any], actor: str, actor_is_approver: bool) -> dict:
-    """Move one stage forward. Every stage needs evidence; HUMAN_APPROVAL needs
-    an approver; a failed regression or twin check ends the promotion."""
+def get_promotion(*, tenant_id: str, promotion_id: str) -> dict:
     with transaction() as db:
         row = db.execute(f"SELECT * FROM {table('learning_promotions')} WHERE promotion_id = ?", (promotion_id,)).fetchone()
     if row is None or normalize_record(row)["tenant_id"] != tenant_id:
         raise ProjectNotFoundError("promotion not found")
-    current = _promotion(row)
-    if current["status"] not in {"IN_PROGRESS", "AWAITING_HUMAN_APPROVAL"}:
-        raise ProjectConflictError(f"promotion is {current['status']}")
+    return _promotion(row)
+
+
+def promotion_contributors(promotion: Mapping[str, Any]) -> list[Optional[str]]:
+    """Everyone who started or tested it. ``None`` is a stage recorded before names were kept."""
+    return [stage.get("recorded_by") for stage in promotion["evidence"].values()]
+
+
+def _next_stage(stage: str, evidence: Mapping[str, Any]) -> str:
+    if stage == "MONITOR" and evidence.get("rollback"):
+        return "ROLLBACK"
     stages = list(LEARNING_PROMOTION_STAGES)
-    index = stages.index(current["stage"])
-    if current["stage"] == "MONITOR" and evidence.get("rollback"):
-        target = "ROLLBACK"
-    else:
-        target = stages[min(index + 1, stages.index("MONITOR"))]
+    return stages[min(stages.index(stage) + 1, stages.index("MONITOR"))]
+
+
+def _verdict(target: str, evidence: Mapping[str, Any]) -> Optional[bool]:
+    """The stated outcome of a stage that has one. A missing or unclear outcome is not a pass."""
+    key = "passed" if target in _TEST_STAGES else "approved" if target == "HUMAN_APPROVAL" else None
+    if key is None:
+        return None
+    if not isinstance(evidence.get(key), bool):
+        raise ValueError(f"{target} needs an explicit {key}: true or false")
+    return evidence[key]
+
+
+def _require_held_out(current: Mapping[str, Any], evidence: Mapping[str, Any], can_open: Callable[[str], bool]) -> None:
+    """A pattern seen once is not a rule: the comparison uses cases the signal was not drawn from, one of them in another project."""
+    refs = evidence.get("held_out_refs")
+    refs = [str(ref) for ref in refs] if isinstance(refs, list) else []
+    signal = next(entry for entry in load_ledger(current["tenant_id"]).entries(current["tenant_id"]) if entry.id == current["signal_id"])
+    held = {ref: project for ref, project in holding_evidence(current["tenant_id"], refs).items() if can_open(project)}
+    if len(set(refs)) < MIN_HELD_OUT_CASES or set(refs) != set(held) or set(refs) & set(signal.evidence_refs):
+        raise ValueError(f"REGRESSION_COMPARISON needs held_out_refs: at least {MIN_HELD_OUT_CASES} confirmed, non-synthetic cases the signal does not cite")
+    if not set(held.values()) - set(holding_evidence(current["tenant_id"], signal.evidence_refs).values()):
+        raise ValueError("one project is not proof: at least one held-out case must come from another project")
+
+
+def _stage_entry(previous: Optional[Mapping[str, Any]], evidence: Mapping[str, Any], actor: str) -> dict:
+    """What was recorded and by whom. Only MONITOR repeats; its earlier observations stay readable."""
+    entry = {**dict(evidence), "recorded_by": actor}
+    if previous is None:
+        return entry
+    last = {key: value for key, value in previous.items() if key != "earlier"}
+    return {**entry, "earlier": [*previous.get("earlier", []), last]}
+
+
+def advance_promotion(*, tenant_id: str, promotion_id: str, evidence: Mapping[str, Any], actor: str, actor_is_approver: bool,
+                      can_open: Callable[[str], bool]) -> dict:
+    """Move one stage forward. Every stage needs evidence, a test needs an explicit pass on held-out
+    cases, and approving, promoting and revoking need an approver. A failed test ends the promotion."""
+    current = get_promotion(tenant_id=tenant_id, promotion_id=promotion_id)
+    if current["status"] not in {"IN_PROGRESS", "AWAITING_HUMAN_APPROVAL"} and current["stage"] not in {"VERSIONED_PROMOTION", "MONITOR"}:
+        raise ProjectConflictError(f"promotion is {current['status']}")
     if not evidence:
         raise ValueError("each promotion stage needs evidence")
-    status = "IN_PROGRESS"
-    approved_by = current.get("approved_by")
-    if target in {"SHADOW_TEST", "DIGITAL_TWIN", "REGRESSION_COMPARISON"} and evidence.get("passed") is False:
-        status = "REJECTED"
-    if target == "GOVERNANCE_PROPOSAL":
-        status = "AWAITING_HUMAN_APPROVAL"
-    if target in _HUMAN_STAGES:
-        if not actor_is_approver:
-            raise PermissionError("HUMAN_APPROVAL requires an approver role")
-        approved_by = actor
-    if target == "VERSIONED_PROMOTION":
-        status = "PROMOTED"
-    if target == "MONITOR":
-        status = "PROMOTED"
-    if target == "ROLLBACK":
-        status = "ROLLED_BACK"
-    merged = {**current["evidence"], target: dict(evidence)}
+    target = _next_stage(current["stage"], evidence)
+    if target in _APPROVER_STAGES and not actor_is_approver:
+        raise PermissionError(f"{target} requires an approver role")
+    verdict = _verdict(target, evidence)
+    if target == "REGRESSION_COMPARISON" and verdict:
+        _require_held_out(current, evidence, can_open)
+    status = "REJECTED" if verdict is False else _STAGE_STATUS.get(target, "IN_PROGRESS")
+    approved_by = actor if target == "HUMAN_APPROVAL" and verdict else current.get("approved_by")
+    merged = {**current["evidence"], target: _stage_entry(current["evidence"].get(target), evidence, actor)}
     with transaction(write=True) as db:
-        db.execute(
-            f"UPDATE {table('learning_promotions')} SET stage = ?, status = ?, evidence = ?, approved_by = ?, updated_at = ? WHERE promotion_id = ? AND stage = ?",
-            (target, status, json_param(merged), approved_by, _now(), promotion_id, current["stage"]),
+        cursor = db.execute(
+            f"UPDATE {table('learning_promotions')} SET stage = ?, status = ?, evidence = ?, approved_by = ?, updated_at = ? WHERE promotion_id = ? AND stage = ? AND status = ?",
+            (target, status, json_param(merged), approved_by, _now(), promotion_id, current["stage"], current["status"]),
         )
-        row = db.execute(f"SELECT * FROM {table('learning_promotions')} WHERE promotion_id = ?", (promotion_id,)).fetchone()
-    return _promotion(row)
+        if cursor.rowcount != 1:
+            raise ProjectConflictError("the promotion changed while this was being recorded; read it again")
+    return get_promotion(tenant_id=tenant_id, promotion_id=promotion_id)
 
 
 def collect_project_learning(project_id: str) -> dict[str, Any]:

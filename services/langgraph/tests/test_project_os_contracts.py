@@ -15,6 +15,7 @@ import re
 from pathlib import Path
 
 from services.langgraph.agency.project_os import models as m
+from services.langgraph.agency.project_os import projection as w
 from services.langgraph.agency.project_os.vocabulary import (
     CONTENT_TRANSITIONS,
     MEMORY_AUTHORITY_ORDER,
@@ -40,6 +41,10 @@ T = "2026-10-01T00:00:00+00:00"
 def build_fixture() -> dict:
     metric = m.ObservedMetric(value=0.42, unit="ratio", sample_size=120, evidence_ref="bench:2026-09", status="OBSERVED")
     unknown = m.ObservedMetric(unit="usd", status="UNKNOWN")
+    reading = m.MetricReading(metric_id="acquisition.conversion_rate", kind="MARKETING", label="Conversion rate", unit="ratio",
+                              definition="conversions / eligible sessions", status="MEASURED", value=0.04, window="2026-09-01/2026-09-30",
+                              scope="website", measured_at=T, sources=("ga4:export-11",), evidence_refs=("evidence:msr-1",),
+                              attribution_limits="Last click only.")
     samples = {
         "ProjectWorkspaceV2": m.ProjectWorkspaceV2(project_id="p1", tenant_id="t1", slug="acme-launch", display_name="Acme Launch",
                                                    lifecycle_state="ACTIVE", brand_name="Acme", manifest_hash=H, created_by="u1", created_at=T, updated_at=T),
@@ -53,6 +58,13 @@ def build_fixture() -> dict:
                                        subject_ref="project:p1", payload={"slug": "acme-launch"}, created_at=T),
         "StorageObject": m.StorageObject(object_id="o1", tenant_id="t1", project_id="p1", backend="LOCAL", storage_uri=f"local://t1/p1/{H}",
                                          content_hash=H, byte_size=12, mime_type="text/plain", status="PRESENT", created_at=T, verified_at=T),
+        "WorkspaceArtifact": w.WorkspaceArtifact(
+            artifact_id="a1", artifact_key="foundry-logo-mark", artifact_type="media_asset", subtype="logo", version=2, version_ref="a1:v2",
+            folder="04_brand", path="04_brand/logo-mark.svg", mime_type="image/svg+xml", content_hash=H, dependency_refs=["a0"],
+            provenance_ref="vnexus:gv-1", status="draft", validation="NOT_RECORDED", approval="none", rights="RIGHTS_MISSING",
+            disk_state="OUT_OF_DATE", deliverable=False, blocked_by=["NOT_APPROVED", "RIGHTS_MISSING"]),
+        "MaterializeReport": w.MaterializeReport(written=2, unchanged=1, removed=0, edits_kept=["21_archive/edited-aaaaaaaaaaaa-logo-mark.svg"],
+                                                 skipped=[w.SkippedArtifact(artifact_key="foundry-note", reason="SECRET_SUSPECTED")]),
         "ArtifactMetadataV2": m.ArtifactMetadataV2(artifact_id="a1", project_id="p1", artifact_key="hero-ig", artifact_type="media_asset",
                                                    owner_department="creative", media_type="image", mime_type="image/png", channel="instagram",
                                                    dimensions="1080x1350", version=1, version_ref="a1:v1", master_artifact_id="a0", variant_of="a0",
@@ -101,7 +113,7 @@ def build_fixture() -> dict:
             timezone="America/New_York", calendar_id="cal1", slot_id="s1", content_item_id="ci1", title="Fresh", kind="social_post", channel="linkedin",
             item_state="SCHEDULED", scheduled_version=1, current_version=1, approved_version=1, approval_ref="content-approval:ci1:v1:u2", artifact_ref="a1:v1",
             dependencies=(m.CalendarDependency(artifact_id="a0", version_ref="a0:v2", status="invalidated", relationship="hard"),),
-            readiness="BLOCKED", readiness_reasons=("DEPENDENCY_INVALIDATED:a0",), publication_mode="DRY_RUN"),
+            readiness="BLOCKED", readiness_reasons=("DEPENDENCY_INVALIDATED:a0",), warnings=("CHANNEL_RULES_UNKNOWN:facebook",), publication_mode="DRY_RUN"),
         "ScheduleCadence": m.ScheduleCadence(channel="linkedin", kind="social_post", posts_per_week=3),
         "PublicationAttempt": m.PublicationAttempt(attempt_id="pa1", tenant_id="t1", project_id="p1", job_id="j1", content_item_id="ci1", provider="dry-run",
                                                    mode="DRY_RUN", state="VERIFIED", request_hash=H, idempotency_key="k", external_ref="dryrun:x",
@@ -109,6 +121,8 @@ def build_fixture() -> dict:
         "ChannelEligibility": m.ChannelEligibility(channel="linkedin", eligible=False, requirements=(
             m.LiveRequirement(requirement="CONSENT", met=True, detail="public channel"),
             m.LiveRequirement(requirement="PROVIDER", met=False, detail="no reviewed live provider installed"))),
+        "PublishedPost": m.PublishedPost(attempt_id="pa1", content_item_id="ci1", title="Fresh", channel="linkedin", mode="LIVE", state="VERIFIED",
+                                         public=True, error="WITHDRAWAL_STILL_PUBLIC", withdraw_block="REMOVAL_NOT_SUPPORTED", updated_at=T),
         "PublicationReceipt": m.PublicationReceipt(receipt_id="rc1", attempt_id="pa1", tenant_id="t1", project_id="p1", kind="observation",
                                                    payload={"matches": True}, receipt_hash=H, created_at=T),
         "MemoryRecord": m.MemoryRecord(memory_id="mem1", tenant_id="t1", project_id="p1", scope="M1_BRAND_CANON", authority="BRAND_CANON", subject_key="brand.tagline",
@@ -123,6 +137,11 @@ def build_fixture() -> dict:
         "GrowthExperiment": m.GrowthExperiment(experiment_id="x1", tenant_id="t1", project_id="p1", hypothesis="h", target_metric="ctr", segment="all",
                                                intervention="i", sample_requirement=1000, status="CONCLUDED", observed_result={"lift": 0.1},
                                                decision="INCONCLUSIVE", created_at=T, updated_at=T),
+        "MetricReading": reading,
+        "ImprovementCandidate": m.ImprovementCandidate(
+            candidate_id="worsened-1", project_id="p1", kind="CAMPAIGN_REVISION", status="ACCEPTED", proposed_by="rule:worsened",
+            statement="Conversion rate fell.", limits="No cause is shown.", evidence_refs=("evidence:msr-1",), basis=(reading,),
+            next_step="Draft a campaign revision.", content_hash=H, reviewed_by="u2", review_reason="Checked"),
         "BrandDriftReport": m.BrandDriftReport(project_id="p1", tenant_id="t1", refresh_candidates=("a1",), not_evaluated=("logo_misuse",), report_hash=H,
                                                findings=(m.BrandDriftFinding(category="colors", severity="warning", artifact_id="a1", detail="off palette", evidence=("#ff0000",)),)),
         "ReproducibilityRecord": m.ReproducibilityRecord(subject_ref="freevideoforge:r1", source_hashes=(H,), schema_version="1.0.0", provider="freevideoforge",

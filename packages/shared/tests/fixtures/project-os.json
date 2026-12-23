@@ -148,7 +148,10 @@
     "slot_id": "s1",
     "status": "PENDING",
     "timezone": "America/New_York",
-    "title": "Fresh"
+    "title": "Fresh",
+    "warnings": [
+      "CHANNEL_RULES_UNKNOWN:facebook"
+    ]
   },
   "ChangePreview": {
     "affected": [
@@ -367,6 +370,45 @@
     "tenant_id": "t1",
     "updated_at": "2026-10-01T00:00:00+00:00"
   },
+  "ImprovementCandidate": {
+    "basis": [
+      {
+        "attribution_limits": "Last click only.",
+        "definition": "conversions / eligible sessions",
+        "evidence_refs": [
+          "evidence:msr-1"
+        ],
+        "kind": "MARKETING",
+        "label": "Conversion rate",
+        "measured_at": "2026-10-01T00:00:00+00:00",
+        "metric_id": "acquisition.conversion_rate",
+        "reason": null,
+        "scope": "website",
+        "sources": [
+          "ga4:export-11"
+        ],
+        "status": "MEASURED",
+        "unit": "ratio",
+        "value": 0.04,
+        "window": "2026-09-01/2026-09-30"
+      }
+    ],
+    "candidate_id": "worsened-1",
+    "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "evidence_refs": [
+      "evidence:msr-1"
+    ],
+    "kind": "CAMPAIGN_REVISION",
+    "learning_signal_id": null,
+    "limits": "No cause is shown.",
+    "next_step": "Draft a campaign revision.",
+    "project_id": "p1",
+    "proposed_by": "rule:worsened",
+    "review_reason": "Checked",
+    "reviewed_by": "u2",
+    "statement": "Conversion rate fell.",
+    "status": "ACCEPTED"
+  },
   "KnowledgeCapsuleMeta": {
     "claims": [
       {
@@ -393,6 +435,20 @@
     "tenant_id": "t1",
     "updated_at": "2026-10-01T00:00:00+00:00"
   },
+  "MaterializeReport": {
+    "edits_kept": [
+      "21_archive/edited-aaaaaaaaaaaa-logo-mark.svg"
+    ],
+    "removed": 0,
+    "skipped": [
+      {
+        "artifact_key": "foundry-note",
+        "reason": "SECRET_SUSPECTED"
+      }
+    ],
+    "unchanged": 1,
+    "written": 2
+  },
   "MemoryRecord": {
     "authority": "BRAND_CANON",
     "body": {
@@ -413,6 +469,26 @@
     "supersedes": null,
     "tenant_id": "t1",
     "thread_id": null
+  },
+  "MetricReading": {
+    "attribution_limits": "Last click only.",
+    "definition": "conversions / eligible sessions",
+    "evidence_refs": [
+      "evidence:msr-1"
+    ],
+    "kind": "MARKETING",
+    "label": "Conversion rate",
+    "measured_at": "2026-10-01T00:00:00+00:00",
+    "metric_id": "acquisition.conversion_rate",
+    "reason": null,
+    "scope": "website",
+    "sources": [
+      "ga4:export-11"
+    ],
+    "status": "MEASURED",
+    "unit": "ratio",
+    "value": 0.04,
+    "window": "2026-09-01/2026-09-30"
   },
   "ProjectEvent": {
     "actor": "u1",
@@ -560,6 +636,18 @@
     "receipt_id": "rc1",
     "tenant_id": "t1"
   },
+  "PublishedPost": {
+    "attempt_id": "pa1",
+    "channel": "linkedin",
+    "content_item_id": "ci1",
+    "error": "WITHDRAWAL_STILL_PUBLIC",
+    "mode": "LIVE",
+    "public": true,
+    "state": "VERIFIED",
+    "title": "Fresh",
+    "updated_at": "2026-10-01T00:00:00+00:00",
+    "withdraw_block": "REMOVAL_NOT_SUPPORTED"
+  },
   "ReproducibilityRecord": {
     "environment_signature": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "execution_args_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -675,5 +763,32 @@
     "storage_uri": "local://t1/p1/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "tenant_id": "t1",
     "verified_at": "2026-10-01T00:00:00+00:00"
+  },
+  "WorkspaceArtifact": {
+    "approval": "none",
+    "approval_id": null,
+    "artifact_id": "a1",
+    "artifact_key": "foundry-logo-mark",
+    "artifact_type": "media_asset",
+    "blocked_by": [
+      "NOT_APPROVED",
+      "RIGHTS_MISSING"
+    ],
+    "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "deliverable": false,
+    "dependency_refs": [
+      "a0"
+    ],
+    "disk_state": "OUT_OF_DATE",
+    "folder": "04_brand",
+    "mime_type": "image/svg+xml",
+    "path": "04_brand/logo-mark.svg",
+    "provenance_ref": "vnexus:gv-1",
+    "rights": "RIGHTS_MISSING",
+    "status": "draft",
+    "subtype": "logo",
+    "validation": "NOT_RECORDED",
+    "version": 2,
+    "version_ref": "a1:v2"
   }
 }

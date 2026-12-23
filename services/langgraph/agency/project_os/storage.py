@@ -161,6 +161,26 @@ class R2StorageAdapter:
         }
 
 
+def assert_scoped(storage_uri: str | None, *, tenant_id: str, project_id: str) -> str:
+    """The URI, when it names bytes of exactly this tenant and project. A row that points elsewhere is refused."""
+    scheme, separator, rest = str(storage_uri or "").partition("://")
+    parts = rest.split("/")
+    if not separator or not scheme or len(parts) != 3:
+        raise StorageIntegrityError("the artifact has no bytes in project storage")
+    if parts[:2] != [tenant_id, project_id]:
+        raise StorageIntegrityError("the stored location belongs to another project")
+    return str(storage_uri)
+
+
+def scoped_bytes(adapter: StorageAdapter, storage_uri: str | None, *, tenant_id: str, project_id: str) -> bytes:
+    """Hash-verified bytes of this tenant's project only."""
+    uri = assert_scoped(storage_uri, tenant_id=tenant_id, project_id=project_id)
+    try:
+        return adapter.get_bytes(uri)
+    except FileNotFoundError as exc:
+        raise StorageIntegrityError("the stored bytes are missing") from exc
+
+
 def object_storage_backend() -> StorageBackend:
     value = (os.environ.get("AMC_OBJECT_STORAGE_BACKEND") or "local").strip().upper()
     try:

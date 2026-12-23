@@ -138,7 +138,6 @@ def test_losing_eligibility_does_not_hide_what_was_already_sent(monkeypatch):
     ("social_post", "linkedin", {"hook": "a" * 3001}, "CHANNEL_LIMIT:linkedin:post:3001>3000"),
     ("reel", "instagram", {"caption": "a" * 2201}, "CHANNEL_LIMIT:instagram:caption:2201>2200"),
     ("short_video", "youtube", {"title": "a" * 101}, "CHANNEL_LIMIT:youtube:title:101>100"),
-    ("email", "email", {"subject": "a" * 61}, "CHANNEL_LIMIT:email:subject:61>60"),
 ])
 def test_text_over_a_channel_limit_is_reported(kind, channel, draft, reason):
     assert distribution.content_problems(channel, kind, {"draft": draft}, live=False) == [reason]
@@ -147,7 +146,8 @@ def test_text_over_a_channel_limit_is_reported(kind, channel, draft, reason):
 @pytest.mark.parametrize("kind, channel, draft", [
     ("social_post", "x", {"hook": "a" * 279}),
     ("thread", "x", {"hook_post": "a" * 280, "closing_post": "b" * 280}),
-    ("article", "linkedin", {"lede": "a" * 9000}),
+    ("article", "web", {"lede": "a" * 9000}),
+    ("email", "email", {"subject": "a" * 61}),
     ("reel", "instagram", {"cold_open": "a" * 9000, "caption": "short"}),
     ("social_post", "x", {"hook": "https://example.com/" + "p" * 400}),
 ])

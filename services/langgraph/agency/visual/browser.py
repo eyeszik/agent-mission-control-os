@@ -395,14 +395,25 @@ def _run(spec: dict, out_dir: Path, timeout_s: int) -> dict:
                 "command": cmd, "output_files": copied}
 
 
+def _runner_error(run: dict) -> list[str]:
+    """The runner's own first error line, without host paths, so a failed render says why and not only that it exited."""
+    lines = [line.strip() for line in run.get("stderr_tail", "").splitlines() if line.strip()]
+    if run["exit_code"] == 0 or not lines:
+        return []
+    return ["RUNNER_ERROR:" + re.sub(r"(?<![\w.])/[^\s:'\")]+", "<path>", lines[0])[:200]]
+
+
+def _exit_findings(run: dict) -> list[str]:
+    """What every browser mode reports when the runner did not exit cleanly: the exit code and its cause."""
+    return [] if run["exit_code"] == 0 else [f"BROWSER_EXIT:{run['exit_code']}", *_runner_error(run)]
+
+
 def capture_webgl(*, vertex: str, fragment: str, width: int, height: int, uniforms: Optional[dict] = None,
                   out_dir: Path, timeout_s: int = 120) -> dict:
     run = _run({"mode": "webgl", "vertex": vertex, "fragment": fragment, "width": width, "height": height,
                 "uniforms": uniforms or {}}, out_dir, timeout_s)
     w = run["result"].get("webgl") or {}
-    findings = []
-    if run["exit_code"] != 0:
-        findings.append(f"BROWSER_EXIT:{run['exit_code']}")
+    findings = _exit_findings(run)
     if w.get("error"):
         findings.append(w["error"])
     compile_ok = bool(w.get("compile", {}).get("vertex", {}).get("ok")) and bool(w.get("compile", {}).get("fragment", {}).get("ok"))
@@ -428,9 +439,7 @@ def capture_webgl(*, vertex: str, fragment: str, width: int, height: int, unifor
 def capture_svg_sizes(svg: str, *, sizes: Iterable[int] = (32, 128, 512), out_dir: Path, timeout_s: int = 120) -> dict:
     requested = list(sizes)
     run = _run({"mode": "svg", "svg": svg, "sizes": requested}, out_dir, timeout_s)
-    findings = []
-    if run["exit_code"] != 0:
-        findings.append(f"BROWSER_EXIT:{run['exit_code']}")
+    findings = _exit_findings(run)
     observations = run["result"].get("sizes", [])
     for s in observations:
         if not s.get("complete") or s.get("error"):
@@ -459,17 +468,10 @@ def measure_svg_text(elements: list[dict], *, width: int, height: int, margin: f
     boxes, outside, overlaps = measured.get("boxes"), measured.get("outside"), measured.get("overlaps")
     if (run["exit_code"] != 0 or run["result"].get("blocked_requests") or not isinstance(boxes, list)
             or len(boxes) != len(elements) or not isinstance(outside, list) or not isinstance(overlaps, list)):
-        return {"status": "NOT_RUN", "reason": "isolated browser text measurement unavailable or invalid"}
+        return {"status": "NOT_RUN", "reason": ": ".join(
+            ["isolated browser text measurement unavailable or invalid", *_exit_findings(run)])}
     return {"status": "MEASURED", "boxes": boxes, "outside": outside, "overlaps": overlaps,
             "browser_version": run["result"].get("browser_version")}
-
-
-def _runner_error(run: dict) -> list[str]:
-    """The runner's own first error line, without host paths, so a failed render says why and not only that it exited."""
-    lines = [line.strip() for line in run["stderr_tail"].splitlines() if line.strip()]
-    if run["exit_code"] == 0 or not lines:
-        return []
-    return ["RUNNER_ERROR:" + re.sub(r"(?<![\w.])/[^\s:'\")]+", "<path>", lines[0])[:200]]
 
 
 def rasterize_svg(svg: str, *, width: int, height: int, out_dir: Path, timeout_s: int = 120) -> dict:
@@ -477,10 +479,7 @@ def rasterize_svg(svg: str, *, width: int, height: int, out_dir: Path, timeout_s
     run = _run({"mode": "raster", "svg": svg, "width": width, "height": height}, out_dir, timeout_s)
     r = run["result"].get("raster") or {}
     capture = out_dir / "raster.png"
-    findings = []
-    if run["exit_code"] != 0:
-        findings.append(f"BROWSER_EXIT:{run['exit_code']}")
-        findings += _runner_error(run)
+    findings = _exit_findings(run)
     if not r.get("complete"):
         findings.append("SVG_NOT_DECODED")
     if run["result"].get("blocked_requests"):
@@ -498,7 +497,7 @@ def render_svg_frames(frames: list[str], *, width: int, height: int, out_dir: Pa
     files = [str(out_dir / f["file"]) for f, name in zip(got, expected)
              if f.get("complete") and f.get("file") == name and name in run["output_files"]]
     findings = [] if frames and len(got) == len(expected) and len(files) == len(expected) and run["exit_code"] == 0 \
-        else [f"FRAMES_RENDERED:{len(files)}/{len(frames)}"]
+        else [*_exit_findings(run), f"FRAMES_RENDERED:{len(files)}/{len(frames)}"]
     if run["result"].get("blocked_requests"):
         findings.append("REMOTE_REQUEST_ATTEMPTED")
     return {**run, "status": "PASSED" if not findings else "FAILED", "findings": findings, "files": files}
@@ -508,9 +507,7 @@ def render_pdf(html: str, *, width_px: int, height_px: int, out_dir: Path, timeo
     """A vector PDF printed by local Chromium from self-contained HTML (remote requests are blocked)."""
     run = _run({"mode": "pdf", "html": html, "width_px": width_px, "height_px": height_px}, out_dir, timeout_s)
     capture = out_dir / "document.pdf"
-    findings = []
-    if run["exit_code"] != 0:
-        findings.append(f"BROWSER_EXIT:{run['exit_code']}")
+    findings = _exit_findings(run)
     if run["result"].get("blocked_requests"):
         findings.append("REMOTE_REQUEST_ATTEMPTED")
     if "document.pdf" not in run["output_files"] or not capture.read_bytes().startswith(b"%PDF-"):
@@ -531,15 +528,14 @@ def measure_layout(html: str, *, width: int, height: int, out_dir: Path, capture
     With ``capture`` each section is also screenshotted (a raster preview, never the editable source)."""
     run = _run({"mode": "layout", "html": html, "width": width, "height": height, "capture": capture, "min_font_px": min_font_px},
                out_dir, timeout_s)
-    findings = []
-    if run["exit_code"] != 0:
-        findings.append(f"BROWSER_EXIT:{run['exit_code']}")
+    findings = _exit_findings(run)
     if run["result"].get("blocked_requests"):
         findings.append("REMOTE_REQUEST_ATTEMPTED")
     pages = run["result"].get("layout")
     if pages is None:
         findings.append("LAYOUT_NOT_MEASURED")
-    if run["result"].get("error"):
+    if run["result"].get("error"):  # the runner recorded its own fault: do not say it twice
+        findings = [f for f in findings if not f.startswith("RUNNER_ERROR:")]
         findings.append(f"{run['result']['error']}: {str(run['result'].get('message', ''))[:300]}")
     captures = run["result"].get("captures") or {}
     for page_id, reason in sorted((run["result"].get("capture_errors") or {}).items()):
@@ -554,9 +550,7 @@ def run_experience(html: str, scenarios: list[dict], *, out_dir: Path, timeout_s
     """Load a generated interface in local Chromium and execute scripted interaction scenarios."""
     run = _run({"mode": "experience", "html": html, "scenarios": scenarios}, out_dir, timeout_s)
     results = run["result"].get("scenarios") or []
-    findings = []
-    if run["exit_code"] != 0:
-        findings.append(f"BROWSER_EXIT:{run['exit_code']}")
+    findings = _exit_findings(run)
     if len(results) != len(scenarios) or [r.get("id") for r in results] != [s.get("id") for s in scenarios]:
         findings.append(f"SCENARIOS_RUN:{len(results)}/{len(scenarios)}")
     findings += [f"SCENARIO_FAILED:{r['id']}" for r in results if not r["passed"]]

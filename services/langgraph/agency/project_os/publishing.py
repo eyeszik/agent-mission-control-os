@@ -6,7 +6,11 @@ Provider contract: ``prepare → validate → preview → publish → verify`` p
     SPEC → VALIDATED → AUTHORIZED → APPROVED → EXECUTING → READBACK
          → RECONCILED → VERIFIED
 
-with BLOCKED / FAILED / UNCERTAIN as exits. UNCERTAIN means the provider call
+with BLOCKED / FAILED / UNCERTAIN as exits. A verified post can be taken down (``persistence.publication_withdrawal``)::
+
+    VERIFIED → WITHDRAWING → WITHDRAWN | WITHDRAWAL_UNCERTAIN | VERIFIED (still there)
+
+UNCERTAIN means the provider call
 may or may not have happened (timeout, dropped connection); it is resolved by
 *reading back* with the same idempotency key, never by blindly retrying.
 
@@ -64,6 +68,7 @@ class ProviderResult:
 class PublicationProvider(Protocol):
     name: str
     mode: ProviderMode
+    can_remove: bool  # whether ``remove`` can take a post down; absent means no
 
     def prepare(self, request: PublicationRequest) -> dict[str, Any]: ...
 
@@ -92,6 +97,7 @@ class DryRunProvider:
 
     name: str = "dry-run"
     mode: ProviderMode = ProviderMode.DRY_RUN
+    can_remove: bool = True
     max_body_chars: int = 20_000
     ledger: MutableMapping[str, ProviderResult] = field(default_factory=dict)
 

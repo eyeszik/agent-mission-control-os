@@ -19,6 +19,7 @@ import hashlib
 import json
 import re
 import shutil
+import uuid
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -137,9 +138,13 @@ def manifest_hash(manifest: ProjectManifest) -> str:
 
 def _write_bytes_atomic(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.tmp")
-    tmp.write_bytes(data)
-    tmp.replace(path)
+    # A private temp name per writer, so two people materializing at once cannot move each other's file away.
+    tmp = path.with_name(f".{uuid.uuid4().hex}.tmp")
+    try:
+        tmp.write_bytes(data)
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def materialize_manifest(root: Path, manifest: ProjectManifest) -> dict[str, str]:
