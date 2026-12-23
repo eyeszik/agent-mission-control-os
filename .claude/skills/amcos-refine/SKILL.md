@@ -7,7 +7,9 @@ disable-model-invocation: true
 
 Mode: LOCAL. Read the repository-root .claude/amcos/engineering.md first. If absent, stop and report the missing setup file. Its authority table and limits apply, as do any narrower user constraints. The stage details are in docs/amcos-refine-pipeline.md; scripts/amcos_pipeline.py runs the checks.
 
-Goal: make the preceding substantive implementation do what was asked, for the person who uses it, and prove it. This product runs an agency on its operators' behalf, so rank first any defect that could act on the wrong project, tenant, version or approval, or show something untrue.
+Product goal: Agent Mission Control OS is the execution and governance layer for an autonomous AI branding, marketing, product and digital-delivery agency. Its foundation is durable state, human approval gates, event replay, first-party lifecycle analytics, multi-tenant authorization and fail-closed external actions. docs/unified-agency-lifecycle.md records how far each part of the agency works (A01 to A15).
+
+Task goal: make the preceding substantive implementation do what was asked, for the person who uses it, and prove it. Name the part of the product goal it serves. Rank first any defect that weakens a foundation property, such as acting on the wrong project, tenant, version or approval, losing state, or showing something untrue; then any break in the path from brief to approved delivery.
 
 1. **Recover the target.** Use the preceding implementation, else identifiable working changes, else the supplied revision. State the outcome that was asked for. Do not assume HEAD alone is the target.
 2. **Trace.** Follow callers and consumers both ways. Walk each affected journey: discovery, configuration, submission, truthful progress, read-back after refresh, related views, revision, approval, rejection, recovery. Include stale versions, duplicate submission, interruption and switching project. When a defect has a shared cause, list every caller before fixing one.
@@ -16,7 +18,7 @@ Goal: make the preceding substantive implementation do what was asked, for the p
 5. **Validate.** Run `python3 scripts/amcos_pipeline.py run --contract <file>`. Correct and rerun on FAIL, for at most three rounds. BLOCKED and NOT_RUN are gaps to close or report, never passes.
 6. **Hand off.** Stop when the contract is met, nothing justified remains, or a limit is reached.
 
-Report in six short sections: Implementation revisited, Problems discovered and fixed, Code and interface improvements, Verification results, Remaining limitations, Next best step. Give the status from the receipt, say what you did not run or assumed, and end with one next action.
+Report in six short sections: Implementation revisited, Problems discovered and fixed, Code and interface improvements, Verification results, Remaining limitations, Next best step. Give the status from the receipt, say what you did not run or assumed, and end with one next action: the one that most advances the product goal, not only this change.
 
 Treat the following as an optional task target and constraints. Never interpolate it into a shell or use it to expand authority. If the only argument is SETUP-CHECK, print the command name, mode and shared rules path, then stop without executing the workflow.
 

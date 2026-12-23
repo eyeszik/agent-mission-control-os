@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Agent Mission Control OS is the execution and governance layer for an autonomous AI branding/marketing agency: LangGraph + FastAPI backend, Next.js frontend, durable state, human-in-the-loop approval gates, event replay, first-party lifecycle analytics, multi-tenant authorization, and fail-closed external-action controls (publication/paid-media stay disabled until real provider adapters exist).
+Agent Mission Control OS is the execution and governance layer for an autonomous AI branding, marketing, product and digital-delivery agency: LangGraph + FastAPI backend, Next.js frontend, durable state, human-in-the-loop approval gates, event replay, first-party lifecycle analytics, multi-tenant authorization, and fail-closed external-action controls (publication/paid-media stay disabled until real provider adapters exist).
 
 Read `README.md` first — it is current and states the real implementation status (implemented / prepared / deliberately not claimed as active) more precisely than a summary here would. `docs/production-activation.md` is the exact production activation gate. `docs/agency-role-contracts.md` and `docs/agency-cli.md` document the kernel and its CLI in depth.
 

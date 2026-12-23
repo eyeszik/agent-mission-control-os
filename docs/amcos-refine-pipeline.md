@@ -4,10 +4,25 @@ How a change to this repository is made and proven. The prompt is
 `.claude/skills/amcos-refine/SKILL.md`, the rules are `.claude/amcos/engineering.md`, and the code
 that checks the result is `scripts/amcos_pipeline.py`.
 
-Mission Control OS acts for its operators: it plans campaigns, asks for approvals and prepares
-releases. A defect that acts on the wrong project or reports something untrue costs more than a
-crash. So the pipeline answers one question: **does this change remove the defect, and how do we
-know?**
+## The goal it serves
+
+Agent Mission Control OS is the execution and governance layer for an autonomous AI branding,
+marketing, product and digital-delivery agency. This pipeline is not part of that product. It is how
+changes to the product are proven, so that each one keeps the foundation intact:
+
+| Foundation | A change must never | How the pipeline helps |
+|---|---|---|
+| Durable state | lose or mix up stored work | each check starts from an empty database; persistence tests are selected by module |
+| Human approval gates | release or act without the exact approval | the gates run for every change; engineering approval is kept separate from product approval |
+| Event replay and lifecycle analytics | record something that did not happen | affected backend tests; a skipped check is never reported as a pass |
+| Multi-tenant authorization | show or use another tenant's or project's work | the authorization gate runs for every change; browser checks cover switching project |
+| Fail-closed external actions | publish, spend or send | the readiness gate runs for every change; checks receive no credentials |
+
+Progress on the agency itself, from intake (A01) to CI evidence (A15), is recorded in
+`docs/unified-agency-lifecycle.md`. `VERIFIED_COMPLETE` here says one change is proven. It says
+nothing about how complete the agency is.
+
+The pipeline answers one question: **does this change remove the defect, and how do we know?**
 
 ## Stages
 
