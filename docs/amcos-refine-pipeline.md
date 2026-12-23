@@ -84,8 +84,8 @@ only the new test file. For `playwright` it is a second server built from the ba
 
 | Changed | Checks |
 |---|---|
-| anything | `git diff --check`, `make gates` |
-| Python | byte-compile, and every backend test file that names a changed module |
+| anything | `git diff --check`, `make gates`, and the backend test that scans the whole repository |
+| Python | byte-compile, and every backend test file that names a changed module or script |
 | `packages/` | package build, tests and typecheck, then the web checks |
 | `apps/web/` | package build, web typecheck, tests and build |
 | a browser spec | that spec |

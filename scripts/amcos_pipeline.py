@@ -36,6 +36,8 @@ SCHEMA = "amcos-pipeline/v1"
 OUT = ".amc-pipeline"  # gitignored: receipt.json, logs and junit files
 CONCURRENCY = 2
 MAX_ROUNDS = 3
+# Reads the whole repository, so no search for a module name finds it. Runs for every change.
+REPOSITORY_WIDE = ("services/langgraph/tests/test_m0_truthful_records.py",)
 PART_SECONDS = 100  # recorded test time per backend part, so one stop or timeout loses little
 PASS, FAIL, BLOCKED, NOT_RUN = "PASS", "FAIL", "BLOCKED", "NOT_RUN"
 # Written by `next build`, so they are left out of the content hash and reported for cleanup.
@@ -178,11 +180,11 @@ def related_tests(root: Path, changed: list[str]) -> tuple[list[str], list[str]]
     This is a text match, so it is a lower bound: hosted CI still runs the whole suite.
     """
     tests = {p.relative_to(root).as_posix(): p.read_text() for p in (root / "services/langgraph/tests").rglob("test_*.py")}
-    picked, unnamed = {c for c in changed if c in tests}, []
+    picked, unnamed = {t for t in (*changed, *REPOSITORY_WIDE) if t in tests}, []
     for path in changed:
-        if not re.match(r"services/langgraph/(?!tests/).*\.py$", path):
+        if not re.match(r"(services/langgraph/(?!tests/)|scripts/).*\.py$", path):
             continue
-        *package, module = path.removeprefix("services/langgraph/").removesuffix("/__init__.py").removesuffix(".py").split("/")
+        *package, module = path.removeprefix("services/langgraph/").removeprefix("scripts/").removesuffix("/__init__.py").removesuffix(".py").split("/")
         dotted = r"\.".join(map(re.escape, [*package, module]))
         parent = r"\.".join(map(re.escape, package))
         named = re.compile(rf"\b{dotted}\b" + (rf"|\b{parent} import [^\n]*\b{re.escape(module)}\b" if package else ""))
@@ -225,7 +227,7 @@ def build_plan(root: Path, base: str, tree: str) -> tuple[list[Check], list[Resu
     for part, files in enumerate(balance(root, tests), start=1):
         if files:
             argv = test_argv(root, "pytest", " ".join(files), None, junit_path(root, f"backend-{part}"))
-            plan.append(Check(f"backend-{part}", argv, f"{len(files)} test files name a changed module", timeout=1200, junit="pytest"))
+            plan.append(Check(f"backend-{part}", argv, f"{len(files)} test files name a changed module or scan the repository", timeout=1200, junit="pytest"))
     gaps = [Result(f"untested:{p}", NOT_RUN, "no backend test names this module") for p in unnamed]
     return plan + browser_checks(root, changed, gaps), gaps
 

@@ -222,6 +222,14 @@ def test_slow_test_files_are_split_by_recorded_time(repo):
     assert ap.balance(repo, ["a", "b", "c"]) == [["a"], ["b"], ["c"], []]
 
 
+def test_scripts_and_repository_wide_tests_are_selected(repo):
+    put(repo, ap.REPOSITORY_WIDE[0], "def test_scan():\n    pass\n")
+    put(repo, "services/langgraph/tests/test_tool.py", "import tool\n")
+    picked, unnamed = ap.related_tests(repo, ["scripts/tool.py", "scripts/lonely.py", "README.md"])
+    assert picked == [ap.REPOSITORY_WIDE[0], "services/langgraph/tests/test_tool.py"]
+    assert unnamed == ["scripts/lonely.py"]
+
+
 def test_the_plan_names_its_gaps(repo):
     put(repo, "services/langgraph/agency/orphan.py", "X = 1\n")
     put(repo, "apps/web/components/A.tsx", "export const a = 1;\n")

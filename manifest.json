@@ -4,7 +4,7 @@
   "files": [
     {
       "path": ".env.example",
-      "git_blob_sha": "ef99b61dc085019ce8c72d104236f1265ca0948c"
+      "git_blob_sha": "e8651c40129dbbb2c63ce8b2bb27e2108ef14007"
     },
     {
       "path": ".github/scripts/annotate-junit-failures.py",
