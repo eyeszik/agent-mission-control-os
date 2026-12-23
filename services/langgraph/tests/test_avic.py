@@ -898,8 +898,21 @@ def _sandbox_threads(own_ns: str) -> int:
     return max(counts.values(), default=0)
 
 
+def _raster_run(out_dir: Path) -> dict:
+    return _render('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="200" height="200"/></svg>',
+                   400, 400, out_dir)
+
+
+def _experience_run(out_dir: Path) -> dict:
+    """The heaviest browser mode: scripted scenarios, each captured."""
+    from services.langgraph.agency.visual.browser import run_experience
+
+    return run_experience("<!doctype html><p>x</p>", [{"id": f"s{i}", "steps": [], "capture": True} for i in range(6)], out_dir=out_dir)
+
+
 @NEEDS_BROWSER
-def test_a_render_stays_far_below_the_sandbox_thread_limit(tmp_path):
+@pytest.mark.parametrize("run", [_raster_run, _experience_run])
+def test_a_render_stays_far_below_the_sandbox_thread_limit(run, tmp_path):
     """Regression witness: a render peaked at ~125 threads against a limit of 128, so CI failed now and then with
     "Target crashed". Root is exempt from the limit; measuring the headroom catches it on any host."""
     from services.langgraph.agency.ucpo.sandbox import LIMITS
@@ -913,8 +926,7 @@ def test_a_render_stays_far_below_the_sandbox_thread_limit(tmp_path):
     watcher = threading.Thread(target=watch)
     watcher.start()
     try:
-        r = _render('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="200" height="200"/></svg>',
-                    400, 400, tmp_path)
+        r = run(tmp_path)
     finally:
         done.set()
         watcher.join()
@@ -938,3 +950,58 @@ def test_a_crashed_render_reports_its_cause_without_host_paths(root, tmp_path, m
     assert "RENDER_FAILED:BROWSER_EXIT:1" in out["reasons"]
     assert "RENDER_FAILED:RUNNER_ERROR:browserContext.newPage: Target crashed at <path>:327" in out["reasons"]
     assert "/home/" not in json.dumps(out)
+
+
+BROWSER_MODES = {
+    "raster": lambda b, d: b.rasterize_svg("<svg/>", width=9, height=9, out_dir=d)["findings"],
+    "sizes": lambda b, d: b.capture_svg_sizes("<svg/>", out_dir=d)["findings"],
+    "webgl": lambda b, d: b.capture_webgl(vertex="", fragment="", width=9, height=9, out_dir=d)["findings"],
+    "frames": lambda b, d: b.render_svg_frames(["<svg/>"], width=9, height=9, out_dir=d)["findings"],
+    "pdf": lambda b, d: b.render_pdf("", width_px=9, height_px=9, out_dir=d)["findings"],
+    "layout": lambda b, d: b.measure_layout("", width=9, height=9, out_dir=d)["findings"],
+    "experience": lambda b, d: b.run_experience("", [{"id": "a"}], out_dir=d)["findings"],
+    "text": lambda b, d: [b.measure_svg_text([{"text": "a"}], width=9, height=9, margin=0.1, out_dir=d)["reason"]],
+}
+
+
+@pytest.mark.parametrize("mode", sorted(BROWSER_MODES))
+def test_every_browser_mode_says_why_it_crashed(mode, tmp_path, monkeypatch):
+    from services.langgraph.agency.visual import browser
+
+    monkeypatch.setattr(browser, "_run", lambda *_a, **_k: {
+        "exit_code": 1, "stderr_tail": "page.goto: Target crashed at /home/someone/x.cjs:1\n", "result": {}, "output_files": []})
+    told = " ".join(BROWSER_MODES[mode](browser, tmp_path))
+    assert "BROWSER_EXIT:1" in told and "RUNNER_ERROR:page.goto: Target crashed at <path>:1" in told
+    assert "/home/" not in told
+
+
+def test_a_layout_crash_reported_by_the_runner_is_not_repeated(tmp_path, monkeypatch):
+    from services.langgraph.agency.visual import browser
+
+    monkeypatch.setattr(browser, "_run", lambda *_a, **_k: {
+        "exit_code": 1, "stderr_tail": "Error: gone", "result": {"error": "RUNNER_FAILED", "message": "gone"}, "output_files": []})
+    findings = browser.measure_layout("", width=9, height=9, out_dir=tmp_path)["findings"]
+    assert findings == ["BROWSER_EXIT:1", "LAYOUT_NOT_MEASURED", "RUNNER_FAILED: gone"]
+
+
+def test_a_first_compile_that_fails_its_checks_names_them(root, tmp_path, monkeypatch):
+    """The UI prints ``reasons``; without them a first rejection read "REJECTED: " and nothing else."""
+    from services.langgraph.agency.avic import service
+    from services.langgraph.agency.project_os.storage import LocalStorageAdapter
+
+    produce = service._produce
+
+    def failing(*args, **kwargs):
+        scene, text, _png, report, repairs, metrics = produce(*args, **kwargs)
+        check = report.checks[0].model_copy(update={"result": type(report.checks[0].result).FAIL})
+        report = report.model_copy(update={"checks": (check, *report.checks[1:])})
+        return scene, text, b"rendered", report, repairs, {**metrics, "renderer_findings": []}
+
+    monkeypatch.setattr(service, "_produce", failing)
+    monkeypatch.setattr(render, "renderer_state", lambda: (CapabilityState.BLOCKED, ["not needed here"], None))
+    _tenant, pid, alice = _project(root)
+    out = service.compile_asset(alice, pid, _req(), brand=profiles.psem_brand(), style_profile=PROFILE,
+                                adapter=LocalStorageAdapter(root), work_dir=tmp_path)
+    first = out["evaluation"]["checks"][0]["check"]
+    assert out["status"] == "REJECTED" and out["artifacts"]
+    assert f"{first}:FAIL" in out["reasons"]

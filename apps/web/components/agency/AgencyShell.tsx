@@ -68,6 +68,15 @@ function useResolvedTheme(theme: Theme): 'light' | 'dark' {
   return theme === 'system' ? (systemLight ? 'light' : 'dark') : theme;
 }
 
+/**
+ * Sections whose selections, previews and drafts belong to the selected project. They remount when it
+ * changes, so nothing prepared for one project can be submitted to another. Projects is not listed:
+ * creating a project selects it, and the "Created" message must survive that.
+ */
+const PROJECT_SECTIONS: ReadonlySet<AgencySection> = new Set<AgencySection>([
+  'missions', 'council', 'framework', 'websites', 'visuals', 'methods', 'deliverables', 'integrations', 'settings',
+]);
+
 function View({ section }: { section: AgencySection }) {
   switch (section) {
     case 'overview': return <OverviewView />;
@@ -179,6 +188,7 @@ export function AgencyShell({ initialSection }: { initialSection?: AgencySection
   const setNavOpen = useAgencyStore((s) => s.setNavOpen);
   const setPaletteOpen = useAgencyStore((s) => s.setPaletteOpen);
   const inspected = useAgencyStore((s) => s.inspected);
+  const viewKey = PROJECT_SECTIONS.has(section) ? `${section}:${projectId ?? ''}` : section;
   useEffect(() => { if (initialSection) setSection(initialSection); }, [initialSection, setSection]);
 
   const me = useLoad(getMe, []);
@@ -284,7 +294,7 @@ export function AgencyShell({ initialSection }: { initialSection?: AgencySection
           <div className="flex min-w-0 flex-1">
             <main id="agency-main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
               <h1 className="sr-only">{NAV.find((n) => n.id === section)?.label}</h1>
-              <View section={section} />
+              <View key={viewKey} section={section} />
             </main>
             {inspected && <Inspector />}
           </div>

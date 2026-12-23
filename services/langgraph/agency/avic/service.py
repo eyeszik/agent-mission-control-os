@@ -19,7 +19,7 @@ import json
 import re
 import time
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.agency.foundry.studio import observe, store
@@ -162,6 +162,12 @@ def _render_reasons(metrics: dict) -> list[str]:
     return [f"RENDER_{metrics['renderer_status']}:{finding}" for finding in metrics.get("renderer_findings", [])]
 
 
+def _failure_reasons(metrics: dict, report: EvaluationReport, unmapped: Iterable[str] = ()) -> list[str]:
+    """Why a candidate was not accepted: render faults first, then every check that did not pass."""
+    return (_render_reasons(metrics) + [f"{c.check}:{c.result.value}" for c in report.failures()] +
+            [f"UNMAPPED:{u}" for u in unmapped])
+
+
 def compile_asset(principal: Principal, project_id: str, req: AssetRequirement, *, brand: BrandIR, style_profile: str,
                   adapter: StorageAdapter, work_dir: Path, references: tuple[refmod.ReferenceInput, ...] = (), seed: int = 0,
                   material: Optional[MaterialSpec] = None) -> dict:
@@ -214,9 +220,7 @@ def compile_asset(principal: Principal, project_id: str, req: AssetRequirement, 
     if not passed and get_artifact(_artifact_id(project_id, req.asset_id, "svg")) is not None:
         # Never replace an existing head with a failed candidate: report it and keep the parent.
         return {"status": "REJECTED", "parent_kept": True, "evaluation": report.model_dump(mode="json"), "coverage": coverage,
-                "repairs": repairs, "reasons": _render_reasons(metrics) +
-                [f"{c.check}:{c.result.value}" for c in report.failures()] +
-                [f"UNMAPPED:{u}" for u in coverage["unmapped"]]}
+                "repairs": repairs, "reasons": _failure_reasons(metrics, report, coverage["unmapped"])}
     entries: dict[str, dict] = {}
     entries["intent"] = _put(principal, project_id, req.asset_id, "intent", _json({"requirement": req.model_dump(mode="json"),
                              "intent": intent.model_dump(mode="json"), "coverage": coverage}), adapter=adapter)
@@ -254,7 +258,7 @@ def compile_asset(principal: Principal, project_id: str, req: AssetRequirement, 
     }), adapter=adapter, depends_on=(entries["evaluation"]["artifact_id"],))
     return {"status": status, "asset_id": req.asset_id, "candidate": candidate.model_dump(mode="json"),
             "evaluation": report.model_dump(mode="json"), "coverage": coverage, "repairs": repairs, "metrics": metrics,
-            **({"reasons": _render_reasons(metrics)} if status == "BLOCKED" else {}),
+            **({} if passed else {"reasons": _failure_reasons(metrics, report, coverage["unmapped"])}),
             "artifacts": {k: {f: v[f] for f in ("artifact_id", "version", "action", "sha256", "role", "file")}
                           for k, v in entries.items()}}
 
@@ -331,8 +335,7 @@ def edit_asset(principal: Principal, project_id: str, asset_id: str, *, op: str,
     child, text, png_bytes, report, repairs, metrics = _produce(child, intent, brand, work_dir / f"edit-{child.scene_hash[:12]}",
                                                           parent_svg=parent_svg)
     if not report.passed or png_bytes is None:
-        return {"status": "REJECTED", "reasons": _render_reasons(metrics) + [f"{c.check}:{c.result.value}" for c in report.failures()]
-                or ["NOT_RENDERED"],
+        return {"status": "REJECTED", "reasons": _failure_reasons(metrics, report) or ["NOT_RENDERED"],
                 "evaluation": report.model_dump(mode="json"), "repairs": repairs, "parent_kept": True}
     edit_record = {"op": op, "parent_svg_sha256": heads["svg"], "transformations": [r.model_dump(mode="json") for r in records]}
     try:
@@ -401,8 +404,7 @@ def recompile_asset(principal: Principal, project_id: str, asset_id: str, *, ada
     scene2, text, png_bytes, report, repairs, metrics = _produce(scene, intent, brand, work_dir / f"recompile-{scene.scene_hash[:12]}",
                                                                  stored=stored)
     if not report.passed or png_bytes is None:
-        return {"status": "REJECTED", "reasons": _render_reasons(metrics) + [f"{c.check}:{c.result.value}" for c in report.failures()]
-                or ["NOT_RENDERED"],
+        return {"status": "REJECTED", "reasons": _failure_reasons(metrics, report) or ["NOT_RENDERED"],
                 "evaluation": report.model_dump(mode="json"), "repairs": repairs}
     try:
         e = _commit(principal, project_id, asset_id, intent=intent, scene=scene2, text=text, png_bytes=png_bytes, report=report,

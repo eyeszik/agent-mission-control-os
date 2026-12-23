@@ -14,6 +14,57 @@ const FOUNDATION: { type: string; label: string; hint: string }[] = [
   { type: 'brand_core', label: 'Brand core', hint: 'Voice, colour story and typography direction, as prose.' },
 ];
 
+/** Drafts for one project. Mount with key={projectId}: the text must never outlive the project it was typed for. */
+function FoundationInputs({ projectId, existing, canApprove, onSaved }: {
+  projectId: string; existing: ReadonlySet<string>; canApprove: boolean; onSaved: () => void;
+}) {
+  const [texts, setTexts] = useState<Record<string, string>>({});
+  const [brandName, setBrandName] = useState('');
+  const [palette, setPalette] = useState({ primary: '', secondary: '', surface: '', text: '' });
+  const runner = useRunner();
+  const paletteValid = Object.values(palette).every((v) => HEX.test(v));
+  return (
+    <Card id="foundation" title="Strategy and identity inputs"
+      description="Human-authored inputs the planner builds on. They are stored as project artifacts; the brand canon must be confirmed by an approver.">
+      <div className="grid gap-4 lg:grid-cols-3">
+        {FOUNDATION.map((f) => (
+          <Field key={f.type} label={f.label} hint={existing.has(f.type) ? 'Already recorded (a new save makes a new artifact).' : f.hint} htmlFor={`f-${f.type}`}>
+            <textarea id={`f-${f.type}`} rows={4} maxLength={5000} value={texts[f.type] ?? ''} onChange={(e) => setTexts({ ...texts, [f.type]: e.target.value })} className={inputClass} />
+          </Field>
+        ))}
+      </div>
+      <Button disabled={runner.busy || FOUNDATION.every((f) => !(texts[f.type] ?? '').trim())} onClick={() => runner.run('Save inputs', async () => {
+        const saved: string[] = [];
+        for (const f of FOUNDATION) {
+          const text = (texts[f.type] ?? '').trim();
+          if (text) { await createFoundationArtifact(projectId, f.type, text); saved.push(f.label); }
+        }
+        onSaved();
+        return `Saved: ${saved.join(', ')}`;
+      })}>Save inputs</Button>
+      <fieldset className="flex flex-col gap-3 rounded-md border border-line p-4">
+        <legend className="px-1 text-sm font-medium text-fg-strong">Brand canon</legend>
+        <p className="text-sm text-fg">Missions render only from an approved brand canon. {canApprove ? 'You can confirm it.' : 'Ask an approver to confirm it; your role cannot.'}</p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <Field label="Brand name" htmlFor="brand-name"><input id="brand-name" value={brandName} onChange={(e) => setBrandName(e.target.value)} className={inputClass} /></Field>
+          {(Object.keys(palette) as (keyof typeof palette)[]).map((k) => (
+            <Field key={k} label={`${k} colour`} hint="#rrggbb" htmlFor={`pal-${k}`}>
+              <input id={`pal-${k}`} value={palette[k]} placeholder="#rrggbb" aria-invalid={palette[k] !== '' && !HEX.test(palette[k])}
+                onChange={(e) => setPalette({ ...palette, [k]: e.target.value.trim() })} className={inputClass} />
+            </Field>
+          ))}
+        </div>
+        <Button disabled={runner.busy || !canApprove || !brandName.trim() || !paletteValid || !existing.has('brand_core')}
+          onClick={() => runner.run('Confirm brand canon', async () => { await canonizeBrand(projectId, brandName.trim(), palette); onSaved(); return 'Brand canon confirmed from brand_core v1'; })}>
+          Confirm brand canon
+        </Button>
+        {!existing.has('brand_core') && <p className="text-xs text-fg">Save a brand core first; the canon cites it.</p>}
+      </fieldset>
+      <RunnerOutput message={runner.message} error={runner.error} />
+    </Card>
+  );
+}
+
 export function ProjectsView() {
   const projectId = useAgencyStore((s) => s.projectId);
   const setProject = useAgencyStore((s) => s.setProject);
@@ -22,12 +73,8 @@ export function ProjectsView() {
   const lifecycle = useLoad(() => (projectId ? getLifecycle(projectId) : Promise.resolve(null)), [projectId]);
   const artifacts = useLoad(() => (projectId ? listProjectArtifacts(projectId) : Promise.resolve(null)), [projectId]);
   const [name, setName] = useState('');
-  const [texts, setTexts] = useState<Record<string, string>>({});
-  const [brandName, setBrandName] = useState('');
-  const [palette, setPalette] = useState({ primary: '', secondary: '', surface: '', text: '' });
   const runner = useRunner();
   const existing = new Set((artifacts.data?.artifacts ?? []).map((a) => a.artifact_type));
-  const paletteValid = Object.values(palette).every((v) => HEX.test(v));
 
   return (
     <div className="flex flex-col gap-6">
@@ -40,6 +87,7 @@ export function ProjectsView() {
             <Field label="Project name" htmlFor="project-name"><input id="project-name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} className={inputClass} /></Field>
             <Button type="submit" variant="primary" disabled={runner.busy || !name.trim()}>Create project</Button>
           </form>
+          <RunnerOutput message={runner.message} error={runner.error} />
         </Card>
         <div className="xl:col-span-2">
           <Card id="command-center" title="Project command center" description="Stages, blockers and evidence for the selected project.">
@@ -67,44 +115,8 @@ export function ProjectsView() {
       </div>
 
       {projectId && (
-        <Card id="foundation" title="Strategy and identity inputs"
-          description="Human-authored inputs the planner builds on. They are stored as project artifacts; the brand canon must be confirmed by an approver.">
-          <div className="grid gap-4 lg:grid-cols-3">
-            {FOUNDATION.map((f) => (
-              <Field key={f.type} label={f.label} hint={existing.has(f.type) ? 'Already recorded (a new save makes a new artifact).' : f.hint} htmlFor={`f-${f.type}`}>
-                <textarea id={`f-${f.type}`} rows={4} maxLength={5000} value={texts[f.type] ?? ''} onChange={(e) => setTexts({ ...texts, [f.type]: e.target.value })} className={inputClass} />
-              </Field>
-            ))}
-          </div>
-          <Button disabled={runner.busy || FOUNDATION.every((f) => !(texts[f.type] ?? '').trim())} onClick={() => runner.run('Save inputs', async () => {
-            const saved: string[] = [];
-            for (const f of FOUNDATION) {
-              const text = (texts[f.type] ?? '').trim();
-              if (text) { await createFoundationArtifact(projectId, f.type, text); saved.push(f.label); }
-            }
-            artifacts.reload(); lifecycle.reload();
-            return `Saved: ${saved.join(', ')}`;
-          })}>Save inputs</Button>
-          <fieldset className="flex flex-col gap-3 rounded-md border border-line p-4">
-            <legend className="px-1 text-sm font-medium text-fg-strong">Brand canon</legend>
-            <p className="text-sm text-fg">Missions render only from an approved brand canon. {me.data?.can.decide_approvals ? 'You can confirm it.' : 'Ask an approver to confirm it; your role cannot.'}</p>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <Field label="Brand name" htmlFor="brand-name"><input id="brand-name" value={brandName} onChange={(e) => setBrandName(e.target.value)} className={inputClass} /></Field>
-              {(Object.keys(palette) as (keyof typeof palette)[]).map((k) => (
-                <Field key={k} label={`${k} colour`} hint="#rrggbb" htmlFor={`pal-${k}`}>
-                  <input id={`pal-${k}`} value={palette[k]} placeholder="#rrggbb" aria-invalid={palette[k] !== '' && !HEX.test(palette[k])}
-                    onChange={(e) => setPalette({ ...palette, [k]: e.target.value.trim() })} className={inputClass} />
-                </Field>
-              ))}
-            </div>
-            <Button disabled={runner.busy || !me.data?.can.decide_approvals || !brandName.trim() || !paletteValid || !existing.has('brand_core')}
-              onClick={() => runner.run('Confirm brand canon', async () => { await canonizeBrand(projectId, brandName.trim(), palette); lifecycle.reload(); return 'Brand canon confirmed from brand_core v1'; })}>
-              Confirm brand canon
-            </Button>
-            {!existing.has('brand_core') && <p className="text-xs text-fg">Save a brand core first; the canon cites it.</p>}
-          </fieldset>
-          <RunnerOutput message={runner.message} error={runner.error} />
-        </Card>
+        <FoundationInputs key={projectId} projectId={projectId} existing={existing} canApprove={me.data?.can.decide_approvals ?? false}
+          onSaved={() => { artifacts.reload(); lifecycle.reload(); }} />
       )}
     </div>
   );
