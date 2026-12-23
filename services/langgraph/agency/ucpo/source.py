@@ -23,13 +23,15 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Optional
 
 from services.langgraph.agency.execution.canonical import canonical_hash
-from services.langgraph.agency.foundry import psem
 from services.langgraph.agency.foundry.contracts import CreativeGenome
 
+from . import application as appmod
+from . import palette as pal
 from .contracts import SourceFile, SourceTreeManifest, WebsiteIR
 
 # Exact versions, as pinned in apps/web/package.json and installed by the workspace lockfile.
@@ -381,7 +383,38 @@ TSCONFIG = {
 }
 
 
-def generate_source(ir: WebsiteIR, genome: CreativeGenome, token_css: str) -> tuple[dict[str, bytes], SourceTreeManifest]:
+MARK_PATH = "public/assets/brand-mark.svg"
+MARK_CSS = """.brand { display: inline-flex; align-items: center; gap: 0.75rem; }
+.brand__mark { width: auto; height: 2.25rem; }
+"""
+
+
+@dataclass(frozen=True)
+class BrandMark:
+    """The approved identity master as this tree ships it: exact geometry, its own paper ground removed."""
+
+    svg: str
+    width: float
+    height: float
+
+    @property
+    def sha256(self) -> str:
+        return _sha(self.svg.encode())
+
+
+def with_mark(template: str, mark: Optional[BrandMark], name: str) -> str:
+    """Put the approved mark before the organisation name. It is decorative: the name beside it is the text."""
+    if mark is None:
+        return template
+    plain = f"{{{name}}}</a>"
+    if template.count(plain) != 1:
+        raise SourcePolicyError("the header template has no single place for the brand mark")
+    width = max(1, round(36 * mark.width / mark.height))
+    return template.replace(plain, f'<img className="brand__mark" src="/assets/brand-mark.svg" alt="" width={{{width}}} '
+                                   f'height={{36}} data-req="req.brand.mark" />{plain}')
+
+
+def generate_source(ir: WebsiteIR, genome: CreativeGenome, token_css: str, *, mark: Optional[BrandMark] = None) -> tuple[dict[str, bytes], SourceTreeManifest]:
     """The full source tree and its manifest. Deterministic: same IR, genome and tokens -> same bytes."""
     files: dict[str, tuple[bytes, str, tuple[str, ...]]] = {}
 
@@ -389,6 +422,12 @@ def generate_source(ir: WebsiteIR, genome: CreativeGenome, token_css: str) -> tu
         raw = data.encode() if isinstance(data, str) else data
         files[path] = (raw, role, tuple(sorted(set(r for r in req_refs if r))))
 
+    if (mark.sha256 if mark else None) != ir.token_refs.get("brand_mark"):
+        raise SourcePolicyError("the brand mark is not the one this site was compiled for")
+    palette = pal.from_refs(ir.token_refs)
+    css = token_css + STRUCTURE_CSS + (pal.brand_css(palette) if palette.brand else "") + (MARK_CSS if mark else "")
+    if ir.application:
+        css += appmod.APP_CSS + pal.app_css(palette)
     content = site_content(ir)
     all_refs = sorted({ref for p in ir.pages for s in p.sections for ref in s.req_refs.values()}
                       | {p.req_refs["page"] for p in ir.pages} | {f"req.nav.{p.page_id}" for p in ir.pages} | {"req.brand"})
@@ -400,22 +439,29 @@ def generate_source(ir: WebsiteIR, genome: CreativeGenome, token_css: str) -> tu
                            "  poweredByHeader: false, typescript: { ignoreBuildErrors: false } };\n", "config")
     put("tsconfig.json", _json(TSCONFIG), "config")
     put("amc-env.d.ts", 'declare module "*.css";\n', "config")
-    put("app/globals.css", token_css + STRUCTURE_CSS, "style", ("req.psem.colour", "req.motion.reduced",
+    put("app/globals.css", css, "style", ("req.psem.colour", "req.motion.reduced",
                                                                  "req.keyboard.focus", "req.responsive.reflow"))
     put("app/layout.tsx", LAYOUT, "layout", ("req.lang",))
     put("lib/site.ts", LIB_SITE, "component")
-    put("components/SiteHeader.tsx", HEADER, "component", ["req.brand", "req.keyboard.focus"] + [f"req.nav.{p.page_id}" for p in ir.pages])
+    put("components/SiteHeader.tsx", with_mark(HEADER, mark, "site.organization"), "component", ["req.brand", "req.keyboard.focus"] + [f"req.nav.{p.page_id}" for p in ir.pages])
     put("components/SiteFooter.tsx", FOOTER, "component")
     put("components/Section.tsx", SECTION, "component")
     put("components/PageView.tsx", PAGE_VIEW, "component")
     put("content/site.json", _json(content), "content", all_refs)
     for p in ir.pages:
         path = "app/page.tsx" if p.page_id == "index" else f"app/{p.page_id}/page.tsx"
+        if ir.application and p.page_id == ir.application.page_id:
+            put(path, appmod.route_file(p.page_id), "route", [p.req_refs["page"]])
+            continue
         refs = [p.req_refs["page"]] + [ref for s in p.sections for ref in s.req_refs.values()]
         put(path, _page_file(p.page_id, 1 if p.page_id == "index" else 2), "route", refs)
     for image in ir.images:
-        put(f"public/assets/{image.asset_id}.svg", psem.plate(genome, title=image.alt, motif_seed=image.motif_seed), "asset",
+        put(f"public/assets/{image.asset_id}.svg", pal.plate(genome, palette, title=image.alt, motif_seed=image.motif_seed), "asset",
             (f"req.image.{image.asset_id}.alt", f"req.image.{image.asset_id}.rights"))
+    for path, (text, role, refs) in (appmod.source_files(ir.application) if ir.application else {}).items():
+        put(path, text, role, refs)
+    if mark:
+        put(MARK_PATH, mark.svg, "asset", ("req.brand.mark",))
     put("UCPO.md", "# Generated site\n\nGenerated by the AMC website production line from WebsiteIR "
                    f"`{ir.content_hash[:16]}` ({ir.compiler_version}).\nEdit the brief and regenerate; files edited by hand "
                    "are preserved and reported on regeneration.\n", "doc")
@@ -517,5 +563,5 @@ def export_tree(dest: Path, files: dict[str, bytes], previous: Optional[SourceTr
     return {k: (sorted(v) if isinstance(v, dict) else v) for k, v in plan.items()}
 
 
-__all__ = ["DEPENDENCIES", "DEV_DEPENDENCIES", "SourcePolicyError", "check_path", "export_tree", "generate_source",
-           "pack_tree", "reconcile_tree", "scan", "site_content", "tree_hash", "unpack_tree", "verify_tree"]
+__all__ = ["BrandMark", "DEPENDENCIES", "DEV_DEPENDENCIES", "SourcePolicyError", "check_path", "export_tree", "generate_source",
+           "pack_tree", "reconcile_tree", "scan", "site_content", "tree_hash", "unpack_tree", "verify_tree", "with_mark"]

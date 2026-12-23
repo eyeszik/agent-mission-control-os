@@ -53,7 +53,7 @@ test('Compile, build in the sandbox, and report the real outcome', async ({ page
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await openWebsites(page);
-  await page.getByLabel('Site id').fill('halden-e2e');
+  await page.getByLabel('Site id', { exact: true }).fill('halden-e2e');
   await page.getByLabel('WebsiteBrief (JSON)').fill(JSON.stringify(BRIEF));
   await page.getByRole('button', { name: 'Compile site' }).click();
   await expect(page.getByRole('heading', { name: 'Site halden-e2e' })).toBeVisible({ timeout: 30_000 });
@@ -75,6 +75,29 @@ test('Compile, build in the sandbox, and report the real outcome', async ({ page
   await expect(page.getByText('"ir": [')).toBeVisible();
   await expectNoAxeViolations(page, 'after build');
   expect(errors).toEqual([]);
+});
+
+test('Shows an application honestly before it is built, and checks the brand', async ({ page }) => {
+  const withApplication = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'sample_ucpo_application.json'), 'utf-8'));
+  await openWebsites(page);
+  await page.getByLabel('Site id', { exact: true }).fill('halden-app-e2e');
+  await page.getByLabel('WebsiteBrief (JSON)').fill(JSON.stringify(withApplication));
+  await page.getByRole('button', { name: 'Compile site' }).click();
+  await expect(page.getByRole('heading', { name: 'Site halden-app-e2e' })).toBeVisible({ timeout: 30_000 });
+  const card = page.getByRole('region', { name: 'Application' });
+  await expect(card.getByText('No server exists', { exact: false })).toBeVisible();
+  await expect(card.getByText('Not tested', { exact: true })).toHaveCount(10);
+  await page.getByRole('button', { name: 'Check against the brand' }).click();
+  await expect(page.getByText('This site was not made from an approved brand', { exact: false })).toBeVisible();
+  await expectNoAxeViolations(page, 'site with an application');
+});
+
+test('Offers a site from a brand, and says why it cannot when the project owns none', async ({ page }) => {
+  await openWebsites(page);
+  await expect(page.getByRole('heading', { name: 'Site from an approved brand' })).toBeVisible();
+  const card = page.getByRole('region', { name: 'Site from an approved brand' });
+  await expect(card.getByText('This project owns no brand').or(card.getByLabel('Brand', { exact: true }))).toBeVisible();
+  await expectNoAxeViolations(page, 'site from a brand');
 });
 
 test('Holds its layout at phone width', async ({ page }) => {

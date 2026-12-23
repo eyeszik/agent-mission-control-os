@@ -1,0 +1,71 @@
+{
+  "audience_key": "strategy.audience.primary",
+  "cta_label_key": "verbal.messaging.cta",
+  "cta_target": "contact#connect",
+  "images": [
+    {
+      "alt_key": "verbal.messaging.home_image_alt",
+      "asset_id": "workflow-plate",
+      "motif_seed": 17
+    }
+  ],
+  "locale": "en",
+  "offering_key": "strategy.positioning.statement",
+  "organization_key": "verbal.messaging.organization",
+  "pages": [
+    {
+      "description_key": "verbal.messaging.index_description",
+      "sections": [
+        {
+          "anchor": null,
+          "body_key": "verbal.messaging.index_body",
+          "cta": true,
+          "heading_key": "verbal.messaging.index_heading",
+          "image": "workflow-plate",
+          "kind": "hero",
+          "label_key": null
+        }
+      ],
+      "slug": "index",
+      "title_key": "verbal.messaging.index_title"
+    },
+    {
+      "description_key": "verbal.messaging.contact_description",
+      "sections": [
+        {
+          "anchor": "connect",
+          "body_key": "verbal.messaging.contact_body",
+          "cta": false,
+          "heading_key": "verbal.messaging.contact_heading",
+          "image": null,
+          "kind": "contact",
+          "label_key": null
+        }
+      ],
+      "slug": "contact",
+      "title_key": "verbal.messaging.contact_title"
+    }
+  ],
+  "schema_version": "amc-brand-website-map/v1",
+  "seed": 17,
+  "tagline_key": "verbal.messaging.tagline",
+  "application": {
+    "slug": "requests",
+    "title_key": "verbal.messaging.app.title",
+    "description_key": "verbal.messaging.app.description",
+    "noun_key": "verbal.messaging.app.noun",
+    "empty_key": "verbal.messaging.app.empty",
+    "fields": [
+      {
+        "name": "workflow",
+        "label_key": "verbal.messaging.app.workflow"
+      },
+      {
+        "name": "priority",
+        "label_key": "verbal.messaging.app.priority",
+        "kind": "choice",
+        "options_key": "verbal.messaging.app.priorities"
+      }
+    ]
+  }
+}

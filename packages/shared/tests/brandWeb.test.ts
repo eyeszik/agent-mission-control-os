@@ -23,6 +23,15 @@ describe('approved-brand to UCPO contracts', () => {
     expect(request.mapping.pages[0].sections[0].body_key).toBeNull();
     expect(request.mapping.images).toEqual([]);
   });
+  it('takes an application only as references to approved copy', () => {
+    const f = fixture as { request: Record<string, unknown> };
+    const request = BrandSiteRequestSchema.parse(f.request);
+    const k = 'verbal.messaging.title';
+    const application = { slug: 'requests', title_key: k, description_key: k, noun_key: k, empty_key: k, fields: [{ name: 'a', label_key: k }] };
+    const parse = (app: unknown) => BrandSiteRequestSchema.parse({ ...request, mapping: { ...request.mapping, application: app } });
+    expect(parse(application).mapping.application?.fields[0].required).toBe(true);
+    expect(() => parse({ ...application, title: 'Unapproved words' })).toThrow();
+  });
   it('rejects smuggled authority and duplicate pages', () => {
     const f = fixture as { request: Record<string, unknown> };
     const request = BrandSiteRequestSchema.parse(f.request);

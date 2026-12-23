@@ -16,7 +16,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "git_blob_sha": "4739fd332c9d9c8cd1636796f17ac43a33fd877c"
+      "git_blob_sha": "a84d794bb5457ae54adba56f20a31f40f1ba3d9f"
     },
     {
       "path": ".github/workflows/export-to-drive.yml",
@@ -80,7 +80,7 @@
     },
     {
       "path": "apps/web/lib/api/ucpo.ts",
-      "git_blob_sha": "d7491b713a2d374437bf308a40f34e83f982a985"
+      "git_blob_sha": "f99cc27b9604dc0b6443d3fb9d2c51643239fb03"
     },
     {
       "path": "apps/web/lib/auth/session.ts",
@@ -248,7 +248,7 @@
     },
     {
       "path": "packages/shared/src/schemas/ucpo.ts",
-      "git_blob_sha": "0a10c25d7ccc1eb2c13facb70e29fcf19b4e8149"
+      "git_blob_sha": "8588cf0b3665b755ab7965803f9aa1138ccfd456"
     },
     {
       "path": "packages/shared/tests/ace.test.ts",
@@ -260,7 +260,7 @@
     },
     {
       "path": "packages/shared/tests/ucpo.test.ts",
-      "git_blob_sha": "01ba3b85bb2f3a333c55482b702bcacedbf76388"
+      "git_blob_sha": "6083cd68bff284ab17c40e20f475f7cf347c7c15"
     },
     {
       "path": "packages/shared/tsconfig.json",
@@ -812,11 +812,11 @@
     },
     {
       "path": "services/langgraph/agency/ucpo/brand_web.py",
-      "git_blob_sha": "cf912282f61384cfebf019a5d8068d7d8ed6c9a7"
+      "git_blob_sha": "a378b8f5f4f1b324bf9d0f66f0c115fb9421c199"
     },
     {
       "path": "services/langgraph/agency/ucpo/brand_web_contracts.py",
-      "git_blob_sha": "07cabcd7bed8a069f7fbd908fe1049c400ed8f50"
+      "git_blob_sha": "8acc2271296ee9c5f84e19c8d99d668130989ed9"
     },
     {
       "path": "services/langgraph/agency/ucpo/build.py",
@@ -824,7 +824,7 @@
     },
     {
       "path": "services/langgraph/agency/ucpo/contracts.py",
-      "git_blob_sha": "8e419df30dd075f1562f2a9ddb739f2d5cf5607b"
+      "git_blob_sha": "144d5dfc3945924067d9228903642532496d4376"
     },
     {
       "path": "services/langgraph/agency/ucpo/preview.py",
@@ -832,11 +832,11 @@
     },
     {
       "path": "services/langgraph/agency/ucpo/qa.py",
-      "git_blob_sha": "52f2ddcf0761ed2c758181f7d207c1a04df6b252"
+      "git_blob_sha": "2291038d4372f6c41672e3f90bc1e5f102a85b56"
     },
     {
       "path": "services/langgraph/agency/ucpo/qa_runner.cjs",
-      "git_blob_sha": "005b7f5d22bada55657df9020d077c07a876c3d4"
+      "git_blob_sha": "8bfbb7e47909996fa833bf14774fc490e1021f37"
     },
     {
       "path": "services/langgraph/agency/ucpo/release.py",
@@ -844,7 +844,7 @@
     },
     {
       "path": "services/langgraph/agency/ucpo/requirements.py",
-      "git_blob_sha": "38d2d458c2c4ed94f4b056285ae4ebdce85fd31c"
+      "git_blob_sha": "34d979e403c1791268090e7b39006a355ebc1016"
     },
     {
       "path": "services/langgraph/agency/ucpo/sandbox.py",
@@ -852,15 +852,15 @@
     },
     {
       "path": "services/langgraph/agency/ucpo/semantic.py",
-      "git_blob_sha": "46c68a73c5c539a5ad508261171822ee72d4e7d4"
+      "git_blob_sha": "549daeef93438c6dd3e332f90ca7a6e5e1ff328b"
     },
     {
       "path": "services/langgraph/agency/ucpo/service.py",
-      "git_blob_sha": "712d75990b6594334b98d0d64e102ebeb9550f6d"
+      "git_blob_sha": "e943c47ea1eff9049ef72fc97a13a19fd743d664"
     },
     {
       "path": "services/langgraph/agency/ucpo/source.py",
-      "git_blob_sha": "2b6707253345e167ec82166ba75a15f92e35e462"
+      "git_blob_sha": "b5da48d858717d4e4cc69a307af8cbe52bcfb155"
     },
     {
       "path": "services/langgraph/agency/visual/browser.py",
@@ -1028,7 +1028,7 @@
     },
     {
       "path": "services/langgraph/api/routes/ucpo.py",
-      "git_blob_sha": "f33ae29ce0f28be2c4a366c3a2db61931168a5d2"
+      "git_blob_sha": "6d5432d6eb056ad4f733287cc312b7b1a0a9fbc9"
     },
     {
       "path": "services/langgraph/api/routes/vnexus.py",
@@ -1669,6 +1669,22 @@
     {
       "path": "services/langgraph/persistence/workspace_projection.py",
       "git_blob_sha": "96c1a1f34cfa5b1778e248a2bd32b04fb3fdc84f"
+    },
+    {
+      "path": "services/langgraph/agency/ucpo/application.py",
+      "git_blob_sha": "a37e374a4a4782c4bcd1b45bd9d438696d3e45cb"
+    },
+    {
+      "path": "services/langgraph/agency/ucpo/inheritance.py",
+      "git_blob_sha": "3da1a408288fd98fa4da54baf31fc70961f42866"
+    },
+    {
+      "path": "services/langgraph/tests/test_ucpo_application_build.py",
+      "git_blob_sha": "9ba4e344023b7b673560d17d4689cb8b979e6b08"
+    },
+    {
+      "path": "services/langgraph/tests/test_ucpo_brand_build.py",
+      "git_blob_sha": "1a19b0f2e49ed656797cd0e5df06d7dcb8d12195"
     }
   ]
 }

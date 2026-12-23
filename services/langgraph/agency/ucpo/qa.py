@@ -16,12 +16,13 @@ import re
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Sequence
 
 from services.langgraph.agency.foundry import psem
 
 from .build import output_digest
 from .contracts import BrowserVerification, CheckResult
+from .palette import Palette, legal
 from .sandbox import WEB_NODE_MODULES, Isolation, probe_isolation, wrap
 
 RUNNER = Path(__file__).with_name("qa_runner.cjs")
@@ -67,8 +68,31 @@ def _hex(css: str) -> Optional[str]:
     return "#" + "".join(f"{int(m.group(i)):02x}" for i in (1, 2, 3))
 
 
-def colour_findings(colours: list[str]) -> list[str]:
-    """Rendered colours that are not PSEM colours, or PSEM pairings PSEM forbids for their use."""
+def _use(kind: str, size: str, weight: str) -> str:
+    if kind == "graphic":
+        return "graphic"
+    return "large_text" if float(size) >= 24 or (float(size) >= 18.66 and int(weight) >= 700) else "text"
+
+
+def _brand_findings(colours: list[str], palette: Palette) -> list[str]:
+    """Rendered colours outside the approved brand palette, or pairings below their WCAG floor."""
+    slots = {value: slot for slot, value in palette.colours.items()}
+    out = set()
+    for row in colours:
+        kind, fg_css, bg_css, size, weight = row.split("|")
+        fg, bg = slots.get(_hex(fg_css) or ""), slots.get(_hex(bg_css) or "")
+        if not fg or not bg:
+            out.add(f"non-brand colour {fg_css} on {bg_css}")
+        elif not legal(palette, fg, bg, _use(kind, size, weight)):
+            out.add(f"{palette.colours[fg]} on {palette.colours[bg]} is too low for {_use(kind, size, weight)}")
+    return sorted(out)
+
+
+def colour_findings(colours: list[str], palette: Optional[Palette] = None) -> list[str]:
+    """Rendered colours that are not PSEM colours, or PSEM pairings PSEM forbids for their use. A brand palette is
+    judged by its own approved values."""
+    if palette is not None and palette.brand:
+        return _brand_findings(colours, palette)
     out = []
     for row in colours:
         use, fg_css, bg_css, size, weight = row.split("|")
@@ -80,10 +104,8 @@ def colour_findings(colours: list[str]) -> list[str]:
         if fg_name == bg_name:
             out.append(f"{fg_name} on itself")
             continue
-        kind = "graphic" if use == "graphic" else (
-            "large_text" if float(size) >= 24 or (float(size) >= 18.66 and int(weight) >= 700) else "text")
         try:
-            psem.check_usage(fg_name, bg_name, kind)  # type: ignore[arg-type]
+            psem.check_usage(fg_name, bg_name, _use(use, size, weight))  # type: ignore[arg-type]
         except psem.PsemUsageError as exc:
             out.append(str(exc))
     return sorted(set(out))
@@ -107,7 +129,43 @@ def _interaction_observation(value: object) -> tuple[Optional[bool], tuple[str, 
     return all(item["ok"] for item in value), tuple(item["req"] for item in value if item.get("req"))
 
 
-def interpret(raw: dict, routes: list[str], shot_hashes: dict[str, str]) -> tuple[list[CheckResult], dict, tuple[str, ...]]:
+def _image_checks(images: object, route: str, mark_sha256: Optional[str]) -> list[CheckResult]:
+    """Every <img> decoded in the browser, and the approved master among them byte for byte."""
+    observed = isinstance(images, list) and all(isinstance(i, dict) and isinstance(i.get("ok"), bool) for i in images)
+    rows = images if observed else []
+    broken = [i.get("src") for i in rows if not i["ok"]]
+    out = [_check("images_loaded", not broken if observed else None, f"{len(rows)} images; not loaded: {broken}", (), route)]
+    if mark_sha256:
+        shown = any(i.get("req") == "req.brand.mark" and i["ok"] and i.get("sha256") == mark_sha256 for i in rows)
+        out.append(_check("brand_mark", shown if observed else None, f"approved master sha256 {mark_sha256[:16]}",
+                          ("req.brand.mark",), route))
+    return out
+
+
+def _journey_checks(journey: dict, observed: object, palette: Optional[Palette]) -> tuple[list[CheckResult], list[str]]:
+    """One application journey the browser executed. A journey with no observation is NOT_RUN, never assumed."""
+    route, req = journey["route"], journey["req"]
+    row = next((r for r in observed if isinstance(r, dict) and r.get("id") == journey["id"]), None) if isinstance(observed, list) else None
+    if row is None or not isinstance(row.get("ok"), bool):
+        return [_check("app_journey", None, f"{journey['id']}: the runner produced no observation", (req,), route)], []
+    out = [_check("app_journey", row["ok"], f"{journey['id']}: {row.get('detail') or str(row.get('steps')) + ' steps'}", (req,), route)]
+    console, aborted = row.get("console"), row.get("aborted")
+    out.append(_check("console_clean", None if console is None else not console, f"{journey['id']}: {json.dumps(console)[:500]}",
+                      ("req.console.clean",), route))
+    out.append(_check("no_external_requests", None if aborted is None else not aborted, f"{journey['id']}: {json.dumps(aborted)[:500]}",
+                      ("req.network.none",), route))
+    for audit in row.get("audits") or []:
+        state = f"{journey['id']}/{audit.get('state')}"
+        bad = colour_findings(audit["colours"], palette)
+        out += [_check("app_state_axe", not audit["violations"], f"{state}: {json.dumps(audit['violations'])[:500]}", ("req.a11y.automated",), route),
+                _check("app_state_reflow", not audit["overflow"]["overflow"], f"{state}: {json.dumps(audit['overflow'])}",
+                       ("req.responsive.reflow",), route, "320x900"),
+                _check("app_state_colours", not bad, f"{state}: {'; '.join(bad) or 'all legal'}", ("req.psem.colour",), route)]
+    return out, list(aborted or [])
+
+
+def interpret(raw: dict, routes: list[str], shot_hashes: dict[str, str], *, palette: Optional[Palette] = None,
+              mark_sha256: Optional[str] = None, journeys: Sequence[dict] = ()) -> tuple[list[CheckResult], dict, tuple[str, ...]]:
     checks: list[CheckResult] = []
     evidence: dict[str, dict[str, list[str]]] = {}
     aborted: list[str] = []
@@ -171,15 +229,22 @@ def interpret(raw: dict, routes: list[str], shot_hashes: dict[str, str]) -> tupl
                              json.dumps(requests)[:600], ("req.network.none",), route))
         if requests_observed:
             aborted += requests
-        found = colour_findings(dom.get("colours") or [])
+        checks += _image_checks(r.get("images"), route, mark_sha256)
+        found = colour_findings(dom.get("colours") or [], palette)
         checks.append(_check("psem_colours", None if not dom.get("colours") else not found,
                              "; ".join(found) or f"{len(dom.get('colours') or [])} pairings, all legal",
                              ("req.psem.colour",), route))
+    for journey in journeys:
+        found, blocked = _journey_checks(journey, raw.get("journeys"), palette)
+        checks += found
+        aborted += blocked
     return checks, evidence, tuple(sorted(set(aborted)))
 
 
 def verify_build(out_dir: Path, *, routes: list[str], expected_output_hash: str,
-                 isolation: Optional[Isolation] = None, evidence_dir: Optional[Path] = None) -> BrowserVerification:
+                 isolation: Optional[Isolation] = None, evidence_dir: Optional[Path] = None,
+                 palette: Optional[Palette] = None, mark_sha256: Optional[str] = None,
+                 journeys: Sequence[dict] = ()) -> BrowserVerification:
     actual = output_digest(out_dir)[0] if out_dir.is_dir() else None
     base = {"build_output_hash": actual, "browser": {}}
     if actual != expected_output_hash:
@@ -200,7 +265,8 @@ def verify_build(out_dir: Path, *, routes: list[str], expected_output_hash: str,
         ev.mkdir(parents=True, exist_ok=True)
         cfg = {"out_dir": str(out_dir), "routes": routes, "viewports": list(VIEWPORTS), "axe_path": str(axe),
                "playwright_module": playwright_module,
-               "evidence_dir": str(ev), "result_path": str(work / "result.json")}
+               "evidence_dir": str(ev), "result_path": str(work / "result.json"),
+               "journeys": list(journeys)}
         (work / "config.json").write_text(json.dumps(cfg))
         env = {"NODE_PATH": node_path}
         if browsers:
@@ -224,7 +290,7 @@ def verify_build(out_dir: Path, *, routes: list[str], expected_output_hash: str,
         raw = json.loads((work / "result.json").read_text())
         shots = {k: hashlib.sha256(Path(v).read_bytes()).hexdigest() for k, v in raw.get("screenshots", {}).items()
                  if Path(v).is_file()}
-    checks, evidence, aborted = interpret(raw, routes, shots)
+    checks, evidence, aborted = interpret(raw, routes, shots, palette=palette, mark_sha256=mark_sha256, journeys=journeys)
     results = {c.result for c in checks}
     status = "FAILED" if "FAIL" in results else ("PASSED" if results == {"PASS"} else "BLOCKED")
     return BrowserVerification(status=status, build_output_hash=actual,

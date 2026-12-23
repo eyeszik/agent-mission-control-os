@@ -18,6 +18,9 @@ export const SNAP_DELTA_E = 6.0; // beyond a just-noticeable difference, below a
 const FONT = /font-family="([^"]+)"/g;
 const TEXT_FILL = new RegExp(`<text[^>]*${PY_SPACE_CLASS}fill="(#[0-9a-fA-F]{6})"`, 'gu');
 const BG = new RegExp(`<rect width="(${PY_DIGIT_CLASS}+)" height="(${PY_DIGIT_CLASS}+)" fill="(#[0-9a-fA-F]{6})"/>`, 'u');
+const NUM = '(-?[0-9]{1,6}(?:\\.[0-9]{1,6})?)';
+const SWATCH = new RegExp(`<rect x="${NUM}" y="${NUM}" width="${NUM}" height="${NUM}" fill="(#[0-9a-fA-F]{6})"/>`, 'g');
+const ANCHOR = new RegExp(`^<text x="${NUM}" y="${NUM}"`);
 const DIMS = new RegExp(`<svg[^>]*${PY_SPACE_CLASS}width="(${PY_DIGIT_CLASS}+)"[^>]*${PY_SPACE_CLASS}height="(${PY_DIGIT_CLASS}+)"`, 'u');
 const PALETTE_HEX = /^#[0-9a-f]{6}$/;
 
@@ -119,14 +122,36 @@ function unapprovedFonts(name: string, svg: string, fonts: ReadonlySet<string>):
   return out;
 }
 
+interface Swatch { readonly start: number; readonly left: number; readonly top: number; readonly right: number; readonly bottom: number; readonly colour: string }
+
+function swatchesOf(svg: string): Swatch[] {
+  if (svg.includes('transform=')) return [];
+  return Array.from(svg.matchAll(SWATCH), (m) => {
+    const [left, top, width, height] = [m[1], m[2], m[3], m[4]].map(Number) as [number, number, number, number];
+    return { start: m.index, left, top, right: left + width, bottom: top + height, colour: m[5] as string };
+  });
+}
+
+/** `_text_grounds`: each text colour with the last placed swatch painted under its anchor, otherwise the page. */
+function textGrounds(svg: string): [string, string][] {
+  const page = BG.exec(svg);
+  if (!page) return [];
+  const swatches = swatchesOf(svg);
+  const pairs = Array.from(svg.matchAll(TEXT_FILL), (m) => {
+    const spot = ANCHOR.exec(m[0]);
+    const [x, y] = [Number(spot?.[1]), Number(spot?.[2])];
+    const under = swatches.filter((s) => spot && s.start < m.index && s.left <= x && x <= s.right && s.top <= y && y <= s.bottom);
+    return `${m[1]}${under.at(-1)?.colour ?? page[3]}`;
+  });
+  return sortedUnique(pairs).map((p) => [p.slice(0, 7), p.slice(7)]);
+}
+
 function textContrast(name: string, svg: string): Finding[] {
-  const bg = BG.exec(svg);
-  if (!bg) return [];
   const out: Finding[] = [];
-  for (const fill of sortedUnique(Array.from(svg.matchAll(TEXT_FILL), (m) => m[1] as string))) {
-    const ratio = wcagContrastRatio(fill.toLowerCase(), (bg[3] as string).toLowerCase());
+  for (const [fill, ground] of textGrounds(svg)) {
+    const ratio = wcagContrastRatio(fill.toLowerCase(), ground.toLowerCase());
     if (ratio < 3.0) {
-      out.push(finding('TEXT_CONTRAST', 'ERROR', name, `text ${fill} on ${bg[3]} is ${floatRepr(ratio)}:1`, {
+      out.push(finding('TEXT_CONTRAST', 'ERROR', name, `text ${fill} on ${ground} is ${floatRepr(ratio)}:1`, {
         evidence: { ratio: pyFloat(ratio), threshold: new CanonicalFloat(3) },
       }));
     }

@@ -29,6 +29,9 @@ SNAP_DELTA_E = 6.0  # beyond a just-noticeable difference, below an obvious colo
 _FONT = re.compile(r'font-family="([^"]+)"')
 _TEXT_FILL = re.compile(r'<text[^>]*\sfill="(#[0-9a-fA-F]{6})"')
 _BG = re.compile(r'<rect width="(\d+)" height="(\d+)" fill="(#[0-9a-fA-F]{6})"/>')
+_NUM = r"(-?[0-9]{1,6}(?:\.[0-9]{1,6})?)"
+_SWATCH = re.compile(f'<rect x="{_NUM}" y="{_NUM}" width="{_NUM}" height="{_NUM}" fill="(#[0-9a-fA-F]{{6}})"/>')
+_ANCHOR = re.compile(f'<text x="{_NUM}" y="{_NUM}"')
 _DIMS = re.compile(r'<svg[^>]*\swidth="(\d+)"[^>]*\sheight="(\d+)"')
 
 
@@ -61,6 +64,25 @@ def genome_findings(resolution: Resolution) -> list[dict[str, Any]]:
     return out
 
 
+def _text_grounds(svg: str) -> list[tuple[str, str]]:
+    """Each text colour with the colour painted under its anchor: the last placed swatch before it, otherwise the page.
+
+    Moved groups are not resolved, so a drawing with transforms is measured against the page only."""
+    page = _BG.search(svg)
+    if page is None:
+        return []
+    swatches = [] if "transform=" in svg else [(m.start(), *(float(v) for v in m.groups()[:4]), m.group(5)) for m in _SWATCH.finditer(svg)]
+    pairs = set()
+    for m in _TEXT_FILL.finditer(svg):
+        ground, spot = page.group(3), _ANCHOR.match(m.group(0))
+        x, y = (float(spot.group(1)), float(spot.group(2))) if spot else (0.0, 0.0)
+        for start, left, top, width, height, colour in swatches if spot else []:
+            if start < m.start() and left <= x <= left + width and top <= y <= top + height:
+                ground = colour
+        pairs.add((m.group(1), ground))
+    return sorted(pairs)
+
+
 def svg_findings(name: str, svg: str, *, palette: dict[str, str], fonts: set[str], expected: Optional[tuple[int, int]] = None) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     allowed = sorted(set(palette.values()))
@@ -78,13 +100,11 @@ def svg_findings(name: str, svg: str, *, palette: dict[str, str], fonts: set[str
             if first not in fonts and first not in {"sans-serif", "serif", "monospace"}:
                 out.append(finding("UNAPPROVED_TYPEFACE", "ERROR", name, f"'{first}' is not an approved typeface",
                                    evidence={"approved": sorted(fonts), "found": family}))
-    bg = _BG.search(svg)
-    if bg:
-        for fill in sorted(set(_TEXT_FILL.findall(svg))):
-            ratio = wcag_contrast_ratio(fill.lower(), bg.group(3).lower())
-            if ratio < 3.0:
-                out.append(finding("TEXT_CONTRAST", "ERROR", name, f"text {fill} on {bg.group(3)} is {ratio}:1",
-                                   evidence={"ratio": ratio, "threshold": 3.0}))
+    for fill, ground in _text_grounds(svg):
+        ratio = wcag_contrast_ratio(fill.lower(), ground.lower())
+        if ratio < 3.0:
+            out.append(finding("TEXT_CONTRAST", "ERROR", name, f"text {fill} on {ground} is {ratio}:1",
+                               evidence={"ratio": ratio, "threshold": 3.0}))
     if expected:
         dims = _DIMS.search(svg)
         if dims and (int(dims.group(1)), int(dims.group(2))) != expected:

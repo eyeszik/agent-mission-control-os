@@ -21,8 +21,10 @@ from services.langgraph.agency.vnexus import service as vnexus
 from services.langgraph.agency.vnexus.genome import Scope
 from services.langgraph.security.auth import Principal
 
-from .brand_web_contracts import BrandWebsiteMapping
-from .contracts import ImageAsset, PageBrief, SectionBrief, WebsiteBrief
+from . import palette as pal
+from .brand_web_contracts import BrandApplicationMapping, BrandWebsiteMapping
+from .contracts import AppField, ApplicationBrief, ImageAsset, PageBrief, SectionBrief, WebsiteBrief
+from .source import BrandMark
 
 HANDOFF_SCHEMA = "amc-ucpo-brand-handoff/v1"
 
@@ -101,23 +103,58 @@ def _phrase_rules(values: dict, key: str, used: set[str]) -> tuple[str, ...]:
     return tuple(value)
 
 
-def _accent(values: dict, used: set[str]) -> str:
-    required = {"ink": psem.PALETTE["charcoal"], "paper": psem.PALETTE["paper"], "muted": psem.PALETTE["fog"]}
-    required_keys = [f"visual.color.{role}" for role in (*required, "accent", "accent_2")]
-    used.update(required_keys)
-    if any(values.get(f"visual.color.{role}") != expected for role, expected in required.items()):
-        raise ValueError("UNSUPPORTED_BRAND_PALETTE: UCPO supports the locked PSEM grounds and muted colour only")
-    primary, secondary = values.get("visual.color.accent"), values.get("visual.color.accent_2")
-    if (not isinstance(primary, str) or not isinstance(secondary, str)
-            or {primary, secondary} != {psem.PALETTE[name] for name in psem.ACCENTS}):
-        raise ValueError("UNSUPPORTED_BRAND_PALETTE: both PSEM accents must be supplied")
-    return next(name for name in psem.ACCENTS if psem.PALETTE[name] == primary)
+def brand_colours(values: dict, used: set[str]) -> pal.Palette:
+    """The palette the approved genome names: the house palette when it is exactly that, otherwise the brand's own."""
+    used.update(f"visual.color.{role}" for role in psem.ROLES)
+    return pal.of_roles({role: values.get(f"visual.color.{role}") for role in psem.ROLES})
+
+
+def brand_look(principal: Principal, project_id: str, resolution: Any, brief: Any, layers: list[dict], used: set[str]) -> dict:
+    """What the site or app inherits besides copy: palette, genome with the approved typefaces, and the approved master."""
+    from services.langgraph.agency.vnexus.bridge import GenomeProjection, typography_hook
+    from services.langgraph.agency.vnexus.master import knockout
+    from services.langgraph.agency.vnexus.production import approved_master
+
+    values, palette = resolution.values, brand_colours(resolution.values, used)
+    genome = pal.compile_brand_genome(brief, palette, project_id=project_id)
+    projection = GenomeProjection(resolution, brand_name=brief.organization, genome_ref=layers[-1]["version_id"])
+    # Only the typefaces: which brand version this came from is recorded once, in the handoff. Repeating it here would
+    # redraw every plate after a copy-only revision.
+    genome = genome.model_copy(update={"typography_rules": typography_hook(projection)(genome).typography_rules})
+    used.update(projection.used)
+    bound = approved_master(principal, values, {project_id})
+    if bound["status"] not in ("NONE", "BOUND"):
+        raise ValueError(f"BRAND_MASTER_UNUSABLE: {bound['status']}; restore the approved master or approve a new one")
+    master = bound.get("_master")
+    if master is None:
+        return {"palette": palette, "genome": genome, "mark": None, "master_ref": None}
+    used.update(k for k in ("visual.logo.master_artifact", "visual.logo.master_sha256") if k in values)
+    mark = BrandMark(knockout(master, palette.colours["paper"]), master.view_box[2], master.view_box[3])
+    return {"palette": palette, "genome": genome, "mark": mark, "master_ref": master.artifact_id}
+
+
+def _map_application(values: dict, mapping: Optional[BrandApplicationMapping], used: set[str]) -> Optional[ApplicationBrief]:
+    if mapping is None:
+        return None
+    get = lambda key: _text(values, key, used)  # noqa: E731 - records every mapped key
+    fields = tuple(AppField(name=f.name, label=get(f.label_key), kind=f.kind, required=f.required,
+                            options=_choices(values, f.options_key, used) if f.options_key else ()) for f in mapping.fields)
+    return ApplicationBrief(slug=mapping.slug, title=get(mapping.title_key), description=get(mapping.description_key),
+                            noun=get(mapping.noun_key), empty_text=get(mapping.empty_key), fields=fields)
+
+
+def _choices(values: dict, key: str, used: set[str]) -> tuple[str, ...]:
+    value = values.get(key)
+    if not isinstance(value, list) or not value or any(not isinstance(v, str) or not v.strip() for v in value):
+        raise ValueError(f"MISSING_APPROVED_COPY:{key}")
+    used.add(key)
+    return tuple(value)
 
 
 def map_brief(values: dict, mapping: BrandWebsiteMapping) -> tuple[WebsiteBrief, str, list[str]]:
     used: set[str] = set()
     get = lambda key: _text(values, key, used)  # noqa: E731 - records every mapped key
-    primary = _accent(values, used)
+    primary = brand_colours(values, used).primary
     pages = []
     for page in mapping.pages:
         sections = tuple(SectionBrief(kind=s.kind, heading=get(s.heading_key), body=get(s.body_key) if s.body_key else "",
@@ -129,7 +166,8 @@ def map_brief(values: dict, mapping: BrandWebsiteMapping) -> tuple[WebsiteBrief,
                          offering=get(mapping.offering_key), audience=get(mapping.audience_key), locale=mapping.locale,
                          cta_label=get(mapping.cta_label_key), cta_target=mapping.cta_target, pages=tuple(pages), images=images,
                          required_phrases=_phrase_rules(values, "verbal.content_rules.required_phrases", used),
-                         forbidden_phrases=_phrase_rules(values, "verbal.content_rules.forbidden_phrases", used), seed=mapping.seed)
+                         forbidden_phrases=_phrase_rules(values, "verbal.content_rules.forbidden_phrases", used), seed=mapping.seed,
+                         application=_map_application(values, mapping.application, used))
     return brief, primary, sorted(used)
 
 
@@ -162,6 +200,9 @@ def _compile_from_brand(principal: Principal, project_id: str, site_id: str, bra
     service._check_site_id(site_id)
     resolution, layers = current_brand(principal, project_id, brand_id)
     brief, primary, used = map_brief(resolution.values, mapping)  # validation before any mutation
+    seen = set(used)
+    look = brand_look(principal, project_id, resolution, brief, layers, seen)
+    used = sorted(seen)
     prior = handoff_head(project_id, site_id, adapter)
     legacy = project_artifact_id(project_id, "foundry-" + service._name(site_id, "brief"))
     if prior is None and get_artifact(legacy) is not None:
@@ -176,9 +217,11 @@ def _compile_from_brand(principal: Principal, project_id: str, site_id: str, bra
     visual = _put(principal, project_id, site_id, "visual", {
         "organization": brief.organization, "offering": brief.offering, "audience": brief.audience,
         "primary_accent": primary, "palette": {k: resolution.values[k] for k in used if k.startswith("visual.color.")},
+        "typography": {k: resolution.values[k] for k in used if k.startswith("visual.typography.")},
+        "master": {k: resolution.values[k] for k in used if k.startswith("visual.logo.master")},
         "seed": brief.seed}, adapter)
     site = service.compile_site_line(principal, project_id, site_id, brief, adapter=adapter, export_root=export_root,
-                                     brand_inputs={"binding": binding, "copy": text, "visual": visual, "primary": primary})
+                                     brand_inputs={"binding": binding, "copy": text, "visual": visual, **look})
     return {"site": site, "brand": {"brand_id": brand_id, "resolution_hash": resolution.resolution_hash, "layers": layers,
                                      "keys_used": used, "unmapped_keys": sorted(set(resolution.values) - set(used)),
                                      "primary_accent": primary},

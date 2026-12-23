@@ -20,7 +20,7 @@ from typing import Any, Literal, Optional
 from services.langgraph.agency.design_tokens import compile_css, hex_to_color
 from services.langgraph.agency.ui_ux.tokens import wcag_contrast_ratio
 
-from .contracts import CreativeGenome, UserBrief
+from .contracts import CompositionIR, CreativeGenome, UserBrief
 from .genome import compile_genome
 from .tokens import PREFIX, token_document
 
@@ -111,10 +111,21 @@ def plate(genome: CreativeGenome, *, title: str, motif_seed: int = 0, width: int
     primitive is checked against ``check_usage`` before the SVG is written, so a plate can
     never carry an illegal pairing.
     """
+    from .compose import to_svg
+
+    ir = plate_ir(genome, title=title, motif_seed=motif_seed, width=width, height=height)
+    used = {ROLES[r] for r in {p.fill for p in ir.primitives} | {p.stroke for p in ir.primitives} if r and r != "none"}
+    one_accent(used)
+    for colour in used - {"charcoal"}:
+        check_usage(colour, "charcoal", "graphic")
+    return to_svg(ir, genome)
+
+
+def plate_ir(genome: CreativeGenome, *, title: str, motif_seed: int = 0, width: int = 1200, height: int = 800) -> CompositionIR:
+    """The plate's composition by palette role, before any colour rule is applied (the caller applies its palette's)."""
     import random
 
-    from .compose import _primitives_for, to_svg
-    from .contracts import CompositionIR
+    from .compose import _primitives_for
 
     if genome.composition_rules.get("dominant_grammar") != GRAMMAR_ID:
         raise PsemUsageError("a PSEM plate needs a PSEM genome")
@@ -122,14 +133,9 @@ def plate(genome: CreativeGenome, *, title: str, motif_seed: int = 0, width: int
     box = (margin, margin, width - 2 * margin, height - 2 * margin)
     rng = random.Random(f"{genome.deterministic_seed}:plate:{motif_seed}")
     prims = tuple(_primitives_for(GRAMMAR_ID, 7, rng, box, int(genome.layout_rules["columns"]), 0.0))
-    ir = CompositionIR(kind="frame", width=width, height=height, background="ink", primitives=prims,
-                       genome_hash=genome.content_hash, grammar_weights=dict(genome.grammar_weights), seed=motif_seed,
-                       title=title)
-    used = {ROLES[r] for r in {p.fill for p in prims} | {p.stroke for p in prims} if r and r != "none"}
-    one_accent(used)
-    for colour in used - {"charcoal"}:
-        check_usage(colour, "charcoal", "graphic")
-    return to_svg(ir, genome)
+    return CompositionIR(kind="frame", width=width, height=height, background="ink", primitives=prims,
+                         genome_hash=genome.content_hash, grammar_weights=dict(genome.grammar_weights), seed=motif_seed,
+                         title=title)
 
 
 def token_document_psem(genome: CreativeGenome) -> dict:
@@ -154,4 +160,4 @@ def compile_psem_tokens(genome: CreativeGenome) -> tuple[dict, str, str]:
 
 
 __all__ = ["ACCENTS", "GRAMMAR_ID", "PAIRINGS", "PALETTE", "ROLES", "PsemUsageError", "check_usage",
-           "compile_psem_genome", "plate", "compile_psem_tokens", "one_accent", "psem_brief", "token_document_psem"]
+           "compile_psem_genome", "plate", "compile_psem_tokens", "one_accent", "plate_ir", "psem_brief", "token_document_psem"]

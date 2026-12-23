@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  UcpoInheritanceSchema,
   UcpoBrowserVerificationSchema,
   UcpoCompileResponseSchema,
   UcpoReleaseProofSchema,
@@ -19,6 +20,9 @@ const fixture = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'ucpo.json')
 describe('UCPO Zod twins parse real backend output', () => {
   const cases: [string, { parse: (v: unknown) => unknown }, unknown][] = [
     ['brief', UcpoWebsiteBriefSchema, fixture.brief],
+    ['brief with an application', UcpoWebsiteBriefSchema, fixture.application_brief],
+    ['site view with an application', UcpoSiteViewSchema, fixture.application_site_view],
+    ['brand inheritance report', UcpoInheritanceSchema, fixture.inheritance],
     ['requirements', UcpoRequirementsPackageSchema, fixture.requirements],
     ['coverage', UcpoSemanticCoverageReportSchema, fixture.coverage],
     ['browser verification', UcpoBrowserVerificationSchema, fixture.browser_verification],

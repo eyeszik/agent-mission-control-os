@@ -126,6 +126,19 @@ def inspect(project_id: str, site_id: str, principal: Principal = Depends(get_pr
         raise HTTPException(status_code=404, detail="Site not found in this project") from None
 
 
+@router.get("/projects/{project_id}/sites/{site_id}/inheritance")
+@domain_errors
+def inheritance(project_id: str, site_id: str, principal: Principal = Depends(get_principal)) -> dict:
+    """Compare the stored site, its application and the brand's media with the approved genome. Read-only."""
+    from services.langgraph.agency.ucpo.inheritance import inheritance_report
+
+    authorize_project_access(principal, project_id)
+    try:
+        return inheritance_report(principal, project_id, site_id, storage_adapter())
+    except (LookupError, ValueError):
+        raise HTTPException(status_code=404, detail="Site not found in this project") from None
+
+
 @router.post("/projects/{project_id}/sites/{site_id}/build")
 @domain_errors
 def build(project_id: str, site_id: str, principal: Principal = Depends(get_principal)) -> dict:
