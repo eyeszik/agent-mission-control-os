@@ -50,7 +50,7 @@ class Requested(NamedTuple):
 _BREAK = re.compile(r"\b(?P<prep>for|about|with|using|on|in|from|of|(?<!['’]d )(?<!would )like|by|at)\b|(?P<stop>[.;:!?\n]|\bthen\b)"
                     r"|(?P<join>,|\band\b|\bplus\b|\bor\b)|(?P<keep>\b(?:to|that|which|so)\b)", re.I)
 # After "for our spring season," a new request starts with one of these; otherwise the list goes on.
-_NEW_REQUEST = re.compile(r"\s*(?:please|i|we|you|let|an?|create|build|make|design|redesign|refresh|write|plan|draft|"
+_NEW_REQUEST = re.compile(r"(?:please|i|we|you|let|an?|create|build|make|design|redesign|refresh|write|plan|draft|"
                           r"develop|produce|draw|launch|need)\b", re.I)
 _ASK = re.compile(r"\b(?:create|build|make|design|redesign|refresh|update|write|plan|draft|develop|produce|draw|launch|"
                   r"needs?|want|like)\b", re.I)
@@ -65,21 +65,21 @@ class _Phrase(NamedTuple):
 def _phrases(text: str) -> list[_Phrase]:
     """The phrases that are not modifiers, in order. "a website and a logo" asks for both."""
     out: list[_Phrase] = []
-    start, modifier, asks = 0, False, False
+    start, modifier, asks, joined = 0, False, False, False
     for match in [*_BREAK.finditer(text), None]:
         end = match.start() if match else len(text)
+        if joined and _NEW_REQUEST.match(text[start:end].lstrip()):
+            modifier = False
         asks = asks or bool(_ASK.search(text, start, end))
         if not modifier:
             out.append(_Phrase(start, end, asks))
         if match is None:
             break
-        start = match.end()
+        start, joined = match.end(), bool(match["join"])
         if match["prep"]:
             modifier = True
         elif match["stop"]:
             modifier = asks = False
-        elif match["join"] and _NEW_REQUEST.match(text, start):
-            modifier = False
     return out
 
 
