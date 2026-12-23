@@ -29,7 +29,7 @@ from services.langgraph.persistence.jobs import (
     get_job,
     request_job_cancellation,
 )
-from services.langgraph.persistence.runs import get_run_record
+from services.langgraph.persistence.runs import create_run_record, get_run_record
 from services.langgraph.runtime.worker import poll_once
 
 client = TestClient(app)
@@ -381,3 +381,24 @@ def test_audit_seq_comes_from_the_tip_not_the_row_count():
             object_ref="after-gap", payload_hash=canonical_hash({"after": next_seq}),
             previous_hash=tip["checkpoint_hash"], checkpoint_hash=canonical_hash({"seq": next_seq}),
             created_at="2026-01-01T00:00:00+00:00"))
+
+
+def test_create_job_out_of_attempts_leaves_the_run_failed(empty_queue, monkeypatch):
+    def broken(*_args):
+        raise RuntimeError("generation crashed")
+
+    monkeypatch.setattr("services.langgraph.runtime.worker.run_and_record_events", broken)
+    run_id = f"run-{uuid4().hex[:10]}"
+    project = _project()
+    with transaction(write=True) as db:
+        ensure_tenant_project(db, "tenant-events-test", project)
+    brief = {"brand_name": "Example Co", "target_audience": "operators"}
+    create_run_record(run_id, "tenant-events-test", project, "branding_marketing_agency", "queued",
+                      {"input_data": {"brief": brief}})
+    job = enqueue_job("agency.create", "tenant-events-test", project,
+                      {"run_id": run_id, "brief": brief}, run_id=run_id, max_attempts=2)
+
+    poll_once()
+
+    assert get_job(job["job_id"])["status"] == "dead_letter"
+    assert get_run_record(job["payload"]["run_id"])["status"] == "failed"

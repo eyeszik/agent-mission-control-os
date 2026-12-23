@@ -11,6 +11,13 @@ export const leftTheQueue = (run: AgencyRun): boolean => run.status !== 'queued'
 export const isFinished = (run: AgencyRun): boolean =>
   ['completed', 'rejected', 'failed', 'cancelled'].includes(run.status);
 
+/** Why a run that was approved ended without a delivery, or null when it did not. */
+export function deliveryProblem(run: AgencyRun): string | null {
+  if (run.status === 'failed') return 'Delivery failed in the worker. Nothing was delivered.';
+  if (run.status === 'cancelled') return 'The run was cancelled before delivery. Nothing was delivered.';
+  return null;
+}
+
 interface Timing {
   intervalMs: number;
   maxReads: number;
