@@ -31,7 +31,7 @@ ROOT_NODE_MODULES = REPO_ROOT / "node_modules"
 # Chromium raster (node + browser + GPU + renderer) peaks at 123-127 threads on a 4-core host, so the former limit
 # of 128 left no headroom: whenever a few more threads overlapped, pthread_create failed and the render died with
 # "Target crashed". Root is exempt from the limit, so it never showed in a root container, only on CI runners.
-# 512 is about four times that peak and still stops a fork bomb.
+# The interaction-scenario mode peaks higher, at about 148. 512 is over three times that and still stops a fork bomb.
 LIMITS = {"fsize_bytes": 256 * 1024 * 1024, "nofile": 4096, "nproc": 512, "core": 0}
 # /etc/alternatives is read-only and holds only symlinks. Debian and Ubuntu route
 # shared libraries through it (libblas.so.3 and liblapack.so.3, which ffmpeg

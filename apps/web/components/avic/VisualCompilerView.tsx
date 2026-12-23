@@ -32,7 +32,7 @@ function Preview({ view }: { view: AvicAssetView }) {
       .catch(() => { if (!disposed) setError('Preview unavailable.'); });
     return () => { disposed = true; if (made) URL.revokeObjectURL(made); };
   }, [view.project_id, view.asset_id, view.evaluation.png_sha256, hasPreview]);
-  if (!hasPreview) return <Empty title="No preview">The renderer was unavailable when this asset was compiled.</Empty>;
+  if (!hasPreview) return <Empty title="No preview">This version was not rendered. Recompile from scene to try again.</Empty>;
   if (error) return <ErrorNote error={error} />;
   if (!url) return <Skeleton lines={6} />;
   // A PNG rendered by the server's isolated Chromium; the SVG source itself is never injected into the page.
@@ -300,12 +300,17 @@ function Capabilities() {
 /** Project-scoped visual compiler. */
 export function VisualCompilerView() {
   const projectId = useAgencyStore((s) => s.projectId);
+  if (!projectId) return <Empty title="Choose a project">Visual assets are compiled inside a project. Select one above.</Empty>;
+  // Keyed: the selected asset, loaded data and unsent edits belong to one project and must not outlive a switch.
+  return <ProjectVisuals key={projectId} projectId={projectId} />;
+}
+
+function ProjectVisuals({ projectId }: { projectId: string }) {
   const setSection = useAgencyStore((s) => s.setSection);
   const [assetId, setAssetId] = useState<string | null>(null);
-  const list = useLoad(() => (projectId ? listAssets(projectId) : Promise.resolve([])), [projectId]);
+  const list = useLoad(() => listAssets(projectId), [projectId]);
   const active = assetId ?? list.data?.[0]?.asset_id ?? null;
-  const view = useLoad(() => (projectId && active ? getAsset(projectId, active) : Promise.resolve(null)), [projectId, active]);
-  if (!projectId) return <Empty title="Choose a project">Visual assets are compiled inside a project. Select one above.</Empty>;
+  const view = useLoad(() => (active ? getAsset(projectId, active) : Promise.resolve(null)), [projectId, active]);
   if (list.error) return <ErrorNote error={list.error} onRetry={list.reload} />;
   if (!list.data) return <Skeleton lines={6} />;
   return (
@@ -319,7 +324,7 @@ export function VisualCompilerView() {
       )}
       {view.error && <ErrorNote error={view.error} onRetry={view.reload} />}
       {view.data && (
-        <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
+        <div key={view.data.asset_id} className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
           <Overview view={view.data} onChanged={view.reload} />
           <Evaluation view={view.data} />
           <Editor view={view.data} onChanged={view.reload} />

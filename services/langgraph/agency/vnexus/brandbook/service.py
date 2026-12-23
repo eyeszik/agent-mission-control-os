@@ -618,7 +618,7 @@ def build(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, 
                     # Otherwise the build reports READY_FOR_APPROVAL with no way
                     # to tell why the document is absent, and the failure only
                     # appears as an assertion in a caller.
-                    pdf_failure = list(run.get("findings") or ["PDF_UNKNOWN_FAILURE"])
+                    pdf_failure = [_public_reason(f) for f in run.get("findings") or ["PDF_UNKNOWN_FAILURE"]]
         t = lap("assemble", t)
     # Book-level design-system checks first, so the capped blocking list never hides them behind page checks.
     all_checks = design_checks + [c for pg in book.pages for c in page_checks.get(pg.page_id, [])]

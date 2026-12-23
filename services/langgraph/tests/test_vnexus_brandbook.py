@@ -384,3 +384,15 @@ def test_a_failed_layout_run_is_retried_once_and_never_cached_as_measured(approv
     second = _build(w)
     assert len(calls) > runs_first, "unmeasured pages were reused as if a browser had measured them"
     assert second["telemetry"]["checks_reused"] == 0
+
+
+def test_a_failed_pdf_says_why_without_local_paths(approved_world, monkeypatch):
+    from services.langgraph.agency.visual import browser
+    w, _v, _doc = approved_world
+    findings = ["BROWSER_EXIT:1", "PRINT_FAILED:ENOENT /tmp/amc-visual-browser-1/document.pdf\n<launching> /opt/x/chrome"]
+    monkeypatch.setattr(browser, "probe_browser", lambda: {"available": True, "blockers": []})
+    monkeypatch.setattr(browser, "measure_layout", _failed_layout_run([]))
+    monkeypatch.setattr(browser, "render_pdf", lambda *_a, **_k: {"status": "FAILED", "findings": findings, "capture": None})
+    built = _build(w, mode="PRODUCTION")
+    assert built["pdf"] is None
+    assert built["pdf_failure"] == ["BROWSER_EXIT:1", "PRINT_FAILED:ENOENT <path>"]

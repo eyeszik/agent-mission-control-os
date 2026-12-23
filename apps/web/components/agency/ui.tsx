@@ -126,11 +126,22 @@ export function errorMessage(err: unknown): string {
   return 'Something went wrong';
 }
 
-/** Load data with loading/error state; reloads on the store's refresh tick. */
-export function useLoad<T>(load: () => Promise<T>, deps: unknown[]): { data: T | null; error: string | null; loading: boolean; reload: () => void } {
+type Loaded<T> = { deps: readonly unknown[]; data: T | null; error: string | null };
+
+/** The stored result, or nothing when it was loaded for other dependencies (another project, id or filter). */
+export function resultFor<T>(loaded: Loaded<T>, deps: readonly unknown[]): Loaded<T> {
+  const same = loaded.deps.length === deps.length && loaded.deps.every((d, i) => Object.is(d, deps[i]));
+  return same ? loaded : { deps, data: null, error: null };
+}
+
+/**
+ * Load data with loading/error state; reloads on the store's refresh tick.
+ * A reload keeps the current data on screen. A dependency change drops it in the same render,
+ * so one project's data is never shown, or acted on, under another. Pass primitive deps.
+ */
+export function useLoad<T>(load: () => Promise<T>, deps: readonly unknown[]): { data: T | null; error: string | null; loading: boolean; reload: () => void } {
   const tick = useAgencyStore((s) => s.refreshTick);
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<Loaded<T>>({ deps, data: null, error: null });
   const [loading, setLoading] = useState(true);
   const [local, setLocal] = useState(0);
   const loader = useRef(load);
@@ -139,14 +150,15 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]): { data: T |
     let alive = true;
     setLoading(true);
     loader.current()
-      .then((value) => { if (alive) { setData(value); setError(null); } })
-      .catch((err) => { if (alive) setError(errorMessage(err)); })
+      .then((data) => { if (alive) setLoaded({ deps, data, error: null }); })
+      .catch((err) => { if (alive) setLoaded((prev) => ({ ...resultFor(prev, deps), error: errorMessage(err) })); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick, local, ...deps]);
   const reload = useCallback(() => setLocal((n) => n + 1), []);
-  return { data, error, loading, reload };
+  const current = resultFor(loaded, deps);
+  return { data: current.data, error: current.error, loading: loading || current !== loaded, reload };
 }
 
 /** Run one async action at a time, with a status message and an error. */

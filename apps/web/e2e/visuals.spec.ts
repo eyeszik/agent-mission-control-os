@@ -169,3 +169,48 @@ test('Holds its layout at phone width', async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+test('A rejected compile names the failed check, and a missing preview does not blame the host', async ({ page }) => {
+  const asset = `**/avic/projects/${PROJECT}/assets/${ASSET}`;
+  const probe = await page.request.get(`${API}/avic/projects/${PROJECT}/assets/${ASSET}`);
+  test.skip(!probe.ok(), 'no compiled asset on this host: the renderer is unavailable');
+  // What the API returns after a render crash: every stage except the preview, which is therefore stale.
+  const crashed = await probe.json();
+  delete crashed.stages.preview;
+  crashed.consistency = { consistent: false, stale: ['preview'] };
+  await page.route(asset, (route) => route.fulfill({ json: crashed }));
+  await page.route(`**/avic/projects/${PROJECT}/assets`, (route) => (route.request().method() === 'POST'
+    ? route.fulfill({ status: 201, json: { asset_id: ASSET, status: 'REJECTED', reasons: ['contrast:FAIL'] } })
+    : route.fallback()));
+  await openVisuals(page);
+  await expect(page.getByText('No preview')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/renderer was unavailable/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Recompile from scene' })).toBeEnabled();
+  await page.getByLabel('AssetRequirement (JSON)').fill(JSON.stringify(SAMPLE.requirement));
+  await page.getByRole('button', { name: 'Compile', exact: true }).click();
+  await expect(page.getByText('REJECTED: contrast:FAIL')).toBeVisible();
+});
+
+test('Switching project never leaves the previous project\'s asset on screen', async ({ page }) => {
+  const probe = await page.request.get(`${API}/avic/projects/${PROJECT}/assets/${ASSET}`);
+  test.skip(!probe.ok(), 'no compiled asset on this host: the renderer is unavailable');
+  const OTHER = 'proj_other_e2e';
+  await page.route(/\/projects(\?.*)?$/, async (route) => {
+    if (route.request().method() !== 'GET') { await route.fallback(); return; }
+    const response = await route.fetch();
+    const body = await response.json();
+    const own = body.projects.find((p: { project_id: string }) => p.project_id === PROJECT);
+    body.projects.push({ ...own, project_id: OTHER, display_name: 'Other project (fictional)' });
+    await route.fulfill({ response, json: body });
+  });
+  await page.route(`**/avic/projects/${OTHER}/assets`, (route) => route.fulfill({ json: { assets: [] } }));
+  await page.route(`**/avic/projects/${OTHER}/assets/*`, (route) => route.fulfill({ status: 404, json: { detail: 'Asset not found in this project' } }));
+  await openVisuals(page);
+  await page.getByLabel('Asset', { exact: true }).selectOption(ASSET);
+  const heading = page.getByRole('heading', { name: `Asset ${ASSET}` });
+  await expect(heading).toBeVisible({ timeout: 15_000 });
+  await page.getByLabel('Project', { exact: true }).selectOption(OTHER);
+  await expect(heading).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Compile a visual' })).toBeVisible();
+  await expect(page.getByText(/Asset not found/)).toHaveCount(0);
+});

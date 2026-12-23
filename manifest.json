@@ -372,7 +372,7 @@
     },
     {
       "path": "services/langgraph/agency/avic/service.py",
-      "git_blob_sha": "e9dbbeaaa89b227225beabb9684d8977991caea4"
+      "git_blob_sha": "a062bb87826d58b374b9b27776351be74f17676c"
     },
     {
       "path": "services/langgraph/agency/avic/svg.py",
@@ -848,7 +848,7 @@
     },
     {
       "path": "services/langgraph/agency/ucpo/sandbox.py",
-      "git_blob_sha": "3e1a1dcfad8b5aba6559ce2be766ff3bf1b2495f"
+      "git_blob_sha": "2807c1a2632c27cbcb05e72f4fa621d287617576"
     },
     {
       "path": "services/langgraph/agency/ucpo/semantic.py",
@@ -864,7 +864,7 @@
     },
     {
       "path": "services/langgraph/agency/visual/browser.py",
-      "git_blob_sha": "b2a91b58507a042cf636124ba18957a1225adcbc"
+      "git_blob_sha": "335586d7d643347f9b6983f5d748f3787bfcbcb2"
     },
     {
       "path": "services/langgraph/agency/visual/browser_runner.cjs",
@@ -896,7 +896,7 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/brandbook/service.py",
-      "git_blob_sha": "55a7fb3dcc799331d141d568c810f38f17c3e7ab"
+      "git_blob_sha": "b097a6b93410eec79fcc2213bdfd4be48cf18de1"
     },
     {
       "path": "services/langgraph/agency/vnexus/creative_service.py",
@@ -1324,7 +1324,7 @@
     },
     {
       "path": "services/langgraph/tests/test_avic.py",
-      "git_blob_sha": "a0c44c5618ed7af9570eb8e75e54cd7a4169ad46"
+      "git_blob_sha": "74a9f49ec6afd79f5dec0ac3cb33d96df64f8663"
     },
     {
       "path": "services/langgraph/tests/test_compiled_agency.py",
