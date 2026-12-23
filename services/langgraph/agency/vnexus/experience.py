@@ -121,8 +121,12 @@ def accessibility_validation(palette: dict[str, str], ui_ir: Any, genome_rules: 
             "note": "deterministic checks; manual screen-reader and cognitive review remain human tasks"}
 
 
-def compile_experience(p: GenomeProjection, req: ExperienceRequest, *, project_id: str) -> dict[str, Any]:
-    """Compile every stage. Pure and deterministic for the same inputs; no browser, no storage."""
+def compile_experience(p: GenomeProjection, req: ExperienceRequest, *, project_id: str, mark_svg: Optional[str] = None,
+                       master_binding: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """Compile every stage. Pure and deterministic for the same inputs; no browser, no storage.
+
+    ``mark_svg`` is the approved identity master, already knocked out of its ground; ``master_binding`` says where it came from.
+    """
     p = p.fresh()
     genome = creative_genome(p, project_id=project_id, deliverables=("genome", "website_section", "design_tokens"),
                              desired_action=req.primary_action, objective=req.objective, audience=req.audience)
@@ -160,7 +164,7 @@ def compile_experience(p: GenomeProjection, req: ExperienceRequest, *, project_i
                                      subhead=req.subhead or p.text("strategy.positioning.statement")[:160],
                                      cta=(req.primary_action or "Learn more")[:28])
         offerings = tuple((c.title, c.body) for c in req.content) or (("Offering", "Describe this offering."),)
-        html = twin.render_html(ir, genome, offerings=offerings)
+        html = twin.render_html(ir, genome, offerings=offerings, mark_svg=mark_svg)
         implementation = {"status": "IMPLEMENTED", "kind": "working HTML/CSS/JS section with form states", "experience_ir_hash":
                           ir.content_hash, "html_sha256": canonical_hash(html), "tokens_css_sha256": canonical_hash(css),
                           "placeholder_content": not req.content}
@@ -171,7 +175,8 @@ def compile_experience(p: GenomeProjection, req: ExperienceRequest, *, project_i
     stages.insert(0, _stage("genome_context", p.trace(), ["vnexus genome resolution"]))
     package = {"compiler": EXPERIENCE_COMPILER, "target": req.target.value, "request_hash": canonical_hash(req.model_dump(mode="json")),
                "genome_ref": p.genome_ref, "resolution_hash": p.resolution_hash, "creative_genome_hash": genome.content_hash,
-               "stages": stages, "assumptions": intents["assumptions"] + [f"genome key missing: {k}" for k in p.trace()["keys_missing"]]}
+               "stages": stages, "assumptions": intents["assumptions"] + [f"genome key missing: {k}" for k in p.trace()["keys_missing"]],
+               "master_binding": master_binding or {"status": "NONE"}}
     package["package_hash"] = canonical_hash(package)
     return {"package": package, "html": html, "tokens_css": css, "genome": genome}
 

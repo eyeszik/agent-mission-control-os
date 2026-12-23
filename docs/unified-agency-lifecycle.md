@@ -28,7 +28,7 @@ The repository reported `knowledge_fetching: NOT_AVAILABLE`: a restricted fetch 
 | A02 research acquisition | this slice | PARTIAL: fixture-broker VERIFIED; live public fetch BLOCKED here | Run the acquisition test on a host whose egress admits IP-pinned CONNECT; add a search/discovery provider (none is approved: PROVIDER_GAP) |
 | A03 research → strategy → genome | `agency/vnexus/evidence.py`, `service.readiness`, `intelligence_service.plan_campaign` | VERIFIED (slice 2): a genome version citing `knowledge:` / `strategy.decision:` in provenance cannot be submitted or settled as APPROVED unless each resolves in its project; a decision invalidated during review returns the version to DRAFT; RESEARCHED segments and proof points citing research must resolve | Carry genome-property → derivative lineage into production outputs; feed research revisions into the invalidation closure (A13) |
 | A04 qualified skill execution | `agency/operating_framework/execution.py` over the fabric skills in `agency/skills` | PARTIAL (slices 6 and 10): a framework task with a task-level qualified local method (six AGM-11 tasks: indexability, canonical inventory, on-page SEO, mobile usability, structured data, static-DOM accessibility) is executed through `dispatch_skill` under its module's N3 role; the validated report is stored through `foundry.studio.store` with `depends_on` its inputs and feeds the unchanged second-person `/verify` | Qualify more tasks only where a local method answers them; most catalog tasks have no local executor (authored content is PROVIDER_GAP:llm_drafting) |
-| A05/A06 identity, brand book, design system | Foundry, AVIC, VNEXUS brandbook, `ui_ux` DTCG compiler | A06 PARTIAL (slice 11): a production brand book ships DTCG tokens + CSS compiled from its own approved values by the one token compiler, stored `depends_on` the book; disagreement with the book, missing tokens or later token drift block approval and release. A05 (identity outputs) not re-verified | Components and page composition (`design_system_spec`) are not compiled from the genome yet; the UI does not show the token set; A05 identity validation not re-verified |
+| A05/A06 identity, brand book, design system | Foundry, AVIC, VNEXUS brandbook, `ui_ux` DTCG compiler | A06 PARTIAL (slice 11): a production brand book ships DTCG tokens + CSS compiled from its own approved values by the one token compiler, stored `depends_on` the book; disagreement with the book, missing tokens or later token drift block approval and release. A05 VERIFIED locally for logo directions (slice 17): the selected direction's approved master is what identity files, landing pages and the video reveal are drawn from, or they are refused | Only the logo master is frozen from a direction; type, colour and layout decisions still enter the genome as ordinary reviewed drafts. Hosted image generation is DISABLED, so alternatives are locally composed marks or operator imports. Moodboards, patterns, illustration, stationery, packaging and signage have no producer (PROVIDER_GAP). Components and page composition (`design_system_spec`) are not compiled from the genome yet |
 | A07 workspace / deliverables | Project OS `workspace.py`, `foundry.studio.store` | not re-verified | — |
 | A08 digital / marketing production | UCPO (browser QA historically BLOCKED on pinned Chromium) | not re-verified | — |
 | A09 calendar | `project_os/calendar.py`, `persistence/project_ops.py`, `persistence/project_calendar.py` | VERIFIED locally (slice 13), dry-run only: entries carry content, approval, dependencies and the scheduler's own readiness decision; work that has not started can be moved or cancelled; invalidated dependencies block it | Slots cannot be added or removed one by one; planning horizons are a fixed set (direct scheduling has none); content must declare its `depends_on`; ticks run from the local worker when it is started; none is deployed (A10) |
@@ -267,6 +267,22 @@ No live provider exists, so no real post has been withdrawn.
 | The operator sees it | `ResultsPanel.tsx` | Results, our own work and proposals read apart; missing results are words, not numbers | `results-panel.test.tsx`, `e2e/results-improvements.spec.ts` | VERIFIED |
 
 No real marketing result has been recorded. Name matching finds the exact project or brand name only; a nickname or a paraphrase of private information is not detected, so the approver still has to read what is promoted.
+
+## Slice 17 — A05: the selected direction governs production
+
+**Gap found.** Freezing a direction pinned its master in the genome, but only the brand book used it. `logo-mark`, the
+lockup, the landing page and the video reveal still drew the built-in mark, and the report said `VERIFIED`.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_vnexus_master_production.py`, `test_vnexus_directions.py`) | Status |
+|---|---|---|---|---|
+| Selected direction governs outputs | `vnexus/master.py`, `production.bound_master` | Every output that shows the logo is drawn from the approved master | `…is_the_approved_master_byte_for_byte`, `…landing_page_shows…`, `…video_reveal_draws…`, end-to-end from brief to produced logo | VERIFIED locally |
+| No silent substitute | `production.bound_master` | Changed, unreadable or non-vector master: 409, in all three producers | `…changed_master_blocks…`, `…raster_master_is_not_replaced…` | VERIFIED locally |
+| Variants and masters agree | `identity.variant_specs`, `identity.matches_master` | Exact paint swaps; stored files read back, parsed and compared with a render of the master | `…variants_come_from_the_master…`, `…matches_master_fails_for_another_mark` | VERIFIED locally |
+| Traceability | `directions/lineage.py` | Genome provenance names intent and candidate; outputs depend on the master | `…direction_provenance…`, `…revising_the_master_invalidates…` | VERIFIED locally |
+| Alternatives are real | `directions.service.request_selection` | The approval states the number of distinct directions, or that there was none | `…told_when_no_alternative_was_considered` | VERIFIED locally |
+
+Not claimed: originality, aesthetic quality, trademark or font clearance, or press readiness. `rights_status` stays
+`NOT_MEASURED` and the listed human reviews stay required.
 
 ## Completion levels (this slice)
 

@@ -27,6 +27,7 @@ from . import art_director, experience, fabric_service, identity, service, video
 from .bridge import GenomeProjection, creative_genome
 from .genome import Scope
 from .graph import EdgeKind, NodeKind, node_hash
+from .master import MasterMark, MasterUnusable, knockout, on_canvas, parse
 from .media_fabric import Capability, MediaRequest
 
 
@@ -42,7 +43,8 @@ def approved_projection(principal: Principal, brand_id: str, *, scope: Scope, sc
     narrowest = layers[-1]
     p = GenomeProjection(resolution, brand_name=brand["display_name"], genome_ref=narrowest.version_id or narrowest.scope_ref)
     meta = {"brand": brand, "layers": [{"scope": layer.scope.value, "scope_ref": layer.scope_ref, "version_id": layer.version_id}
-                                       for layer in layers], "constraints": [c.model_dump(mode="json") for c in resolution.constraints]}
+                                       for layer in layers], "constraints": [c.model_dump(mode="json") for c in resolution.constraints],
+            "documents": [layer.document for layer in layers]}
     return p, meta
 
 
@@ -72,7 +74,8 @@ def _require_current_research(layers: list) -> None:
 def approved_master(principal: Principal, values: dict[str, Any], projects: set[str]) -> dict[str, Any]:
     """The approved identity master, pinned by sha256 in the genome (``visual.logo.master_artifact`` + ``master_sha256``).
 
-    BOUND when the stored bytes still hash to the pinned value; MISMATCH/UNREADABLE are never replaced by another source.
+    BOUND when the stored bytes still hash to the pinned value and are vector geometry that can be drawn from.
+    MISMATCH, UNREADABLE and UNUSABLE are never replaced by another source.
     """
     import hashlib
 
@@ -89,9 +92,33 @@ def approved_master(principal: Principal, values: dict[str, Any], projects: set[
         return {"status": "MISMATCH", "detail": f"master {ref} bytes {digest[:16]} differ from the pinned {pinned[:16]}"}
     out = {"status": "BOUND", "detail": f"master {ref} sha256 {digest[:16]}" + ("" if pinned else " (no pinned hash in genome)"),
            "artifact_id": ref, "sha256": digest}
-    if data.lstrip()[:1] == b"<":
-        out["_svg"] = data.decode("utf-8", errors="replace")
+    try:
+        out["_master"] = parse(data, artifact_id=ref)
+    except MasterUnusable as exc:
+        return {**out, "status": "UNUSABLE", "detail": f"master {ref} cannot be drawn from: {exc}"}
     return out
+
+
+def _direction(documents: list, sha256: str) -> Optional[dict[str, str]]:
+    """The creative direction the pinned master was selected from, read from the narrowest layer that sets the master."""
+    from .directions.lineage import direction_of
+
+    key = "visual.logo.master_artifact"
+    owner = next((d for d in reversed(documents) if key in d.flatten()), None)
+    return direction_of(owner.provenance, key, sha256) if owner is not None else None
+
+
+def bound_master(principal: Principal, p: GenomeProjection, meta: dict[str, Any], project_id: str, *,
+                 shows_mark: bool) -> tuple[Optional[MasterMark], dict[str, Any]]:
+    """The master that governs this output and its public binding. An output that shows the mark is refused when the genome
+    names a master that cannot be used: drawing the built-in mark instead would undo the approved direction."""
+    binding = approved_master(principal, p.values, {project_id, meta["brand"]["owner_project_id"]})
+    master = binding.pop("_master", None)
+    if shows_mark and binding["status"] not in ("NONE", "BOUND"):
+        raise service.GenomeBlocked("the approved identity master cannot be used; restore it or approve a new one", binding)
+    if master is not None:
+        binding["direction"] = _direction(meta["documents"], master.sha256)
+    return master, binding
 
 
 def link_output(principal: Principal, brand_id: str, *, label: str, kind: NodeKind, ref: str, attributes: dict[str, Any],
@@ -125,12 +152,36 @@ def _run_spec(principal: Principal, project_id: str, spec: identity.OutputSpec, 
                                   idempotency_key=f"{run_key}:{spec.name}", depends_on=depends_on)
 
 
+def _stored_checks(spec: identity.OutputSpec, artifact_id: str, genome: Any, master: Optional[MasterMark]) -> list[dict[str, Any]]:
+    """Measure what was stored, read back now, rather than what was asked for."""
+    from services.langgraph.agency.foundry.studio import observe
+    from services.langgraph.api.routes._project_common import storage_adapter
+
+    if spec.capability is not Capability.VECTOR_SVG and not spec.transparent:
+        return []
+    data, _ = observe(artifact_id, storage_adapter())
+    pal = genome.palette.roles()
+    with tempfile.TemporaryDirectory(prefix="amc-vnexus-stored-") as work:
+        if spec.transparent:
+            checks = [identity.transparency(data), identity.optical_centre(data)]
+            return checks + ([identity.matches_master(data, master, ground=pal["paper"], work=work)] if master else [])
+        checks = [identity.stored_palette(data, genome)]
+        if spec.name == "logo-mark.svg" and master is not None:
+            checks += [identity.master_bytes(data, master), identity.min_reproduction(data.decode(), work=Path(work))]
+        if spec.name == "mark-inverse.svg":
+            checks.append(identity.mark_contrast(data.decode(), pal["ink"]))
+        if spec.name == "mark-one-colour.svg":
+            checks.append(identity.one_colour_separation(master or identity.composed_master(genome), pal["paper"]))
+    return checks
+
+
 def produce_identity(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, project_id: str,
                      deliverables: tuple[str, ...], copy: dict[str, str], run_key: str) -> dict[str, Any]:
     service.authorize(principal, project_id, write=True)
     p, meta = approved_projection(principal, brand_id, scope=scope, scope_ref=scope_ref)
     genome = creative_genome(p, project_id=project_id)
-    master_binding = approved_master(principal, p.values, {project_id, meta["brand"]["owner_project_id"]})
+    master, master_binding = bound_master(principal, p, meta, project_id,
+                                          shows_mark=bool(identity.MARK_DELIVERABLES & set(deliverables)))
     guidelines, guidelines_status = None, None
     if "brand_guidelines" in deliverables:
         from services.langgraph.agency.foundry import compose
@@ -139,16 +190,16 @@ def produce_identity(principal: Principal, brand_id: str, *, scope: Scope, scope
 
         ir = compose.mark(genome, size=512)
         mark_svg = identity.transparent_svg(compose.to_svg(ir, genome), ir, genome)
-        if master_binding["status"] == "BOUND":
-            mark_svg = master_binding.pop("_svg")
+        if master is not None:
+            mark_svg = master.svg
         html, width, height, guidelines_status = guidelines_for_identity(
             p.values, brand_name=p.brand_name, brand_id=brand_id, genome_ref=p.genome_ref, resolution_hash=p.resolution_hash,
             mark_svg=mark_svg)
         guidelines = (html, width, height)
     outputs, irs = identity.specs(genome, deliverables, copy=copy, constraints=meta["constraints"], genome_ref=p.genome_ref,
-                                  guidelines=guidelines)
+                                  guidelines=guidelines, master=master)
     results, validations = [], []
-    master_binding.pop("_svg", None)
+    master_dependency = _depends_on_master(master, project_id)
     if master_binding["status"] != "NONE":
         validations.append({"output": "identity master", "check": "master_binding", "passed": master_binding["status"] == "BOUND",
                             "status": "PASSED" if master_binding["status"] == "BOUND" else "FAILED", "severity": "ERROR",
@@ -159,7 +210,8 @@ def produce_identity(principal: Principal, brand_id: str, *, scope: Scope, scope
                             "severity": "WARNING", "detail": f"brand book status {guidelines_status}: gaps are labelled in the "
                                                              "document; build it in /vnexus brand book for the full gap report"})
     for spec in outputs:
-        job = _run_spec(principal, project_id, spec, run_key=run_key)
+        job = _run_spec(principal, project_id, spec, run_key=run_key,
+                        depends_on=master_dependency if spec.deliverable in identity.MARK_DELIVERABLES else ())
         art = job.get("artifact") or {}
         public_job = fabric_service.public(job)
         qc = public_job["qc"]
@@ -174,12 +226,8 @@ def produce_identity(principal: Principal, brand_id: str, *, scope: Scope, scope
         results.append(entry)
         if spec.capability is Capability.VECTOR_SVG:
             validations.append({"output": spec.name, **identity.palette_check(spec.source["svg"], genome)})
-        if spec.transparent and job["state"] == "QC_PASSED" and public_job["claimable_as_generated"]:
-            from services.langgraph.agency.foundry.studio import observe
-            from services.langgraph.api.routes._project_common import storage_adapter
-
-            png, _ = observe(art["artifact_id"], storage_adapter())
-            validations += [{"output": spec.name, **identity.transparency(png)}, {"output": spec.name, **identity.optical_centre(png)}]
+        if job["state"] == "QC_PASSED" and public_job["claimable_as_generated"] and art.get("artifact_id"):
+            validations += [{"output": spec.name, **c} for c in _stored_checks(spec, art["artifact_id"], genome, master)]
     for key, ir in irs.items():
         validations.append({"output": key, **identity.text_contrast(ir, genome)})
         if ir.kind == "poster":
@@ -189,7 +237,7 @@ def produce_identity(principal: Principal, brand_id: str, *, scope: Scope, scope
             with tempfile.TemporaryDirectory(prefix="amc-vnexus-text-layout-") as work:
                 validations.append({"output": key, **identity.rendered_text_layout(ir, genome, margin=margin, work=Path(work))})
             validations.append({"output": key, **identity.crop_behavior(ir, 1.0)})
-    if "logo_mark" in deliverables:
+    if "logo_mark" in deliverables and master is None:
         with tempfile.TemporaryDirectory(prefix="amc-vnexus-minrep-") as work:
             from services.langgraph.agency.foundry import compose
 
@@ -204,7 +252,7 @@ def produce_identity(principal: Principal, brand_id: str, *, scope: Scope, scope
               "receipt_scope": "historical result; revalidate inputs and approvals before any release",
               "genome_ref": p.genome_ref, "resolution_hash": p.resolution_hash, "creative_genome_hash": genome.content_hash,
               "outputs": results, "validations": validations, "genome_trace": p.trace(),
-              "master_binding": {k: v for k, v in master_binding.items() if not k.startswith("_")},
+              "master_binding": master_binding,
               "status": "VERIFIED" if all(r["state"] == "QC_PASSED" and r["technical_qc_passed"]
                                            and r["claimable_as_generated"] and r["artifact_id"] for r in results)
                         and not failed else "INCOMPLETE",
@@ -215,11 +263,29 @@ def produce_identity(principal: Principal, brand_id: str, *, scope: Scope, scope
     return report
 
 
+def _depends_on_master(master: Optional[MasterMark], project_id: str) -> tuple[str, ...]:
+    """Outputs drawn from the master are stale once it is revised. Dependencies stay inside one project; across projects the
+    pinned hash in the approved genome is the guard."""
+    from services.langgraph.persistence.agency_kernel import get_artifact
+
+    head = get_artifact(master.artifact_id) if master is not None else None
+    return (master.artifact_id,) if master is not None and head is not None and head.get("project_id") == project_id else ()
+
+
+def _clear_mark(master: Optional[MasterMark], p: GenomeProjection, project_id: str) -> Optional[str]:
+    """The master without its ground, as a stand-alone square, for a page or a frame. None: the composed mark applies."""
+    if master is None:
+        return None
+    paper = creative_genome(p.fresh(), project_id=project_id).palette.roles()["paper"]
+    return on_canvas(knockout(master, paper), width=512, height=512, title=f"{p.brand_name} mark")
+
+
 def produce_experience(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, project_id: str,
                        request: experience.ExperienceRequest) -> dict[str, Any]:
     service.authorize(principal, project_id, write=True)
-    p, _ = approved_projection(principal, brand_id, scope=scope, scope_ref=scope_ref)
-    compiled = experience.compile_experience(p, request, project_id=project_id)
+    p, meta = approved_projection(principal, brand_id, scope=scope, scope_ref=scope_ref)
+    master, binding = bound_master(principal, p, meta, project_id, shows_mark=request.target in experience.RENDERABLE)
+    compiled = experience.compile_experience(p, request, project_id=project_id, mark_svg=_clear_mark(master, p, project_id), master_binding=binding)
     from services.langgraph.agency.foundry.studio import store
     from services.langgraph.api.routes._project_common import storage_adapter
 
@@ -235,7 +301,7 @@ def produce_experience(principal: Principal, brand_id: str, *, scope: Scope, sco
     if compiled["html"] is not None:
         stored["html"] = store(principal, project_id, f"{stem}.html", compiled["html"].encode(), mime="text/html",
                                artifact_type="website_lockup_spec", subtype="experience_twin", adapter=adapter,
-                               depends_on=(stored["package"]["artifact_id"],))
+                               depends_on=(stored["package"]["artifact_id"], *_depends_on_master(master, project_id)))
         with tempfile.TemporaryDirectory(prefix="amc-vnexus-exp-") as work:
             first = request.content[0].title if request.content else "Offering"
             verification = experience.verify(compiled["html"], compiled["genome"], out_dir=Path(work), first_offering=first)
@@ -272,11 +338,13 @@ def art_direction(principal: Principal, brand_id: str, *, scope: Scope, scope_re
 def produce_video(principal: Principal, brand_id: str, *, scope: Scope, scope_ref: str, project_id: str, brief: video.VideoBrief,
                   run_key: str) -> dict[str, Any]:
     service.authorize(principal, project_id, write=True)
-    p, _ = approved_projection(principal, brand_id, scope=scope, scope_ref=scope_ref)
+    p, meta = approved_projection(principal, brand_id, scope=scope, scope_ref=scope_ref)
     genome = creative_genome(p, project_id=project_id)
-    plan = video.plan(brief, genome)
+    master, binding = bound_master(principal, p, meta, project_id, shows_mark=True)
+    mark_svg = _clear_mark(master, p, project_id)
+    plan = video.plan(brief, genome, mark_svg=mark_svg, master_sha256=binding.get("sha256"))
     shots = [video.Shot.model_validate(s) for s in plan["shot_list"]]
-    frames, timeline = video.frames_for(shots, genome, width=brief.width, height=brief.height, fps=brief.fps)
+    frames, timeline = video.frames_for(shots, genome, width=brief.width, height=brief.height, fps=brief.fps, mark_svg=mark_svg)
     stages: dict[str, Any] = {k: plan[k] for k in ("script", "storyboard", "shot_list", "asset_plan", "animation_plan")}
     blocked = []
     for shot in shots:
@@ -292,7 +360,7 @@ def produce_video(principal: Principal, brand_id: str, *, scope: Scope, scope_re
     master = fabric_service.execute(principal, project_id, provider_id="local.svg_motion",
                                     request=MediaRequest(capability=Capability.MOTION_MP4, spec={"frames": frames, "fps": brief.fps},
                                                          width=brief.width, height=brief.height, label="procedural master"),
-                                    idempotency_key=f"{run_key}:master")
+                                    idempotency_key=f"{run_key}:master", depends_on=_depends_on_master(master, project_id))
     stages["render_jobs"] = {"master_job": master["job_id"], "state": master["state"], "error": master.get("error"), "blocked_shots": blocked}
     stages["compositing"] = {"method": "SVG layer stack per frame; no separate compositor", "frames": len(frames), "timeline": timeline}
     from services.langgraph.agency.foundry.studio import observe, store

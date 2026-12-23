@@ -109,12 +109,14 @@ def compile_experience(genome: CreativeGenome, brief: UserBrief, *, headline: st
 
 
 def render_html(ir: ExperienceIR, genome: CreativeGenome, *, skin: Optional[str] = "canonical",
-                skin_genome: Optional[CreativeGenome] = None, offerings: tuple[tuple[str, str], ...] = ()) -> str:
+                skin_genome: Optional[CreativeGenome] = None, offerings: tuple[tuple[str, str], ...] = (),
+                mark_svg: Optional[str] = None) -> str:
+    """``mark_svg`` is an approved identity master; without one the mark is composed from the genome."""
     source = skin_genome or genome
     _, tokens_css, _ = compile_tokens(source)
     dark = skin == "alternate_dark"
     skin_block = "" if skin == "unstyled" else skin_css(dark)
-    mark_svg = compose.to_svg(compose.mark(source, size=160, on="ink" if dark else "paper"), source)
+    mark_svg = mark_svg or compose.to_svg(compose.mark(source, size=160, on="ink" if dark else "paper"), source)
     mark_uri = "data:image/svg+xml;base64," + base64.b64encode(mark_svg.encode()).decode()
     c = ir.copy_text
     items = offerings or (("Everyday plates", "Stoneware made in small batches."),
