@@ -222,7 +222,7 @@ A Meaning record's body carries a `claims` inventory for its outputs. The four s
 
 ## KPIs
 
-`metrics.py` defines 13 KPIs, each with its own inputs:
+`metrics.py` defines 15 KPIs, each with its own inputs:
 
 - **Awareness:** qualified reach.
 - **Acquisition:** qualified leads, conversion rate, cost per lead.
@@ -230,6 +230,8 @@ A Meaning record's body carries a `claims` inventory for its outputs. The four s
 - **Brand:** aided awareness.
 - **Retention:** cohort survival, monthly churn.
 - **Profitability:** contribution margin, LTV.
+- **Search:** click-through rate.
+- **Engagement:** engagement rate.
 - **Delivery:** approval rework rate.
 
 Values come only from two sources:
