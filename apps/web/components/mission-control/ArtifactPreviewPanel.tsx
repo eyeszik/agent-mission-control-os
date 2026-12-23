@@ -11,7 +11,7 @@ import { getProjectTrust } from '../../lib/api/runtime';
 import { useNodeStatusStore } from '../../lib/stores/nodeStatusStore';
 import { generateIdempotencyKey } from '../../lib/utils/idempotency';
 import { globalBus } from '../../lib/events/bus';
-import { isFinished, useRunFollower } from '../../lib/runs/followRun';
+import { deliveryProblem, isFinished, useRunFollower } from '../../lib/runs/followRun';
 import type { AgencyRun, TrustSnapshot } from '@amc/shared';
 import { getLogger } from '../../lib/logger';
 
@@ -128,7 +128,10 @@ export function ArtifactPreviewPanel() {
         showDelivery(runId, resumed);
         // In background mode the worker delivers after this answer.
         if (!resumed.delivery && !isFinished(resumed)) {
-          follow(runId, isFinished, (done) => showDelivery(runId, done));
+          follow(runId, isFinished, (done) => {
+            showDelivery(runId, done);
+            setError(deliveryProblem(done));
+          });
         }
       }
 
@@ -149,7 +152,7 @@ export function ArtifactPreviewPanel() {
       </div>
 
       {error && (
-        <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-sm px-3 py-2">{error}</div>
+        <div role="alert" className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-sm px-3 py-2">{error}</div>
       )}
 
       {trust?.compile_blocked && (
