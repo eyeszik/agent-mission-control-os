@@ -12,6 +12,7 @@ class PublicationProvider(Protocol):
     def publish(prepared, *, idempotency_key) -> ProviderResult   # may raise ProviderUncertain
     def verify(*, idempotency_key) -> ProviderResult | None       # read-back
     def update(external_ref, prepared) -> ProviderResult
+    can_remove: bool              # whether remove() can take a post down; absent means no
     def remove(external_ref) -> bool
 ```
 
@@ -34,6 +35,23 @@ Every attempt persists three receipts, built from the existing execution-proof m
 - **Not found:** the attempt is FAILED with `READBACK_NOT_FOUND`. That is safe to retry, because the provider never recorded the key.
 
 A read-back that does not match the request hash fails the attempt.
+
+## Withdrawing a post
+
+`POST /projects/{id}/publications/{attempt_id}/withdraw` with `{"reason", "expected_state"}` takes one post down. `expected_state` is the state the operator was shown; if it changed the answer is 409. The caller needs project access and a role that may declare an incident freeze (owner, admin, operator, approver, reviewer).
+
+```
+VERIFIED → WITHDRAWING → WITHDRAWN                    the read-back no longer finds it
+                       → VERIFIED + WITHDRAWAL_STILL_PUBLIC   it is still there, whatever remove() returned
+                       → WITHDRAWAL_UNCERTAIN         nobody could tell; a recovery case opens
+```
+
+- **Before the call.** `WITHDRAWING` and one `WITHDRAW` job commit together, then the provider is asked. The job uses the same scheduler, claim, lease, outbox and recovery as a publication, so a crash is finished by the next tick.
+- **After an interruption** the post is looked up first and removed again only if it is still there. While the read-back is unanswered nothing is removed. After three claims the job ends `FAILED`; the post stays `WITHDRAWAL_UNCERTAIN`, and a person can ask again, which also looks first.
+- **Provider.** Only the provider that published it is asked: the sandbox for a dry run, whatever the current mode; the same live provider otherwise. `withdraw_block` in the `posts` list says why a post cannot be withdrawn before anyone confirms (`REMOVAL_NOT_SUPPORTED`, `PROVIDER_UNAVAILABLE`, `OUTCOME_UNKNOWN`, …). An `UNCERTAIN` publication must be reconciled first.
+- **Freeze.** An incident freeze does not stop a withdrawal, and a withdrawal releases no other work.
+- **Content item.** After a live withdrawal the item moves to `REFRESH_DUE`, the existing state whose only ways on are rework or the archive, and its pending `REFRESH` jobs are cancelled. A dry run never changed the item, so its withdrawal does not either. The withdrawn version cannot be scheduled or sent again (`VERSION_WITHDRAWN`); a new version needs its own approval and gets its own idempotency key.
+- **History.** The attempt and its receipts stay; a `withdrawal` receipt adds who asked, why, and what the read-back saw.
 
 ## What ships
 

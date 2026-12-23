@@ -563,6 +563,18 @@
     "receipt_id": "rc1",
     "tenant_id": "t1"
   },
+  "PublishedPost": {
+    "attempt_id": "pa1",
+    "channel": "linkedin",
+    "content_item_id": "ci1",
+    "error": "WITHDRAWAL_STILL_PUBLIC",
+    "mode": "LIVE",
+    "public": true,
+    "state": "VERIFIED",
+    "title": "Fresh",
+    "updated_at": "2026-10-01T00:00:00+00:00",
+    "withdraw_block": "REMOVAL_NOT_SUPPORTED"
+  },
   "ReproducibilityRecord": {
     "environment_signature": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "execution_args_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",

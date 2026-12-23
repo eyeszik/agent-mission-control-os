@@ -581,7 +581,7 @@ def _cancel_item_jobs(db: Any, item_id: str, reason: str) -> None:
     db.execute(
         f"""
         UPDATE {table('scheduled_jobs')} SET status = 'CANCELLED', block_reasons = ?, updated_at = ?
-        WHERE content_item_id = ? AND status IN ('PENDING','BLOCKED')
+        WHERE content_item_id = ? AND status IN ('PENDING','BLOCKED') AND job_kind <> 'WITHDRAW'
         """,
         (json_param([reason]), _now(), item_id),
     )
@@ -782,6 +782,8 @@ def schedule_content_item(*, project_id: str, item_id: str, actor: str, schedule
             scheduled_for = available_slot(db, slot_id=slot_id, project_id=project_id, channel=item.channel).scheduled_for
     if not scheduled_for:
         raise ValueError("scheduled_for or slot_id is required")
+    if version_withdrawn(item):
+        raise ProjectConflictError("this version was withdrawn; revise it and have the new version approved")
     body = _item_body(item_id)
     assert_content_transition(item.state, "SCHEDULED", version=item.version, approved_version=item.approved_version,
                               release_blockers=body.get("release_blockers") or ())
@@ -889,11 +891,24 @@ def _is_stale_delivery(job: ScheduledJob, item: Optional[ContentItem]) -> bool:
     return item.version != job.payload.get("version") or item.state.value not in {"SCHEDULED", "DUE"}
 
 
+def version_withdrawn(item: ContentItem) -> bool:
+    """A version that was taken down, or is being taken down, may not go out again; a new version may."""
+    with transaction() as db:
+        rows = db.execute(
+            f"SELECT j.payload AS payload FROM {table('publication_attempts')} a JOIN {table('scheduled_jobs')} j ON j.job_id = a.job_id "
+            f"WHERE a.content_item_id = ? AND a.state IN ('WITHDRAWING','WITHDRAWN','WITHDRAWAL_UNCERTAIN')",
+            (item.content_item_id,),
+        ).fetchall()
+    return any(_dict(normalize_record(row).get("payload")).get("version") == item.version for row in rows)
+
+
 def _delivery_reasons(job: ScheduledJob, item: ContentItem, *, now: datetime) -> list[str]:
     """Every reason this job may not run at ``now``. The tick and the calendar view share it, so they cannot disagree."""
     reasons = _gate_for(item, now=now)
     if reasons:
         return reasons
+    if version_withdrawn(item):
+        return ["VERSION_WITHDRAWN"]
     channel, live = str(job.payload.get("channel") or item.channel), publication_mode() is ProviderMode.LIVE
     reasons = [f"DISPATCH_FROZEN:{reason}" for reason in _freeze_reasons(item)]
     reasons += content_problems(channel, item.kind.value, _item_body(item.content_item_id), live=live)
@@ -1045,13 +1060,27 @@ def run_scheduler_tick(*, now: datetime, worker_id: str, project_id: Optional[st
     """
     limit = max(1, min(limit, 500))
     abandoned = _abandoned_jobs(project_id, limit)
-    results = [_run_job(lambda job=job: _recover_delivery(job, now=now, worker_id=worker_id), job) for job in abandoned]
+    results = [_run_job(lambda job=job: _recover(job, now=now, worker_id=worker_id), job) for job in abandoned]
     for job in _due_jobs(now, project_id, limit):
         if job.job_kind.value == "REFRESH":
             results.append(_run_job(lambda job=job: _run_refresh(job), job))
+        elif job.job_kind.value == "WITHDRAW":
+            results.append(_run_job(lambda job=job: _withdrawal().run_withdrawal(job, worker_id=worker_id), job))
         else:
             results.append(_run_job(lambda job=job: _run_delivery(job, now=now, worker_id=worker_id), job))
     return {"processed": len(results), "results": results, "tick_at": now.isoformat()}
+
+
+def _withdrawal() -> Any:
+    from services.langgraph.persistence import publication_withdrawal  # it builds on this module
+
+    return publication_withdrawal
+
+
+def _recover(job: ScheduledJob, *, now: datetime, worker_id: str) -> dict[str, Any]:
+    if job.job_kind.value == "WITHDRAW":
+        return _withdrawal().recover_withdrawal(job, worker_id=worker_id)
+    return _recover_delivery(job, now=now, worker_id=worker_id)
 
 
 def _run_refresh(job: ScheduledJob) -> dict[str, Any]:
@@ -1139,6 +1168,13 @@ def _close_known(job: ScheduledJob, item: ContentItem, claim: claims.Claim, phas
 
 
 def _dispatch(job: ScheduledJob, item: ContentItem, claim: claims.Claim, *, worker_id: str) -> dict[str, Any]:
+    return _settle(job, item, claim, _send_through_outbox(
+        job, item, claim, topic=PUBLICATION_TOPIC, worker_id=worker_id, handler=lambda: execute_publication(claim=claim, worker_id=worker_id)))
+
+
+def _send_through_outbox(job: ScheduledJob, item: ContentItem, claim: claims.Claim, *, topic: str, worker_id: str,
+                         handler: Callable[[], str]) -> OutboxDeliveryResult:
+    """One outbox message per job, sent while the job's lease is kept alive."""
     from services.langgraph.agency.reliability.outbox import OutboxDispatcher
     from services.langgraph.app.runtime_support import trust_kernel
 
@@ -1147,17 +1183,16 @@ def _dispatch(job: ScheduledJob, item: ContentItem, claim: claims.Claim, *, work
     with claims.heartbeat(claim):
         kernel.bind_project(tenant_id=item.tenant_id, project_id=item.project_id)
         kernel.enqueue_outbox(
-            tenant_id=item.tenant_id, project_id=item.project_id, message_id=message_id, topic=PUBLICATION_TOPIC,
+            tenant_id=item.tenant_id, project_id=item.project_id, message_id=message_id, topic=topic,
             payload={"job_id": job.job_id, "content_item_id": item.content_item_id, "version": item.version, "channel": channel},
             payload_ref=f"scheduled_job:{job.job_id}", idempotency_key=job.idempotency_key,
         )
         dispatcher = OutboxDispatcher(
             kernel,
-            authorize_delivery=lambda message: message.topic == PUBLICATION_TOPIC and message.project_id == item.project_id and message.tenant_id == item.tenant_id,
+            authorize_delivery=lambda message: message.topic == topic and message.project_id == item.project_id and message.tenant_id == item.tenant_id,
         )
-        dispatcher.register(PUBLICATION_TOPIC, lambda message: execute_publication(claim=claim, worker_id=worker_id))
-        delivery = dispatcher.dispatch_one(message_id=message_id, worker_id=worker_id)
-    return _settle(job, item, claim, delivery)
+        dispatcher.register(topic, lambda message: handler())
+        return dispatcher.dispatch_one(message_id=message_id, worker_id=worker_id)
 
 
 def _settle(job: ScheduledJob, item: ContentItem, claim: claims.Claim, delivery: OutboxDeliveryResult) -> dict[str, Any]:

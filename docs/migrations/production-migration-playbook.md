@@ -146,6 +146,8 @@ None of those 19 needs `CREATE INDEX CONCURRENTLY`, because each index is create
 
 **Later file.** `20261222_amc_publication_account_window_v1.sql` adds two nullable columns to `amc.publication_attempts` and builds a partial index on `sent_at is not null`. Adding the columns takes a brief `ACCESS EXCLUSIVE` lock and rewrites nothing. The index is built inside the transaction, which also deviates from the rule above: every existing row has a null `sent_at`, so the index starts empty, but the build still scans the table once while writes wait. Apply it **before** deploying the backend that writes these columns. Its rollback drops both columns, and with them the record of recent sends, so stop live publishing for 24 hours first.
 
+**Later file.** `20261222_amc_publication_withdrawal_v1.sql` widens three check constraints (`scheduled_jobs.job_kind`, `publication_attempts.state`, `publication_receipts.kind`) for withdrawing a post. Each constraint is dropped and added again, which takes an `ACCESS EXCLUSIVE` lock and scans the table once to validate; no row changes. Apply it **before** deploying the backend that writes these values. Its rollback restores the narrower checks and **fails** if any withdrawal has been recorded: that is deliberate, because those rows are history and must not be dropped to make it pass.
+
 The two files in the table do not switch on enforcement. Keep `AMC_DB_RLS_MODE=off` and the existing application role. `FORCE ROW LEVEL SECURITY` and scoped mode wait for every tenant-scoped route, background worker and cross-tenant operation to be handled and for staging isolation tests to pass (`docs/migrations/tenant-rls.md`).
 
 ## 2. Backfill (idempotent, chunked, tenant-scoped)

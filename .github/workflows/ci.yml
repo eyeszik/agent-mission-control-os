@@ -814,6 +814,9 @@ jobs:
         env:
           CI: "true"
           E2E_BASE_URL: http://127.0.0.1:3000
+          # The withdrawal journey publishes its dry run from a second process, into the stack's own database.
+          AMC_DB_PATH: /tmp/amc_e2e_${{ github.run_id }}.db
+          AMC_EXPORT_ROOT: /tmp/amc-exports-${{ github.run_id }}
         run: |
           echo "Playwright artifacts: apps/web/playwright-report, apps/web/test-results (PNG, WebM, trace.zip)"
           ls -ld apps/web/playwright-report apps/web/test-results 2>/dev/null || true

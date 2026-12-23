@@ -16,7 +16,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "git_blob_sha": "c092f4c508d47ce00dca7ed4c814616f198177a1"
+      "git_blob_sha": "a06a0b2ec0e61ff6f8b646c24c927279020ea411"
     },
     {
       "path": ".github/workflows/export-to-drive.yml",
@@ -744,7 +744,7 @@
     },
     {
       "path": "services/langgraph/agency/project_os/publishing.py",
-      "git_blob_sha": "adca48adad5ef866d13b0175efa31fffa5683b70"
+      "git_blob_sha": "a8abae74a3d089aa00845915f77fb75f89bf69ba"
     },
     {
       "path": "services/langgraph/agency/project_os/distribution.py",
@@ -1012,7 +1012,7 @@
     },
     {
       "path": "services/langgraph/api/routes/project_ops.py",
-      "git_blob_sha": "accd522fb2bc93b171850ce516e1c4ea1eb0646e"
+      "git_blob_sha": "369c9005d04fea2263a995ce6f9006eae96e962c"
     },
     {
       "path": "services/langgraph/api/routes/projects.py",
@@ -1184,15 +1184,15 @@
     },
     {
       "path": "services/langgraph/persistence/project_ops.py",
-      "git_blob_sha": "ce357cedf2c4d93412147e2bbe89c945a232a385"
+      "git_blob_sha": "708d9ec32096c15dcb33eea43c679299883dd015"
     },
     {
       "path": "services/langgraph/persistence/project_calendar.py",
-      "git_blob_sha": "f48a4efaaa1a4204ec5f29f0eeed97baf127fa2d"
+      "git_blob_sha": "9e84a3699adc2906e6de50b71f3cecdbe815e4f6"
     },
     {
       "path": "services/langgraph/persistence/scheduled_claims.py",
-      "git_blob_sha": "9ef3f7f4b25af3b791cd843274139d6eeff145a2"
+      "git_blob_sha": "50bd24a6fccc7afb87b79e40f7edb05ccea5f273"
     },
     {
       "path": "services/langgraph/persistence/projects.py",
@@ -1204,7 +1204,7 @@
     },
     {
       "path": "services/langgraph/persistence/sqlite_db.py",
-      "git_blob_sha": "82a348b3902ec78cb17fb9edddee7ac64196830b"
+      "git_blob_sha": "0e68e05d16fe380fbb0e46c47a85a54f2cd49088"
     },
     {
       "path": "services/langgraph/persistence/tenancy.py",
@@ -1629,6 +1629,14 @@
     {
       "path": "services/langgraph/agency/project_os/channel_rules.py",
       "git_blob_sha": "0bce404a391c51b96f9746216b21969025315e6b"
+    },
+    {
+      "path": "services/langgraph/persistence/publication_withdrawal.py",
+      "git_blob_sha": "450ae738bd3b0c457eb59f4a921b7b6337d9f7cc"
+    },
+    {
+      "path": "supabase/migrations/20261222_amc_publication_withdrawal_v1.sql",
+      "git_blob_sha": "8b6da0a70b5f9f4ff100e363c692a3842c43b4d7"
     }
   ]
 }

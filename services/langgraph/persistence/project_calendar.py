@@ -47,6 +47,8 @@ def _editable_job(db: Any, *, project_id: str, job_id: str) -> ScheduledJob:
     job = _job(row) if row is not None else None
     if job is None or job.project_id != project_id:
         raise ProjectNotFoundError("scheduled job not found in project")
+    if job.job_kind.value == "WITHDRAW":
+        raise ProjectConflictError("a withdrawal cannot be moved or cancelled")
     if job.status.value not in EDITABLE:
         raise ProjectConflictError(f"only work that has not started can be edited (status={job.status.value})")
     return job
@@ -127,7 +129,8 @@ def cancel_job(*, project_id: str, job_id: str, actor: str) -> ScheduledJob:
 
 
 def _window(project_id: str, *, start: Optional[str], end: Optional[str], include_closed: bool, limit: int) -> list[ScheduledJob]:
-    query = f"SELECT * FROM {table('scheduled_jobs')} WHERE project_id = ?"
+    # A withdrawal is not scheduled work; it is shown on the post it takes down.
+    query = f"SELECT * FROM {table('scheduled_jobs')} WHERE project_id = ? AND job_kind <> 'WITHDRAW'"
     params: list[Any] = [project_id]
     if not include_closed:
         query += f" AND status NOT IN ({','.join('?' for _ in CLOSED)})"

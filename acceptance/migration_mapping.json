@@ -23,9 +23,10 @@
   "20261121_amc_tenant_rls_v1.sql",
   "20261122_amc_brand_os_pending_approval_unique_v1.sql",
   "20261130_amc_distributed_security_v1.sql",
-  "20261222_amc_publication_account_window_v1.sql"
+  "20261222_amc_publication_account_window_v1.sql",
+  "20261222_amc_publication_withdrawal_v1.sql"
  ],
- "postgres_catalog_sha256": "0d5cfd46a1f2e8538043edcb7fdec4fbbf3aa01ac0e7f4ff60630490894155db",
+ "postgres_catalog_sha256": "a82f874ba7a558366f681854cc9e3cc19e3bfd563b03d204a719e98e1188e8e7",
  "row_level_security": {
   "tables": 92,
   "rls_enabled": 92,

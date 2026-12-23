@@ -5,14 +5,14 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Literal, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from services.langgraph.agency.project_os.calendar import ForecastInput, forecast_supply
 from services.langgraph.agency.project_os.content import exhaustion_map, derive_variant
 from services.langgraph.agency.project_os.models import ScheduleCadence
 from services.langgraph.agency.project_os.publishing import live_eligibility, provider_capabilities
-from services.langgraph.agency.project_os.vocabulary import ActivityType, ContentKind, ContentState
+from services.langgraph.agency.project_os.vocabulary import ActivityType, ContentKind, ContentState, PublicationState
 from services.langgraph.api.routes._project_common import authorize_project_access, domain_errors, storage_adapter
 from services.langgraph.persistence.project_calendar import calendar_entries, cancel_job, move_job
 from services.langgraph.persistence.project_ops import (
@@ -42,6 +42,7 @@ from services.langgraph.persistence.project_ops import (
     transition_content_item,
 )
 from services.langgraph.persistence.projects import ProjectNotFoundError
+from services.langgraph.persistence.publication_withdrawal import published_posts, request_withdrawal
 from services.langgraph.security.approval_authority import assert_may_decide
 from services.langgraph.security.auth import Principal, get_principal
 
@@ -116,6 +117,11 @@ class MoveJobRequest(BaseModel):
     expected_due_at: str
     scheduled_for: Optional[str] = None
     slot_id: Optional[str] = None
+
+
+class WithdrawRequest(BaseModel):
+    reason: str = Field(min_length=3, max_length=500, pattern=r"\S")
+    expected_state: PublicationState
 
 
 class RefreshRequest(BaseModel):
@@ -406,5 +412,21 @@ def publications(project_id: str, content_item_id: Optional[str] = None, princip
     return {
         "capabilities": provider_capabilities(),
         "live_eligibility": [_dump(live_eligibility(channel)) for channel in sorted({i.channel for i in list_content_items(project_id)})],
+        "posts": _dump(published_posts(project_id)),
         "attempts": [{**_dump(a), "receipts": _dump(list_publication_receipts(a.attempt_id))} for a in attempts],
     }
+
+
+@router.post("/{project_id}/publications/{attempt_id}/withdraw")
+@domain_errors
+def withdraw(project_id: str, attempt_id: str, req: WithdrawRequest, principal: Principal = Depends(get_principal)):
+    """Take a published post down. Open to whoever may declare an incident freeze, and allowed during one."""
+    from services.langgraph.agency.actions.broker import FREEZE_ROLES
+
+    authorize_project_access(principal, project_id)
+    if principal.role.strip().lower() not in FREEZE_ROLES:
+        raise HTTPException(status_code=403, detail="Withdrawing a post requires an operator or approver role")
+    attempt = request_withdrawal(project_id=project_id, attempt_id=attempt_id, actor=principal.user_id, reason=req.reason,
+                                 expected_state=req.expected_state.value)
+    return {"post": _dump(next(post for post in published_posts(project_id) if post.attempt_id == attempt.attempt_id))}
+

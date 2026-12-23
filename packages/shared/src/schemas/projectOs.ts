@@ -76,6 +76,7 @@ export const ACTIVITY_TYPES = [
   'SCHEDULED',
   'PUBLISHED',
   'VERIFIED',
+  'WITHDRAWN',
   'FAILED',
   'RECOVERING',
   'COMMENT',
@@ -137,7 +138,7 @@ export const CONTENT_KINDS = [
   'paid_creative'
 ] as const;
 
-export const SCHEDULED_JOB_KINDS = ['PUBLISH', 'REFRESH', 'LIFECYCLE'] as const;
+export const SCHEDULED_JOB_KINDS = ['PUBLISH', 'REFRESH', 'LIFECYCLE', 'WITHDRAW'] as const;
 export const SCHEDULED_JOB_STATUSES = ['PENDING', 'BLOCKED', 'ENQUEUED', 'DELIVERED', 'FAILED', 'CANCELLED'] as const;
 
 export const PUBLICATION_STATES = [
@@ -151,7 +152,10 @@ export const PUBLICATION_STATES = [
   'VERIFIED',
   'BLOCKED',
   'FAILED',
-  'UNCERTAIN'
+  'UNCERTAIN',
+  'WITHDRAWING',
+  'WITHDRAWN',
+  'WITHDRAWAL_UNCERTAIN'
 ] as const;
 export const PROVIDER_MODES = ['DISABLED', 'DRY_RUN', 'LIVE'] as const;
 
@@ -792,13 +796,29 @@ export const PublicationAttemptSchema = z
   })
   .strict();
 
+/** A sent publication as a person sees it. `public` is false for every dry run and once a post is read back as gone. */
+export const PublishedPostSchema = z
+  .object({
+    attempt_id: z.string(),
+    content_item_id: z.string(),
+    title: z.string(),
+    channel: z.string(),
+    mode: ProviderModeSchema,
+    state: PublicationStateSchema,
+    public: z.boolean(),
+    error: Nullable(z.string()),
+    withdraw_block: Nullable(z.string()),
+    updated_at: z.string()
+  })
+  .strict();
+
 export const PublicationReceiptSchema = z
   .object({
     receipt_id: z.string(),
     attempt_id: z.string(),
     tenant_id: z.string(),
     project_id: z.string(),
-    kind: z.enum(['dispatch_permit', 'execution', 'observation']),
+    kind: z.enum(['dispatch_permit', 'execution', 'observation', 'withdrawal']),
     payload: Json,
     receipt_hash: Hash,
     created_at: z.string()
@@ -978,6 +998,7 @@ export type SemanticRefs = z.infer<typeof SemanticRefsSchema>;
 export type ChangePreview = z.infer<typeof ChangePreviewSchema>;
 export type ScheduleSlot = z.infer<typeof ScheduleSlotSchema>;
 export type ScheduledJob = z.infer<typeof ScheduledJobSchema>;
+export type PublishedPost = z.infer<typeof PublishedPostSchema>;
 export type PublicationAttempt = z.infer<typeof PublicationAttemptSchema>;
 export type MemoryRecord = z.infer<typeof MemoryRecordSchema>;
 export type KnowledgeCapsuleMeta = z.infer<typeof KnowledgeCapsuleMetaSchema>;
@@ -1042,7 +1063,8 @@ export const CalendarViewSchema = z.object({
 });
 
 export const CalendarEntriesResponseSchema = z.object({ entries: z.array(CalendarEntrySchema), truncated: z.boolean() });
-export const LiveEligibilityResponseSchema = z.object({ live_eligibility: z.array(ChannelEligibilitySchema) });
+export const PublicationsResponseSchema = z.object({ live_eligibility: z.array(ChannelEligibilitySchema), posts: z.array(PublishedPostSchema) });
+export const PublishedPostResponseSchema = z.object({ post: PublishedPostSchema });
 export const ScheduledJobResponseSchema = z.object({ job: ScheduledJobSchema });
 
 export const PortfolioProjectSchema = z
