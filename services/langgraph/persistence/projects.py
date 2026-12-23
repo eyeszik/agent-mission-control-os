@@ -33,7 +33,7 @@ from services.langgraph.agency.project_os.models import (
     ProjectWorkspaceV2,
     StorageObject,
 )
-from services.langgraph.agency.project_os.storage import StorageAdapter, StoredObject
+from services.langgraph.agency.project_os.storage import StorageAdapter, StoredObject, scoped_bytes
 from services.langgraph.agency.project_os.vocabulary import (
     PROJECT_TRANSITIONS,
     ActivityType,
@@ -987,11 +987,12 @@ def artifact_history(project_id: str, artifact_id: str) -> list[ArtifactVersionR
     return history
 
 
-def _read_text(adapter: StorageAdapter, uri: Optional[str]) -> Optional[str]:
+def _read_text(adapter: StorageAdapter, version: dict) -> Optional[str]:
+    uri = version.get("content_location")
     if not uri:
         return None
     try:
-        data = adapter.get_bytes(uri)
+        data = scoped_bytes(adapter, uri, tenant_id=version["tenant_id"], project_id=version["project_id"])
     except Exception:
         return None
     try:
@@ -1012,8 +1013,8 @@ def compare_artifact_versions(*, project_id: str, artifact_id: str, from_version
         if old_v2.get(key) != new_v2.get(key)
     }
     text_diff: tuple[str, ...] = ()
-    old_text = _read_text(adapter, old.get("content_location"))
-    new_text = _read_text(adapter, new.get("content_location"))
+    old_text = _read_text(adapter, old)
+    new_text = _read_text(adapter, new)
     if old_text is not None and new_text is not None:
         lines = list(difflib.unified_diff(
             old_text.splitlines(), new_text.splitlines(),
@@ -1184,13 +1185,18 @@ def list_asset_rights(project_id: str) -> list[AssetRights]:
 
 def rights_status(artifact_id: str, *, at: Optional[str] = None) -> dict[str, Any]:
     """``ok`` only when at least one active, unexpired rights record exists."""
-    moment = datetime.fromisoformat(at) if at else datetime.now(timezone.utc)
     with transaction() as db:
         rows = db.execute(
             f"SELECT * FROM {table('asset_rights')} WHERE artifact_id = ? AND status = 'active'",
             (artifact_id,),
         ).fetchall()
-    records = [_rights_from_row(row) for row in rows]
+    return rights_state([_rights_from_row(row) for row in rows], at=at)
+
+
+def rights_state(records: list[AssetRights], *, at: Optional[str] = None) -> dict[str, Any]:
+    """The same verdict over records already read (inactive ones never count)."""
+    moment = datetime.fromisoformat(at) if at else datetime.now(timezone.utc)
+    records = [record for record in records if record.status == "active"]
     valid = [
         record for record in records
         if record.expires_at is None or datetime.fromisoformat(record.expires_at) > moment

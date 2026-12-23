@@ -47,8 +47,9 @@ export async function apiFetch<T>(endpoint: string, options: FetchOptions = {}, 
 }
 
 /** Authenticated binary fetch (artifact bytes). Returns the blob and the server-recorded hash header. */
-export async function apiFetchBlob(endpoint: string): Promise<{ blob: Blob; sha256: string | null; version: string | null }> {
+export async function apiFetchBlob(endpoint: string, body?: unknown): Promise<{ blob: Blob; sha256: string | null; version: string | null }> {
   const headers = new Headers();
+  if (body !== undefined) headers.set('Content-Type', 'application/json');
   const config = getAppConfig();
   if (usesSupabaseAuth(config)) {
     const token = await ensureAccessToken();
@@ -57,7 +58,9 @@ export async function apiFetchBlob(endpoint: string): Promise<{ blob: Blob; sha2
     const tenantId = readSession()?.tenant_id;
     if (tenantId) headers.set('X-AMC-Tenant', tenantId);
   }
-  const response = await fetch(`${config.apiBaseUrl}${endpoint}`, { method: 'GET', headers });
+  const response = await fetch(`${config.apiBaseUrl}${endpoint}`, {
+    method: body === undefined ? 'GET' : 'POST', headers, body: body === undefined ? undefined : JSON.stringify(body),
+  });
   if (!response.ok) {
     let errorData: unknown = {};
     try { errorData = await response.json(); } catch { errorData = {}; }

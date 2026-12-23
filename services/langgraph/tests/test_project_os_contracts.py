@@ -15,6 +15,7 @@ import re
 from pathlib import Path
 
 from services.langgraph.agency.project_os import models as m
+from services.langgraph.agency.project_os import projection as w
 from services.langgraph.agency.project_os.vocabulary import (
     CONTENT_TRANSITIONS,
     MEMORY_AUTHORITY_ORDER,
@@ -57,6 +58,13 @@ def build_fixture() -> dict:
                                        subject_ref="project:p1", payload={"slug": "acme-launch"}, created_at=T),
         "StorageObject": m.StorageObject(object_id="o1", tenant_id="t1", project_id="p1", backend="LOCAL", storage_uri=f"local://t1/p1/{H}",
                                          content_hash=H, byte_size=12, mime_type="text/plain", status="PRESENT", created_at=T, verified_at=T),
+        "WorkspaceArtifact": w.WorkspaceArtifact(
+            artifact_id="a1", artifact_key="foundry-logo-mark", artifact_type="media_asset", subtype="logo", version=2, version_ref="a1:v2",
+            folder="04_brand", path="04_brand/logo-mark.svg", mime_type="image/svg+xml", content_hash=H, dependency_refs=["a0"],
+            provenance_ref="vnexus:gv-1", status="draft", validation="NOT_RECORDED", approval="none", rights="RIGHTS_MISSING",
+            disk_state="OUT_OF_DATE", deliverable=False, blocked_by=["NOT_APPROVED", "RIGHTS_MISSING"]),
+        "MaterializeReport": w.MaterializeReport(written=2, unchanged=1, removed=0, edits_kept=["21_archive/edited-aaaaaaaaaaaa-logo-mark.svg"],
+                                                 skipped=[w.SkippedArtifact(artifact_key="foundry-note", reason="SECRET_SUSPECTED")]),
         "ArtifactMetadataV2": m.ArtifactMetadataV2(artifact_id="a1", project_id="p1", artifact_key="hero-ig", artifact_type="media_asset",
                                                    owner_department="creative", media_type="image", mime_type="image/png", channel="instagram",
                                                    dimensions="1080x1350", version=1, version_ref="a1:v1", master_artifact_id="a0", variant_of="a0",

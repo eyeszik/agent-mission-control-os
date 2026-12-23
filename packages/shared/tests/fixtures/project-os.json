@@ -435,6 +435,20 @@
     "tenant_id": "t1",
     "updated_at": "2026-10-01T00:00:00+00:00"
   },
+  "MaterializeReport": {
+    "edits_kept": [
+      "21_archive/edited-aaaaaaaaaaaa-logo-mark.svg"
+    ],
+    "removed": 0,
+    "skipped": [
+      {
+        "artifact_key": "foundry-note",
+        "reason": "SECRET_SUSPECTED"
+      }
+    ],
+    "unchanged": 1,
+    "written": 2
+  },
   "MemoryRecord": {
     "authority": "BRAND_CANON",
     "body": {
@@ -749,5 +763,32 @@
     "storage_uri": "local://t1/p1/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "tenant_id": "t1",
     "verified_at": "2026-10-01T00:00:00+00:00"
+  },
+  "WorkspaceArtifact": {
+    "approval": "none",
+    "approval_id": null,
+    "artifact_id": "a1",
+    "artifact_key": "foundry-logo-mark",
+    "artifact_type": "media_asset",
+    "blocked_by": [
+      "NOT_APPROVED",
+      "RIGHTS_MISSING"
+    ],
+    "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "deliverable": false,
+    "dependency_refs": [
+      "a0"
+    ],
+    "disk_state": "OUT_OF_DATE",
+    "folder": "04_brand",
+    "mime_type": "image/svg+xml",
+    "path": "04_brand/logo-mark.svg",
+    "provenance_ref": "vnexus:gv-1",
+    "rights": "RIGHTS_MISSING",
+    "status": "draft",
+    "subtype": "logo",
+    "validation": "NOT_RECORDED",
+    "version": 2,
+    "version_ref": "a1:v2"
   }
 }
