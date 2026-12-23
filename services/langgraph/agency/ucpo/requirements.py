@@ -10,8 +10,10 @@ no external requests) always applies.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
+from . import application as appmod
+from .palette import Palette
 from .contracts import Requirement, RequirementsPackage, WebsiteBrief
 
 ALL_STAGES = ("ir", "source", "rendered")
@@ -35,7 +37,8 @@ def section_req_prefix(slug: str, n: int) -> str:
     return f"req.{slug}.s{n + 1}"
 
 
-def compile_requirements(brief: WebsiteBrief, *, project_ref: str) -> RequirementsPackage:
+def compile_requirements(brief: WebsiteBrief, *, project_ref: str, palette: Optional[Palette] = None,
+                         mark_sha256: Optional[str] = None) -> RequirementsPackage:
     reqs: list[Requirement] = []
 
     def add(req_id: str, kind: str, statement: str, subject: dict[str, Any], source_ref: str,
@@ -72,6 +75,13 @@ def compile_requirements(brief: WebsiteBrief, *, project_ref: str) -> Requiremen
                 anchor = brief.cta_target.partition("#")[2]
                 add(f"{pre}.cta", "CTA", f"{route} offers {brief.cta_label!r} linking to {brief.cta_target}",
                     {**base, "text": brief.cta_label, "href": href + (f"#{anchor}" if anchor else "")}, f"{path}.cta")
+    if brief.application:
+        app, route = brief.application, route_of(brief.application.slug)
+        add(f"req.page.{app.slug}", "PAGE_EXISTS", f"Page {route} exists with title {app.title!r}",
+            {"page": app.slug, "route": route, "text": app.title}, "brief.application.title")
+        add(f"req.nav.{app.slug}", "NAV_LINK", f"Every page links to {route} as {app.title!r}",
+            {"page": app.slug, "href": route, "text": app.title, "routes": "*"}, "brief.application")
+        reqs.extend(appmod.requirements(app))
     for i_i, image in enumerate(brief.images):
         add(f"req.image.{image.asset_id}.alt", "IMAGE_ALT", f"Image {image.asset_id} has its approved alt text",
             {"asset_id": image.asset_id, "text": image.alt}, f"brief.images[{i_i}].alt")
@@ -85,9 +95,16 @@ def compile_requirements(brief: WebsiteBrief, *, project_ref: str) -> Requiremen
     for i, phrase in enumerate(brief.forbidden_phrases):
         add(f"req.forbid.{i}", "FORBIDDEN_PHRASE", f"The site never says {phrase!r}", {"text": phrase},
             f"brief.forbidden_phrases[{i}]")
-    add("req.psem.colour", "PSEM_COLOUR",
-        "Only PSEM colours, only legal pairings, one accent per page", {"grammar": "psem_editorial"},
-        "profile:psem_editorial", stages=("ir", "rendered"))
+    if palette and palette.brand:
+        add("req.psem.colour", "PSEM_COLOUR", "Only the approved brand's colours, only legible pairings, one accent",
+            {"grammar": "psem_editorial", "palette": palette.roles()}, "brand:visual.color", stages=("ir", "rendered"))
+    else:
+        add("req.psem.colour", "PSEM_COLOUR",
+            "Only PSEM colours, only legal pairings, one accent per page", {"grammar": "psem_editorial"},
+            "profile:psem_editorial", stages=("ir", "rendered"))
+    if mark_sha256:
+        add("req.brand.mark", "BRAND_MARK", "Every page shows the approved identity master, byte for byte",
+            {"sha256": mark_sha256, "routes": "*"}, "brand:visual.logo.master_artifact")
     for req_id, kind, statement in CONTRACT:
         add(req_id, kind, statement, {}, "contract:amc-ucpo-release/v1", stages=("rendered",))
 

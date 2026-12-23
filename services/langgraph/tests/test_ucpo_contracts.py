@@ -56,7 +56,13 @@ def capture(monkeypatch) -> dict:
     proof = seal_proof(project_ref="prj-fixture", site_id="halden", revisions={"source": manifest.tree_hash},
                        artifact_refs={"source": "artifact:prj-fixture:foundry-ucpo-halden-source@v1"}, build=build,
                        qa=verification, coverage=report)
+    from services.langgraph.tests.test_ucpo_application import BRIEF
+
+    assert client.post(f"/ucpo/projects/{project}/sites", json={"site_id": "app", "brief": BRIEF}, headers=headers()).status_code == 201
     return {
+        "application_brief": contracts.WebsiteBrief.model_validate(BRIEF).model_dump(mode="json"),
+        "application_site_view": client.get(f"/ucpo/projects/{project}/sites/app").json(),
+        "inheritance": client.get(f"/ucpo/projects/{project}/sites/app/inheritance").json(),
         "brief": b.model_dump(mode="json"),
         "requirements": pkg.model_dump(mode="json"),
         "coverage": report.model_dump(mode="json"),

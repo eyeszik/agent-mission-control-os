@@ -101,8 +101,8 @@ def test_missing_copy_unsupported_palette_and_invalid_mapping_fail_before_write(
     response = request(w)
     assert response.status_code == 422 and "MISSING_APPROVED_COPY" in response.text
     assert not service.list_sites(w["owner"])
-    with pytest.raises(ValueError, match="UNSUPPORTED_BRAND_PALETTE"):
-        map_brief({**VALUES, "visual.color.accent": "#123456"}, BrandWebsiteMapping.model_validate(MAPPING))
+    with pytest.raises(ValueError, match="UNSUPPORTED_BRAND_PALETTE"):   # ink that cannot be read on its own paper
+        map_brief({**VALUES, "visual.color.ink": "#d8d8d8"}, BrandWebsiteMapping.model_validate(MAPPING))
     broken = copy.deepcopy(MAPPING)
     broken["pages"][0]["sections"][0]["heading_key"] = "visual.color.accent"
     assert request(w, mapping=broken).status_code == 422

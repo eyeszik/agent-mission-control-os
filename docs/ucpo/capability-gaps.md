@@ -9,7 +9,10 @@ Each item is either something this change deliberately does not claim, or someth
 | Deployment, publication, hosting | **Not authorized.** No route deploys. | It needs separate, explicit approval. No Vercel project is linked to this repository (see `docs/agency-framework-rollout.md`). |
 | Hosted image/video generation | `CAPABILITY_GAP` | No verified provider adapter is installed. Specs and prompt packages stop at `PROMPT_PACKAGE_READY`. |
 | Interactive 3D, XR | `CAPABILITY_GAP` | `three`, `@react-three/fiber` and an XR runtime are not installed. Installing them is a dependency decision for the owner. |
-| Forms, analytics, consent/privacy pages | Not generated | Listed as not covered for AGM-10-006/009/011. Forms would need a server or a provider. |
+| Forms that send data, analytics, consent/privacy pages | Not generated | Listed as not covered for AGM-10-006/009/011. Sending data needs a server or a provider. The application page keeps entries in the visitor's browser and says so. |
+| Applications with a server | `NOT_IMPLEMENTED` | Accounts, shared data, server-side validation and durable storage don't exist. The generated `Repository` interface is where they would connect. |
+| Application shapes other than one list | Not generated | No related collections, roles, uploads, dashboards or checkout. VNEXUS `SAAS_DASHBOARD` and `WEB_APPLICATION` still return `SPEC_ONLY`. |
+| Stationery, packaging, signage, brochures, email, slide decks, proposals, case studies | No brand-governed producer | Nothing here makes them from the approved genome, so none is claimed. Produced today: logos and variants, colour and type sheets, icons, posters and social layouts, brand book, landing page, and short video. |
 | Performance budgets (Lighthouse) | `NOT_MEASURED` | The browser QA records no performance numbers, and no number is invented. |
 | Manual WCAG 2.2 AA review | A person's task | The automated checks (axe-core, reflow, zoom, focus, motion, colour) do not certify conformance. |
 | Research / strategy / creative-direction stages of the directive's pipeline | Not added | The brief carries the operator's copy. The line never writes copy or claims. Research and strategy stay with the existing owners (Project OS knowledge, compiled planner). |

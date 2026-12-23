@@ -77,6 +77,21 @@ test('Compile, build in the sandbox, and report the real outcome', async ({ page
   expect(errors).toEqual([]);
 });
 
+test('Shows an application honestly before it is built, and checks the brand', async ({ page }) => {
+  const withApplication = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'sample_ucpo_application.json'), 'utf-8'));
+  await openWebsites(page);
+  await page.getByLabel('Site id').fill('halden-app-e2e');
+  await page.getByLabel('WebsiteBrief (JSON)').fill(JSON.stringify(withApplication));
+  await page.getByRole('button', { name: 'Compile site' }).click();
+  await expect(page.getByRole('heading', { name: 'Site halden-app-e2e' })).toBeVisible({ timeout: 30_000 });
+  const card = page.getByRole('region', { name: 'Application' });
+  await expect(card.getByText('No server exists', { exact: false })).toBeVisible();
+  await expect(card.getByText('Not tested', { exact: true })).toHaveCount(10);
+  await page.getByRole('button', { name: 'Check against the brand' }).click();
+  await expect(page.getByText('This site was not made from an approved brand', { exact: false })).toBeVisible();
+  await expectNoAxeViolations(page, 'site with an application');
+});
+
 test('Holds its layout at phone width', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await openWebsites(page, { phone: true });

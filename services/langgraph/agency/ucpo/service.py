@@ -24,7 +24,6 @@ from typing import Any, Optional
 
 from services.langgraph.agency.durable.fsm import RunState
 from services.langgraph.agency.execution.canonical import canonical_hash
-from services.langgraph.agency.foundry import psem
 from services.langgraph.agency.foundry.contracts import CreativeGenome
 from services.langgraph.agency.foundry.studio import observe, store
 from services.langgraph.agency.kernel.roles import assert_role_may_produce
@@ -32,6 +31,8 @@ from services.langgraph.agency.project_os.storage import StorageAdapter, resolve
 from services.langgraph.security.auth import Principal
 
 from . import build as build_mod
+from .application import runner_journeys
+from . import palette as pal
 from . import qa as qa_mod
 from .contracts import (
     BrowserVerification,
@@ -184,6 +185,9 @@ def _compile_site_line(principal: Principal, project_id: str, site_id: str, brie
     _check_site_id(site_id)
     # Project OS artifact keys are truncated. Reject within-site collisions
     # before a single stage is written rather than overwriting another image.
+    mark = brand_inputs.get("mark") if brand_inputs else None
+    if mark and any(image.asset_id == "brand-mark" for image in brief.images):
+        raise ValueError("BRAND_MARK_ID_RESERVED: rename the image called brand-mark")
     names = [*(_name(site_id, stage) for stage in STAGES),
              *(_name(site_id, f"image-{image.asset_id}") for image in brief.images)]
     artifact_ids = [project_artifact_id(project_id, "foundry-" + name) for name in names]
@@ -196,32 +200,36 @@ def _compile_site_line(principal: Principal, project_id: str, site_id: str, brie
     stages: dict[str, dict] = {}
     copy_deps = (brand_inputs["copy"]["artifact_id"],) if brand_inputs else ()
     stages["brief"] = _put(principal, project_id, site_id, "brief", _dump(brief), adapter=adapter, depends_on=copy_deps)
-    pkg = compile_requirements(brief, project_ref=project_id)
+    palette = brand_inputs["palette"] if brand_inputs else pal.HOUSE
+    pkg = compile_requirements(brief, project_ref=project_id, palette=palette, mark_sha256=mark.sha256 if mark else None)
     stages["requirements"] = _put(principal, project_id, site_id, "requirements", _dump(pkg), adapter=adapter,
                                   depends_on=(stages["brief"]["artifact_id"],))
-    genome = psem.compile_psem_genome(psem.psem_brief(brief.organization, offering=brief.offering,
-                                                      target_audience=brief.audience, seed=brief.seed), project_id=project_id)
+    genome = (brand_inputs or {}).get("genome") or pal.compile_brand_genome(brief, palette, project_id=project_id)
     visual_deps = (brand_inputs["visual"]["artifact_id"],) if brand_inputs else (stages["brief"]["artifact_id"],)
     stages["genome"] = _put(principal, project_id, site_id, "genome", _dump(genome), adapter=adapter,
                             depends_on=visual_deps)
-    token_doc, token_css, token_hash = psem.compile_psem_tokens(genome)
+    token_doc, token_css, token_hash = pal.compile_tokens(genome, palette)
     stages["tokens"] = _put(principal, project_id, site_id, "tokens", _dump({"dtcg": token_doc, "css": token_css,
                                                                              "source_hash": token_hash}),
                             adapter=adapter, depends_on=(stages["genome"]["artifact_id"],))
     images = []
     for image in brief.images:
-        svg = psem.plate(genome, title=image.alt, motif_seed=image.motif_seed).encode()
+        svg = pal.plate(genome, palette, title=image.alt, motif_seed=image.motif_seed).encode()
         images.append(_put(principal, project_id, site_id, f"image-{image.asset_id}", svg, adapter=adapter,
                            depends_on=(stages["genome"]["artifact_id"],), spec=IMAGE_STAGE))
-    arch, ir = compile_site(brief, pkg, genome, token_refs={"dtcg_source_hash": token_hash},
-                            primary_accent=brand_inputs["primary"] if brand_inputs else "signal_red")
+    if mark:
+        images.append(_put(principal, project_id, site_id, "image-brand-mark", mark.svg.encode(), adapter=adapter,
+                           depends_on=(stages["genome"]["artifact_id"], brand_inputs["master_ref"]), spec=IMAGE_STAGE))
+    arch, ir = compile_site(brief, pkg, genome, token_refs={
+        "dtcg_source_hash": token_hash, **palette.refs(), **({"brand_mark": mark.sha256} if mark else {})},
+        primary_accent=palette.primary)
     ir_deps = (stages["requirements"]["artifact_id"], stages["tokens"]["artifact_id"])
     if brand_inputs:
         ir_deps += (brand_inputs["visual"]["artifact_id"],)
     stages["site_ir"] = _put(principal, project_id, site_id, "site_ir", _dump({"architecture": arch.model_dump(mode="json"),
                                                                               "ir": ir.model_dump(mode="json")}),
                              adapter=adapter, depends_on=ir_deps)
-    files, manifest = generate_source(ir, genome, token_css)
+    files, manifest = generate_source(ir, genome, token_css, mark=mark)
     stages["source"] = _put(principal, project_id, site_id, "source", pack_tree(files, manifest), adapter=adapter,
                             depends_on=(stages["site_ir"]["artifact_id"], *(i["artifact_id"] for i in images)))
     report, _ = evaluate(pkg, arch=arch, ir=ir, files=files, manifest=manifest)
@@ -341,6 +349,7 @@ class SiteBuildHandler:
         if hashlib.sha256(data).hexdigest() != spec["source"]["content_hash"]:
             raise ValueError("SOURCE_READBACK_MISMATCH")
         files, manifest = unpack_tree(data)
+        look = self._look(spec, adapter)
         result, out_dir = build_mod.build_site(files, manifest, routes=spec["routes"], keep_output=True)
         if result.status == "BLOCKED_ISOLATION":
             return {"blocked_state": RunState.BLOCKED_ENVIRONMENT.value,
@@ -349,7 +358,8 @@ class SiteBuildHandler:
         bundle: dict[str, str] = {}
         try:
             if out_dir is not None:
-                verification = qa_mod.verify_build(out_dir, routes=spec["routes"], expected_output_hash=result.output_hash or "")
+                verification = qa_mod.verify_build(out_dir, routes=spec["routes"], expected_output_hash=result.output_hash or "",
+                                                   **look)
                 bundle = _export_bundle(out_dir)
         finally:
             if out_dir is not None:
@@ -358,6 +368,17 @@ class SiteBuildHandler:
                   "browser_qa": verification.model_dump(mode="json") if verification else None, "export": bundle}
         stored = adapter.put_bytes(tenant_id=job["tenant_id"], project_id=job["project_id"], data=_dump(record))
         return {"storage_uri": stored.storage_uri, "content_hash": stored.content_hash, "route": "sandbox:unshare-rmn"}
+
+    @staticmethod
+    def _look(spec: dict, adapter: StorageAdapter) -> dict[str, Any]:
+        """The palette and mark the browser must find, from the exact IR this job was queued for."""
+        from .release import parse_ref
+
+        ir = WebsiteIR.model_validate(json.loads(_read(parse_ref(spec["artifact_refs"]["site_ir"])[0], adapter)[0])["ir"])
+        if ir.content_hash != spec["revisions"]["site_ir"]:
+            raise ValueError("SITE_IR_READBACK_MISMATCH")
+        return {"palette": pal.from_refs(ir.token_refs), "mark_sha256": ir.token_refs.get("brand_mark"),
+                "journeys": runner_journeys(ir.application)}
 
     def observe(self, job: dict, dispatched: dict) -> dict:
         import hashlib
@@ -551,8 +572,17 @@ def inspect_site(principal: Principal, project_id: str, site_id: str, *, adapter
         "proof": proof.model_dump(mode="json") if proof and proof_current else None,
         "approval": approval,
         "release": {"allowed": verdict.allowed and not stale, "reasons": reasons, "deployment": "NOT_AUTHORIZED"},
-        "external_effects": "none",
+        "external_effects": "none", **_application_view(s["ir"]),
     }
+
+
+def _application_view(ir: Optional[WebsiteIR]) -> dict[str, Any]:
+    """What the site's application is and is not. Absent when the site has none."""
+    app = ir.application if ir else None
+    return {"application": {
+        "route": app.route, "classification": app.classification, "fields": [f.model_dump(mode="json") for f in app.fields],
+        "backend_boundary": app.backend_boundary,
+        "journeys": [{"journey_id": j.journey_id, "statement": j.statement, "req_ref": j.req_ref} for j in app.journeys]}} if app else {}
 
 
 def linker(project_id: str, site_id: str, *, adapter: StorageAdapter) -> IntentLinker:

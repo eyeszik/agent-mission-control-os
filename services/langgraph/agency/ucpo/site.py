@@ -15,6 +15,8 @@ from typing import Iterable
 from services.langgraph.agency.foundry import psem
 from services.langgraph.agency.foundry.contracts import CreativeGenome
 
+from . import application as appmod
+from . import palette as pal
 from .contracts import (
     ComponentSpec,
     PageSpec,
@@ -80,6 +82,9 @@ CHROME_PLAN = (("charcoal", "paper", "text", "header"), ("graphite", "paper", "t
 
 def check_colour_plan(ir: WebsiteIR) -> list[str]:
     """Every pairing the IR implies, checked with ``psem.check_usage``; one accent per page. Returns violations."""
+    palette = pal.from_refs(ir.token_refs)
+    if palette.brand:
+        return _check_brand_plan(ir, palette)
     errors: list[str] = []
     for fg, bg, use, role in CHROME_PLAN:
         try:
@@ -102,6 +107,17 @@ def check_colour_plan(ir: WebsiteIR) -> list[str]:
     return errors
 
 
+def _check_brand_plan(ir: WebsiteIR, palette: pal.Palette) -> list[str]:
+    """A brand palette: every pairing is computed from the approved values, and only the primary accent is used."""
+    errors = pal.plan_errors(palette, pal.chrome_plan(palette), "chrome")
+    for page in ir.pages:
+        for s in page.sections:
+            errors += pal.plan_errors(palette, pal.section_plan(palette, s.scheme), s.section_id)
+            if s.accent not in ("signal_red", "none"):
+                errors.append(f"{s.section_id}: a brand site uses its primary accent only")
+    return errors
+
+
 def _page_accent(index: int, primary_accent: str = "signal_red") -> str:
     if primary_accent not in psem.ACCENTS:
         raise psem.PsemUsageError("the primary accent must be a supported PSEM accent")
@@ -115,6 +131,7 @@ def compile_site(brief: WebsiteBrief, requirements: RequirementsPackage, genome:
         raise ValueError("requirements were compiled from a different brief")
     if genome.composition_rules.get("dominant_grammar") != psem.GRAMMAR_ID:
         raise ValueError("the website compiler renders PSEM genomes only")
+    brand = pal.from_refs(token_refs).brand
     known = set(requirements.by_id())
     cta_href = ""
     if brief.cta_target:
@@ -124,7 +141,7 @@ def compile_site(brief: WebsiteBrief, requirements: RequirementsPackage, genome:
 
     pages: list[PageSpec] = []
     for p_i, page in enumerate(brief.pages):
-        accent = _page_accent(p_i, primary_accent)
+        accent = "signal_red" if brand else _page_accent(p_i, primary_accent)
         sections: list[SectionSpec] = []
         for s_i, sb in enumerate(page.sections):
             pre = section_req_prefix(page.slug, s_i)
@@ -152,12 +169,18 @@ def compile_site(brief: WebsiteBrief, requirements: RequirementsPackage, genome:
         pages.append(PageSpec(page_id=page.slug, route=route_of(page.slug), title=page.title, description=page.description,
                               sections=tuple(sections), req_refs={"page": f"req.page.{page.slug}"}))
 
+    app = appmod.compile_application(brief.application) if brief.application else None
+    if app:  # an ordinary page to routing, navigation and metadata; its body is the application, not sections
+        pages.append(PageSpec(page_id=app.page_id, route=app.route, title=brief.application.title,
+                              description=brief.application.description, sections=(), req_refs={"page": f"req.page.{app.page_id}"}))
+    interactions = INTERACTIONS + (("application",) if app else ())
+
     arch = SiteArchitecture(
         routes=tuple(RouteSpec(page_id=p.page_id, path=p.route, title=p.title) for p in pages),
         navigation=tuple(p.page_id for p in pages),
         components=tuple(c.component_id for c in COMPONENTS),
         assets=tuple(sorted(images)),
-        interactions=INTERACTIONS,
+        interactions=interactions,
         metadata={p.page_id: {"title": p.title, "description": p.description} for p in pages},
         responsive_rules=RESPONSIVE_RULES,
         accessibility_contracts=tuple(r.req_id for r in requirements.requirements if r.stages == ("rendered",)),
@@ -166,7 +189,7 @@ def compile_site(brief: WebsiteBrief, requirements: RequirementsPackage, genome:
         project_ref=requirements.project_ref, organization=brief.organization, tagline=brief.tagline, locale=brief.locale,
         requirements_ref=requirements.content_hash, site_architecture_ref=arch.content_hash, genome_ref=genome.content_hash,
         token_refs=dict(token_refs), pages=tuple(pages), components=COMPONENTS, images=tuple(brief.images),
-        interaction_specs=INTERACTIONS,
+        interaction_specs=interactions, application=app,
         verification_contract=tuple(r.req_id for r in requirements.requirements if "rendered" in r.stages))
     errors = check_colour_plan(ir)
     if errors:
@@ -192,6 +215,10 @@ def ir_texts(ir: WebsiteIR) -> Iterable[str]:
                 yield s.cta["label"]
     for image in ir.images:
         yield image.alt
+    if ir.application:
+        yield ir.application.noun
+        yield from ir.application.texts.values()
+        yield from (option for f in ir.application.fields for option in f.options)
 
 
 __all__ = ["CHROME_PLAN", "COMPONENTS", "INTERACTIONS", "RESPONSIVE_RULES", "check_colour_plan", "colour_plan",

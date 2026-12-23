@@ -651,6 +651,9 @@ def immune_cases(r: random.Random) -> None:
            '<svg width="1" height="2"><text fill="#000000">x</text><rect width="1" height="2" fill="#000001"/></svg>', '<svg width="1"><rect width="٣" height="4" fill="#ffffff"/><text fill="#fefefe">a</text></svg>',
            '<text ﻿fill="#000000">x</text><rect width="1" height="1" fill="#000000"/>', '<text fill="#AABBCC" font-family="Inter">x</text><rect width="1" height="1" fill="#aabbcc"/>',
            '<text font-family="\'Inter\', sans-serif" x="1">a</text>', '<text font-family=" Inter , serif" x="1">a</text>', '<text font-family="Inter">a</text><text font-family="Georgia">b</text>']
+    page, swatch, label = '<rect width="9" height="9" fill="#ffffff"/>', '<rect x="1.50" y="0" width="4" height="4" fill="#0A0A0A"/>', '<text x="2" y="4.0" fill="#FFFFFF">a</text>'
+    odd += [page + swatch + label, page + label + swatch, page + swatch + '<text x="8" y="1" fill="#ffffff">a</text>', f'<g transform="scale(2)">{page + swatch + label}</g>', swatch + label,
+            page + swatch + '<rect x="1" y="1" width="8" height="8" fill="#fefefe"/>' + label, page + swatch + '<text fill="#ffffff" x="2" y="2">a</text>']
     for markup in odd:
         for exp in [None, (30, 40), (10, 20)]:
             args = {"name": "odd.svg", "svg": markup, "palette": {"a": "#000000", "b": "#ffffff"}, "fonts": ["Georgia"], "expected": list(exp) if exp else None}

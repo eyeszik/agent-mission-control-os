@@ -2,11 +2,13 @@ import {
   UcpoBuildTickSchema,
   UcpoCapabilitiesSchema,
   UcpoCompileResponseSchema,
+  UcpoInheritanceSchema,
   UcpoSiteListSchema,
   UcpoSiteViewSchema,
   UcpoTraceSchema,
   type UcpoCapabilities,
   type UcpoCompileResponse,
+  type UcpoInheritance,
   type UcpoSiteView,
   type UcpoTrace,
   type UcpoWebsiteBrief,
@@ -36,6 +38,10 @@ export const getSite = (projectId: string, siteId: string): Promise<UcpoSiteView
 
 export const buildSite = (projectId: string, siteId: string) =>
   apiFetch(`${site(projectId, siteId)}/build`, { method: 'POST' }, UcpoBuildTickSchema);
+
+/** Compares the stored site, its application and the brand's media with the approved brand. Read-only. */
+export const getInheritance = (projectId: string, siteId: string): Promise<UcpoInheritance> =>
+  apiFetch(`${site(projectId, siteId)}/inheritance`, { method: 'GET' }, UcpoInheritanceSchema);
 
 export const traceRequirement = (projectId: string, siteId: string, reqId: string): Promise<UcpoTrace> =>
   apiFetch(`${site(projectId, siteId)}/trace/${enc(reqId)}`, { method: 'GET' }, UcpoTraceSchema);

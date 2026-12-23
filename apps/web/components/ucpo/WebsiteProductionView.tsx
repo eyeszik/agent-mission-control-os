@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { UcpoSiteView } from '@amc/shared';
 import { buildSite, compileSite, getSite, getUcpoCapabilities, listSites, traceRequirement } from '../../lib/api/ucpo';
 import { useAgencyStore } from '../../lib/stores/agencyStore';
+import { ApplicationCard, BrandCheck } from './ApplicationCard';
 import { Badge, Button, Card, Empty, ErrorNote, Field, Hash, KeyValue, RunnerOutput, Skeleton, focusRing, inputClass, useLoad, useRunner } from '../agency/ui';
 
 // Website production line (UCPO): brief -> requirements -> PSEM genome -> site IR -> source ->
@@ -26,7 +27,7 @@ function BriefIntake({ projectId, onCompiled }: { projectId: string; onCompiled:
     try { parsed = JSON.parse(brief); } catch (e) { parseError = (e as Error).message; }
   }
   const reason = !validId ? 'Enter a lowercase site id (letters, digits, hyphens).'
-    : !brief.trim() ? 'Paste a WebsiteBrief JSON (see sample_ucpo_website.json).'
+    : !brief.trim() ? 'Paste a WebsiteBrief JSON (see sample_ucpo_website.json, or sample_ucpo_application.json for a site with an application).'
     : parseError ? `The brief is not valid JSON: ${parseError}` : null;
   return (
     <Card title="Brief intake" id="ucpo-intake"
@@ -196,6 +197,8 @@ export function WebsiteProductionView() {
           <Overview view={view.data} onBuilt={view.reload} />
           <ProofAndDebt view={view.data} onApprovals={() => setSection('approvals')} />
           <Evidence view={view.data} />
+          <ApplicationCard view={view.data} />
+          <BrandCheck key={view.data.site_id} view={view.data} />
           <IntentLinker view={view.data} />
         </div>
       )}

@@ -11,6 +11,7 @@ export const UcpoRequirementKindSchema = z.enum([
   'LANG', 'PAGE_EXISTS', 'NAV_LINK', 'BRAND_ON_PAGE', 'SECTION_HEADING', 'SECTION_BODY', 'ITEM_TEXT', 'LABEL_TEXT',
   'REQUIRED_PHRASE', 'FORBIDDEN_PHRASE', 'CTA', 'IMAGE_ALT', 'IMAGE_RIGHTS', 'PSEM_COLOUR', 'A11Y_AUTOMATED',
   'RESPONSIVE_REFLOW', 'TEXT_ZOOM', 'REDUCED_MOTION', 'KEYBOARD_FOCUS', 'NO_CONSOLE_ERRORS', 'NO_EXTERNAL_REQUESTS',
+  'BRAND_MARK', 'APP_TEXT', 'APP_JOURNEY',
 ]);
 export const UcpoStageSchema = z.enum(['ir', 'source', 'rendered']);
 export const UcpoRequirementStatusSchema = z.enum([
@@ -35,12 +36,22 @@ const PageBrief = z.object({
   sections: z.array(SectionBrief).min(1).max(10),
 }).strict();
 
+export const UcpoAppFieldSchema = z.object({
+  name: z.string().regex(/^[a-z][a-z0-9_]{0,23}$/), label: z.string().min(1).max(60),
+  kind: z.enum(['text', 'number', 'date', 'choice']), required: z.boolean(), options: z.array(z.string().min(1).max(60)).max(12),
+}).strict();
+export const UcpoApplicationBriefSchema = z.object({
+  slug: z.string(), title: z.string().min(1).max(80), description: z.string().min(1).max(200), noun: z.string().min(1).max(40),
+  empty_text: z.string().min(1).max(200), fields: z.array(UcpoAppFieldSchema).min(1).max(8),
+}).strict();
+
 export const UcpoWebsiteBriefSchema = z.object({
   schema_version: z.literal('amc-ucpo-brief/v1'), organization: z.string().min(1).max(80), tagline: z.string().max(140),
   offering: z.string().max(300), audience: z.string().max(300), locale: z.string(), cta_label: z.string().max(40),
   cta_target: z.string().max(80), pages: z.array(PageBrief).min(1).max(8), images: z.array(ImageAsset).max(16),
   required_phrases: z.array(z.string()).max(20), forbidden_phrases: z.array(z.string()).max(20),
   seed: z.number().int().nullable(), existing_project_id: z.string().nullable(),
+  application: UcpoApplicationBriefSchema.optional(),
 }).strict();
 export type UcpoWebsiteBrief = z.infer<typeof UcpoWebsiteBriefSchema>;
 
@@ -121,8 +132,24 @@ export const UcpoSiteViewSchema = z.object({
   approval: z.object({ approval_id: z.string(), run_id: z.string(), status: z.string() }).strict().nullable(),
   release: z.object({ allowed: z.boolean(), reasons: z.array(z.string()), deployment: z.literal('NOT_AUTHORIZED') }).strict(),
   external_effects: z.literal('none'),
+  // Present only when the site has a functional application page. It is honest about what it is: no server exists.
+  application: z.object({
+    route: z.string(), classification: z.literal('FRONTEND_ONLY'), fields: z.array(UcpoAppFieldSchema),
+    backend_boundary: z.object({ status: z.literal('NOT_IMPLEMENTED'), interface: z.string(), operations: z.array(z.string()),
+      required_before_integration: z.array(z.string()) }).strict(),
+    journeys: z.array(z.object({ journey_id: z.string(), statement: z.string(), req_ref: z.string() }).strict()),
+  }).strict().optional(),
 }).strict();
 export type UcpoSiteView = z.infer<typeof UcpoSiteViewSchema>;
+
+export const UcpoInheritanceSchema = z.object({
+  site_id: z.string(), project_id: z.string(), brand_id: z.string().nullable(),
+  status: z.enum(['CONSISTENT', 'DRIFTED', 'INCOMPLETE', 'NOT_BRAND_BOUND']),
+  checks: z.array(z.object({ surface: z.enum(['website', 'application', 'media']), check: z.string(), detail: z.string(),
+    result: z.enum(['PASS', 'FAIL', 'NOT_RUN']) }).strict()),
+  external_effects: z.literal('none'),
+}).strict();
+export type UcpoInheritance = z.infer<typeof UcpoInheritanceSchema>;
 
 export const UcpoTraceSchema = z.object({
   requirement: UcpoRequirementSchema, status: UcpoCoverageEntrySchema, ir: z.array(z.string()), source: z.array(z.string()),
