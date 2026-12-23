@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from services.langgraph.agency.project_os.knowledge import SourceDocument
 from services.langgraph.agency.project_os.research import DECISION_SUBJECT_PREFIX, AcquisitionMethod, ResearchArea, ResearchQuestion
@@ -28,6 +29,7 @@ from services.langgraph.persistence.project_knowledge import (
     collect_project_learning,
     conclude_experiment,
     create_experiment,
+    get_promotion,
     ingest_knowledge,
     list_experiments,
     list_knowledge,
@@ -35,11 +37,22 @@ from services.langgraph.persistence.project_knowledge import (
     list_memory,
     list_provider_profiles,
     promote_memory,
+    promotion_contributors,
     resolve_memory,
     review_knowledge,
     start_promotion,
     upsert_provider_profile,
     write_memory,
+)
+from services.langgraph.persistence.project_measurement import (
+    candidate_for_review,
+    derive_candidates,
+    has_marketing_results,
+    list_candidates,
+    measurement_report,
+    propose_candidate,
+    record_measurement,
+    review_candidate,
 )
 from services.langgraph.persistence.project_research import (
     AcquisitionFailed,
@@ -53,7 +66,7 @@ from services.langgraph.persistence.project_research import (
     public_fetch_enabled,
     research_status,
 )
-from services.langgraph.security.approval_authority import approver_roles
+from services.langgraph.security.approval_authority import approver_roles, assert_may_decide
 from services.langgraph.security.auth import Principal, get_principal
 
 router = APIRouter()
@@ -155,6 +168,37 @@ class PromotionRequest(BaseModel):
 
 class AdvanceRequest(BaseModel):
     evidence: dict[str, Any]
+
+
+class RecordMeasurementRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    metric_input: str = Field(min_length=1, max_length=64)
+    value: float = Field(allow_inf_nan=False)
+    unit: str = Field(min_length=1, max_length=40)
+    window_start: date
+    window_end: date
+    source_ref: str = Field(min_length=3, max_length=300)
+    scope: str = Field(min_length=1, max_length=120)
+    attribution_limits: str = Field(min_length=3, max_length=500)
+    experiment_id: Optional[str] = Field(default=None, max_length=64)
+    sample_size: Optional[int] = Field(default=None, ge=1)
+
+
+class ProposeImprovementRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["OPTIMIZATION", "RESEARCH_REFRESH", "CAMPAIGN_REVISION", "STRATEGY_REVISION", "DESIGN_SYSTEM_REVISION", "CAPABILITY_IMPROVEMENT"]
+    statement: str = Field(min_length=3, max_length=1000)
+    evidence_refs: list[str] = Field(max_length=50)
+
+
+class ReviewImprovementRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    decision: Literal["ACCEPT", "DISMISS"]
+    reason: str = Field(min_length=3, max_length=500)
+    expected_hash: str
 
 
 # --------------------------------------------------------------------------
@@ -467,19 +511,89 @@ def add_signal(req: SignalRequest, principal: Principal = Depends(get_principal)
 @router.post("/learning/promotions", status_code=201)
 @domain_errors
 def new_promotion(req: PromotionRequest, principal: Principal = Depends(get_principal)):
-    return {"promotion": start_promotion(tenant_id=principal.tenant_id, signal_id=req.signal_id)}
+    return {"promotion": start_promotion(tenant_id=principal.tenant_id, signal_id=req.signal_id, actor=principal.user_id)}
 
 
 @router.post("/learning/promotions/{promotion_id}/advance")
 @domain_errors
 def advance(promotion_id: str, req: AdvanceRequest, principal: Principal = Depends(get_principal)):
-    is_approver = principal.role.strip().lower() in approver_roles()
-    return {"promotion": advance_promotion(tenant_id=principal.tenant_id, promotion_id=promotion_id, evidence=req.evidence,
-                                           actor=principal.user_id, actor_is_approver=is_approver)}
+    current = get_promotion(tenant_id=principal.tenant_id, promotion_id=promotion_id)
+    if current["status"] == "AWAITING_HUMAN_APPROVAL":
+        decision = "approve" if req.evidence.get("approved") is not False else "reject"
+        for contributor in promotion_contributors(current):
+            assert_may_decide(principal, contributor, decision, subject="learning promotion")
+    return {"promotion": advance_promotion(
+        tenant_id=principal.tenant_id, promotion_id=promotion_id, evidence=req.evidence, actor=principal.user_id,
+        actor_is_approver=principal.role.strip().lower() in approver_roles(), can_open=lambda project_id: _can_open(principal, project_id))}
+
+
+def _can_open(principal: Principal, project_id: str) -> bool:
+    try:
+        authorize_project_access(principal, project_id)
+    except HTTPException:
+        return False
+    return True
 
 
 @router.get("/projects/{project_id}/learning/post-mortem")
 @domain_errors
 def post_mortem(project_id: str, principal: Principal = Depends(get_principal)):
-    authorize_project_access(principal, project_id)
-    return collect_project_learning(project_id)
+    workspace = authorize_project_access(principal, project_id)
+    report = collect_project_learning(project_id)
+    if has_marketing_results(workspace.tenant_id, project_id):
+        report["campaign_performance"] = "OBSERVED_SEE_MEASUREMENTS"
+    return report
+
+
+# --------------------------------------------------------------------------
+# Measurements and improvement candidates (A12)
+# --------------------------------------------------------------------------
+
+
+@router.get("/projects/{project_id}/measurements")
+@domain_errors
+def measurements(project_id: str, principal: Principal = Depends(get_principal)):
+    workspace = authorize_project_access(principal, project_id)
+    report = measurement_report(workspace.tenant_id, project_id)
+    return {**report, "readings": _dump(report["readings"])}
+
+
+@router.post("/projects/{project_id}/measurements", status_code=201)
+@domain_errors
+def add_measurement(project_id: str, req: RecordMeasurementRequest, principal: Principal = Depends(get_principal)):
+    workspace = authorize_project_access(principal, project_id)
+    return record_measurement(tenant_id=workspace.tenant_id, project_id=project_id, actor=principal.user_id,
+                              attested=principal.role.strip().lower() in approver_roles(), spec=req.model_dump())
+
+
+@router.get("/projects/{project_id}/improvements")
+@domain_errors
+def improvements(project_id: str, principal: Principal = Depends(get_principal)):
+    workspace = authorize_project_access(principal, project_id)
+    return {"candidates": _dump(list_candidates(workspace.tenant_id, project_id))}
+
+
+@router.post("/projects/{project_id}/improvements/derive")
+@domain_errors
+def derive_improvements(project_id: str, principal: Principal = Depends(get_principal)):
+    workspace = authorize_project_access(principal, project_id)
+    return {"candidates": _dump(derive_candidates(tenant_id=workspace.tenant_id, project_id=project_id, actor=principal.user_id))}
+
+
+@router.post("/projects/{project_id}/improvements", status_code=201)
+@domain_errors
+def propose_improvement(project_id: str, req: ProposeImprovementRequest, principal: Principal = Depends(get_principal)):
+    workspace = authorize_project_access(principal, project_id)
+    return {"candidate": _dump(propose_candidate(tenant_id=workspace.tenant_id, project_id=project_id, actor=principal.user_id, **req.model_dump()))}
+
+
+@router.post("/projects/{project_id}/improvements/{candidate_id}/review")
+@domain_errors
+def review_improvement(project_id: str, candidate_id: str, req: ReviewImprovementRequest, principal: Principal = Depends(get_principal)):
+    """An approver accepts or dismisses a candidate. Accepting changes nothing the candidate is about."""
+    workspace = authorize_project_access(principal, project_id)
+    require_approver(principal, "Reviewing an improvement")
+    item = candidate_for_review(workspace.tenant_id, project_id, candidate_id, req.expected_hash)
+    accept = req.decision == "ACCEPT"
+    assert_may_decide(principal, item.proposed_by, "approve" if accept else "reject", subject="proposal")
+    return {"candidate": _dump(review_candidate(tenant_id=workspace.tenant_id, item=item, reviewer=principal.user_id, accept=accept, reason=req.reason))}

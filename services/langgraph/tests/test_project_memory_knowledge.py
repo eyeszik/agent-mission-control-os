@@ -131,31 +131,40 @@ def test_router_prefers_local_and_reports_unknown_objective(monkeypatch):
     assert reuse["tier"] == "reuse_approved_asset"
 
 
+def confirmed_case() -> str:
+    """Confirmed, non-synthetic evidence in a project of its own."""
+    pid = new_project()["project_id"]
+    body = {"metric_input": "engagements", "value": 9, "unit": "count", "window_start": "2026-08-01", "window_end": "2026-08-31",
+            "source_ref": "qc:batch-7", "scope": "renders", "attribution_limits": "One batch"}
+    return client.post(f"/projects/{pid}/measurements", json=body).json()["evidence_ref"]
+
+
 def test_learning_governance_quarantines_and_refuses_protected_targets(monkeypatch):
     protected = client.post("/learning/signals", json={"observation": "approvals slow us down", "evidence_refs": ["ev:1"], "target_heuristic": "approval_requirements"}).json()
     assert protected["status"] == "GOVERNANCE_PROPOSAL" and protected["governance_proposal"] is True
     assert client.post("/learning/promotions", json={"signal_id": protected["signal_id"]}).status_code == 409
     no_evidence = client.post("/learning/signals", json={"observation": "x", "evidence_refs": [], "target_heuristic": "routing_ranking"}).json()
     assert no_evidence["status"] == "REJECTED"
-    good = client.post("/learning/signals", json={"observation": "local renders accepted 9/10", "evidence_refs": ["ev:qc-batch"], "target_heuristic": "routing_ranking"}).json()
+    good = client.post("/learning/signals", json={"observation": "local renders accepted 9/10", "evidence_refs": [confirmed_case()], "target_heuristic": "routing_ranking"}).json()
     assert good["status"] == "QUARANTINED"
     promotion = client.post("/learning/promotions", json={"signal_id": good["signal_id"]}).json()["promotion"]
     pid = promotion["promotion_id"]
+    held_out = [confirmed_case(), confirmed_case()]
     for stage in ("DATASET", "BASELINE", "SHADOW_TEST", "DIGITAL_TWIN", "REGRESSION_COMPARISON", "GOVERNANCE_PROPOSAL"):
-        step = client.post(f"/learning/promotions/{pid}/advance", json={"evidence": {"stage": stage, "passed": True}}).json()["promotion"]
+        step = client.post(f"/learning/promotions/{pid}/advance", json={"evidence": {"stage": stage, "passed": True, "held_out_refs": held_out}}).json()["promotion"]
         assert step["stage"] == stage
     assert step["status"] == "AWAITING_HUMAN_APPROVAL"
     as_user(monkeypatch, "operator-2", role="operator")
-    assert client.post(f"/learning/promotions/{pid}/advance", json={"evidence": {"ok": True}}).status_code == 403
+    assert client.post(f"/learning/promotions/{pid}/advance", json={"evidence": {"approved": True}}).status_code == 403
     as_user(monkeypatch, "governor", role="approver")
-    approved = client.post(f"/learning/promotions/{pid}/advance", json={"evidence": {"ok": True}}).json()["promotion"]
+    approved = client.post(f"/learning/promotions/{pid}/advance", json={"evidence": {"approved": True}}).json()["promotion"]
     assert approved["stage"] == "HUMAN_APPROVAL" and approved["approved_by"] == "governor"
     ledger = client.get("/learning/signals").json()
     assert ledger["chain_valid"] is True and len(ledger["signals"]) >= 3
 
 
 def test_failed_shadow_test_ends_promotion():
-    signal = client.post("/learning/signals", json={"observation": "x", "evidence_refs": ["ev"], "target_heuristic": "estimation_hints"}).json()
+    signal = client.post("/learning/signals", json={"observation": "x", "evidence_refs": [confirmed_case()], "target_heuristic": "estimation_hints"}).json()
     promotion = client.post("/learning/promotions", json={"signal_id": signal["signal_id"]}).json()["promotion"]
     for stage, passed in (("DATASET", True), ("BASELINE", True), ("SHADOW_TEST", False)):
         result = client.post(f"/learning/promotions/{promotion['promotion_id']}/advance", json={"evidence": {"passed": passed}}).json()["promotion"]
