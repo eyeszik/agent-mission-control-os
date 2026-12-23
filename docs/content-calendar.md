@@ -71,7 +71,7 @@ Each due job is processed in this order:
 3. **Rights check:** required for image, video and audio, or for any item with a rights reference. Expired or missing rights block.
 4. **Exact approval check:** the approval is bound to the current version.
 5. **Incident freeze:** a system, tenant or project freeze (`/actions/freezes`, `AMC_ACTIONS_FREEZE`) blocks every job. Reading back work that was already sent continues.
-6. **Channel limits:** text over its channel's limit blocks with `CHANNEL_LIMIT:<channel>:<field>:<size>><limit>`.
+6. **Channel limits:** text over its channel's limit blocks with `CHANNEL_LIMIT:<channel>:<field>:<size>><limit>`. Unverified channels and house advice appear in the entry's `warnings` and do not block a dry run ([rules](publishing-providers.md#channel-text-rules)).
 7. **Provider availability:** `AMC_PUBLICATION_MODE` must not be `disabled`. A live channel must also meet every live requirement and its daily limit ([`publishing-providers.md`](publishing-providers.md)).
 8. **Compare-and-set claim:** `PENDING|BLOCKED → ENQUEUED`, only if the due time is still the one the tick read. Overlapping ticks cannot both claim a job, and a job moved meanwhile is not delivered early.
 9. **Trust-kernel outbox enqueue,** then the `OutboxDispatcher`.

@@ -55,15 +55,27 @@ export const FORMAT_RULES: Readonly<Record<ContentKind, FormatRule>> = {
   paid_creative: rule(['headline', '{claim}', 'cta'], 1, ['platform ad policy review'], true),
 };
 
+/** Generated from Python's channel_rules registry, which holds the sources; the parity fixture fails on drift. */
 export const CHANNEL_LIMITS: Readonly<Record<string, string>> = {
-  x: '<=280 chars per post',
-  linkedin: '<=3000 chars',
-  instagram: 'caption <=2200 chars',
-  tiktok: 'caption <=2200 chars',
-  youtube: 'title <=100 chars',
-  email: 'subject <=60 chars',
-  web: 'semantic HTML headings',
+  x: 'post <=280 weighted characters',
+  linkedin: 'post <=3000 characters',
+  instagram: 'caption <=2200 characters; caption <=30 hashtags; caption <=20 mentions',
+  threads: 'post <=500 characters, emoji as bytes',
+  tiktok: 'caption <=2200 UTF-16 units; title <=90 UTF-16 units; caption <=4000 UTF-16 units',
+  youtube: 'title <=100 characters; description <=5000 characters',
+  pinterest: 'title <=100 characters; description <=800 characters; alt_text <=500 characters',
+  bluesky: 'post <=300 graphemes; post <=3000 bytes',
+  email: 'subject <=60 characters; preheader <=100 characters',
+  newsletter: 'subject <=60 characters; preheader <=100 characters',
 };
+
+const CHANNEL_ALIASES: Readonly<Record<string, string>> = {twitter: 'x', ig: 'instagram', fb: 'facebook', yt: 'youtube', website: 'web'};
+
+/** The name the registry uses. Stored content keeps whatever was typed. */
+export function normalizeChannel(channel: string): string {
+  const name = channel.trim().toLowerCase();
+  return own(CHANNEL_ALIASES, name) ?? name;
+}
 
 /** SHA-256 over the atom's title, claims and (sorted) source refs. */
 export function atomHash(title: string, claims: readonly Claim[], sourceRefs: readonly string[]): string {
@@ -97,7 +109,7 @@ export function deriveVariant(atom: ContentAtom, kind: string, channel: string):
   const contentKind = parseEnum('ContentKind', CONTENT_KINDS, kind);
   const formatRule = FORMAT_RULES[contentKind];
   const used = eligibleClaims(atom, formatRule);
-  const limit = own(CHANNEL_LIMITS, channel);
+  const limit = own(CHANNEL_LIMITS, normalizeChannel(channel));
   return {
     kind: contentKind,
     channel,

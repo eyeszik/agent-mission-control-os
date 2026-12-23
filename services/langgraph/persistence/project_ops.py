@@ -32,7 +32,7 @@ from services.langgraph.agency.project_os.calendar import (
     requires_rights,
 )
 from services.langgraph.agency.project_os.content import atom_hash, derive_variant
-from services.langgraph.agency.project_os.distribution import content_problems
+from services.langgraph.agency.project_os.distribution import LiveProfile, content_problems
 from services.langgraph.agency.project_os.models import (
     Calendar,
     Claim,
@@ -69,7 +69,7 @@ from services.langgraph.agency.project_os.vocabulary import (
 from services.langgraph.agency.project_os.workspace import canonical_json, sha256_bytes
 from services.langgraph.persistence import scheduled_claims as claims
 from services.langgraph.persistence.agency_kernel import StaleArtifactVersionError, get_artifact
-from services.langgraph.persistence.database import decode_json, json_param, normalize_record, table, transaction
+from services.langgraph.persistence.database import decode_json, is_postgres, json_param, normalize_record, rls_mode, table, transaction
 from services.langgraph.persistence.publication_sandbox import SandboxLedger
 from services.langgraph.persistence.projects import (
     ProjectConflictError,
@@ -581,7 +581,7 @@ def _cancel_item_jobs(db: Any, item_id: str, reason: str) -> None:
     db.execute(
         f"""
         UPDATE {table('scheduled_jobs')} SET status = 'CANCELLED', block_reasons = ?, updated_at = ?
-        WHERE content_item_id = ? AND status IN ('PENDING','BLOCKED')
+        WHERE content_item_id = ? AND status IN ('PENDING','BLOCKED') AND job_kind <> 'WITHDRAW'
         """,
         (json_param([reason]), _now(), item_id),
     )
@@ -782,6 +782,8 @@ def schedule_content_item(*, project_id: str, item_id: str, actor: str, schedule
             scheduled_for = available_slot(db, slot_id=slot_id, project_id=project_id, channel=item.channel).scheduled_for
     if not scheduled_for:
         raise ValueError("scheduled_for or slot_id is required")
+    if version_withdrawn(item):
+        raise ProjectConflictError("this version was withdrawn; revise it and have the new version approved")
     body = _item_body(item_id)
     assert_content_transition(item.state, "SCHEDULED", version=item.version, approved_version=item.approved_version,
                               release_blockers=body.get("release_blockers") or ())
@@ -889,11 +891,24 @@ def _is_stale_delivery(job: ScheduledJob, item: Optional[ContentItem]) -> bool:
     return item.version != job.payload.get("version") or item.state.value not in {"SCHEDULED", "DUE"}
 
 
+def version_withdrawn(item: ContentItem) -> bool:
+    """A version that was taken down, or is being taken down, may not go out again; a new version may."""
+    with transaction() as db:
+        rows = db.execute(
+            f"SELECT j.payload AS payload FROM {table('publication_attempts')} a JOIN {table('scheduled_jobs')} j ON j.job_id = a.job_id "
+            f"WHERE a.content_item_id = ? AND a.state IN ('WITHDRAWING','WITHDRAWN','WITHDRAWAL_UNCERTAIN')",
+            (item.content_item_id,),
+        ).fetchall()
+    return any(_dict(normalize_record(row).get("payload")).get("version") == item.version for row in rows)
+
+
 def _delivery_reasons(job: ScheduledJob, item: ContentItem, *, now: datetime) -> list[str]:
     """Every reason this job may not run at ``now``. The tick and the calendar view share it, so they cannot disagree."""
     reasons = _gate_for(item, now=now)
     if reasons:
         return reasons
+    if version_withdrawn(item):
+        return ["VERSION_WITHDRAWN"]
     channel, live = str(job.payload.get("channel") or item.channel), publication_mode() is ProviderMode.LIVE
     reasons = [f"DISPATCH_FROZEN:{reason}" for reason in _freeze_reasons(item)]
     reasons += content_problems(channel, item.kind.value, _item_body(item.content_item_id), live=live)
@@ -911,19 +926,25 @@ def _freeze_reasons(item: ContentItem) -> list[str]:
 
 
 def _rate_limit_reasons(channel: str, *, now: datetime) -> list[str]:
-    """The provider account is shared, so everything it was asked to send in the last day counts, whoever asked."""
+    """An early answer for the calendar and the tick. ``_reserve_place`` is what enforces the limit."""
     provider, profile = resolve_provider(channel), live_profile(channel)
-    limit = profile.max_per_day if profile else 0
     with transaction() as db:
-        row = db.execute(
-            f"SELECT COUNT(*) AS n FROM {table('publication_attempts')} WHERE provider = ? AND mode = 'LIVE' AND created_at >= ? "
-            f"AND state NOT IN ('SPEC','VALIDATED','AUTHORIZED','APPROVED','BLOCKED')",
-            (provider.name, utc_iso(now - timedelta(days=1))),
-        ).fetchone()
+        return _account_window_reasons(db, provider.name, profile, now=now)
+
+
+def _account_window_reasons(db: Any, provider_name: str, profile: Optional[LiveProfile], *, now: datetime) -> list[str]:
+    """The account is shared, so everything that may have reached it in the last day counts, whichever tenant sent it."""
+    if is_postgres() and rls_mode() == "scoped":
+        return ["RATE_LIMIT_UNVERIFIABLE:row security hides what other tenants sent"]
+    limit = profile.max_per_day if profile else 0
+    row = db.execute(
+        f"SELECT COUNT(*) AS n FROM {table('publication_attempts')} WHERE provider = ? AND destination_ref = ? AND sent_at > ?",
+        (provider_name, profile.destination_ref if profile else "", utc_iso(now - timedelta(days=1))),
+    ).fetchone()
     return [f"RATE_LIMIT_REACHED:{limit}/day"] if row["n"] >= limit else []
 
 
-def _set_job(db: Any, job_id: str, *, status: str, from_statuses: tuple[str, ...], reasons: Iterable[str] = (), outbox_message_id: Optional[str] = None, bump_attempt: bool = False, due_at: Optional[str] = None, token: Optional[int] = None) -> bool:
+def _set_job(db: Any, job_id: str, *, status: str, from_statuses: tuple[str, ...], reasons: Iterable[str] = (), outbox_message_id: Optional[str] = None, attempt_delta: int = 0, due_at: Optional[str] = None, token: Optional[int] = None) -> bool:
     """Compare-and-set. ``due_at`` also pins the time the caller read, so a job moved meanwhile is not claimed;
     ``token`` pins the claim, so a worker that was replaced changes nothing."""
     placeholders = ",".join("?" for _ in from_statuses)
@@ -934,7 +955,7 @@ def _set_job(db: Any, job_id: str, *, status: str, from_statuses: tuple[str, ...
             attempts = attempts + ?, updated_at = ?
         WHERE job_id = ? AND status IN ({placeholders}){' AND due_at = ?' if due_at else ''}{' AND attempts = ?' if token is not None else ''}
         """,
-        (status, json_param(list(reasons)), outbox_message_id, 1 if bump_attempt else 0, _now(), job_id, *from_statuses,
+        (status, json_param(list(reasons)), outbox_message_id, attempt_delta, _now(), job_id, *from_statuses,
          *([due_at] if due_at else []), *([token] if token is not None else [])),
     )
     return cursor.rowcount == 1
@@ -1039,13 +1060,27 @@ def run_scheduler_tick(*, now: datetime, worker_id: str, project_id: Optional[st
     """
     limit = max(1, min(limit, 500))
     abandoned = _abandoned_jobs(project_id, limit)
-    results = [_run_job(lambda job=job: _recover_delivery(job, now=now, worker_id=worker_id), job) for job in abandoned]
+    results = [_run_job(lambda job=job: _recover(job, now=now, worker_id=worker_id), job) for job in abandoned]
     for job in _due_jobs(now, project_id, limit):
         if job.job_kind.value == "REFRESH":
             results.append(_run_job(lambda job=job: _run_refresh(job), job))
+        elif job.job_kind.value == "WITHDRAW":
+            results.append(_run_job(lambda job=job: _withdrawal().run_withdrawal(job, worker_id=worker_id), job))
         else:
             results.append(_run_job(lambda job=job: _run_delivery(job, now=now, worker_id=worker_id), job))
     return {"processed": len(results), "results": results, "tick_at": now.isoformat()}
+
+
+def _withdrawal() -> Any:
+    from services.langgraph.persistence import publication_withdrawal  # it builds on this module
+
+    return publication_withdrawal
+
+
+def _recover(job: ScheduledJob, *, now: datetime, worker_id: str) -> dict[str, Any]:
+    if job.job_kind.value == "WITHDRAW":
+        return _withdrawal().recover_withdrawal(job, worker_id=worker_id)
+    return _recover_delivery(job, now=now, worker_id=worker_id)
 
 
 def _run_refresh(job: ScheduledJob) -> dict[str, Any]:
@@ -1054,7 +1089,7 @@ def _run_refresh(job: ScheduledJob) -> dict[str, Any]:
         if item is None or item.version != job.payload.get("version") or item.state.value not in {"VERIFIED", "MEASURED"}:
             _set_job(db, job.job_id, status="CANCELLED", from_statuses=("PENDING", "BLOCKED"), reasons=["ITEM_NOT_REFRESHABLE"])
             return {"job_id": job.job_id, "status": "CANCELLED"}
-        if not _set_job(db, job.job_id, status="DELIVERED", from_statuses=("PENDING", "BLOCKED"), bump_attempt=True):
+        if not _set_job(db, job.job_id, status="DELIVERED", from_statuses=("PENDING", "BLOCKED"), attempt_delta=1):
             return {"job_id": job.job_id, "status": "ALREADY_CLAIMED"}
         _move_item(db, item, "REFRESH_DUE")
         _append_event(db, tenant_id=item.tenant_id, project_id=item.project_id, event_type=ActivityType.WORK_STARTED, actor="system:scheduler",
@@ -1089,7 +1124,7 @@ def _run_delivery(job: ScheduledJob, *, now: datetime, worker_id: str) -> dict[s
     live = publication_mode() is ProviderMode.LIVE
     with transaction(write=True) as db:
         if not _set_job(db, job.job_id, status="ENQUEUED", from_statuses=("PENDING", "BLOCKED"), outbox_message_id=f"outbox-{job.job_id}",
-                        bump_attempt=True, due_at=job.due_at, token=job.attempts):
+                        attempt_delta=1, due_at=job.due_at, token=job.attempts):
             # Another tick claimed it first, or an operator moved it: duplicate or early delivery prevented.
             return {"job_id": job.job_id, "status": "ALREADY_CLAIMED"}
         if live and job.job_kind.value != "LIFECYCLE":
@@ -1133,6 +1168,13 @@ def _close_known(job: ScheduledJob, item: ContentItem, claim: claims.Claim, phas
 
 
 def _dispatch(job: ScheduledJob, item: ContentItem, claim: claims.Claim, *, worker_id: str) -> dict[str, Any]:
+    return _settle(job, item, claim, _send_through_outbox(
+        job, item, claim, topic=PUBLICATION_TOPIC, worker_id=worker_id, handler=lambda: execute_publication(claim=claim, worker_id=worker_id)))
+
+
+def _send_through_outbox(job: ScheduledJob, item: ContentItem, claim: claims.Claim, *, topic: str, worker_id: str,
+                         handler: Callable[[], str]) -> OutboxDeliveryResult:
+    """One outbox message per job, sent while the job's lease is kept alive."""
     from services.langgraph.agency.reliability.outbox import OutboxDispatcher
     from services.langgraph.app.runtime_support import trust_kernel
 
@@ -1141,21 +1183,22 @@ def _dispatch(job: ScheduledJob, item: ContentItem, claim: claims.Claim, *, work
     with claims.heartbeat(claim):
         kernel.bind_project(tenant_id=item.tenant_id, project_id=item.project_id)
         kernel.enqueue_outbox(
-            tenant_id=item.tenant_id, project_id=item.project_id, message_id=message_id, topic=PUBLICATION_TOPIC,
+            tenant_id=item.tenant_id, project_id=item.project_id, message_id=message_id, topic=topic,
             payload={"job_id": job.job_id, "content_item_id": item.content_item_id, "version": item.version, "channel": channel},
             payload_ref=f"scheduled_job:{job.job_id}", idempotency_key=job.idempotency_key,
         )
         dispatcher = OutboxDispatcher(
             kernel,
-            authorize_delivery=lambda message: message.topic == PUBLICATION_TOPIC and message.project_id == item.project_id and message.tenant_id == item.tenant_id,
+            authorize_delivery=lambda message: message.topic == topic and message.project_id == item.project_id and message.tenant_id == item.tenant_id,
         )
-        dispatcher.register(PUBLICATION_TOPIC, lambda message: execute_publication(claim=claim, worker_id=worker_id))
-        delivery = dispatcher.dispatch_one(message_id=message_id, worker_id=worker_id)
-    return _settle(job, item, claim, delivery)
+        dispatcher.register(topic, lambda message: handler())
+        return dispatcher.dispatch_one(message_id=message_id, worker_id=worker_id)
 
 
 def _settle(job: ScheduledJob, item: ContentItem, claim: claims.Claim, delivery: OutboxDeliveryResult) -> dict[str, Any]:
     """Close the job, or release it for a retry when the attempt has no final outcome yet."""
+    if delivery.status == "DEFERRED":
+        return _put_back(job, item, claim, delivery.error or delivery.status)
     phase = _phase_of(job)
     status, error = delivery.status, delivery.error or delivery.status
     if status in {"DELIVERED", "ALREADY_DELIVERED"}:
@@ -1170,6 +1213,20 @@ def _settle(job: ScheduledJob, item: ContentItem, claim: claims.Claim, delivery:
         if not _set_job(db, job.job_id, status=target, from_statuses=("ENQUEUED",), reasons=reasons, token=claim.token):
             return {"job_id": job.job_id, "status": "CLAIM_LOST"}
     return {"job_id": job.job_id, "status": status, "attempt_id": delivery.result_ref, **({"error": error} if reasons else {})}
+
+
+def _put_back(job: ScheduledJob, item: ContentItem, claim: claims.Claim, reason: str) -> dict[str, Any]:
+    """Refused before anything was sent, so this is not a failure: the claim is handed back and a later tick tries again.
+
+    Handing the token back is safe because this worker, its only holder, is finished with it.
+    """
+    with transaction(write=True) as db:
+        if not _set_job(db, job.job_id, status="BLOCKED", from_statuses=("ENQUEUED",), reasons=[reason], token=claim.token, attempt_delta=-1):
+            return {"job_id": job.job_id, "status": "CLAIM_LOST"}
+        _move_item(db, item, "SCHEDULED", from_states=("DUE",))
+        _append_event(db, tenant_id=item.tenant_id, project_id=item.project_id, event_type=ActivityType.QA_BLOCKED, actor="system:scheduler",
+                      subject_ref=f"content:{item.content_item_id}:v{item.version}", payload={"job_id": job.job_id, "reasons": [reason]})
+    return {"job_id": job.job_id, "status": "BLOCKED", "reasons": [reason]}
 
 
 def _give_up(job: ScheduledJob, item: Optional[ContentItem], claim: claims.Claim) -> dict[str, Any]:
@@ -1276,11 +1333,14 @@ class _Delivery:
     moves_item: bool
 
     def record(self, attempt: PublicationAttempt, state: PublicationState, *, move: Optional[tuple[str, tuple[str, ...]]] = None,
-               receipt: Optional[tuple[str, Mapping[str, Any]]] = None, events: Iterable[tuple[ActivityType, dict]] = (), **fields: Any) -> None:
-        """Commit one step whole: fence, attempt state, receipt, item state and events. A crash leaves all or none."""
+               receipt: Optional[tuple[str, Mapping[str, Any]]] = None, events: Iterable[tuple[ActivityType, dict]] = (),
+               reserve: Optional[Callable[[Any], dict[str, Any]]] = None, **fields: Any) -> None:
+        """Commit one step whole: fence, attempt state, receipt, item state and events. A crash leaves all or none.
+
+        ``reserve`` runs after the fence in the same transaction: it returns more fields, or raises to undo the step."""
         with transaction(write=True) as db:
             claims.hold_claim(db, self.claim)
-            _write_attempt(db, attempt.attempt_id, state, **fields)
+            _write_attempt(db, attempt.attempt_id, state, **fields, **(reserve(db) if reserve else {}))
             if receipt:
                 _write_receipt(db, attempt, *receipt)
             if move and self.moves_item:
@@ -1393,9 +1453,30 @@ def _permit(d: _Delivery, attempt: PublicationAttempt, *, worker_id: str) -> Dis
     )
 
 
+def _reserve_place(db: Any, d: _Delivery) -> dict[str, Any]:
+    """Take one of the account's daily places, or defer. Workers queue on the account, so each counts the one before.
+
+    Lock order: the job row (``hold_claim``), then the account, then project events. The lock ends with this
+    transaction, before the provider is called.
+    """
+    from services.langgraph.agency.reliability.outbox import DeliveryDeferred
+
+    if d.provider.mode is not ProviderMode.LIVE:
+        return {}
+    profile = live_profile(d.request.channel)
+    destination = profile.destination_ref if profile else ""
+    if is_postgres():
+        db.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"amc-publication-account|{d.provider.name}|{destination}",))
+    now = datetime.now(timezone.utc)
+    reasons = _account_window_reasons(db, d.provider.name, profile, now=now)
+    if reasons:
+        raise DeliveryDeferred(reasons[0])
+    return {"destination_ref": destination, "sent_at": utc_iso(now)}
+
+
 def _send(d: _Delivery, attempt: PublicationAttempt, prepared: Mapping[str, Any]) -> str:
     """The one call that can have an effect. EXECUTING is committed first, so a crash from here on is read back."""
-    d.record(attempt, PublicationState.EXECUTING, move=("PUBLISHING", ("SCHEDULED", "DUE")))
+    d.record(attempt, PublicationState.EXECUTING, move=("PUBLISHING", ("SCHEDULED", "DUE")), reserve=lambda db: _reserve_place(db, d))
     started = datetime.now(timezone.utc)
     try:
         result = d.provider.publish(prepared, idempotency_key=d.job.idempotency_key)

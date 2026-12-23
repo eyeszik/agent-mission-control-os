@@ -246,6 +246,20 @@ class ProductionTrustKernel:
             self._audit(tx, current.tenant_id, current.project_id, "outbox_delivered", message_id, current.payload_hash)
         return updated
 
+    def defer_outbox(self, *, message_id: str, reason: str) -> OutboxMessage:
+        """Put a claimed message back because it may not be sent yet. Nothing was sent, so the claim does not count."""
+        current = self.store.state.outbox.get(message_id)
+        if current is None:
+            raise ReliabilityError("UNKNOWN_OUTBOX_MESSAGE")
+        if current.status != OutboxStatus.CLAIMED:
+            return current
+        updated = current.model_copy(update={
+            "status": OutboxStatus.PENDING, "claimed_by": None, "attempts": current.attempts - 1, "last_error": reason,
+        })
+        with self.store.transaction() as tx:
+            self.store.put_outbox(tx, updated)
+        return updated
+
     def mark_outbox_failed(self, *, message_id: str, error: str) -> OutboxMessage:
         current = self.store.state.outbox.get(message_id)
         if current is None:

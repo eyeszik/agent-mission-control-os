@@ -12,6 +12,18 @@ export function describeReadiness(entry: CalendarEntry): string {
   return entry.publication_mode === 'LIVE' ? 'Ready' : 'Ready (dry run, nothing is published)';
 }
 
+const WARNINGS: Record<string, (rest: string[]) => string> = {
+  CHANNEL_RULES_UNKNOWN: ([channel]) => `limits for ${channel} are not known, so the text was not checked`,
+  CHANNEL_TEXT_NOT_CHECKED: ([, field]) => `the draft has no ${field}, so its length was not checked`,
+  CHANNEL_GUIDELINE: ([, field, size]) => `the ${field} is longer than advised (${size.split('>').join(' of ')})`,
+};
+
+/** Shown beside readiness, never instead of it: a warning does not stop the work. */
+export function describeWarning(code: string): string {
+  const [kind, ...rest] = code.split(':');
+  return `Check: ${WARNINGS[kind]?.(rest) ?? code}`;
+}
+
 type RowActions = {
   onReschedule: (entry: CalendarEntry, scheduledFor: string) => void;
   onCancel: (entry: CalendarEntry) => void;
@@ -40,6 +52,7 @@ function EntryRow({ entry, ...actions }: RowActions & { entry: CalendarEntry }) 
       </div>
       <time dateTime={entry.due_at} className="font-mono text-zinc-400">{entry.local_time.slice(0, 16).replace('T', ' ')} {entry.timezone}</time>
       <p className={entry.readiness === 'BLOCKED' ? 'text-amber-300 break-words' : 'text-zinc-400'}>{describeReadiness(entry)}</p>
+      {entry.warnings.map((code) => <p key={code} className="text-amber-300 break-words">{describeWarning(code)}</p>)}
       {EDITABLE.includes(entry.status) && <EntryControls entry={entry} {...actions} />}
     </li>
   );

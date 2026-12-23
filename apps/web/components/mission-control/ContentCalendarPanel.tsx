@@ -6,15 +6,18 @@ import {
   cancelScheduledJob,
   getCalendar,
   getCalendarEntries,
-  getLiveEligibility,
+  getPublications,
   moveScheduledJob,
   transitionContentItem,
+  withdrawPost,
   type CalendarEntry,
   type CalendarView,
   type ChannelEligibility,
+  type PublishedPost,
 } from '../../lib/api/projects';
 import { useProjectStore } from '../../lib/stores/projectStore';
 import { LiveEligibilityList } from './LiveEligibilityList';
+import { PublishedPostsList } from './PublishedPostsList';
 import { ScheduledWorkList } from './ScheduledWorkList';
 
 // Operator actions only. Publication states (DUE → VERIFIED) are entered by
@@ -52,6 +55,7 @@ export function ContentCalendarPanel() {
   const [view, setView] = useState<CalendarView | null>(null);
   const [entries, setEntries] = useState<{ entries: CalendarEntry[]; truncated: boolean }>({ entries: [], truncated: false });
   const [channels, setChannels] = useState<ChannelEligibility[]>([]);
+  const [posts, setPosts] = useState<PublishedPost[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -60,10 +64,11 @@ export function ContentCalendarPanel() {
       return;
     }
     try {
-      const [calendar, scheduled, live] = await Promise.all([getCalendar(projectId), getCalendarEntries(projectId), getLiveEligibility(projectId)]);
+      const [calendar, scheduled, live] = await Promise.all([getCalendar(projectId), getCalendarEntries(projectId), getPublications(projectId)]);
       setView(calendar);
       setEntries(scheduled);
       setChannels(live.live_eligibility);
+      setPosts(live.posts);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load calendar');
@@ -106,6 +111,8 @@ export function ContentCalendarPanel() {
     void run(transitionContentItem(projectId, item.content_item_id, target, item.version), 'Transition refused');
   const onReschedule = (entry: CalendarEntry, scheduledFor: string) =>
     void run(moveScheduledJob(projectId, entry.job_id, { expectedDueAt: entry.due_at, scheduledFor }), 'Move refused');
+  const onWithdraw = (post: PublishedPost, reason: string) =>
+    run(withdrawPost(projectId, post.attempt_id, { reason, expectedState: post.state }), 'Withdrawal refused');
   const onCancel = (entry: CalendarEntry) => void run(cancelScheduledJob(projectId, entry.job_id), 'Cancel refused');
   return (
     <section aria-labelledby="content-calendar-heading" className="bg-zinc-900/40 border border-zinc-800/60 rounded-xl p-3 flex flex-col gap-3 min-h-0">
@@ -116,6 +123,7 @@ export function ContentCalendarPanel() {
         <div><p className="text-zinc-500">Blocked work</p><p className={`font-mono ${blockedCount ? 'text-amber-300' : 'text-zinc-100'}`}>{blockedCount}</p></div>
       </div>
       <ScheduledWorkList entries={entries.entries} truncated={entries.truncated} onReschedule={onReschedule} onCancel={onCancel} />
+      <PublishedPostsList posts={posts} onWithdraw={onWithdraw} />
       <LiveEligibilityList channels={channels} />
       <ul className="overflow-auto max-h-64">{(view?.items ?? []).map((item) => <ItemRow key={item.content_item_id} item={item} onMove={onMove} />)}</ul>
     </section>

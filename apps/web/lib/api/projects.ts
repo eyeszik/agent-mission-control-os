@@ -6,7 +6,6 @@ import {
   ContentItemResponseSchema,
   ContentItemsResponseSchema,
   CreatedProjectResponseSchema,
-  LiveEligibilityResponseSchema,
   MessageResponseSchema,
   MessagesResponseSchema,
   PortfolioSchema,
@@ -14,11 +13,14 @@ import {
   ProjectDetailResponseSchema,
   ProjectEventsResponseSchema,
   ProjectListResponseSchema,
+  PublicationsResponseSchema,
+  PublishedPostResponseSchema,
   ScheduledJobResponseSchema,
   ThreadResponseSchema,
   ThreadsResponseSchema,
   WorkspaceViewSchema,
   type ActivityType,
+  type PublishedPost,
   type ContentState,
 } from '@amc/shared';
 import { apiFetch } from './client';
@@ -86,8 +88,15 @@ export const getCalendarEntries = (projectId: string) =>
   apiFetch(`${project(projectId)}/calendar/entries`, { method: 'GET' }, CalendarEntriesResponseSchema);
 
 /** What still keeps each of the project's channels from publishing for real. */
-export const getLiveEligibility = (projectId: string) =>
-  apiFetch(`${project(projectId)}/publications`, { method: 'GET' }, LiveEligibilityResponseSchema);
+/** What was sent, and whether each channel could publish for real. */
+export const getPublications = (projectId: string) =>
+  apiFetch(`${project(projectId)}/publications`, { method: 'GET' }, PublicationsResponseSchema);
+
+/** Take a published post down. `expectedState` is the state the operator was shown; the server answers 409 if it changed. */
+export function withdrawPost(projectId: string, attemptId: string, input: { reason: string; expectedState: PublishedPost['state'] }) {
+  const body = { reason: input.reason, expected_state: input.expectedState };
+  return apiFetch(`${project(projectId)}/publications/${encodeURIComponent(attemptId)}/withdraw`, { method: 'POST', body: JSON.stringify(body) }, PublishedPostResponseSchema);
+}
 
 const scheduledJob = (projectId: string, jobId: string) => `${project(projectId)}/scheduled-jobs/${encodeURIComponent(jobId)}`;
 
@@ -127,4 +136,4 @@ export function reviseArtifact(
 
 export const getPortfolio = () => apiFetch('/portfolio', { method: 'GET' }, PortfolioSchema);
 
-export type { ArtifactRevisionResponse, CalendarEntry, CalendarView, ChangePreview, ChannelEligibility, Portfolio, PortfolioProject, WorkspaceView } from '@amc/shared';
+export type { ArtifactRevisionResponse, CalendarEntry, CalendarView, ChangePreview, ChannelEligibility, Portfolio, PortfolioProject, PublishedPost, WorkspaceView } from '@amc/shared';

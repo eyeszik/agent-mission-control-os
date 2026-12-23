@@ -580,6 +580,7 @@ class CalendarEntry(Contract):
     evidence_fresh_until: Optional[str] = None
     readiness: Literal["READY", "BLOCKED", "CLOSED"]
     readiness_reasons: tuple[str, ...] = ()
+    warnings: tuple[str, ...] = ()
     publication_mode: ProviderMode
     publication_state: Optional[PublicationState] = None
 
@@ -598,7 +599,7 @@ class ScheduleCadence(Contract):
 
 
 LiveRequirementName = Literal[
-    "MODE", "PROVIDER", "QUALIFICATION", "DESTINATION", "SCOPES", "RATE_LIMIT", "CONSENT", "MONITORING", "RECOVERY", "REVIEW",
+    "MODE", "PROVIDER", "QUALIFICATION", "DESTINATION", "SCOPES", "RATE_LIMIT", "CHANNEL_RULES", "CONSENT", "MONITORING", "RECOVERY", "REVIEW",
 ]
 
 
@@ -634,12 +635,27 @@ class PublicationAttempt(Contract):
     updated_at: str
 
 
+class PublishedPost(Contract):
+    """One sent publication as a person sees it. ``public`` is false for every dry run and once a post is read back as gone."""
+
+    attempt_id: str
+    content_item_id: str
+    title: str
+    channel: str
+    mode: ProviderMode
+    state: PublicationState
+    public: bool
+    error: Optional[str] = None
+    withdraw_block: Optional[str] = None
+    updated_at: str
+
+
 class PublicationReceipt(Contract):
     receipt_id: str
     attempt_id: str
     tenant_id: str
     project_id: str
-    kind: Literal["dispatch_permit", "execution", "observation"]
+    kind: Literal["dispatch_permit", "execution", "observation", "withdrawal"]
     payload: dict[str, Any]
     receipt_hash: str = Field(pattern=HASH)
     created_at: str

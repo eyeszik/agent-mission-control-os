@@ -121,6 +121,7 @@ class ActivityType(str, Enum):
     SCHEDULED = "SCHEDULED"
     PUBLISHED = "PUBLISHED"
     VERIFIED = "VERIFIED"
+    WITHDRAWN = "WITHDRAWN"
     FAILED = "FAILED"
     RECOVERING = "RECOVERING"
     COMMENT = "COMMENT"
@@ -222,6 +223,7 @@ class ScheduledJobKind(str, Enum):
     PUBLISH = "PUBLISH"
     REFRESH = "REFRESH"
     LIFECYCLE = "LIFECYCLE"
+    WITHDRAW = "WITHDRAW"
 
 
 class ScheduledJobStatus(str, Enum):
@@ -250,6 +252,9 @@ class PublicationState(str, Enum):
     BLOCKED = "BLOCKED"
     FAILED = "FAILED"
     UNCERTAIN = "UNCERTAIN"
+    WITHDRAWING = "WITHDRAWING"
+    WITHDRAWN = "WITHDRAWN"
+    WITHDRAWAL_UNCERTAIN = "WITHDRAWAL_UNCERTAIN"
 
 
 PUBLICATION_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -261,7 +266,11 @@ PUBLICATION_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "READBACK": ("RECONCILED", "UNCERTAIN", "FAILED"),
     "UNCERTAIN": ("RECONCILED", "FAILED"),
     "RECONCILED": ("VERIFIED", "FAILED"),
-    "VERIFIED": (),
+    "VERIFIED": ("WITHDRAWING",),
+    # Back to VERIFIED means a read-back found the post still there.
+    "WITHDRAWING": ("WITHDRAWN", "VERIFIED", "WITHDRAWAL_UNCERTAIN"),
+    "WITHDRAWAL_UNCERTAIN": ("WITHDRAWN", "VERIFIED", "WITHDRAWING"),
+    "WITHDRAWN": (),
     "BLOCKED": (),
     "FAILED": (),
 }
