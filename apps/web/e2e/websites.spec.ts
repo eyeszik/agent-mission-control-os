@@ -53,7 +53,7 @@ test('Compile, build in the sandbox, and report the real outcome', async ({ page
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await openWebsites(page);
-  await page.getByLabel('Site id').fill('halden-e2e');
+  await page.getByLabel('Site id', { exact: true }).fill('halden-e2e');
   await page.getByLabel('WebsiteBrief (JSON)').fill(JSON.stringify(BRIEF));
   await page.getByRole('button', { name: 'Compile site' }).click();
   await expect(page.getByRole('heading', { name: 'Site halden-e2e' })).toBeVisible({ timeout: 30_000 });
@@ -80,7 +80,7 @@ test('Compile, build in the sandbox, and report the real outcome', async ({ page
 test('Shows an application honestly before it is built, and checks the brand', async ({ page }) => {
   const withApplication = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'sample_ucpo_application.json'), 'utf-8'));
   await openWebsites(page);
-  await page.getByLabel('Site id').fill('halden-app-e2e');
+  await page.getByLabel('Site id', { exact: true }).fill('halden-app-e2e');
   await page.getByLabel('WebsiteBrief (JSON)').fill(JSON.stringify(withApplication));
   await page.getByRole('button', { name: 'Compile site' }).click();
   await expect(page.getByRole('heading', { name: 'Site halden-app-e2e' })).toBeVisible({ timeout: 30_000 });
