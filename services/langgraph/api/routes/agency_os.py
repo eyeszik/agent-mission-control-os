@@ -12,7 +12,8 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel, ConfigDict, Field
 
-from services.langgraph.agency.agency_os import deliverables, missions, service
+from services.langgraph.agency.agency_os import briefs, deliverables, missions, service
+from services.langgraph.agency.intake.handoff import BriefDetails
 from services.langgraph.api.routes.actions import action_errors
 from services.langgraph.persistence.idempotency import complete_idempotency, fail_idempotency, hash_payload, reserve_idempotency
 from services.langgraph.security.auth import Principal, get_principal
@@ -36,6 +37,15 @@ class ClientLink(_Body):
 class Brief(_Body):
     brief: str = Field(min_length=3, max_length=4000)
     project_id: str = Field(min_length=1, max_length=200)
+
+
+class BriefPreview(Brief):
+    details: BriefDetails = Field(default_factory=BriefDetails)
+
+
+class BriefSave(_Body):
+    brief: str = Field(min_length=3, max_length=4000)
+    details: BriefDetails = Field(default_factory=BriefDetails)
 
 
 class Revision(_Body):
@@ -123,8 +133,8 @@ def archive(client_id: str, principal: Principal = Depends(get_principal)) -> di
 
 @router.post("/missions/preview")
 @action_errors
-def preview_mission(body: Brief, principal: Principal = Depends(get_principal)) -> dict:
-    return missions.preview(principal, brief=body.brief, project_id=body.project_id)
+def preview_mission(body: BriefPreview, principal: Principal = Depends(get_principal)) -> dict:
+    return missions.preview(principal, brief=body.brief, project_id=body.project_id, details=body.details)
 
 
 @router.post("/missions", status_code=201)
@@ -139,6 +149,20 @@ def launch_mission(body: Brief, idempotency_key: str = Header(..., alias="Idempo
 @action_errors
 def list_missions(project_id: str, principal: Principal = Depends(get_principal)) -> dict:
     return {"missions": missions.list_missions(principal, project_id)}
+
+
+@router.post("/projects/{project_id}/briefs", status_code=201)
+@action_errors
+def save_brief(project_id: str, body: BriefSave, idempotency_key: str = Header(..., alias="Idempotency-Key"),
+               principal: Principal = Depends(get_principal)) -> dict:
+    return _idempotent(principal, "brief.save", idempotency_key, {**body.model_dump(), "project_id": project_id},
+                       lambda: {"brief": briefs.save(principal, project_id, brief=body.brief, details=body.details)})
+
+
+@router.get("/projects/{project_id}/briefs")
+@action_errors
+def list_briefs(project_id: str, principal: Principal = Depends(get_principal)) -> dict:
+    return {"briefs": briefs.list_briefs(principal, project_id)}
 
 
 @router.post("/projects/{project_id}/revisions", status_code=201)

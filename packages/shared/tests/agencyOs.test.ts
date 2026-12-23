@@ -16,6 +16,7 @@ import {
   MissionPreviewSchema,
   MissionSummarySchema,
   RecoveryItemSchema,
+  SavedBriefSchema,
   UncertaintyDebtSchema,
 } from '../src/schemas/agencyOs';
 
@@ -33,6 +34,8 @@ describe('ACE v12 Zod twins parse real backend responses', () => {
     ['lifecycle', LifecycleSchema, fixture.lifecycle],
     ['attention item', AttentionItemSchema, fixture.attention_item],
     ['mission preview', MissionPreviewSchema, fixture.mission_preview],
+    ['brief preview', MissionPreviewSchema, fixture.brief_preview],
+    ['saved brief', SavedBriefSchema, fixture.saved_brief],
     ['mission', MissionSummarySchema, fixture.mission],
     ['deliverable', DeliverableSchema, fixture.deliverable],
     ['manifest', DeliveryManifestSchema, fixture.manifest],

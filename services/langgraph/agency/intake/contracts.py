@@ -92,6 +92,14 @@ class IntentFact(_Strict):
     note: str = ""
 
 
+class HandoffFamily(str, Enum):
+    """Work a brief can ask for that another part of the agency already produces."""
+
+    WEBSITE = "WEBSITE"
+    CAMPAIGN = "CAMPAIGN"
+    BRAND_STRATEGY = "BRAND_STRATEGY"
+
+
 class CompiledIntent(_Strict):
     intake_version: Literal["amc-intake/v1"] = INTAKE_VERSION
     raw_request: str
@@ -103,6 +111,7 @@ class CompiledIntent(_Strict):
     mode: ExecutionMode
     facts: tuple[IntentFact, ...]
     clarifications: tuple[str, ...] = Field(default=(), max_length=3)
+    handoff: Optional[HandoffFamily] = None  # set only when ``deliverable`` is not
 
 
 class ProjectCandidate(_Strict):
@@ -267,6 +276,7 @@ __all__ = [
     "ContextCapsule",
     "Deliverable",
     "ExecutionMode",
+    "HandoffFamily",
     "FactType",
     "INTAKE_VERSION",
     "IntentFact",

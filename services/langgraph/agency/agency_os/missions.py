@@ -20,6 +20,7 @@ from typing import Any, Optional
 from services.langgraph.agency.actions import broker
 from services.langgraph.agency.actions.catalog import UnknownAction, catalog
 from services.langgraph.agency.actions.vocabulary import STATUS_LABELS
+from services.langgraph.agency.intake.handoff import BriefDetails, also_requested
 from services.langgraph.security.auth import Principal
 
 # The brief's external effects and the catalogue entries that would carry them.
@@ -44,7 +45,8 @@ def _label(state: str) -> str:
     return STATUS_LABELS.get(state, state.replace("_", " ").capitalize())
 
 
-def preview(principal: Principal, *, brief: str, project_id: str, now: Optional[datetime] = None) -> dict[str, Any]:
+def preview(principal: Principal, *, brief: str, project_id: str, details: Optional[BriefDetails] = None,
+            now: Optional[datetime] = None) -> dict[str, Any]:
     from services.langgraph.agency.execution_fabric.contracts import dominant_state
     from services.langgraph.agency.intake.context import compile_context, project_fingerprint
     from services.langgraph.agency.intake.intent import compile_intent
@@ -81,7 +83,7 @@ def preview(principal: Principal, *, brief: str, project_id: str, now: Optional[
                    "clarifications": list(intent.clarifications),
                    "facts": [f.model_dump(mode="json") for f in intent.facts]},
         "project": {"status": resolution.status, "project_id": resolution.project_id, "reasons": list(resolution.reasons)},
-        "external_effects": effects,
+        "external_effects": effects, "also_requested": also_requested(brief, intent.deliverable or intent.handoff),
         "acceptance_criteria": [p.model_dump(mode="json") for p in _predicates(intent.side_effects)],
         "cost": {"currency": None, "amount_minor": 0, "basis": "local execution on this host; no provider is called"},
         "live_execution": "DISABLED",
@@ -89,6 +91,11 @@ def preview(principal: Principal, *, brief: str, project_id: str, now: Optional[
     if resolution.status != "BOUND" or resolution.project_id != project_id:
         return {**base, "outcome": "NEEDS_CLARIFICATION", "reasons": [f"PROJECT_{resolution.status}", *resolution.reasons],
                 "nodes": [], "edges": []}
+    if intent.handoff is not None:
+        from . import briefs
+
+        return {**base, "outcome": "READY_TO_SAVE", "reasons": [], "nodes": [], "edges": [],
+                "handoff": briefs.preview(principal, project_id, intent, details or BriefDetails())}
     if intent.deliverable is None:
         return {**base, "outcome": "NEEDS_CLARIFICATION", "reasons": ["DELIVERABLE_UNKNOWN", *intent.clarifications],
                 "nodes": [], "edges": []}
@@ -134,15 +141,18 @@ def launch(principal: Principal, *, brief: str, project_id: str, now: Optional[d
     from services.langgraph.agency.intake.runner import run_mission
 
     broker.authorize_scope(principal, project_id, write=True)
-    client_id = _client(project_id)
-    if client_id:
-        from services.langgraph.persistence.actions import get_client
-
-        client = get_client(client_id)
-        if client and client["status"] != "ACTIVE":
-            raise broker.ActionForbidden(f"the client is {client['status']}: no new work starts")
+    require_active_client(project_id)
     outcome = run_mission(principal, brief, export_root=resolve_export_root(), active_project_id=project_id, now=now)
     return summarize(outcome)
+
+
+def require_active_client(project_id: str) -> None:
+    from services.langgraph.persistence.actions import get_client
+
+    client_id = _client(project_id)
+    client = get_client(client_id) if client_id else None
+    if client and client["status"] != "ACTIVE":
+        raise broker.ActionForbidden(f"the client is {client['status']}: no new work starts")
 
 
 def _client(project_id: str) -> Optional[str]:
@@ -219,4 +229,4 @@ def request_revision(principal: Principal, *, project_id: str, artifact_id: str,
             "version": head["version"], "note": note.strip()[:2000]}
 
 
-__all__ = ["DELIVERABLE_CHECKS", "EFFECT_ACTIONS", "launch", "list_missions", "preview", "request_revision", "summarize"]
+__all__ = ["DELIVERABLE_CHECKS", "EFFECT_ACTIONS", "launch", "list_missions", "preview", "request_revision", "require_active_client", "summarize"]

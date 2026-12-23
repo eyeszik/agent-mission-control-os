@@ -82,6 +82,9 @@ def capture(monkeypatch, tmp_path) -> dict[str, Any]:
     brief = {"brief": "Create an SVG logo mark.", "project_id": w["project"]}
     mission_preview = client.post("/agency-os/missions/preview", json=brief).json()
     mission = client.post("/agency-os/missions", json=brief, headers=headers()).json()["mission"]
+    site = {"brief": "Build a website with our logo and a poster, then publish it.", "details": {"business_name": "Contract (fictional)"}}
+    brief_preview = client.post("/agency-os/missions/preview", json={**site, "project_id": w["project"]}).json()
+    saved_brief = client.post(f"/agency-os/projects/{w['project']}/briefs", json=site, headers=headers()).json()["brief"]
     act_as(w, REVIEWER)
     client.post(f"/approvals/{mission['approval']['approval_id']}/decide", json={"decision": "approve"}, headers=headers())
     act_as(w, REQUESTER)
@@ -94,7 +97,7 @@ def capture(monkeypatch, tmp_path) -> dict[str, Any]:
         "client": client.get("/agency-os/clients").json()["clients"][0],
         "lifecycle": client.get(f"/agency-os/projects/{w['project']}/lifecycle").json(),
         "attention_item": next(i for i in client.get("/agency-os/attention").json()["items"] if i["ref"] or stale),
-        "mission_preview": mission_preview, "mission": mission,
+        "mission_preview": mission_preview, "mission": mission, "brief_preview": brief_preview, "saved_brief": saved_brief,
         "deliverable": next(d for d in deliverables if d["artifact_id"] == mission["verification"]["artifact_id"]),
         "manifest": manifest, "analytics": client.get("/agency-os/analytics").json(), "uncertainty": uncertainty,
     }

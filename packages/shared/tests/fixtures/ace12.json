@@ -1,17 +1,17 @@
 {
   "action": {
-    "action_id": "act-fa978ae80dd2898089445c1bde8448ff",
+    "action_id": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa",
     "actor_ref": "alice",
     "approvals": {
       "approvals": [
         {
-          "approval_id": "bba4922d-083e-4d97-9ef7-ad7069cbf0b5",
-          "decided_at": "2026-10-11T23:42:23.467310+00:00",
+          "approval_id": "9da44212-8e0a-47db-89a8-0c1359bcfed8",
+          "decided_at": "2026-12-23T21:35:02.335365+00:00",
           "decision": "approve",
           "reviewer": "bob",
           "status": "resolved",
           "subject": "ACTION_EXECUTION",
-          "subject_hash": "9ebd861795169d22c9b2ff8da7d95ff1c7307882ecd912116afcf56fb12f62d8"
+          "subject_hash": "1e1c04459d64225695841b0070caa92240acea5ec74a4e891523df9e5b99bd74"
         }
       ],
       "expired": false,
@@ -40,27 +40,27 @@
       "descriptor_hash": "9bbec9028e7becee16c6a6c608d913dfd39551b3ec819cb0b186778def121283",
       "effective_class": "R3",
       "environment": "SANDBOX",
-      "expires_at": "2026-10-12T23:42:23.328371Z",
+      "expires_at": "2026-12-24T21:35:02.140195Z",
       "payload_hash": "7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db",
       "policy_version": "amc-action-risk/v1",
-      "project_id": "prj-ace-d8a4eccc",
+      "project_id": "prj-ace-717da690",
       "target_ref": "sandbox-cms://acme-site/launch/spring",
-      "tenant_id": "tenant-ace-f6a71aa5"
+      "tenant_id": "tenant-ace-7ca9b6e8"
     },
     "binding_diff": [],
-    "binding_hash": "9ebd861795169d22c9b2ff8da7d95ff1c7307882ecd912116afcf56fb12f62d8",
+    "binding_hash": "1e1c04459d64225695841b0070caa92240acea5ec74a4e891523df9e5b99bd74",
     "budget_reservation_id": null,
     "capability_id": "sandbox.cms.publish_page",
     "capability_version": "v1",
     "client_id": null,
-    "context_hash": "345fcc3859836a8d8fd495f73704beb87472af63e5bb33e97e09b96b853d2410",
-    "correlation_id": "act-fa978ae80dd2898089445c1bde8448ff",
-    "created_at": "2026-10-11T23:42:23.328371Z",
+    "context_hash": "0947f2ef0c2b0ce9f0c3675923eecf666d723f0126e79eb7697766c8823555e6",
+    "correlation_id": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa",
+    "created_at": "2026-12-23T21:35:02.140195Z",
     "dependency_hashes": [],
     "effective_class": "R3",
     "environment": "SANDBOX",
-    "expires_at": "2026-10-12T23:42:23.328371Z",
-    "idempotency_key": "k-cb8160e967ee4ed09e7ad137cbe1de80",
+    "expires_at": "2026-12-24T21:35:02.140195Z",
+    "idempotency_key": "k-6a9c70622bb64d27861bf5133f69375d",
     "injection_flags": [],
     "live_execution": "DISABLED",
     "outcome": {
@@ -71,12 +71,12 @@
       "observed_cost_minor": 0,
       "observed_payload_hash": "7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db",
       "observed_state": "PUBLISHED",
-      "provider_ref": "sbx-a68398e7270e452785ccfd427d37f083",
+      "provider_ref": "sbx-1316a4adc35c43c5b9edf7a6efb6edb7",
       "simulated": true
     },
     "payload_hash": "7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db",
     "policy_version": "amc-action-risk/v1",
-    "project_id": "prj-ace-d8a4eccc",
+    "project_id": "prj-ace-717da690",
     "reasons": [],
     "retry_eligible": false,
     "risk": {
@@ -135,12 +135,12 @@
       "requires_privileged_review": false,
       "requires_step_up": false
     },
-    "run_id": "action-309b1c8b582ec6df84d4af20",
+    "run_id": "action-1e1cc0130ae1b1742c79fde0",
     "state": "COMPLETED",
     "status_label": "Done and checked",
     "target_ref": "sandbox-cms://acme-site/launch/spring",
-    "tenant_id": "tenant-ace-f6a71aa5",
-    "updated_at": "2026-10-11T23:42:23.518626Z",
+    "tenant_id": "tenant-ace-7ca9b6e8",
+    "updated_at": "2026-12-23T21:35:02.384364Z",
     "version": 9
   },
   "action_preview": {
@@ -148,7 +148,7 @@
       "ACTION_EXECUTION"
     ],
     "autonomy": "REQUEST_APPROVAL",
-    "binding_hash": "98f44d7f5ebc30617b508b1d866e97e3a1c4bcf394905600b5e27019973c4120",
+    "binding_hash": "eb1470f92a998379428daba36de64ec5e926dcb7e447d5c8f9e9302e42254a4a",
     "blockers": [],
     "budget": null,
     "capability": {
@@ -172,7 +172,7 @@
     "dependencies": [],
     "effect": "PUBLISH",
     "environment": "SANDBOX",
-    "expires_at": "2026-10-12T23:42:23.310531Z",
+    "expires_at": "2026-12-24T21:35:02.112833Z",
     "frozen": [],
     "injection_flags": [],
     "label": "PREVIEW: nothing was persisted or dispatched",
@@ -230,7 +230,7 @@
     "target_ref": "sandbox-cms://acme-site/launch/spring"
   },
   "analytics": {
-    "as_of": "2026-10-11T23:42:25.173254Z",
+    "as_of": "2026-12-23T21:35:04.723490Z",
     "metrics": [
       {
         "definition": "count of actions per state",
@@ -267,17 +267,257 @@
   },
   "attention_item": {
     "category": "RECOVERY",
-    "created_at": "2026-10-11T23:42:23.864940Z",
+    "created_at": "2026-12-23T21:35:02.811444Z",
     "expires_at": null,
     "kind": "UNKNOWN",
-    "project_id": "prj-ace-d8a4eccc",
-    "ref": "act-5386d3b282cc198af53a3bf63f7e3fe3",
+    "project_id": "prj-ace-717da690",
+    "ref": "act-6bc0588fd55b6dfb9af18be23e30aebb",
     "risk": null,
-    "subject_ref": "act-5386d3b282cc198af53a3bf63f7e3fe3",
+    "subject_ref": "act-6bc0588fd55b6dfb9af18be23e30aebb",
     "title": "reconcile by read-back (never re-sent)"
   },
+  "brief_preview": {
+    "acceptance_criteria": [
+      {
+        "description": "The request is bound to one accessible project.",
+        "evidence": [],
+        "predicate_id": "P1_PROJECT_BOUND",
+        "reasons": [],
+        "state": "PENDING"
+      },
+      {
+        "description": "Brand facts come from approved project memory.",
+        "evidence": [],
+        "predicate_id": "P2_BRAND_CONTEXT",
+        "reasons": [],
+        "state": "PENDING"
+      },
+      {
+        "description": "A real execution produced and persisted the artifact.",
+        "evidence": [],
+        "predicate_id": "P3_ARTIFACT_PRODUCED",
+        "reasons": [],
+        "state": "PENDING"
+      },
+      {
+        "description": "Independent read-back verification passed.",
+        "evidence": [],
+        "predicate_id": "P4_ARTIFACT_VERIFIED",
+        "reasons": [],
+        "state": "PENDING"
+      },
+      {
+        "description": "A human approved this exact artifact version.",
+        "evidence": [],
+        "predicate_id": "P5_HUMAN_APPROVED",
+        "reasons": [],
+        "state": "PENDING"
+      },
+      {
+        "description": "Publish is separately authorized by a human.",
+        "evidence": [],
+        "predicate_id": "P6_PUBLISH_AUTHORIZED",
+        "reasons": [],
+        "state": "PENDING"
+      }
+    ],
+    "also_requested": [
+      "RASTER_IMAGE"
+    ],
+    "cost": {
+      "amount_minor": 0,
+      "basis": "local execution on this host; no provider is called",
+      "currency": null
+    },
+    "edges": [],
+    "external_effects": [
+      {
+        "capability_id": "publication.publish",
+        "dispatch": "NOT_DISPATCHED: a separate governed action with its own approval is required",
+        "effect": "PUBLISH",
+        "risk": "R3",
+        "status": "LIVE_GATED",
+        "status_label": "External action disabled"
+      }
+    ],
+    "handoff": {
+      "brief": {
+        "business_name": "Contract (fictional)",
+        "constraints": [],
+        "description": null,
+        "not_stated": [
+          "url",
+          "description",
+          "objectives",
+          "constraints"
+        ],
+        "objectives": [],
+        "url": null
+      },
+      "existing_work": [],
+      "family": "WEBSITE",
+      "framework": [
+        {
+          "module_id": "AGM-10",
+          "proposal": "REQUIRED",
+          "reason": "The brief asks for a website.",
+          "tasks": 15,
+          "title": "Website, UX/UI & Conversion Architecture",
+          "undecided": 15
+        },
+        {
+          "module_id": "AGM-03",
+          "proposal": "CONDITIONAL",
+          "reason": "Applies if the site's audience is not already researched.",
+          "tasks": 15,
+          "title": "Target Audience & Voice-of-Customer Research",
+          "undecided": 15
+        },
+        {
+          "module_id": "AGM-07",
+          "proposal": "CONDITIONAL",
+          "reason": "Applies if the site needs new wording beyond the approved brand.",
+          "tasks": 12,
+          "title": "Verbal Identity & Messaging Architecture",
+          "undecided": 12
+        },
+        {
+          "module_id": "AGM-08",
+          "proposal": "CONDITIONAL",
+          "reason": "Applies if the brand has no approved visual identity yet.",
+          "tasks": 15,
+          "title": "Visual Identity & Brand Design System",
+          "undecided": 15
+        },
+        {
+          "module_id": "AGM-11",
+          "proposal": "CONDITIONAL",
+          "reason": "Applies if the site should be found through search.",
+          "tasks": 15,
+          "title": "SEO, Local Search & AI Discovery",
+          "undecided": 15
+        },
+        {
+          "module_id": "AGM-24",
+          "proposal": "CONDITIONAL",
+          "reason": "Applies to public sites: accessibility, privacy and security.",
+          "tasks": 12,
+          "title": "Compliance, Security, Accessibility & Continuity",
+          "undecided": 12
+        }
+      ],
+      "owner": {
+        "href": null,
+        "label": "Website Production",
+        "next_step": "Compile the site from the approved brand, or from a site brief you supply.",
+        "section": "websites"
+      },
+      "prerequisites": [
+        {
+          "detail": "This project has no brand yet. Create and approve one in VNEXUS Studio.",
+          "id": "APPROVED_BRAND",
+          "met": false
+        }
+      ],
+      "research_questions": [
+        {
+          "area": "audience",
+          "question_id": "intake-website-audience",
+          "status": "NOT_OPENED",
+          "text": "Who will use this website, and what must each visitor be able to do there?"
+        },
+        {
+          "area": "competitors",
+          "question_id": "intake-website-competitors",
+          "status": "NOT_OPENED",
+          "text": "Which websites will visitors compare this one with, and what do those do well or badly?"
+        },
+        {
+          "area": "digital",
+          "question_id": "intake-website-digital",
+          "status": "NOT_OPENED",
+          "text": "Which existing pages, accounts or systems must the website keep, replace or link to?"
+        }
+      ],
+      "sources": [
+        {
+          "kind": "ARTIFACT",
+          "label": "brand_core v1",
+          "ref": "art-prj-ace-717da690-brand-core"
+        },
+        {
+          "kind": "ARTIFACT",
+          "label": "brand_platform v1",
+          "ref": "art-prj-ace-717da690-brand-platform"
+        },
+        {
+          "kind": "ARTIFACT",
+          "label": "positioning_statement v1",
+          "ref": "art-prj-ace-717da690-positioning-statement"
+        }
+      ],
+      "title": "Website",
+      "unresolved": [
+        "Not stated: current web address",
+        "Not stated: what the business does",
+        "Not stated: objectives",
+        "Not stated: constraints",
+        "Also asked for: raster image. It needs its own brief.",
+        "PUBLISH: mentioned in the brief, not authorized by it. It needs its own approval."
+      ]
+    },
+    "intent": {
+      "clarifications": [],
+      "deliverable": null,
+      "facts": [
+        {
+          "fact_type": "EXPLICIT",
+          "kind": "handoff",
+          "note": "matched 'website'; another part of the agency produces it",
+          "span": [
+            8,
+            15
+          ],
+          "value": "WEBSITE"
+        },
+        {
+          "fact_type": "FORBIDDEN_TO_INFER",
+          "kind": "side_effect",
+          "note": "an external effect needs a separate human authorization; wording never grants it",
+          "span": [
+            49,
+            56
+          ],
+          "value": "PUBLISH"
+        },
+        {
+          "fact_type": "SAFE_DEFAULT",
+          "kind": "execution_mode",
+          "note": "production missions default to real execution",
+          "span": null,
+          "value": "REAL_EXECUTION"
+        }
+      ],
+      "mode": "REAL_EXECUTION",
+      "request_hash": "19e4ce19978ed8c9ea06f58bac8549048ae711f741f012f1772954e033d0ec11",
+      "utterance_type": "REQUEST"
+    },
+    "label": "PREVIEW: nothing was executed",
+    "live_execution": "DISABLED",
+    "nodes": [],
+    "outcome": "READY_TO_SAVE",
+    "preview": true,
+    "project": {
+      "project_id": "prj-ace-717da690",
+      "reasons": [
+        "BOUND_BY_ACTIVE_CONTEXT"
+      ],
+      "status": "BOUND"
+    },
+    "reasons": []
+  },
   "catalog": {
-    "catalog_hash": "0c2c65719bc0d1fc0a956598b08827a5354c5a169f019f951fe385d34a11f243",
+    "catalog_hash": "00ce9c167d49e676f71513543c10b41892f257739b702dd10b617ea5adc0ebef",
     "catalog_version": "amc-action-catalog/v1",
     "entries": [
       {
@@ -634,44 +874,44 @@
     ]
   },
   "client": {
-    "client_id": "cli-fcb0fb6888a84ba28901",
-    "created_at": "2026-10-11T23:42:24.000403Z",
+    "client_id": "cli-466a08d0fdb340779c7f",
+    "created_at": "2026-12-23T21:35:02.969451Z",
     "created_by": "alice",
     "display_name": "Contract Client (fictional)",
     "notes": "",
     "projects": [
       {
-        "display_name": "ACE prj-ace-d8a4eccc",
+        "display_name": "ACE prj-ace-717da690",
         "lifecycle_state": "ACTIVE",
-        "project_id": "prj-ace-d8a4eccc"
+        "project_id": "prj-ace-717da690"
       }
     ],
     "slug": "contract-client-fictional",
     "status": "ACTIVE",
-    "tenant_id": "tenant-ace-f6a71aa5",
-    "updated_at": "2026-10-11T23:42:24.000403Z"
+    "tenant_id": "tenant-ace-7ca9b6e8",
+    "updated_at": "2026-12-23T21:35:02.969451Z"
   },
   "deliverable": {
     "approvals": [
       {
-        "approval_id": "e902f1b8-9faa-4092-90af-87950344767d",
-        "decided_at": "2026-10-11T23:42:24.849579+00:00",
+        "approval_id": "2d049723-bd97-42a9-be5d-0c1e449c7141",
+        "decided_at": "2026-12-23T21:35:04.206266+00:00",
         "decision": "approve",
         "reviewer": "bob",
         "status": "resolved",
         "subject_hash": "a3daa6aa9cb39fd39cb2b2f6921847f8ed5acd09ac3cd4f7756089815d7fc888"
       }
     ],
-    "artifact_id": "art-prj-ace-d8a4eccc-mission-9721690719a4074c5b1b-work-media-asset",
-    "artifact_key": "mission-9721690719a4074c5b1b/work:media_asset",
+    "artifact_id": "art-prj-ace-717da690-mission-ef515bd29957f7a914f6-work-media-asset",
+    "artifact_key": "mission-ef515bd29957f7a914f6/work:media_asset",
     "artifact_type": "media_asset",
     "content_hash": "a3daa6aa9cb39fd39cb2b2f6921847f8ed5acd09ac3cd4f7756089815d7fc888",
     "mime_type": "image/svg+xml",
     "preview_uri": null,
-    "provenance_ref": "execution:37ae011414aab6e4b6929691177cea8355fd287c9c33287ff88bed9c2795633e",
+    "provenance_ref": "execution:651a34d54c53aa2623b29929df27bd15337e4ccdcccf0a05778a6385f94f17ed",
     "release": {
       "allowed": true,
-      "approval_id": "e902f1b8-9faa-4092-90af-87950344767d",
+      "approval_id": "2d049723-bd97-42a9-be5d-0c1e449c7141",
       "note": "assumes verification passes; export re-verifies the stored bytes",
       "reasons": []
     },
@@ -688,24 +928,24 @@
     "version": 1
   },
   "evidence": {
-    "action_id": "act-fa978ae80dd2898089445c1bde8448ff",
+    "action_id": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa",
     "approvals": [
       {
-        "approval_id": "bba4922d-083e-4d97-9ef7-ad7069cbf0b5",
-        "decided_at": "2026-10-11T23:42:23.467310+00:00",
+        "approval_id": "9da44212-8e0a-47db-89a8-0c1359bcfed8",
+        "decided_at": "2026-12-23T21:35:02.335365+00:00",
         "decision": "approve",
         "reviewer": "bob",
         "stale_reason": null,
         "status": "resolved",
-        "subject_hash": "9ebd861795169d22c9b2ff8da7d95ff1c7307882ecd912116afcf56fb12f62d8",
+        "subject_hash": "1e1c04459d64225695841b0070caa92240acea5ec74a4e891523df9e5b99bd74",
         "subject_type": "ACTION_EXECUTION"
       }
     ],
-    "binding_hash": "9ebd861795169d22c9b2ff8da7d95ff1c7307882ecd912116afcf56fb12f62d8",
+    "binding_hash": "1e1c04459d64225695841b0070caa92240acea5ec74a4e891523df9e5b99bd74",
     "budget_reservation": null,
     "chain": {
       "entries": 9,
-      "head": "2987c65051b6669444c1010f314d1c4410b680e30ba74838008cab624bb57ee8",
+      "head": "32b9e2cc1ab1e95f233ea3468aa769745d637a520eca588e200a274cf893a396",
       "intact": true
     },
     "claims": [
@@ -713,7 +953,7 @@
         "claim": "the effect exists at the provider with the bound payload hash",
         "label": "SIMULATED",
         "proof": [
-          "observation:act-fa978ae80dd2898089445c1bde8448ff:observe-a1"
+          "observation:act-dc5d7e422bc52a6996a8d9b7c2ed19aa:observe-a1"
         ]
       }
     ],
@@ -722,27 +962,27 @@
         "actor_role_id": "actions.gateway",
         "args_hash": "7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db",
         "attempt": 1,
-        "ended_at": "2026-10-11T23:42:23.576807Z",
-        "idempotency_key": "a54bb9690fa4cd6abdcb5a0f88293412f38d3dc1fd0d337b44d41fbbe82872a2",
-        "operation_id": "act-fa978ae80dd2898089445c1bde8448ff:a1",
-        "payload": "{\"operation_id\": \"act-fa978ae80dd2898089445c1bde8448ff:a1\", \"work_order_id\": \"act-fa978ae80dd2898089445c1bde8448ff\", \"actor_role_id\": \"actions.gateway\", \"tool\": \"sandbox.cms.publish_page\", \"tool_contract_ref\": \"sandbox.cms.publish_page@v1\", \"args_hash\": \"7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db\", \"target\": \"sandbox-cms://acme-site/launch/spring\", \"idempotency_key\": \"a54bb9690fa4cd6abdcb5a0f88293412f38d3dc1fd0d337b44d41fbbe82872a2\", \"attempt\": 1, \"started_at\": \"2026-10-11T23:42:23.571991Z\", \"ended_at\": \"2026-10-11T23:42:23.576807Z\", \"returned_state\": \"PUBLISHED\", \"result_ref\": \"sbx-a68398e7270e452785ccfd427d37f083\"}",
-        "project_id": "prj-ace-d8a4eccc",
-        "result_ref": "sbx-a68398e7270e452785ccfd427d37f083",
+        "ended_at": "2026-12-23T21:35:02.472909Z",
+        "idempotency_key": "3963fe0cc08cbbfbdb58cce705d2152670a0ca540ed4f77bd29704a7cfe587bc",
+        "operation_id": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa:a1",
+        "payload": "{\"operation_id\": \"act-dc5d7e422bc52a6996a8d9b7c2ed19aa:a1\", \"work_order_id\": \"act-dc5d7e422bc52a6996a8d9b7c2ed19aa\", \"actor_role_id\": \"actions.gateway\", \"tool\": \"sandbox.cms.publish_page\", \"tool_contract_ref\": \"sandbox.cms.publish_page@v1\", \"args_hash\": \"7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db\", \"target\": \"sandbox-cms://acme-site/launch/spring\", \"idempotency_key\": \"3963fe0cc08cbbfbdb58cce705d2152670a0ca540ed4f77bd29704a7cfe587bc\", \"attempt\": 1, \"started_at\": \"2026-12-23T21:35:02.467338Z\", \"ended_at\": \"2026-12-23T21:35:02.472909Z\", \"returned_state\": \"PUBLISHED\", \"result_ref\": \"sbx-1316a4adc35c43c5b9edf7a6efb6edb7\"}",
+        "project_id": "prj-ace-717da690",
+        "result_ref": "sbx-1316a4adc35c43c5b9edf7a6efb6edb7",
         "returned_state": "PUBLISHED",
-        "run_id": "action-309b1c8b582ec6df84d4af20",
-        "started_at": "2026-10-11T23:42:23.571991Z",
+        "run_id": "action-1e1cc0130ae1b1742c79fde0",
+        "started_at": "2026-12-23T21:35:02.467338Z",
         "target": "sandbox-cms://acme-site/launch/spring",
-        "tenant_id": "tenant-ace-f6a71aa5",
+        "tenant_id": "tenant-ace-7ca9b6e8",
         "tool": "sandbox.cms.publish_page",
         "tool_contract_ref": "sandbox.cms.publish_page@v1",
-        "work_order_id": "act-fa978ae80dd2898089445c1bde8448ff"
+        "work_order_id": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa"
       }
     ],
     "live_execution": "DISABLED",
     "observation_receipts": [
       {
         "evidence_refs": [
-          "sbx-a68398e7270e452785ccfd427d37f083"
+          "sbx-1316a4adc35c43c5b9edf7a6efb6edb7"
         ],
         "expected_postcondition": {
           "payload_hash": "7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db",
@@ -750,25 +990,25 @@
         },
         "matches": true,
         "observation_method": "sandbox read-back by effect key",
-        "observed_at": "2026-10-11T23:42:23.595401Z",
+        "observed_at": "2026-12-23T21:35:02.491377Z",
         "observed_postcondition": {
           "cost_minor": 0,
           "found": true,
           "payload_hash": "7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db",
           "state": "PUBLISHED"
         },
-        "operation_id": "act-fa978ae80dd2898089445c1bde8448ff:observe-a1",
-        "payload": "{\"operation_id\": \"act-fa978ae80dd2898089445c1bde8448ff:observe-a1\", \"target\": \"sandbox-cms://acme-site/launch/spring\", \"expected_postcondition\": {\"state\": \"PUBLISHED\", \"payload_hash\": \"7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db\"}, \"observed_postcondition\": {\"found\": true, \"state\": \"PUBLISHED\", \"payload_hash\": \"7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db\", \"cost_minor\": 0}, \"observation_method\": \"sandbox read-back by effect key\", \"evidence_refs\": [\"sbx-a68398e7270e452785ccfd427d37f083\"], \"observed_at\": \"2026-10-11T23:42:23.595401Z\", \"matches\": true}",
-        "project_id": "prj-ace-d8a4eccc",
-        "run_id": "action-309b1c8b582ec6df84d4af20",
+        "operation_id": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa:observe-a1",
+        "payload": "{\"operation_id\": \"act-dc5d7e422bc52a6996a8d9b7c2ed19aa:observe-a1\", \"target\": \"sandbox-cms://acme-site/launch/spring\", \"expected_postcondition\": {\"state\": \"PUBLISHED\", \"payload_hash\": \"7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db\"}, \"observed_postcondition\": {\"found\": true, \"state\": \"PUBLISHED\", \"payload_hash\": \"7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db\", \"cost_minor\": 0}, \"observation_method\": \"sandbox read-back by effect key\", \"evidence_refs\": [\"sbx-1316a4adc35c43c5b9edf7a6efb6edb7\"], \"observed_at\": \"2026-12-23T21:35:02.491377Z\", \"matches\": true}",
+        "project_id": "prj-ace-717da690",
+        "run_id": "action-1e1cc0130ae1b1742c79fde0",
         "target": "sandbox-cms://acme-site/launch/spring",
-        "tenant_id": "tenant-ace-f6a71aa5"
+        "tenant_id": "tenant-ace-7ca9b6e8"
       }
     ],
     "permits": [
       {
         "approval_refs": [
-          "bba4922d-083e-4d97-9ef7-ad7069cbf0b5"
+          "9da44212-8e0a-47db-89a8-0c1359bcfed8"
         ],
         "authority_refs": [
           "principal:alice"
@@ -776,116 +1016,116 @@
         "causal_epoch": 1,
         "dependency_version_refs": [],
         "eligibility_policy_version": "amc-action-risk/v1",
-        "issued_at": "2026-10-11T23:42:23.518626Z",
-        "payload": "{\"permit_id\": \"permit-act-fa978ae80dd2898089445c1bde8448ff-a1\", \"work_order_id\": \"act-fa978ae80dd2898089445c1bde8448ff\", \"project_snapshot_hash\": \"9ebd861795169d22c9b2ff8da7d95ff1c7307882ecd912116afcf56fb12f62d8\", \"causal_epoch\": 1, \"dependency_version_refs\": [], \"authority_refs\": [\"principal:alice\"], \"approval_refs\": [\"bba4922d-083e-4d97-9ef7-ad7069cbf0b5\"], \"tool_contract_refs\": [\"sandbox.cms.publish_page@v1\"], \"eligibility_policy_version\": \"amc-action-risk/v1\", \"issued_at\": \"2026-10-11T23:42:23.518626Z\"}",
-        "permit_id": "permit-act-fa978ae80dd2898089445c1bde8448ff-a1",
-        "project_id": "prj-ace-d8a4eccc",
-        "project_snapshot_hash": "9ebd861795169d22c9b2ff8da7d95ff1c7307882ecd912116afcf56fb12f62d8",
-        "run_id": "action-309b1c8b582ec6df84d4af20",
-        "tenant_id": "tenant-ace-f6a71aa5",
+        "issued_at": "2026-12-23T21:35:02.384364Z",
+        "payload": "{\"permit_id\": \"permit-act-dc5d7e422bc52a6996a8d9b7c2ed19aa-a1\", \"work_order_id\": \"act-dc5d7e422bc52a6996a8d9b7c2ed19aa\", \"project_snapshot_hash\": \"1e1c04459d64225695841b0070caa92240acea5ec74a4e891523df9e5b99bd74\", \"causal_epoch\": 1, \"dependency_version_refs\": [], \"authority_refs\": [\"principal:alice\"], \"approval_refs\": [\"9da44212-8e0a-47db-89a8-0c1359bcfed8\"], \"tool_contract_refs\": [\"sandbox.cms.publish_page@v1\"], \"eligibility_policy_version\": \"amc-action-risk/v1\", \"issued_at\": \"2026-12-23T21:35:02.384364Z\"}",
+        "permit_id": "permit-act-dc5d7e422bc52a6996a8d9b7c2ed19aa-a1",
+        "project_id": "prj-ace-717da690",
+        "project_snapshot_hash": "1e1c04459d64225695841b0070caa92240acea5ec74a4e891523df9e5b99bd74",
+        "run_id": "action-1e1cc0130ae1b1742c79fde0",
+        "tenant_id": "tenant-ace-7ca9b6e8",
         "tool_contract_refs": [
           "sandbox.cms.publish_page@v1"
         ],
-        "work_order_id": "act-fa978ae80dd2898089445c1bde8448ff"
+        "work_order_id": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa"
       }
     ],
     "policy_decisions": [
       {
         "action": "action.propose",
-        "decided_at": "2026-10-11T23:42:23.400542Z",
-        "decision_hash": "e2cadfd49f5da4f8d577083df035c61d8e9d47236376021983341ed089c5f2fd",
-        "decision_id": "action-act-fa978ae80dd2898089445c1bde8448ff-propose-v4",
+        "decided_at": "2026-12-23T21:35:02.238023Z",
+        "decision_hash": "a2a5cf9327d25595f6ebbedd6514872e1dca9959d482b7eeb2a1ab292e2630a5",
+        "decision_id": "action-act-dc5d7e422bc52a6996a8d9b7c2ed19aa-propose-v4",
         "effect": "REQUIRE_APPROVAL",
         "evidence_refs": [],
-        "input_hash": "0c246326fa850b60061d792f0ce01abd08d9826f70fa5ea91a9531f04cba2d09",
+        "input_hash": "44f42da193b07adddf653f6e264357ee4c691908ffb7aaf2a74d1d5dafe9e338",
         "policy_version": "amc-action-risk/v1",
-        "project_id": "prj-ace-d8a4eccc",
+        "project_id": "prj-ace-717da690",
         "required_authority_refs": [
-          "bba4922d-083e-4d97-9ef7-ad7069cbf0b5"
+          "9da44212-8e0a-47db-89a8-0c1359bcfed8"
         ],
-        "subject_ref": "act-fa978ae80dd2898089445c1bde8448ff",
+        "subject_ref": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa",
         "target": "sandbox-cms://acme-site/launch/spring",
-        "tenant_id": "tenant-ace-f6a71aa5"
+        "tenant_id": "tenant-ace-7ca9b6e8"
       },
       {
         "action": "action.dispatch",
-        "decided_at": "2026-10-11T23:42:23.559078Z",
-        "decision_hash": "294caff9947f441aef7ef20408eeaaa9eec18e30fbe045735a74bf57a2dd5d73",
-        "decision_id": "action-act-fa978ae80dd2898089445c1bde8448ff-dispatch-v6",
+        "decided_at": "2026-12-23T21:35:02.451045Z",
+        "decision_hash": "c1703474aeb6a283fb337110f4cee6d7ca3018bb4bbb7130a1da5afc58fb2343",
+        "decision_id": "action-act-dc5d7e422bc52a6996a8d9b7c2ed19aa-dispatch-v6",
         "effect": "ALLOW",
         "evidence_refs": [
           "lease:api:alice"
         ],
-        "input_hash": "0608f5fe360d0b57499afec5b84688c67dca52301fbcd78238df77aa1004732d",
+        "input_hash": "430a224998a4f5afee19bf37220e6a13d3d1571c829480a3333cd72a8107e389",
         "policy_version": "amc-action-risk/v1",
-        "project_id": "prj-ace-d8a4eccc",
+        "project_id": "prj-ace-717da690",
         "required_authority_refs": [],
-        "subject_ref": "act-fa978ae80dd2898089445c1bde8448ff",
+        "subject_ref": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa",
         "target": "sandbox-cms://acme-site/launch/spring",
-        "tenant_id": "tenant-ace-f6a71aa5"
+        "tenant_id": "tenant-ace-7ca9b6e8"
       }
     ],
     "recovery_cases": [],
     "sandbox_record": {
       "body": {
-        "action_id": "act-fa978ae80dd2898089445c1bde8448ff",
+        "action_id": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa",
         "body_sha256": "11191eed73f69bd2b327962b01b15e69976d73ba8210a13ea36a54080130a1f1",
         "label": "SIMULATED",
         "title": "Spring launch"
       },
       "cost_minor": 0,
-      "created_at": "2026-10-11T23:42:23.572042Z",
+      "created_at": "2026-12-23T21:35:02.467424Z",
       "currency": null,
-      "effect_id": "sbx-a68398e7270e452785ccfd427d37f083",
-      "idempotency_key": "a54bb9690fa4cd6abdcb5a0f88293412f38d3dc1fd0d337b44d41fbbe82872a2",
+      "effect_id": "sbx-1316a4adc35c43c5b9edf7a6efb6edb7",
+      "idempotency_key": "3963fe0cc08cbbfbdb58cce705d2152670a0ca540ed4f77bd29704a7cfe587bc",
       "operation": "PUBLISH",
       "payload_hash": "7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db",
       "provider": "sandbox.cms_publish",
       "state": "PUBLISHED",
       "target_ref": "sandbox-cms://acme-site/launch/spring",
-      "tenant_id": "tenant-ace-f6a71aa5",
-      "updated_at": "2026-10-11T23:42:23.572042Z"
+      "tenant_id": "tenant-ace-7ca9b6e8",
+      "updated_at": "2026-12-23T21:35:02.467424Z"
     },
     "state": "COMPLETED",
     "status_label": "Done and checked",
     "transitions": [
       {
-        "action_id": "act-fa978ae80dd2898089445c1bde8448ff",
+        "action_id": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa",
         "actor": "alice",
-        "created_at": "2026-10-11T23:42:23.328371Z",
-        "entry_hash": "94b90200ecfe567ddd751d3ad2b2f9c264630973dd397aeb31f074a76bf6ee43",
+        "created_at": "2026-12-23T21:35:02.140195Z",
+        "entry_hash": "c27c4ee8868c5db7e95beb843c70c9904fd9039ca1bca3b007f3de948bb88139",
         "entry_id": 1,
         "evidence": {
-          "binding_hash": "9ebd861795169d22c9b2ff8da7d95ff1c7307882ecd912116afcf56fb12f62d8",
+          "binding_hash": "1e1c04459d64225695841b0070caa92240acea5ec74a4e891523df9e5b99bd74",
           "risk": "R3"
         },
         "from_state": null,
         "prev_hash": null,
         "reason": "proposed",
-        "tenant_id": "tenant-ace-f6a71aa5",
+        "tenant_id": "tenant-ace-7ca9b6e8",
         "to_state": "PROPOSED"
       },
       {
-        "action_id": "act-fa978ae80dd2898089445c1bde8448ff",
+        "action_id": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa",
         "actor": "alice",
-        "created_at": "2026-10-11T23:42:23.328371Z",
-        "entry_hash": "261c5ed0f78fd85e67fb84b1efdea68cc8b41325c14beb861a87ca88e67fd274",
+        "created_at": "2026-12-23T21:35:02.140195Z",
+        "entry_hash": "4eef5b4991b5adcf21be7079056712c5a9264e72dfbbbc4b67600239b4fab2b3",
         "entry_id": 2,
         "evidence": {
           "dependencies": [],
           "injection_flags": []
         },
         "from_state": "PROPOSED",
-        "prev_hash": "94b90200ecfe567ddd751d3ad2b2f9c264630973dd397aeb31f074a76bf6ee43",
+        "prev_hash": "c27c4ee8868c5db7e95beb843c70c9904fd9039ca1bca3b007f3de948bb88139",
         "reason": "args, scope, secrets and dependencies validated",
-        "tenant_id": "tenant-ace-f6a71aa5",
+        "tenant_id": "tenant-ace-7ca9b6e8",
         "to_state": "VALIDATED"
       },
       {
-        "action_id": "act-fa978ae80dd2898089445c1bde8448ff",
+        "action_id": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa",
         "actor": "alice",
-        "created_at": "2026-10-11T23:42:23.328371Z",
-        "entry_hash": "01a25bd283f6e85c807a83800950aaa71b15bd00be1cca096ce6383a40551774",
+        "created_at": "2026-12-23T21:35:02.140195Z",
+        "entry_hash": "1ba9388446ec18d4a1c01d2a77c62f7b3806ea3f8c899d6b30628674f5b83706",
         "entry_id": 3,
         "evidence": {
           "expected": {
@@ -895,95 +1135,95 @@
           "plan": "sandbox.cms.publish_page: PUBLISHED at sandbox-cms://acme-site/launch/spring (SIMULATED)"
         },
         "from_state": "VALIDATED",
-        "prev_hash": "261c5ed0f78fd85e67fb84b1efdea68cc8b41325c14beb861a87ca88e67fd274",
+        "prev_hash": "4eef5b4991b5adcf21be7079056712c5a9264e72dfbbbc4b67600239b4fab2b3",
         "reason": "effect plan prepared",
-        "tenant_id": "tenant-ace-f6a71aa5",
+        "tenant_id": "tenant-ace-7ca9b6e8",
         "to_state": "PREPARED"
       },
       {
-        "action_id": "act-fa978ae80dd2898089445c1bde8448ff",
+        "action_id": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa",
         "actor": "alice",
-        "created_at": "2026-10-11T23:42:23.328371Z",
-        "entry_hash": "66e138c26a018874c28241284840da0b82e11da7cfd4e2e1c43012000d2bbe62",
+        "created_at": "2026-12-23T21:35:02.140195Z",
+        "entry_hash": "80ed8b586615683eb0b363e3b15e6733352d57d943c748406dbdcd7470c110b3",
         "entry_id": 4,
         "evidence": {
           "approvals": {
-            "ACTION_EXECUTION": "bba4922d-083e-4d97-9ef7-ad7069cbf0b5"
+            "ACTION_EXECUTION": "9da44212-8e0a-47db-89a8-0c1359bcfed8"
           }
         },
         "from_state": "PREPARED",
-        "prev_hash": "01a25bd283f6e85c807a83800950aaa71b15bd00be1cca096ce6383a40551774",
+        "prev_hash": "1ba9388446ec18d4a1c01d2a77c62f7b3806ea3f8c899d6b30628674f5b83706",
         "reason": "human approval required",
-        "tenant_id": "tenant-ace-f6a71aa5",
+        "tenant_id": "tenant-ace-7ca9b6e8",
         "to_state": "AWAITING_APPROVAL"
       },
       {
-        "action_id": "act-fa978ae80dd2898089445c1bde8448ff",
+        "action_id": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa",
         "actor": "system:gateway",
-        "created_at": "2026-10-11T23:42:23.518626Z",
-        "entry_hash": "a664ff83ae5b8f99afb9a766afd1a5d4ca1334bb78dccddd0256202df30754f4",
+        "created_at": "2026-12-23T21:35:02.384364Z",
+        "entry_hash": "8d1d130de005f8ce302fa8b71025babcdbef24dc2e94eb5f6c5ccc7ddb2db056",
         "entry_id": 5,
         "evidence": {
           "approvals": [
             {
-              "approval_id": "bba4922d-083e-4d97-9ef7-ad7069cbf0b5",
-              "decided_at": "2026-10-11T23:42:23.467310+00:00",
+              "approval_id": "9da44212-8e0a-47db-89a8-0c1359bcfed8",
+              "decided_at": "2026-12-23T21:35:02.335365+00:00",
               "decision": "approve",
               "reviewer": "bob",
               "status": "resolved",
               "subject": "ACTION_EXECUTION",
-              "subject_hash": "9ebd861795169d22c9b2ff8da7d95ff1c7307882ecd912116afcf56fb12f62d8"
+              "subject_hash": "1e1c04459d64225695841b0070caa92240acea5ec74a4e891523df9e5b99bd74"
             }
           ]
         },
         "from_state": "AWAITING_APPROVAL",
-        "prev_hash": "66e138c26a018874c28241284840da0b82e11da7cfd4e2e1c43012000d2bbe62",
+        "prev_hash": "80ed8b586615683eb0b363e3b15e6733352d57d943c748406dbdcd7470c110b3",
         "reason": "every required approval matches the exact binding",
-        "tenant_id": "tenant-ace-f6a71aa5",
+        "tenant_id": "tenant-ace-7ca9b6e8",
         "to_state": "AUTHORIZED"
       },
       {
-        "action_id": "act-fa978ae80dd2898089445c1bde8448ff",
+        "action_id": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa",
         "actor": "alice",
-        "created_at": "2026-10-11T23:42:23.518626Z",
-        "entry_hash": "edfbfe63b2dcbe995cfe85773ee53969b6a565b93bf5a6de244cfdb12f52daf0",
+        "created_at": "2026-12-23T21:35:02.384364Z",
+        "entry_hash": "aa8c66ac55447bda01b04aad3b1ccb13fbbe37afeedd17237b849148db07f141",
         "entry_id": 6,
         "evidence": {
-          "effect_key": "a54bb9690fa4cd6abdcb5a0f88293412f38d3dc1fd0d337b44d41fbbe82872a2",
+          "effect_key": "3963fe0cc08cbbfbdb58cce705d2152670a0ca540ed4f77bd29704a7cfe587bc",
           "worker": "api:alice"
         },
         "from_state": "AUTHORIZED",
-        "prev_hash": "a664ff83ae5b8f99afb9a766afd1a5d4ca1334bb78dccddd0256202df30754f4",
+        "prev_hash": "8d1d130de005f8ce302fa8b71025babcdbef24dc2e94eb5f6c5ccc7ddb2db056",
         "reason": "lease taken; intent persisted before the effect",
-        "tenant_id": "tenant-ace-f6a71aa5",
+        "tenant_id": "tenant-ace-7ca9b6e8",
         "to_state": "DISPATCHING"
       },
       {
-        "action_id": "act-fa978ae80dd2898089445c1bde8448ff",
+        "action_id": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa",
         "actor": "alice",
-        "created_at": "2026-10-11T23:42:23.518626Z",
-        "entry_hash": "a29a7b51451cbba7839936f1f763bf7d825f5291d5c14cb0befa139373f99945",
+        "created_at": "2026-12-23T21:35:02.384364Z",
+        "entry_hash": "fe30a668b7a0a48622e18993802fc1a884a9e9db66fd5535fcef02cc1966dffe",
         "entry_id": 7,
         "evidence": {
           "receipt": {
-            "at": "2026-10-11T23:42:23.576761+00:00",
+            "at": "2026-12-23T21:35:02.472873+00:00",
             "deduplicated": false,
-            "provider_ref": "sbx-a68398e7270e452785ccfd427d37f083",
+            "provider_ref": "sbx-1316a4adc35c43c5b9edf7a6efb6edb7",
             "returned_state": "PUBLISHED",
             "simulated": true
           }
         },
         "from_state": "DISPATCHING",
-        "prev_hash": "edfbfe63b2dcbe995cfe85773ee53969b6a565b93bf5a6de244cfdb12f52daf0",
+        "prev_hash": "aa8c66ac55447bda01b04aad3b1ccb13fbbe37afeedd17237b849148db07f141",
         "reason": "receipt persisted; reading back the provider state",
-        "tenant_id": "tenant-ace-f6a71aa5",
+        "tenant_id": "tenant-ace-7ca9b6e8",
         "to_state": "OBSERVING"
       },
       {
-        "action_id": "act-fa978ae80dd2898089445c1bde8448ff",
+        "action_id": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa",
         "actor": "alice",
-        "created_at": "2026-10-11T23:42:23.518626Z",
-        "entry_hash": "d0c32a298b4f3c680e560815a4e0bc049a4db143c4546d5315503bf9b9024cfe",
+        "created_at": "2026-12-23T21:35:02.384364Z",
+        "entry_hash": "233af16f0f81c22e0e4c6baced7384895b95ed49400e765aa806d876f741a40e",
         "entry_id": 8,
         "evidence": {
           "observation": {
@@ -995,34 +1235,34 @@
             "found": true,
             "method": "sandbox read-back by effect key",
             "payload_hash": "7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db",
-            "provider_ref": "sbx-a68398e7270e452785ccfd427d37f083",
+            "provider_ref": "sbx-1316a4adc35c43c5b9edf7a6efb6edb7",
             "simulated": true,
             "state": "PUBLISHED"
           }
         },
         "from_state": "OBSERVING",
-        "prev_hash": "a29a7b51451cbba7839936f1f763bf7d825f5291d5c14cb0befa139373f99945",
+        "prev_hash": "fe30a668b7a0a48622e18993802fc1a884a9e9db66fd5535fcef02cc1966dffe",
         "reason": "independent read-back matches the expected effect",
-        "tenant_id": "tenant-ace-f6a71aa5",
+        "tenant_id": "tenant-ace-7ca9b6e8",
         "to_state": "VERIFIED"
       },
       {
-        "action_id": "act-fa978ae80dd2898089445c1bde8448ff",
+        "action_id": "act-dc5d7e422bc52a6996a8d9b7c2ed19aa",
         "actor": "alice",
-        "created_at": "2026-10-11T23:42:23.518626Z",
-        "entry_hash": "2987c65051b6669444c1010f314d1c4410b680e30ba74838008cab624bb57ee8",
+        "created_at": "2026-12-23T21:35:02.384364Z",
+        "entry_hash": "32b9e2cc1ab1e95f233ea3468aa769745d637a520eca588e200a274cf893a396",
         "entry_id": 9,
         "evidence": {},
         "from_state": "VERIFIED",
-        "prev_hash": "d0c32a298b4f3c680e560815a4e0bc049a4db143c4546d5315503bf9b9024cfe",
+        "prev_hash": "233af16f0f81c22e0e4c6baced7384895b95ed49400e765aa806d876f741a40e",
         "reason": "completed and independently checked",
-        "tenant_id": "tenant-ace-f6a71aa5",
+        "tenant_id": "tenant-ace-7ca9b6e8",
         "to_state": "COMPLETED"
       }
     ]
   },
   "lifecycle": {
-    "computed_at": "2026-10-11T23:42:25.144292Z",
+    "computed_at": "2026-12-23T21:35:04.686473Z",
     "edges": [
       {
         "from": "INTAKE",
@@ -1061,12 +1301,12 @@
         "to": "MAINTENANCE"
       }
     ],
-    "project_id": "prj-ace-d8a4eccc",
+    "project_id": "prj-ace-717da690",
     "stages": [
       {
         "depends_on": [],
         "evidence": [
-          "client:cli-fcb0fb6888a84ba28901"
+          "client:cli-466a08d0fdb340779c7f"
         ],
         "stage": "INTAKE",
         "status": "DONE",
@@ -1111,7 +1351,7 @@
           "IDENTITY"
         ],
         "evidence": [
-          "art-prj-ace-d8a4eccc-mission-9721690719a4074c5b1b-work-media-asset"
+          "art-prj-ace-717da690-mission-ef515bd29957f7a914f6-work-media-asset"
         ],
         "stage": "PRODUCTION",
         "status": "DONE",
@@ -1122,7 +1362,7 @@
           "PRODUCTION"
         ],
         "evidence": [
-          "e902f1b8-9faa-4092-90af-87950344767d"
+          "2d049723-bd97-42a9-be5d-0c1e449c7141"
         ],
         "stage": "REVIEW",
         "status": "DONE",
@@ -1133,7 +1373,7 @@
           "REVIEW"
         ],
         "evidence": [
-          "manifest:d94fd9befe2fe744"
+          "manifest:5a214dc1161eb9f4"
         ],
         "stage": "DELIVERY",
         "status": "DONE",
@@ -1144,7 +1384,7 @@
           "DELIVERY"
         ],
         "evidence": [
-          "sandbox:act-fa978ae80dd2898089445c1bde8448ff"
+          "sandbox:act-dc5d7e422bc52a6996a8d9b7c2ed19aa"
         ],
         "stage": "DISTRIBUTION",
         "status": "LIVE_GATED",
@@ -1168,7 +1408,7 @@
           "DELIVERY"
         ],
         "evidence": [
-          "act-5386d3b282cc198af53a3bf63f7e3fe3"
+          "act-6bc0588fd55b6dfb9af18be23e30aebb"
         ],
         "stage": "MAINTENANCE",
         "status": "ATTENTION",
@@ -1180,15 +1420,15 @@
   "manifest": {
     "delivered_externally": false,
     "excluded": [],
-    "exported_at": "2026-10-11T23:42:24.937667+00:00",
+    "exported_at": "2026-12-23T21:35:04.372024+00:00",
     "items": [
       {
         "approval": {
-          "approval_id": "e902f1b8-9faa-4092-90af-87950344767d",
-          "decided_at": "2026-10-11T23:42:24.849579+00:00",
+          "approval_id": "2d049723-bd97-42a9-be5d-0c1e449c7141",
+          "decided_at": "2026-12-23T21:35:04.206266+00:00",
           "reviewer": "bob"
         },
-        "artifact_id": "art-prj-ace-d8a4eccc-mission-9721690719a4074c5b1b-work-media-asset",
+        "artifact_id": "art-prj-ace-717da690-mission-ef515bd29957f7a914f6-work-media-asset",
         "artifact_type": "media_asset",
         "sha256": "a3daa6aa9cb39fd39cb2b2f6921847f8ed5acd09ac3cd4f7756089815d7fc888",
         "verification": {
@@ -1220,14 +1460,14 @@
         "version": 1
       }
     ],
-    "manifest_hash": "d94fd9befe2fe74425988114d1a86d66030093417c8d45ba981401fe7c7d6c41",
+    "manifest_hash": "5a214dc1161eb9f49578073b01580f429601a4b25a67c0d14f6048c49dd0e28f",
     "manifest_version": "amc-delivery-manifest/v1",
-    "project_id": "prj-ace-d8a4eccc",
+    "project_id": "prj-ace-717da690",
     "signature": {
       "reason": "AMC_DELIVERY_SIGNING_KEY is not configured",
       "status": "UNSIGNED"
     },
-    "tenant_id": "tenant-ace-f6a71aa5"
+    "tenant_id": "tenant-ace-7ca9b6e8"
   },
   "mission": {
     "acceptance_criteria": [
@@ -1243,7 +1483,7 @@
       {
         "description": "Brand facts come from approved project memory.",
         "evidence": [
-          "memory:mem-0ed1cbb6b6d84d03a5538da314ea6fdf"
+          "memory:mem-380e63f4be5644f18cd17743833df06c"
         ],
         "predicate_id": "P2_BRAND_CONTEXT",
         "reasons": [],
@@ -1252,8 +1492,8 @@
       {
         "description": "A real execution produced and persisted the artifact.",
         "evidence": [
-          "art-prj-ace-d8a4eccc-mission-9721690719a4074c5b1b-work-media-asset:v1",
-          "run:fabric-9774aa6d951d7e60d5219b77"
+          "art-prj-ace-717da690-mission-ef515bd29957f7a914f6-work-media-asset:v1",
+          "run:fabric-a1f24206988f1e8e1a7516f4"
         ],
         "predicate_id": "P3_ARTIFACT_PRODUCED",
         "reasons": [],
@@ -1271,7 +1511,7 @@
       {
         "description": "A human approved this exact artifact version.",
         "evidence": [
-          "approval:e902f1b8-9faa-4092-90af-87950344767d"
+          "approval:2d049723-bd97-42a9-be5d-0c1e449c7141"
         ],
         "predicate_id": "P5_HUMAN_APPROVED",
         "reasons": [],
@@ -1279,15 +1519,15 @@
       }
     ],
     "approval": {
-      "approval_id": "e902f1b8-9faa-4092-90af-87950344767d",
+      "approval_id": "2d049723-bd97-42a9-be5d-0c1e449c7141",
       "status": "pending",
       "subject_hash": "a3daa6aa9cb39fd39cb2b2f6921847f8ed5acd09ac3cd4f7756089815d7fc888",
-      "subject_ref": "art-prj-ace-d8a4eccc-mission-9721690719a4074c5b1b-work-media-asset"
+      "subject_ref": "art-prj-ace-717da690-mission-ef515bd29957f7a914f6-work-media-asset"
     },
-    "contract_hash": "a516d6cc2ba041d4d14ad5e690b29e391c167da94365b98104a4947e06d15715",
+    "contract_hash": "8920a18e431ef120df4ba950bb1cf38cbea15aa8cf4345b39f39b0c65bd49a18",
     "deliverable": "VECTOR_MARK",
     "live_execution": "DISABLED",
-    "mission_id": "msn-7c20a7462a8b384f6dc9205bb7288e4e",
+    "mission_id": "msn-2a1959c56121ad4274baf9637694bf5f",
     "non_actions": [],
     "reasons": [
       "WAITING_FOR_HUMAN_APPROVAL"
@@ -1297,7 +1537,7 @@
     "status": "AWAITING_APPROVAL",
     "status_label": "Approval required",
     "verification": {
-      "artifact_id": "art-prj-ace-d8a4eccc-mission-9721690719a4074c5b1b-work-media-asset",
+      "artifact_id": "art-prj-ace-717da690-mission-ef515bd29957f7a914f6-work-media-asset",
       "basis": "DETERMINISTIC",
       "checks": [
         {
@@ -1327,7 +1567,7 @@
       "content_hash": "a3daa6aa9cb39fd39cb2b2f6921847f8ed5acd09ac3cd4f7756089815d7fc888",
       "findings": [],
       "status": "PASSED",
-      "verified_at": "2026-10-11T23:42:24.414617+00:00",
+      "verified_at": "2026-12-23T21:35:03.483243+00:00",
       "verifier": "intake.verify_artifact/v1 (storage read-back)",
       "version": 1
     }
@@ -1370,9 +1610,10 @@
         "state": "PENDING"
       }
     ],
+    "also_requested": [],
     "brand_context": {
       "admissible": true,
-      "capsule_hash": "599199ec2a3fd1198fd58c3bd6200090c0a232a146499046ba40d4f6fcde133d",
+      "capsule_hash": "8896b1dd2f710b6bc49ff2c27f4a614f95c9b8afa730666425211577863f8bd2",
       "status": "RESOLVED"
     },
     "cost": {
@@ -1462,10 +1703,10 @@
       }
     ],
     "outcome": "READY_TO_LAUNCH",
-    "plan_hash": "9721690719a4074c5b1b18aec79e337850fc48f7936c8060a4a9a561231f2db1",
+    "plan_hash": "ef515bd29957f7a914f606850ae61f1cf205e9fa93100a9483b5bbe57a82152c",
     "preview": true,
     "project": {
-      "project_id": "prj-ace-d8a4eccc",
+      "project_id": "prj-ace-717da690",
       "reasons": [
         "BOUND_BY_ACTIVE_CONTEXT"
       ],
@@ -1482,11 +1723,11 @@
     ]
   },
   "recovery_item": {
-    "action_id": "act-5386d3b282cc198af53a3bf63f7e3fe3",
+    "action_id": "act-6bc0588fd55b6dfb9af18be23e30aebb",
     "attempts": 1,
     "capability_id": "sandbox.cms.publish_page",
     "next_step": "reconcile by read-back (never re-sent)",
-    "project_id": "prj-ace-d8a4eccc",
+    "project_id": "prj-ace-717da690",
     "reasons": [
       "OUTCOME_UNKNOWN: simulated timeout after the effect was made"
     ],
@@ -1494,7 +1735,144 @@
     "retry_eligible": false,
     "state": "UNKNOWN",
     "status_label": "Outcome unknown",
-    "updated_at": "2026-10-11T23:42:23.864940Z"
+    "updated_at": "2026-12-23T21:35:02.811444Z"
+  },
+  "saved_brief": {
+    "also_requested": [
+      "RASTER_IMAGE"
+    ],
+    "artifact_id": "art-prj-ace-717da690-foundry-intake-brief-f957b829ecdfdd6627f66250-json",
+    "brief_id": "brief-f957b829ecdfdd6627f66250",
+    "framework_plan_id": null,
+    "handoff": {
+      "brief": {
+        "business_name": "Contract (fictional)",
+        "constraints": [],
+        "description": null,
+        "not_stated": [
+          "url",
+          "description",
+          "objectives",
+          "constraints"
+        ],
+        "objectives": [],
+        "url": null
+      },
+      "existing_work": [],
+      "family": "WEBSITE",
+      "framework": [
+        {
+          "module_id": "AGM-10",
+          "proposal": "REQUIRED",
+          "reason": "The brief asks for a website.",
+          "tasks": 15,
+          "title": "Website, UX/UI & Conversion Architecture",
+          "undecided": 15
+        },
+        {
+          "module_id": "AGM-03",
+          "proposal": "CONDITIONAL",
+          "reason": "Applies if the site's audience is not already researched.",
+          "tasks": 15,
+          "title": "Target Audience & Voice-of-Customer Research",
+          "undecided": 15
+        },
+        {
+          "module_id": "AGM-07",
+          "proposal": "CONDITIONAL",
+          "reason": "Applies if the site needs new wording beyond the approved brand.",
+          "tasks": 12,
+          "title": "Verbal Identity & Messaging Architecture",
+          "undecided": 12
+        },
+        {
+          "module_id": "AGM-08",
+          "proposal": "CONDITIONAL",
+          "reason": "Applies if the brand has no approved visual identity yet.",
+          "tasks": 15,
+          "title": "Visual Identity & Brand Design System",
+          "undecided": 15
+        },
+        {
+          "module_id": "AGM-11",
+          "proposal": "CONDITIONAL",
+          "reason": "Applies if the site should be found through search.",
+          "tasks": 15,
+          "title": "SEO, Local Search & AI Discovery",
+          "undecided": 15
+        },
+        {
+          "module_id": "AGM-24",
+          "proposal": "CONDITIONAL",
+          "reason": "Applies to public sites: accessibility, privacy and security.",
+          "tasks": 12,
+          "title": "Compliance, Security, Accessibility & Continuity",
+          "undecided": 12
+        }
+      ],
+      "owner": {
+        "href": null,
+        "label": "Website Production",
+        "next_step": "Compile the site from the approved brand, or from a site brief you supply.",
+        "section": "websites"
+      },
+      "prerequisites": [
+        {
+          "detail": "This project has no brand yet. Create and approve one in VNEXUS Studio.",
+          "id": "APPROVED_BRAND",
+          "met": false
+        }
+      ],
+      "research_questions": [
+        {
+          "area": "audience",
+          "question_id": "intake-website-audience",
+          "status": "UNRESOLVED",
+          "text": "Who will use this website, and what must each visitor be able to do there?"
+        },
+        {
+          "area": "competitors",
+          "question_id": "intake-website-competitors",
+          "status": "UNRESOLVED",
+          "text": "Which websites will visitors compare this one with, and what do those do well or badly?"
+        },
+        {
+          "area": "digital",
+          "question_id": "intake-website-digital",
+          "status": "UNRESOLVED",
+          "text": "Which existing pages, accounts or systems must the website keep, replace or link to?"
+        }
+      ],
+      "sources": [
+        {
+          "kind": "ARTIFACT",
+          "label": "brand_core v1",
+          "ref": "art-prj-ace-717da690-brand-core"
+        },
+        {
+          "kind": "ARTIFACT",
+          "label": "brand_platform v1",
+          "ref": "art-prj-ace-717da690-brand-platform"
+        },
+        {
+          "kind": "ARTIFACT",
+          "label": "positioning_statement v1",
+          "ref": "art-prj-ace-717da690-positioning-statement"
+        }
+      ],
+      "title": "Website",
+      "unresolved": [
+        "Not stated: current web address",
+        "Not stated: what the business does",
+        "Not stated: objectives",
+        "Not stated: constraints",
+        "Also asked for: raster image. It needs its own brief.",
+        "PUBLISH: mentioned in the brief, not authorized by it. It needs its own approval."
+      ]
+    },
+    "request": "Build a website with our logo and a poster, then publish it.",
+    "status": "SAVED",
+    "version": 1
   },
   "uncertainty": {
     "applies_to": "R3+",
@@ -1520,12 +1898,12 @@
     },
     "unresolved": [
       {
-        "action_id": "act-2aa9ce57cfce66673a8903d6564563ab",
+        "action_id": "act-6bc0588fd55b6dfb9af18be23e30aebb",
         "capability_id": "sandbox.cms.publish_page",
         "effective_class": "R3",
-        "project_id": "prj-ace-5fd9ed44",
+        "project_id": "prj-ace-717da690",
         "state": "UNKNOWN",
-        "updated_at": "2026-10-15T08:15:04.077139Z"
+        "updated_at": "2026-12-23T21:35:02.811444Z"
       }
     ]
   }

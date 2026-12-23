@@ -265,6 +265,9 @@ def run_mission(
     base: dict[str, Any] = {"intent": intent, "resolution": resolution, "simulation": intent.mode is ExecutionMode.SIMULATION}
     if resolution.status != "BOUND" or resolution.project_id is None:
         return MissionOutcome(status="NEEDS_CLARIFICATION", reasons=(f"PROJECT_{resolution.status}", *resolution.reasons), **base)
+    if intent.handoff is not None:
+        return MissionOutcome(status="BLOCKED", reasons=(
+            f"NOT_A_MISSION: a {intent.handoff.value} brief is saved to the project and produced by its own owner",), **base)
     if intent.deliverable is None:
         return MissionOutcome(status="NEEDS_CLARIFICATION", reasons=("DELIVERABLE_UNKNOWN", *intent.clarifications), **base)
 

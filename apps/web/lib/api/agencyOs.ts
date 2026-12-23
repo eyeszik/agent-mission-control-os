@@ -19,6 +19,7 @@ import {
   MissionPreviewSchema,
   MissionSummarySchema,
   RecoveryItemSchema,
+  SavedBriefSchema,
   UncertaintyDebtSchema,
   type ActionEvidence,
   type ActionPreview,
@@ -35,6 +36,7 @@ import {
   type MissionPreview,
   type MissionSummary,
   type RecoveryItem,
+  type SavedBrief,
 } from '@amc/shared';
 import { apiFetch, type RuntimeSchema } from './client';
 
@@ -113,8 +115,15 @@ export const startOffboarding = (clientId: string) =>
   apiFetch(`/agency-os/clients/${enc(clientId)}/offboarding`, post({}), wrap('client', ClientSchema));
 export const archiveClient = (clientId: string) => apiFetch(`/agency-os/clients/${enc(clientId)}/archive`, post({}), wrap('client', ClientSchema));
 
-export const previewMission = (brief: string, projectId: string): Promise<MissionPreview> =>
-  apiFetch('/agency-os/missions/preview', post({ brief, project_id: projectId }), MissionPreviewSchema);
+/** Facts the person states beside the brief; nothing is guessed from the text. */
+export interface BriefDetails { business_name?: string; url?: string; description?: string; objectives?: string[]; constraints?: string[] }
+
+export const saveBrief = (projectId: string, brief: string, details: BriefDetails, idempotencyKey: string): Promise<SavedBrief> =>
+  apiFetch(`/agency-os/projects/${enc(projectId)}/briefs`, post({ brief, details }, idempotencyKey), wrap('brief', SavedBriefSchema));
+export const listBriefs = (projectId: string): Promise<SavedBrief[]> =>
+  apiFetch(`/agency-os/projects/${enc(projectId)}/briefs`, { method: 'GET' }, wrap('briefs', list(SavedBriefSchema)));
+export const previewMission = (brief: string, projectId: string, details: BriefDetails = {}): Promise<MissionPreview> =>
+  apiFetch('/agency-os/missions/preview', post({ brief, project_id: projectId, details }), MissionPreviewSchema);
 export const launchMission = (brief: string, projectId: string, idempotencyKey: string): Promise<MissionSummary> =>
   apiFetch('/agency-os/missions', post({ brief, project_id: projectId }, idempotencyKey), wrap('mission', MissionSummarySchema));
 export const listMissions = (projectId: string) =>
