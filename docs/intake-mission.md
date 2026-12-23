@@ -158,7 +158,7 @@ Websites, campaigns and brand strategy already have owners, so intake does not p
 | Brand strategy | Projects | Nothing |
 
 - `POST /agency-os/missions/preview` returns `READY_TO_SAVE` with a `handoff`, and writes nothing.
-- `POST /agency-os/projects/{id}/briefs` (`Idempotency-Key`) stores the brief as one Project OS artifact and opens its research questions. The same request text with new details becomes a new version.
+- `POST /agency-os/projects/{id}/briefs` (`Idempotency-Key`) stores the brief as one Project OS artifact and opens its research questions. The same request text with new details becomes a new version. `expected_version` is the saved version the details were filled in from (0 when none was seen); if someone has saved other details since, the answer is 409 and nothing is replaced. New wording is a new brief.
 - `GET /agency-os/projects/{id}/briefs` reads the stored bytes back and shows them beside the project's state now: brand approval, research, framework decisions, existing work. Bytes that are missing or changed are reported as `UNREADABLE`, never shown as the brief.
 - Framework applicability is proposed from the kind of work. A person starts the framework plan (its engagement type and scope can't be changed later) and confirms each module. Tasks that already have a decision are left alone.
 - The stated web address is recorded. It is never visited.

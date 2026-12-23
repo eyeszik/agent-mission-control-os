@@ -129,7 +129,7 @@ function SavedBriefRow({ saved, onEdit, onDecided }: { saved: SavedBrief; onEdit
       <HandoffSummary handoff={saved.handoff} />
       <div className="flex flex-wrap items-center gap-3">
         <OpenOwner owner={saved.handoff.owner} />
-        <Button variant="ghost" onClick={() => onEdit(saved)}>Edit brief</Button>
+        <Button variant="ghost" onClick={() => onEdit(saved)}>Edit details</Button>
       </div>
       <FrameworkProposal planId={saved.framework_plan_id} rows={saved.handoff.framework} onDecided={onDecided} />
     </li>
