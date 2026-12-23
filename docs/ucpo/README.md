@@ -54,13 +54,13 @@ Each box is a Project OS artifact named `foundry-ucpo-<site>-<stage>` with `depe
 
 ## Brand look and application page
 
-A site made with `POST .../sites/from-brand` uses the approved brand's colours, typefaces and logo. The logo is the exact approved master with its paper ground removed. It is hashed in the source and hashed again from the file the browser loaded. A master that changed, can't be read or can't be drawn is refused (`BRAND_MASTER_UNUSABLE`) and never replaced.
+A site made with `POST .../sites/from-brand` (on screen: **Site from an approved brand**, sample mapping `sample_ucpo_brand_mapping.json`) uses the approved brand's colours, typefaces and logo. The logo is the exact approved master with its paper ground removed. It is hashed in the source and hashed again from the file the browser loaded. A master that changed, can't be read or can't be drawn is refused (`BRAND_MASTER_UNUSABLE`) and never replaced.
 
 `application` in the brief adds one page with a working list. In a brand mapping, every word of it is a reference to approved copy. What the page does and does not do:
 
 - Entries are stored in the visitor's browser behind the `Repository` interface in `lib/repository.ts`, and the page says so. `backend_boundary` lists what a server version would need first.
 - Stored entries are checked against the same rules as the form. Unreadable data is reported and left alone until the visitor discards it. A save the browser refuses is reported as not saved.
-- Each behaviour is a journey in the site IR: empty, invalid, create, persist, edit, filter, delete, keyboard, unreadable, refused. `qa_runner.cjs` runs each one in a fresh browser context and reads the browser's storage directly. A journey that didn't run is `NOT_RUN` and blocks the release.
+- Each behaviour is a journey in the site IR: empty, invalid, create, persist, edit, filter, delete, keyboard, unreadable, refused. `qa_runner.cjs` runs each one in a fresh browser context and reads the browser's storage directly. Where a control disappears after use (edit, cancel, discard, delete), the journey also checks that keyboard focus lands somewhere useful. A journey that didn't run is `NOT_RUN` and blocks the release.
 - The page's fixed controls are in English, so other locales are refused (`APPLICATION_LOCALE_UNSUPPORTED`).
 
 ## Use it

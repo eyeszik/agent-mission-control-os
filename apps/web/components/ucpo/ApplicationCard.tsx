@@ -47,7 +47,7 @@ export function ApplicationCard({ view }: { view: UcpoSiteView }) {
 const SURFACE = { website: 'Website', application: 'Application', media: 'Media' } as const;
 const VERDICT = {
   CONSISTENT: 'Everything checked follows the approved brand.',
-  DRIFTED: 'Something no longer follows the approved brand. Make it again from the current version.',
+  DRIFTED: 'Something no longer follows the approved brand. Make it again below with the same site id.',
   INCOMPLETE: 'Nothing has drifted, but not everything could be checked.',
   NOT_BRAND_BOUND: 'This site was not made from an approved brand, so there is nothing to compare it with.',
 } as const;
@@ -70,6 +70,10 @@ export function InheritanceResult({ report }: { report: UcpoInheritance }) {
     </div>
   );
 }
+
+/** Changes when the project, the site or any stored stage changes: a report describes exactly one of these. */
+export const siteRevision = (view: UcpoSiteView): string =>
+  [view.project_id, view.site_id, ...Object.entries(view.stages).map(([stage, s]) => `${stage}@${s.version}`).sort()].join('|');
 
 /** Compares stored files with the brand as it is approved now. Changes nothing. */
 export function BrandCheck({ view }: { view: UcpoSiteView }) {

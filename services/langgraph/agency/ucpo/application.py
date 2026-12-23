@@ -60,6 +60,7 @@ def journeys(app: ApplicationBrief, storage_key: str) -> tuple[JourneySpec, ...]
     create = [*_fill(a), save, {"op": "rows", "count": 1}]
     whole = {"op": "row_has", "texts": [e["value"] for e in a]}
     stored = lambda n: {"op": "stored", "key": storage_key, "count": n}  # noqa: E731 - reads the browser's storage, not the page
+    listed = {"op": "heading_focused", "text": "Saved entries"}  # the control just used is gone; focus must not fall to the page
     number = next((f for f in app.fields if f.kind == "number"), None)
     invalid = [opened, save, {"op": "invalid", "label": first}, {"op": "rows", "count": 0}, stored(None), {"op": "audit", "state": "errors"}]
     if number:
@@ -72,8 +73,9 @@ def journeys(app: ApplicationBrief, storage_key: str) -> tuple[JourneySpec, ...]
                    [opened, *create, whole, {"op": "status", "text": "Saved."}, stored(1), {"op": "audit", "state": "one entry"}]),
         "persist": ("A saved entry is still there after a reload", [opened, *create, {"op": "reload"}, {"op": "rows", "count": 1}, whole]),
         "edit": ("An entry can be changed; the old value is gone",
-                 [opened, *create, {"op": "click", "name": f"Edit {name_a}"}, *({"op": "value", **e} for e in a),
-                  {"op": "fill", "label": first, "kind": "text", "value": changed}, save, {"op": "rows", "count": 1},
+                 [opened, *create, {"op": "click", "name": f"Edit {name_a}"}, {"op": "field_focused", "label": first},
+                  {"op": "click", "name": "Cancel editing"}, listed, {"op": "click", "name": f"Edit {name_a}"}, *({"op": "value", **e} for e in a),
+                  {"op": "fill", "label": first, "kind": "text", "value": changed}, save, listed, {"op": "rows", "count": 1},
                   {"op": "row_has", "texts": [changed]}, {"op": "absent", "text": name_a}, stored(1), {"op": "audit", "state": "long entry"}]),
         "filter": ("The filter narrows the list and says when nothing matches",
                    [opened, *create, *_fill(b), save, {"op": "rows", "count": 2},
@@ -91,7 +93,7 @@ def journeys(app: ApplicationBrief, storage_key: str) -> tuple[JourneySpec, ...]
         "unreadable": ("Unreadable saved data is reported and never overwritten without a decision",
                        [opened, {"op": "seed", "key": storage_key, "value": "{broken"}, {"op": "text", "text": UNREADABLE_TEXT},
                         *_fill(a), save, {"op": "status", "text": REFUSED_TEXT}, {"op": "raw", "key": storage_key, "value": "{broken"},
-                        {"op": "click", "name": "Discard unreadable entries"}, *create]),
+                        {"op": "click", "name": "Discard unreadable entries"}, listed, *create]),
         "refused": ("When the browser refuses to store, the page says the entry was not saved",
                     [opened, {"op": "refuse_storage"}, *_fill(a), save, {"op": "status", "text": REFUSED_TEXT}, {"op": "rows", "count": 0},
                      {"op": "value", **a[0]}]),
@@ -339,6 +341,10 @@ function FieldInput({ field, value, error, onChange }: { field: Field; value: st
 function EntryForm({ editing, onSave, onCancel }: { editing: Entry | null; onSave: (d: Draft) => Promise<boolean>; onCancel: () => void }) {
   const [draft, setDraft] = useState<Draft>(() => toDraft(editing ? editing.values : {}));
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const changing = editing !== null;
+  useEffect(() => {
+    if (changing) document.getElementById(`field-${app.fields[0].name}`)?.focus();
+  }, [changing]);
   async function submit(event: FormEvent) {
     event.preventDefault();
     const found: Record<string, string> = {};
@@ -407,6 +413,7 @@ export function AppView({ title }: { title: string }) {
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState("");
   const listTitle = useRef<HTMLHeadingElement>(null);
+  const toList = () => listTitle.current?.focus();  // the control just used is gone
   const refresh = useCallback(async () => setListing(await repository.list()), []);
   useEffect(() => {
     void refresh();
@@ -420,6 +427,7 @@ export function AppView({ title }: { title: string }) {
     setMessage(ok ? (editing ? "Changes saved." : "Saved.") : REFUSED);
     if (ok) setEditing(null);
     await refresh();
+    if (ok && editing) toList();
     return ok;
   }
   async function remove(entry: Entry) {
@@ -427,12 +435,13 @@ export function AppView({ title }: { title: string }) {
     setMessage(ok ? "Deleted." : "Not deleted. The change could not be stored.");
     if (ok && editing?.id === entry.id) setEditing(null);
     await refresh();
-    listTitle.current?.focus();
+    toList();
   }
   async function discard() {
     const ok = await repository.reset();
     setMessage(ok ? "Unreadable entries discarded." : REFUSED);
     await refresh();
+    if (ok) toList();
   }
 
   const entries = listing?.entries ?? [];
@@ -443,7 +452,7 @@ export function AppView({ title }: { title: string }) {
       <p data-req="req.app.description">{app.texts["req.app.description"]}</p>
       <p className="app__note" data-req="req.app.boundary">{app.texts["req.app.boundary"]}</p>
       <p role="status">{message}</p>
-      <EntryForm key={editing ? editing.id : "new"} editing={editing} onSave={save} onCancel={() => setEditing(null)} />
+      <EntryForm key={editing ? editing.id : "new"} editing={editing} onSave={save} onCancel={() => { setEditing(null); toList(); }} />
       <section aria-labelledby="list-title">
         <h2 id="list-title" ref={listTitle} tabIndex={-1}>Saved entries</h2>
         {listing === null ? <p>Loading saved entries.</p> : null}

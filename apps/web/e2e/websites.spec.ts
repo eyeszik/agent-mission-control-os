@@ -92,6 +92,14 @@ test('Shows an application honestly before it is built, and checks the brand', a
   await expectNoAxeViolations(page, 'site with an application');
 });
 
+test('Offers a site from a brand, and says why it cannot when the project owns none', async ({ page }) => {
+  await openWebsites(page);
+  await expect(page.getByRole('heading', { name: 'Site from an approved brand' })).toBeVisible();
+  const card = page.getByRole('region', { name: 'Site from an approved brand' });
+  await expect(card.getByText('This project owns no brand').or(card.getByLabel('Brand', { exact: true }))).toBeVisible();
+  await expectNoAxeViolations(page, 'site from a brand');
+});
+
 test('Holds its layout at phone width', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await openWebsites(page, { phone: true });

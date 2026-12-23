@@ -494,3 +494,13 @@ def test_postgres_inflight_build_cannot_seal_after_a_competing_revision(world, m
     assert get_artifact(proof_id) is None  # the synthetic old observation never became a release proof
     new = durable_runs.get_job(revision_response.json()["site"]["job_id"])
     assert service.SiteBuildHandler().precheck(new) == (None, [])
+
+
+def test_the_sample_mapping_the_screen_points_to_is_accepted():
+    import json
+    from pathlib import Path
+
+    from services.langgraph.agency.ucpo.brand_web_contracts import BrandWebsiteMapping
+
+    sample = json.loads((Path(__file__).resolve().parents[3] / "sample_ucpo_brand_mapping.json").read_text())
+    assert BrandWebsiteMapping.model_validate(sample).application is not None

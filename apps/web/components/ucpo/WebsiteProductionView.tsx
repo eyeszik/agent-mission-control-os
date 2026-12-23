@@ -4,7 +4,8 @@ import { useState } from 'react';
 import type { UcpoSiteView } from '@amc/shared';
 import { buildSite, compileSite, getSite, getUcpoCapabilities, listSites, traceRequirement } from '../../lib/api/ucpo';
 import { useAgencyStore } from '../../lib/stores/agencyStore';
-import { ApplicationCard, BrandCheck } from './ApplicationCard';
+import { ApplicationCard, BrandCheck, siteRevision } from './ApplicationCard';
+import { BrandSiteIntake } from './BrandSiteIntake';
 import { Badge, Button, Card, Empty, ErrorNote, Field, Hash, KeyValue, RunnerOutput, Skeleton, focusRing, inputClass, useLoad, useRunner } from '../agency/ui';
 
 // Website production line (UCPO): brief -> requirements -> PSEM genome -> site IR -> source ->
@@ -174,12 +175,17 @@ function Capabilities() {
 /** Project-scoped website production line. */
 export function WebsiteProductionView() {
   const projectId = useAgencyStore((s) => s.projectId);
+  if (!projectId) return <Empty title="Choose a project">Sites are produced inside a project. Select one above.</Empty>;
+  return <ProjectSites key={projectId} projectId={projectId} />;   // a new project starts clean: no site or report carries over
+}
+
+function ProjectSites({ projectId }: { projectId: string }) {
   const setSection = useAgencyStore((s) => s.setSection);
   const [siteId, setSiteId] = useState<string | null>(null);
-  const sites = useLoad(() => (projectId ? listSites(projectId) : Promise.resolve([])), [projectId]);
+  const sites = useLoad(() => listSites(projectId), [projectId]);
   const active = siteId ?? sites.data?.[0]?.site_id ?? null;
-  const view = useLoad(() => (projectId && active ? getSite(projectId, active) : Promise.resolve(null)), [projectId, active]);
-  if (!projectId) return <Empty title="Choose a project">Sites are produced inside a project. Select one above.</Empty>;
+  const view = useLoad(() => (active ? getSite(projectId, active) : Promise.resolve(null)), [projectId, active]);
+  const onCompiled = (id: string) => { setSiteId(id); sites.reload(); view.reload(); };
   if (sites.error) return <ErrorNote error={sites.error} onRetry={sites.reload} />;
   if (!sites.data) return <Skeleton lines={6} />;
   return (
@@ -198,11 +204,12 @@ export function WebsiteProductionView() {
           <ProofAndDebt view={view.data} onApprovals={() => setSection('approvals')} />
           <Evidence view={view.data} />
           <ApplicationCard view={view.data} />
-          <BrandCheck key={view.data.site_id} view={view.data} />
+          <BrandCheck key={siteRevision(view.data)} view={view.data} />
           <IntentLinker view={view.data} />
         </div>
       )}
-      <BriefIntake projectId={projectId} onCompiled={(id) => { setSiteId(id); sites.reload(); view.reload(); }} />
+      <BrandSiteIntake projectId={projectId} onCompiled={onCompiled} />
+      <BriefIntake projectId={projectId} onCompiled={onCompiled} />
       <Capabilities />
     </div>
   );

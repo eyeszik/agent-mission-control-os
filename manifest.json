@@ -80,7 +80,7 @@
     },
     {
       "path": "apps/web/lib/api/ucpo.ts",
-      "git_blob_sha": "31faa8e64bb140e0d18304acc5b2f29ec75de411"
+      "git_blob_sha": "f99cc27b9604dc0b6443d3fb9d2c51643239fb03"
     },
     {
       "path": "apps/web/lib/auth/session.ts",
@@ -836,7 +836,7 @@
     },
     {
       "path": "services/langgraph/agency/ucpo/qa_runner.cjs",
-      "git_blob_sha": "bea646128a7c6fa523b265d09df2b1fa8f748a48"
+      "git_blob_sha": "8bfbb7e47909996fa833bf14774fc490e1021f37"
     },
     {
       "path": "services/langgraph/agency/ucpo/release.py",
@@ -1672,7 +1672,7 @@
     },
     {
       "path": "services/langgraph/agency/ucpo/application.py",
-      "git_blob_sha": "947d2c48903ff4842f51bd8e237f693e4044a0f1"
+      "git_blob_sha": "a37e374a4a4782c4bcd1b45bd9d438696d3e45cb"
     },
     {
       "path": "services/langgraph/agency/ucpo/inheritance.py",

@@ -317,7 +317,7 @@ answer whether the website and the media still followed the same brand.
 | Words are approved words | `brand_web._map_application` | A mapping holds references only; missing copy is refused before anything is written | `…words_come_from_approved_brand_values`, `…missing_application_copy…` | VERIFIED locally |
 | One answer across surfaces | `ucpo/inheritance.py`, `GET …/inheritance` | Expected look and words are derived again from the genome and compared with stored bytes; media uses the existing drift scan | `test_ucpo_inheritance.py` | VERIFIED locally |
 | **Defect fixed:** false contrast alarm | `vnexus/immune._text_grounds` and its TypeScript twin | Labels on colour swatches were measured against the page, so every colour chart was reported as unreadable | `…label_is_measured_against_what_it_is_drawn_on`, parity fixture | VERIFIED locally |
-| The operator can use it | `ApplicationCard.tsx` | Each behaviour shows Works, Fails or Not tested; a brand check says what drifted or wasn't checked | `website-application.test.tsx`, `e2e/websites.spec.ts` | see PR checks |
+| The operator can use it | `BrandSiteIntake.tsx`, `ApplicationCard.tsx` | A site can be made, or made again, from an approved brand on screen. Each behaviour shows Works, Fails or Not tested; a brand check says what drifted or wasn't checked, and is cleared when the site or project changes | `brand-site.test.tsx`, `website-application.test.tsx`, `e2e/websites.spec.ts` | see PR checks |
 
 Not claimed: WCAG conformance, performance scores, or that an entry survives the visitor clearing their browser. The
 media check needs tenant-wide project access; a member limited to one project is told it was not run.

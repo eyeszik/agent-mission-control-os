@@ -139,6 +139,9 @@ const STEPS = {
   value: async (page, s) => until(s.label + " does not hold " + JSON.stringify(s.value), async () => {
     const v = await field(page, s.label).inputValue(); return v === s.value || v; }),
   focused: async (page, s) => until(s.name + " is not focused", () => button(page, s.name).evaluate((e) => e === document.activeElement)),
+  field_focused: async (page, s) => until(s.label + " is not focused", () => field(page, s.label).evaluate((e) => e === document.activeElement)),
+  heading_focused: async (page, s) => until("focus is not on " + JSON.stringify(s.text), () => page.evaluate((text) => {
+    const e = document.activeElement; return (/^H[1-6]$/.test(e.tagName) && e.textContent === text) || e.tagName; }, s.text)),
   invalid: async (page, s) => until(s.label + " is not refused, explained and focused", () => field(page, s.label).evaluate((e) => {
     const error = (e.getAttribute("aria-describedby") || "").split(" ").map((id) => document.getElementById(id))
       .find((n) => n && n.id.endsWith("-error"));

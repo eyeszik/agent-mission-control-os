@@ -1,4 +1,5 @@
 import {
+  BrandSiteResponseSchema,
   UcpoBuildTickSchema,
   UcpoCapabilitiesSchema,
   UcpoCompileResponseSchema,
@@ -6,6 +7,8 @@ import {
   UcpoSiteListSchema,
   UcpoSiteViewSchema,
   UcpoTraceSchema,
+  type BrandSiteRequest,
+  type BrandSiteResponse,
   type UcpoCapabilities,
   type UcpoCompileResponse,
   type UcpoInheritance,
@@ -32,6 +35,12 @@ export const compileSite = (projectId: string, siteId: string, brief: UcpoWebsit
   apiFetch(`/ucpo/projects/${enc(projectId)}/sites`, {
     method: 'POST', headers: { 'Idempotency-Key': idem() }, body: JSON.stringify({ site_id: siteId, brief }),
   }, UcpoCompileResponseSchema);
+
+/** Makes a site from the brand version approved now. The mapping holds references to approved values, never copy. */
+export const compileFromBrand = (projectId: string, request: BrandSiteRequest): Promise<BrandSiteResponse> =>
+  apiFetch(`/ucpo/projects/${enc(projectId)}/sites/from-brand`, {
+    method: 'POST', headers: { 'Idempotency-Key': idem() }, body: JSON.stringify(request),
+  }, BrandSiteResponseSchema);
 
 export const getSite = (projectId: string, siteId: string): Promise<UcpoSiteView> =>
   apiFetch(site(projectId, siteId), { method: 'GET' }, UcpoSiteViewSchema);
