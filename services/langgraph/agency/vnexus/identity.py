@@ -3,7 +3,7 @@
 Deliverables are composed from the bridged foundry genome (vector first) and
 rendered through the media fabric's local providers, so a format is offered
 only where a working encoder exists on this host (SVG always; PNG, WebP and
-PDF through local Chromium and Pillow).
+PDF through local Chromium, WebP also needs Pillow). Measuring needs neither.
 
 Validators measure things a machine can measure on the produced bytes or the
 composition IR: reproduction at small sizes, optical centring, stroke
@@ -14,9 +14,9 @@ transparency and dimensions. Whether a design is good stays a human call.
 from __future__ import annotations
 
 import hashlib
-import io
 import re
 import statistics
+from collections import Counter
 from typing import Any, Optional
 from xml.sax.saxutils import escape
 
@@ -402,25 +402,25 @@ def matches_master(png_bytes: bytes, master: MasterMark, *, ground: str, work: A
                                                               f"(limit {MATCH_TOLERANCE:.0%}, {len(spots)} sampled pixels)")
 
 
-def raster_metrics(png: bytes) -> dict[str, Any]:
-    from PIL import Image
+_PNG_MODES = {0: "L", 2: "RGB", 4: "LA", 6: "RGBA"}   # the colour type byte of the header
 
-    with Image.open(io.BytesIO(png)) as im:
-        rgba = im.convert("RGBA")
-        w, h = rgba.size
-        px = rgba.load()
-        corners = [px[0, 0][3], px[w - 1, 0][3], px[0, h - 1][3], px[w - 1, h - 1][3]]
-        total = sx = sy = 0
-        for y in range(0, h, max(1, h // 128)):
-            for x in range(0, w, max(1, w // 128)):
-                a = px[x, y][3]
-                if a > 16:
-                    total += a
-                    sx += x * a
-                    sy += y * a
-        mode = im.mode
+
+def raster_metrics(data: bytes) -> dict[str, Any]:
+    from services.langgraph.agency.avic import png
+
+    r = png.decode(data)
+    w, h = r.width, r.height
+    corners = [r.pixel(x, y)[3] for x, y in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1))]
+    total = sx = sy = 0
+    for y in range(0, h, max(1, h // 128)):
+        for x in range(0, w, max(1, w // 128)):
+            a = r.pixel(x, y)[3]
+            if a > 16:
+                total += a
+                sx += x * a
+                sy += y * a
     centroid = (sx / total / w, sy / total / h) if total else (None, None)
-    return {"mode": mode, "size": (w, h), "corner_alpha": corners, "centroid": centroid}
+    return {"mode": _PNG_MODES[data[25]], "size": (w, h), "corner_alpha": corners, "centroid": centroid}
 
 
 def transparency(png: bytes) -> dict[str, Any]:
@@ -438,24 +438,26 @@ def optical_centre(png: bytes, *, tolerance: float = 0.06) -> dict[str, Any]:
                   severity="WARNING")
 
 
+def _foreground_share(data: bytes) -> float:
+    """Share of pixels whose luma differs from the most common one."""
+    from services.langgraph.agency.avic import png
+
+    px = png.decode(data).rgba
+    luma = [(299 * px[i] + 587 * px[i + 1] + 114 * px[i + 2]) // 1000 for i in range(0, len(px), 4)]
+    hist = Counter(luma)
+    background = max(range(256), key=lambda v: hist[v])
+    return sum(n for v, n in hist.items() if abs(v - background) > 24) / len(luma)
+
+
 def min_reproduction(svg: str, *, sizes: tuple[int, ...] = (16, 24, 32), work: Any) -> dict[str, Any]:
     """Render the mark small in Chromium and require visible, non-solid coverage at every size."""
-    from PIL import Image
-
     from services.langgraph.agency.visual.browser import capture_svg_sizes, probe_browser
 
     if not probe_browser().get("available"):
         return _check("min_reproduction", None, "NOT_RUN: local Chromium unavailable")
     run = capture_svg_sizes(svg, sizes=sizes, out_dir=work)
-    results = []
-    for entry in run.get("result", {}).get("sizes", []):
-        with Image.open(work / entry["capture"]) as im:
-            g = im.convert("L")
-            hist = g.histogram()
-            n = sum(hist)
-            background = max(range(256), key=lambda i: hist[i])
-            fg = sum(c for i, c in enumerate(hist) if abs(i - background) > 24) / n
-        results.append((entry["size"], round(fg, 3)))
+    results = [(entry["size"], round(_foreground_share((work / entry["capture"]).read_bytes()), 3))
+               for entry in run.get("result", {}).get("sizes", [])]
     ok = len(results) == len(sizes) and all(0.03 <= f <= 0.97 for _, f in results)
     return _check("min_reproduction", ok, "foreground coverage by size: " + ", ".join(f"{s}px {f:.0%}" for s, f in results))
 

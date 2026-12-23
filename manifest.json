@@ -16,7 +16,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "git_blob_sha": "a06a0b2ec0e61ff6f8b646c24c927279020ea411"
+      "git_blob_sha": "4739fd332c9d9c8cd1636796f17ac43a33fd877c"
     },
     {
       "path": ".github/workflows/export-to-drive.yml",
@@ -912,7 +912,7 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/fabric_service.py",
-      "git_blob_sha": "140f658b4b444b1442761e1264b81c6737e21d56"
+      "git_blob_sha": "ab718e686613858f866228020737a0bc83337a23"
     },
     {
       "path": "services/langgraph/agency/vnexus/intelligence_service.py",

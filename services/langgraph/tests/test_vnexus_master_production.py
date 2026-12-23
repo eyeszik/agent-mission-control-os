@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import sys
 from uuid import uuid4
 
 import pytest
@@ -208,6 +209,29 @@ def test_the_refusal_names_the_problem_without_parser_internals(world):
     detail = _produce(w, "identity", {"deliverables": ["logo_lockup"]}).json()["detail"]["readiness"]["detail"]
     assert "not well-formed SVG" in detail
     assert not any(leak in detail for leak in ("line ", "column", "mismatched", "SVG_MALFORMED"))
+
+
+@needs_browser
+def test_a_logo_is_produced_without_pillow_and_the_png_is_not_claimed(world, monkeypatch):
+    monkeypatch.setitem(sys.modules, "PIL", None)                                 # an install without the rendering extra
+    w = _pin(world, svg(GROUND + SHAPES).encode())
+    r = _produce(w, "identity", {"deliverables": ["logo_mark"]})
+    assert r.status_code == 200
+    checks = {(c["output"], c["check"]): c["status"] for c in r.json()["validations"]}
+    assert checks[("logo-mark.svg", "min_reproduction")] == "PASSED"
+    # Nothing here can verify a PNG without Pillow, so that file is refused and the report says why.
+    outs = {o["name"]: o for o in r.json()["outputs"]}
+    assert r.json()["status"] == "INCOMPLETE" and outs["logo-mark-transparent.png"]["state"] == "FAILED"
+    assert outs["logo-mark-transparent.png"]["error"] == "QC: pillow_decode NOT_RUN"
+
+
+def test_png_measurements_need_no_pillow(monkeypatch):
+    monkeypatch.setitem(sys.modules, "PIL", None)
+    from services.langgraph.agency.avic import png
+
+    dot = png.encode(png.Raster(40, 40, bytes(b for y in range(40) for x in range(40)
+                                              for b in (20, 22, 26, 255 if 10 <= x < 30 and 10 <= y < 30 else 0))))
+    assert identity.transparency(dot)["status"] == "PASSED" and identity.optical_centre(dot)["status"] == "PASSED"
 
 
 @needs_browser
