@@ -29,7 +29,7 @@ from services.langgraph.persistence.jobs import (
     get_job,
     request_job_cancellation,
 )
-from services.langgraph.persistence.runs import get_run_record
+from services.langgraph.persistence.runs import create_run_record, get_run_record
 from services.langgraph.runtime.worker import poll_once
 
 client = TestClient(app)
@@ -393,6 +393,8 @@ def test_create_job_out_of_attempts_leaves_the_run_failed(empty_queue, monkeypat
     with transaction(write=True) as db:
         ensure_tenant_project(db, "tenant-events-test", project)
     brief = {"brand_name": "Example Co", "target_audience": "operators"}
+    create_run_record(run_id, "tenant-events-test", project, "branding_marketing_agency", "queued",
+                      {"input_data": {"brief": brief}})
     job = enqueue_job("agency.create", "tenant-events-test", project,
                       {"run_id": run_id, "brief": brief}, run_id=run_id, max_attempts=2)
 
