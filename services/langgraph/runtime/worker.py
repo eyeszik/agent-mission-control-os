@@ -66,6 +66,14 @@ def _record_run_failure(job: dict, phase: str, exc: Exception, idempotent: bool 
             fail_idempotency(scope, key, error_class)
 
 
+def _fail_exhausted_create(job: dict, exc: Exception) -> None:
+    """A create job with no attempts left must not leave its run looking active."""
+
+    record = get_run_record(str(job["run_id"]))
+    if record and record["status"] == "running":
+        _record_run_failure(job, "create", exc)
+
+
 def _ensure_run_running(job: dict, metadata: dict) -> Optional[dict]:
     """Move the run record to 'running' (created as 'queued' at submit time), or
     revive a failed retry attempt. Returns the run record, or None if cancelled."""
@@ -276,6 +284,8 @@ def handle_job(job: dict) -> str:
     except Exception as exc:
         failure_outcome = fail_job(job["job_id"], job["claim_token"], f"{type(exc).__name__}: {exc}")
         if failure_outcome == "dead_letter" and job["run_id"]:
+            if job["kind"] == "agency.create":
+                _fail_exhausted_create(job, exc)
             emit_lifecycle_event(
                 job["tenant_id"],
                 job["project_id"],

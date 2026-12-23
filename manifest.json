@@ -1240,7 +1240,7 @@
     },
     {
       "path": "services/langgraph/runtime/worker.py",
-      "git_blob_sha": "f28a766cd82ae2da00862e6c1867191d3168f715"
+      "git_blob_sha": "fffe4f8911dc967da2cb8c18289a8780f249ec87"
     },
     {
       "path": "services/langgraph/security/approval_authority.py",
@@ -1340,7 +1340,7 @@
     },
     {
       "path": "services/langgraph/tests/test_durable_execution.py",
-      "git_blob_sha": "1de8fb97bd6341960f7f65a7fd729c62b08c70ea"
+      "git_blob_sha": "908fba32caeadd048b303a4b951d557983d6e4da"
     },
     {
       "path": "services/langgraph/tests/test_foundry.py",
