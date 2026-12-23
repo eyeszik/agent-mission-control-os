@@ -370,6 +370,45 @@
     "tenant_id": "t1",
     "updated_at": "2026-10-01T00:00:00+00:00"
   },
+  "ImprovementCandidate": {
+    "basis": [
+      {
+        "attribution_limits": "Last click only.",
+        "definition": "conversions / eligible sessions",
+        "evidence_refs": [
+          "evidence:msr-1"
+        ],
+        "kind": "MARKETING",
+        "label": "Conversion rate",
+        "measured_at": "2026-10-01T00:00:00+00:00",
+        "metric_id": "acquisition.conversion_rate",
+        "reason": null,
+        "scope": "website",
+        "sources": [
+          "ga4:export-11"
+        ],
+        "status": "MEASURED",
+        "unit": "ratio",
+        "value": 0.04,
+        "window": "2026-09-01/2026-09-30"
+      }
+    ],
+    "candidate_id": "worsened-1",
+    "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "evidence_refs": [
+      "evidence:msr-1"
+    ],
+    "kind": "CAMPAIGN_REVISION",
+    "learning_signal_id": null,
+    "limits": "No cause is shown.",
+    "next_step": "Draft a campaign revision.",
+    "project_id": "p1",
+    "proposed_by": "rule:worsened",
+    "review_reason": "Checked",
+    "reviewed_by": "u2",
+    "statement": "Conversion rate fell.",
+    "status": "ACCEPTED"
+  },
   "KnowledgeCapsuleMeta": {
     "claims": [
       {
@@ -416,6 +455,26 @@
     "supersedes": null,
     "tenant_id": "t1",
     "thread_id": null
+  },
+  "MetricReading": {
+    "attribution_limits": "Last click only.",
+    "definition": "conversions / eligible sessions",
+    "evidence_refs": [
+      "evidence:msr-1"
+    ],
+    "kind": "MARKETING",
+    "label": "Conversion rate",
+    "measured_at": "2026-10-01T00:00:00+00:00",
+    "metric_id": "acquisition.conversion_rate",
+    "reason": null,
+    "scope": "website",
+    "sources": [
+      "ga4:export-11"
+    ],
+    "status": "MEASURED",
+    "unit": "ratio",
+    "value": 0.04,
+    "window": "2026-09-01/2026-09-30"
   },
   "ProjectEvent": {
     "actor": "u1",

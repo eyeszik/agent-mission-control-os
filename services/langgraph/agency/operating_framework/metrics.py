@@ -12,7 +12,8 @@ client result. No benchmark or target is invented.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import math
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -20,6 +21,8 @@ from services.langgraph.security.auth import Principal
 
 from .engine import NOT_MEASURED
 from .refs import _origin_for_source
+
+UNCONFIRMED = 0
 
 
 @dataclass(frozen=True)
@@ -75,6 +78,13 @@ DEFINITIONS: tuple[MetricDefinition, ...] = (
     _M("acquisition.cost_per_lead", "acquisition", "Cost per qualified lead", "currency", "acquisition spend", "qualified leads",
        ("acquisition_spend", "qualified_leads"), "calendar month", "finance ledger + CRM", "aggregate",
        "Spend must use one currency and the same window as the leads.", _ratio("acquisition_spend", "qualified_leads")),
+    _M("search.click_through_rate", "search", "Search click-through rate", "ratio", "clicks from search results", "search impressions",
+       ("search_clicks", "search_impressions"), "calendar month", "search console export", "aggregate",
+       "Search tools omit rare queries, so totals are lower bounds.", _ratio("search_clicks", "search_impressions")),
+    _M("engagement.rate", "engagement", "Engagement rate", "ratio", "engagements", "content impressions",
+       ("engagements", "content_impressions"), "calendar month", "platform reports", "aggregate",
+       "Each platform counts engagements and impressions its own way; compare only within one platform.",
+       _ratio("engagements", "content_impressions")),
     _M("sales.new_customer_revenue", "sales", "New-customer revenue", "currency", "revenue from first purchases or contracts",
        None, ("new_customer_revenue",), "calendar month", "finance ledger", "aggregate",
        "Recognised revenue, not bookings, unless stated.", lambda v: v.get("new_customer_revenue")),
@@ -135,26 +145,48 @@ def evaluate(observations: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
-def _measurement_observations(tenant_id: str, project_id: str) -> dict[str, dict[str, Any]]:
-    from services.langgraph.persistence.database import decode_json, table, transaction
+def _observation(row: Any) -> dict[str, Any] | None:
+    from services.langgraph.persistence.database import decode_json
+
+    payload = decode_json(row["payload"], {}) or {}
+    name, value = payload.get("metric_input"), payload.get("value")
+    if not isinstance(name, str) or not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value):
+        return None
+    status, origin = str(row["epistemic_status"]), _origin_for_source(row["source_ref"], "first_party")
+    if status in {"stale", "conflict", "blocked"}:
+        return None
+    # Real and confirmed by an approver, then labelled synthetic, then somebody's unconfirmed number.
+    rank = 1 if origin == "SYNTHETIC" else 2 if status == "verified" else 0
+    return {**payload, "origin": origin, "rank": rank, "ref": f"evidence:{row['evidence_id']}", "source_ref": row["source_ref"],
+            "measured_at": str(row["collected_at"])}
+
+
+def measurement_observations(tenant_id: str, project_id: str) -> list[dict[str, Any]]:
+    """Every usable recorded measurement in the project, oldest first."""
+    from services.langgraph.persistence.database import table, transaction
 
     with transaction() as db:
         rows = db.execute(
             f"""SELECT * FROM {table('agency_evidence')} WHERE tenant_id = ? AND project_id = ? AND evidence_type = 'measurement'
-                ORDER BY collected_at""",
+                ORDER BY collected_at, evidence_id""",
             (tenant_id, project_id),
         ).fetchall()
-    latest: dict[str, dict[str, Any]] = {}
-    for row in rows:
-        payload = decode_json(row["payload"], {}) or {}
-        name, value = payload.get("metric_input"), payload.get("value")
-        if not isinstance(name, str) or not isinstance(value, (int, float)) or isinstance(value, bool):
-            continue
-        if str(row["epistemic_status"]) in {"stale", "conflict", "blocked"}:
-            continue
-        latest[name] = {"value": value, "origin": _origin_for_source(row["source_ref"], "first_party"),
-                        "window": payload.get("window"), "ref": f"evidence:{row['evidence_id']}"}
-    return latest
+    return [observation for row in rows if (observation := _observation(row)) is not None]
+
+
+def best_by_input(observations: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """The newest observation per input, but never a weaker one over a stronger one."""
+    best: dict[str, dict[str, Any]] = {}
+    for item in observations:
+        held = best.get(item["metric_input"])
+        if held is None or item["rank"] >= held["rank"]:
+            best[item["metric_input"]] = item
+    return best
+
+
+def _measurement_observations(tenant_id: str, project_id: str) -> dict[str, dict[str, Any]]:
+    best = best_by_input(measurement_observations(tenant_id, project_id))
+    return {name: item for name, item in best.items() if item["rank"] > UNCONFIRMED}
 
 
 def _delivery_observations(project_id: str, plan_id: str) -> dict[str, dict[str, Any]]:
@@ -179,4 +211,4 @@ def plan_metrics(principal: Principal, plan_id: str) -> dict[str, Any]:
             "not_measured": sum(1 for r in results if r["value"] == NOT_MEASURED)}
 
 
-__all__ = ["DEFINITIONS", "MetricDefinition", "definitions", "evaluate", "plan_metrics"]
+__all__ = ["DEFINITIONS", "UNCONFIRMED", "MetricDefinition", "best_by_input", "definitions", "evaluate", "measurement_observations", "plan_metrics"]

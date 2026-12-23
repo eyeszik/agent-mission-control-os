@@ -927,6 +927,53 @@ export const GrowthExperimentSchema = z
   })
   .strict();
 
+export const MetricReadingSchema = z
+  .object({
+    metric_id: z.string(),
+    kind: z.enum(['OPERATIONAL', 'MARKETING']),
+    label: z.string(),
+    unit: z.string(),
+    definition: z.string(),
+    status: z.enum(['MEASURED', 'SYNTHETIC', 'MIXED', 'NOT_MEASURED']),
+    value: Nullable(z.number()),
+    reason: Nullable(z.string()),
+    window: Nullable(z.string()),
+    scope: Nullable(z.string()),
+    measured_at: Nullable(z.string()),
+    sources: Strings,
+    evidence_refs: Strings,
+    attribution_limits: z.string()
+  })
+  .strict();
+
+export const ImprovementKindSchema = z.enum([
+  'OPTIMIZATION',
+  'RESEARCH_REFRESH',
+  'CAMPAIGN_REVISION',
+  'STRATEGY_REVISION',
+  'DESIGN_SYSTEM_REVISION',
+  'CAPABILITY_IMPROVEMENT'
+]);
+
+export const ImprovementCandidateSchema = z
+  .object({
+    candidate_id: z.string(),
+    project_id: z.string(),
+    kind: ImprovementKindSchema,
+    status: z.enum(['PROPOSED', 'ACCEPTED', 'DISMISSED']),
+    proposed_by: z.string(),
+    statement: z.string(),
+    limits: z.string(),
+    evidence_refs: z.array(z.string()).min(1),
+    basis: z.array(MetricReadingSchema),
+    next_step: z.string(),
+    content_hash: z.string(),
+    reviewed_by: Nullable(z.string()),
+    review_reason: Nullable(z.string()),
+    learning_signal_id: Nullable(z.string())
+  })
+  .strict();
+
 export const BrandDriftFindingSchema = z
   .object({
     category: z.enum([
@@ -1003,6 +1050,8 @@ export type PublicationAttempt = z.infer<typeof PublicationAttemptSchema>;
 export type MemoryRecord = z.infer<typeof MemoryRecordSchema>;
 export type KnowledgeCapsuleMeta = z.infer<typeof KnowledgeCapsuleMetaSchema>;
 export type ProviderCapabilityProfile = z.infer<typeof ProviderCapabilityProfileSchema>;
+export type MetricReading = z.infer<typeof MetricReadingSchema>;
+export type ImprovementCandidate = z.infer<typeof ImprovementCandidateSchema>;
 export type GrowthExperiment = z.infer<typeof GrowthExperimentSchema>;
 export type BrandDriftReport = z.infer<typeof BrandDriftReportSchema>;
 
@@ -1065,6 +1114,10 @@ export const CalendarViewSchema = z.object({
 export const CalendarEntriesResponseSchema = z.object({ entries: z.array(CalendarEntrySchema), truncated: z.boolean() });
 export const PublicationsResponseSchema = z.object({ live_eligibility: z.array(ChannelEligibilitySchema), posts: z.array(PublishedPostSchema) });
 export const PublishedPostResponseSchema = z.object({ post: PublishedPostSchema });
+export const MeasurementsResponseSchema = z.object({ project_id: z.string(), metric_inputs: z.array(z.string()), readings: z.array(MetricReadingSchema) });
+export const RecordedMeasurementSchema = z.object({ evidence_ref: z.string(), attested: z.boolean(), window: z.string() });
+export const ImprovementsResponseSchema = z.object({ candidates: z.array(ImprovementCandidateSchema) });
+export const ImprovementResponseSchema = z.object({ candidate: ImprovementCandidateSchema });
 export const ScheduledJobResponseSchema = z.object({ job: ScheduledJobSchema });
 
 export const PortfolioProjectSchema = z

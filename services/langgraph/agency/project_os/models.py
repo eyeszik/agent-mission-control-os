@@ -761,6 +761,47 @@ class GrowthExperiment(Contract):
     updated_at: str
 
 
+class MetricReading(Contract):
+    """One metric in one window. ``OPERATIONAL`` is this system's own work; ``MARKETING`` is an outcome someone measured outside it."""
+
+    metric_id: str
+    kind: Literal["OPERATIONAL", "MARKETING"]
+    label: str
+    unit: str
+    definition: str
+    status: Literal["MEASURED", "SYNTHETIC", "MIXED", "NOT_MEASURED"]
+    value: Optional[float] = None
+    reason: Optional[str] = None
+    window: Optional[str] = None
+    scope: Optional[str] = None
+    measured_at: Optional[str] = None
+    sources: tuple[str, ...] = ()
+    evidence_refs: tuple[str, ...] = ()
+    attribution_limits: str
+
+
+class ImprovementCandidate(Contract):
+    """A proposal drawn from measurements. Accepting one records a review; it never edits what it is about."""
+
+    candidate_id: str
+    project_id: str
+    kind: Literal[
+        "OPTIMIZATION", "RESEARCH_REFRESH", "CAMPAIGN_REVISION", "STRATEGY_REVISION", "DESIGN_SYSTEM_REVISION",
+        "CAPABILITY_IMPROVEMENT",
+    ]
+    status: Literal["PROPOSED", "ACCEPTED", "DISMISSED"]
+    proposed_by: str
+    statement: str
+    limits: str
+    evidence_refs: tuple[str, ...] = Field(min_length=1)
+    basis: tuple[MetricReading, ...] = ()
+    next_step: str
+    content_hash: str
+    reviewed_by: Optional[str] = None
+    review_reason: Optional[str] = None
+    learning_signal_id: Optional[str] = None
+
+
 class BrandDriftFinding(Contract):
     category: Literal[
         "logo_misuse", "colors", "typography", "voice", "naming", "claims",

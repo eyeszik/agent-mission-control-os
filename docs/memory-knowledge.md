@@ -71,9 +71,12 @@ SIGNAL → QUARANTINE → DATASET → BASELINE → SHADOW_TEST → DIGITAL_TWIN
 → VERSIONED_PROMOTION → MONITOR (→ ROLLBACK)
 ```
 
-- Every stage needs evidence.
-- A failed shadow test, digital-twin check or regression comparison ends the promotion.
-- HUMAN_APPROVAL requires an approver.
+- Every stage needs evidence, and the server records who supplied it.
+- A signal enters only while all its evidence is confirmed (`evidence:<id>`) and not synthetic.
+- SHADOW_TEST, DIGITAL_TWIN and REGRESSION_COMPARISON need `passed: true` or `passed: false`. `false` ends the promotion; anything else is refused.
+- REGRESSION_COMPARISON also needs `held_out_refs`: at least two confirmed cases the signal does not cite, one of them from another project, all in projects the caller may open.
+- HUMAN_APPROVAL needs `approved: true` or `false` from an approver who neither started the promotion nor recorded a stage. VERSIONED_PROMOTION and ROLLBACK need an approver.
+- MONITOR can repeat; earlier observations stay under `earlier`.
 - Protected targets can never enter the flow.
 - A promotion is a *recorded, versioned decision*. Applying the tuned heuristic is still an operator action. Nothing in the flow mutates runtime policy.
 
@@ -86,13 +89,28 @@ SIGNAL → QUARANTINE → DATASET → BASELINE → SHADOW_TEST → DIGITAL_TWIN
 - publication attempts;
 - job outcomes.
 
-Campaign performance stays `UNKNOWN_NO_OBSERVED_METRICS` until real measurements exist.
+Campaign performance stays `UNKNOWN_NO_OBSERVED_METRICS` until a confirmed measurement exists. It then reads `OBSERVED_SEE_MEASUREMENTS`.
+
+The ledger and M0 agency memory are read by the whole tenant. Text that contains personal data, a credential, or the name of one of the tenant's projects or brands is refused.
+
+## Measurements and improvements
+
+| Route | What it does |
+|---|---|
+| `POST /projects/{id}/measurements` | Records a number from a named source, with its dates, scope and what it cannot show. An approver's entry is confirmed; anyone else's waits for one |
+| `GET /projects/{id}/measurements` | Marketing results per window and scope, and the system's own telemetry, kept apart. Missing is `NOT_MEASURED` with a reason |
+| `POST /projects/{id}/improvements/derive` | Applies the rules to what is measured now. An open rule proposal goes away when it no longer applies |
+| `POST /projects/{id}/improvements` | A person's proposal; it must cite confirmed measurements of this project |
+| `POST /projects/{id}/improvements/{candidate}/review` | An approver other than the proposer accepts or dismisses it, against the `content_hash` they were shown |
+
+Candidates and reviews are M6 learning memory, so they can never become a decision. Accepting records the review and names the next step. Accepting a capability improvement also quarantines one learning signal, in fixed words. M5 performance memory can claim `VERIFIED_EVIDENCE` only when it cites a confirmed measurement of the same project.
 
 ## Growth experiments
 
 `GrowthExperiment` records the hypothesis, target metric, segment, intervention, assets and sample requirement. When an experiment is concluded:
 
-- An *observed* result with an `evidence_ref` is required.
+- An *observed* result with an `evidence_ref` is required. ADOPT and REJECT need the ref to be this experiment's own confirmed `experiment_lift` measurement with the same lift and sample size; otherwise the decision is `INCONCLUSIVE` and `decision_reason` says why.
+- It can be concluded once.
 - Below the sample requirement the decision is `INCONCLUSIVE`, whatever the reported lift.
-- The conclusion appends a quarantined learning signal.
+- The conclusion appends a quarantined learning signal that carries the outcome and none of the experiment's own words.
 - Observed performance is kept separate from creative scores.

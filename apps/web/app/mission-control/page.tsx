@@ -20,6 +20,7 @@ import { VnexusStudio } from "../../components/mission-control/vnexus/VnexusStud
 import { ProjectWorkspacePanel } from "../../components/mission-control/ProjectWorkspacePanel";
 import { ProjectActivityPanel } from "../../components/mission-control/ProjectActivityPanel";
 import { ContentCalendarPanel } from "../../components/mission-control/ContentCalendarPanel";
+import { ResultsPanel } from "../../components/mission-control/ResultsPanel";
 import { PortfolioCommandCenter } from "../../components/mission-control/PortfolioCommandCenter";
 import { readSession } from "../../lib/auth/session";
 import { signOut } from "../../lib/auth/supabase";
@@ -96,7 +97,7 @@ export default function MissionControlPage() {
         ) : mode === 'projects' ? (
           <div className="lg:col-span-9 grid grid-cols-1 xl:grid-cols-2 gap-4 min-h-0">
             <div className="flex flex-col gap-4 min-h-0"><ProjectWorkspacePanel /><ContentCalendarPanel /></div>
-            <div className="flex flex-col gap-4 min-h-0"><ProjectActivityPanel /><PortfolioCommandCenter /></div>
+            <div className="flex flex-col gap-4 min-h-0"><ResultsPanel /><ProjectActivityPanel /><PortfolioCommandCenter /></div>
           </div>
         ) : (
           <>

@@ -40,6 +40,10 @@ T = "2026-10-01T00:00:00+00:00"
 def build_fixture() -> dict:
     metric = m.ObservedMetric(value=0.42, unit="ratio", sample_size=120, evidence_ref="bench:2026-09", status="OBSERVED")
     unknown = m.ObservedMetric(unit="usd", status="UNKNOWN")
+    reading = m.MetricReading(metric_id="acquisition.conversion_rate", kind="MARKETING", label="Conversion rate", unit="ratio",
+                              definition="conversions / eligible sessions", status="MEASURED", value=0.04, window="2026-09-01/2026-09-30",
+                              scope="website", measured_at=T, sources=("ga4:export-11",), evidence_refs=("evidence:msr-1",),
+                              attribution_limits="Last click only.")
     samples = {
         "ProjectWorkspaceV2": m.ProjectWorkspaceV2(project_id="p1", tenant_id="t1", slug="acme-launch", display_name="Acme Launch",
                                                    lifecycle_state="ACTIVE", brand_name="Acme", manifest_hash=H, created_by="u1", created_at=T, updated_at=T),
@@ -125,6 +129,11 @@ def build_fixture() -> dict:
         "GrowthExperiment": m.GrowthExperiment(experiment_id="x1", tenant_id="t1", project_id="p1", hypothesis="h", target_metric="ctr", segment="all",
                                                intervention="i", sample_requirement=1000, status="CONCLUDED", observed_result={"lift": 0.1},
                                                decision="INCONCLUSIVE", created_at=T, updated_at=T),
+        "MetricReading": reading,
+        "ImprovementCandidate": m.ImprovementCandidate(
+            candidate_id="worsened-1", project_id="p1", kind="CAMPAIGN_REVISION", status="ACCEPTED", proposed_by="rule:worsened",
+            statement="Conversion rate fell.", limits="No cause is shown.", evidence_refs=("evidence:msr-1",), basis=(reading,),
+            next_step="Draft a campaign revision.", content_hash=H, reviewed_by="u2", review_reason="Checked"),
         "BrandDriftReport": m.BrandDriftReport(project_id="p1", tenant_id="t1", refresh_candidates=("a1",), not_evaluated=("logo_misuse",), report_hash=H,
                                                findings=(m.BrandDriftFinding(category="colors", severity="warning", artifact_id="a1", detail="off palette", evidence=("#ff0000",)),)),
         "ReproducibilityRecord": m.ReproducibilityRecord(subject_ref="freevideoforge:r1", source_hashes=(H,), schema_version="1.0.0", provider="freevideoforge",

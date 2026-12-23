@@ -40,7 +40,7 @@
     },
     {
       "path": "apps/web/app/mission-control/page.tsx",
-      "git_blob_sha": "ab9d9e566b7e8d2172368f8cd3c0e5cb8445de9c"
+      "git_blob_sha": "06fff03c21129f3bcf52316bd86b8e08fa4348e1"
     },
     {
       "path": "apps/web/components/mission-control/CommandInputPanel.tsx",
@@ -724,7 +724,7 @@
     },
     {
       "path": "services/langgraph/agency/operating_framework/contracts.py",
-      "git_blob_sha": "7fce82d63ed26d312fa053f02e80d4a90912bdd6"
+      "git_blob_sha": "2c30035473423294f378959ac1886e7a875ee3af"
     },
     {
       "path": "services/langgraph/agency/operating_framework/data/catalog.seed-v1.json",
@@ -1008,7 +1008,7 @@
     },
     {
       "path": "services/langgraph/api/routes/portfolio.py",
-      "git_blob_sha": "f71921d367e0fb0eedd34ab7b302a6a30e8488cf"
+      "git_blob_sha": "66d83d4f352fcc321e10e9c80f9d0a937769171e"
     },
     {
       "path": "services/langgraph/api/routes/project_ops.py",
@@ -1168,11 +1168,11 @@
     },
     {
       "path": "services/langgraph/persistence/project_knowledge.py",
-      "git_blob_sha": "6a99919b641645285ccddf045258bd8d0000dff7"
+      "git_blob_sha": "3a530feffc907aff02f9222ce3902ac2cb6b757a"
     },
     {
       "path": "services/langgraph/persistence/project_research.py",
-      "git_blob_sha": "a0aa0185a3233ed40b176d51a5723f29a8b1e181"
+      "git_blob_sha": "ce1a2b465038fa8acf478d4218f85d8ab2dbefa0"
     },
     {
       "path": "services/langgraph/persistence/project_media.py",
@@ -1637,6 +1637,22 @@
     {
       "path": "supabase/migrations/20261222_amc_publication_withdrawal_v1.sql",
       "git_blob_sha": "8b6da0a70b5f9f4ff100e363c692a3842c43b4d7"
+    },
+    {
+      "path": "services/langgraph/persistence/learning_evidence.py",
+      "git_blob_sha": "b72c06abd52a71631af9c81b54b9c1930e057127"
+    },
+    {
+      "path": "services/langgraph/persistence/project_measurement.py",
+      "git_blob_sha": "27609b6bda059c24788c224deff976e811147e5f"
+    },
+    {
+      "path": "services/langgraph/agency/project_os/improvement.py",
+      "git_blob_sha": "5b0b821fca2f067365e04f9a0d481b68a62e6f14"
+    },
+    {
+      "path": "services/langgraph/agency/operating_framework/metrics.py",
+      "git_blob_sha": "e68550996232e06ac6ae78e39bfcc2d7f0328d43"
     }
   ]
 }

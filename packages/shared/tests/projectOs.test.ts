@@ -17,6 +17,8 @@ import {
   ConversationMessageSchema,
   ConversationThreadSchema,
   GrowthExperimentSchema,
+  ImprovementCandidateSchema,
+  MetricReadingSchema,
   KnowledgeCapsuleMetaSchema,
   MemoryRecordSchema,
   ProjectEventSchema,
@@ -71,6 +73,8 @@ const schemas = {
   KnowledgeCapsuleMeta: KnowledgeCapsuleMetaSchema,
   ProviderCapabilityProfile: ProviderCapabilityProfileSchema,
   GrowthExperiment: GrowthExperimentSchema,
+  MetricReading: MetricReadingSchema,
+  ImprovementCandidate: ImprovementCandidateSchema,
   BrandDriftReport: BrandDriftReportSchema,
   ReproducibilityRecord: ReproducibilityRecordSchema
 } as const;

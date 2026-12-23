@@ -179,7 +179,7 @@ class DecisionRecordRequest(_Strict):
 
 class MeasurementRequest(_Strict):
     metric_input: str = Field(pattern=r"^[a-z][a-z0-9_]{1,63}$")
-    value: float
+    value: float = Field(allow_inf_nan=False)
     unit: str = Field(min_length=1, max_length=40)
     window: str = Field(min_length=1, max_length=80)
     source_ref: str = Field(min_length=3, max_length=300)

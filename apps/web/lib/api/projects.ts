@@ -6,6 +6,9 @@ import {
   ContentItemResponseSchema,
   ContentItemsResponseSchema,
   CreatedProjectResponseSchema,
+  ImprovementResponseSchema,
+  ImprovementsResponseSchema,
+  MeasurementsResponseSchema,
   MessageResponseSchema,
   MessagesResponseSchema,
   PortfolioSchema,
@@ -15,11 +18,13 @@ import {
   ProjectListResponseSchema,
   PublicationsResponseSchema,
   PublishedPostResponseSchema,
+  RecordedMeasurementSchema,
   ScheduledJobResponseSchema,
   ThreadResponseSchema,
   ThreadsResponseSchema,
   WorkspaceViewSchema,
   type ActivityType,
+  type ImprovementCandidate,
   type PublishedPost,
   type ContentState,
 } from '@amc/shared';
@@ -96,6 +101,36 @@ export const getPublications = (projectId: string) =>
 export function withdrawPost(projectId: string, attemptId: string, input: { reason: string; expectedState: PublishedPost['state'] }) {
   const body = { reason: input.reason, expected_state: input.expectedState };
   return apiFetch(`${project(projectId)}/publications/${encodeURIComponent(attemptId)}/withdraw`, { method: 'POST', body: JSON.stringify(body) }, PublishedPostResponseSchema);
+}
+
+export const getMeasurements = (projectId: string) =>
+  apiFetch(`${project(projectId)}/measurements`, { method: 'GET' }, MeasurementsResponseSchema);
+
+export interface MeasurementInput {
+  metric_input: string;
+  value: number;
+  unit: string;
+  window_start: string;
+  window_end: string;
+  source_ref: string;
+  scope: string;
+  attribution_limits: string;
+}
+
+/** Record a number read from a real source. Only an approver's entry counts as confirmed. */
+export const recordMeasurement = (projectId: string, input: MeasurementInput) =>
+  apiFetch(`${project(projectId)}/measurements`, { method: 'POST', body: JSON.stringify(input) }, RecordedMeasurementSchema);
+
+export const listImprovements = (projectId: string) =>
+  apiFetch(`${project(projectId)}/improvements`, { method: 'GET' }, ImprovementsResponseSchema);
+
+export const deriveImprovements = (projectId: string) =>
+  apiFetch(`${project(projectId)}/improvements/derive`, { method: 'POST' }, ImprovementsResponseSchema);
+
+/** Accepting records a review and changes nothing else. The server answers 409 if the evidence changed since it was shown. */
+export function reviewImprovement(projectId: string, item: ImprovementCandidate, decision: 'ACCEPT' | 'DISMISS', reason: string) {
+  const body = { decision, reason, expected_hash: item.content_hash };
+  return apiFetch(`${project(projectId)}/improvements/${encodeURIComponent(item.candidate_id)}/review`, { method: 'POST', body: JSON.stringify(body) }, ImprovementResponseSchema);
 }
 
 const scheduledJob = (projectId: string, jobId: string) => `${project(projectId)}/scheduled-jobs/${encodeURIComponent(jobId)}`;
