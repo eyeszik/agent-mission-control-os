@@ -15,7 +15,7 @@ export function describeReadiness(entry: CalendarEntry): string {
 const WARNINGS: Record<string, (rest: string[]) => string> = {
   CHANNEL_RULES_UNKNOWN: ([channel]) => `limits for ${channel} are not known, so the text was not checked`,
   CHANNEL_TEXT_NOT_CHECKED: ([, field]) => `the draft has no ${field}, so its length was not checked`,
-  CHANNEL_GUIDELINE: ([, field, size]) => `the ${field} is longer than advised (${size.replace('>', ' of ')})`,
+  CHANNEL_GUIDELINE: ([, field, size]) => `the ${field} is longer than advised (${size.split('>').join(' of ')})`,
 };
 
 /** Shown beside readiness, never instead of it: a warning does not stop the work. */
