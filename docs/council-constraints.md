@@ -20,8 +20,8 @@ python scripts/verify_council_constraints.py --apply    # restore known-good pin
 python scripts/verify_council_constraints.py --strict   # also fail on stale snapshot entries
 ```
 
-It reads three files and needs no network and no council install. On the current pins it
-checks 268 edges in about 0.1 s:
+It reads three files and needs no network and no council install. It runs
+in about 0.1 s and prints how many edges it checked:
 
 | Stage | What happens |
 |---|---|
@@ -55,7 +55,8 @@ the gate when replayed, and a compatible bump (jsonpointer 3.12 → 3.13) passes
 
 ## Regenerating the snapshot
 
-After any intentional change to the constraints file (for example a crewai upgrade), install
+After any intentional change to the constraints file (for example a crewai upgrade, or once a
+batch of Dependabot bumps has merged; `--strict` lists what is out of date), install
 the council extra exactly as CI does, on Python 3.11, then regenerate:
 
 ```bash

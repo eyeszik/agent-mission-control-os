@@ -284,7 +284,7 @@ def regenerate(pins: dict[str, str], path: Path) -> int:
         print("cannot regenerate; reinstall the council extra with the constraints:", *errors, sep="\n  ")
         return 2
     _write_snapshot(packages, unresolved, path)
-    print(f"wrote {path.relative_to(ROOT)} ({len(packages)} resolved, {len(unresolved)} unresolved pins)")
+    print(f"wrote {path} ({len(packages)} resolved, {len(unresolved)} unresolved pins)")
     return 0
 
 

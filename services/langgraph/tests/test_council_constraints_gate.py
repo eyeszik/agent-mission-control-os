@@ -144,6 +144,14 @@ def test_apply_restores_only_conflicting_pins(tmp_path, capsys):
     assert vcc.main(args) == 0
 
 
+def test_regenerate_to_a_path_outside_the_repository_succeeds(tmp_path, capsys):
+    """A scratch snapshot must not end in a traceback after the file is already written."""
+    args = _write(tmp_path, {"not-installed-pkg": "1.0"})
+    assert vcc.main(args + ["--regenerate"]) == 0
+    assert str(tmp_path / "s.json") in capsys.readouterr().out
+    assert json.loads((tmp_path / "s.json").read_text())["unresolved"] == {"not-installed-pkg": "1.0"}
+
+
 def test_repository_constraints_are_coherent():
     """The real gate: what CI runs. Regenerate the snapshot when this fails on a crewai bump."""
     assert vcc.main(["--no-blame"]) == 0
