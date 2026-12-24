@@ -210,6 +210,72 @@ def test_a_package_from_before_v2_can_still_be_brought_in(source):
     assert len(_import(target, _repack(_export(source["project"]), manifest=older))["created"]) == 1
 
 
+# --------------------------------------------------------------------------- what the plan must say
+
+
+@pytest.mark.parametrize("claims, note", [
+    ({"approval": "rejected"}, "SENDER_REJECTED"),
+    ({"status": "invalidated"}, "SENDER_OUT_OF_DATE"),
+    ({"status": "review_required"}, "SENDER_OUT_OF_DATE"),
+    ({"status": "archived"}, "SENDER_ARCHIVED"),
+    ({"rights": "RIGHTS_EXPIRED"}, "SENDER_RIGHTS_EXPIRED"),
+])
+def test_what_the_sender_knew_against_a_file_is_said_and_kept(source, claims, note):
+    _store(source["project"], "logo-mark")
+    data = _repack(_export(source["project"]), manifest=lambda m: m["files"][0].update(claims))
+    target = new_project("Warned Co")["project_id"]
+    assert _inspect(target, data)["files"][0]["notes"] == [note], "the plan hides what the sender knew"
+    _import(target, data)
+    art = client.get(f"/projects/{target}/artifacts").json()["artifacts"][0]
+    assert f"package-note:{note}" in art["source_refs"]                              # still there once the plan is gone
+
+
+def test_a_really_rejected_and_a_really_outdated_file_say_so(source):
+    genome = _store(source["project"], "genome", b"{}", mime="application/json", type_="brand_core", subtype="creative_genome")
+    _store(source["project"], "logo-mark", depends_on=(genome["artifact_id"],))
+    _store(source["project"], "genome", b'{"voice": "new"}', mime="application/json", type_="brand_core", subtype="creative_genome")
+    poster = _store(source["project"], "poster", SVG + b"\n", subtype="poster")
+    _approve(source, poster, decision="reject")
+    target = new_project("Truth Co")["project_id"]
+    notes = {f["path"]: f["notes"] for f in _inspect(target, _export(source["project"]))["files"]}
+    assert notes["04_brand/logo-mark.svg"] == ["SENDER_OUT_OF_DATE"], "the plan hides what the sender knew"
+    assert notes["08_creative/poster.svg"] == ["SENDER_REJECTED"] and notes["04_brand/genome.json"] == []
+
+
+def test_a_file_made_from_one_that_changed_here_is_not_shown_as_current(source):
+    genome = _store(source["project"], "genome", b"{}", mime="application/json", type_="brand_core", subtype="creative_genome")
+    target = new_project("Behind Co")["project_id"]
+    mine = _import(target, _export(source["project"]))["created"][0]
+    logo = _store(source["project"], "logo-mark", depends_on=(genome["artifact_id"],))
+    _store(source["project"], "card", SVG + b"\n", subtype="card", depends_on=(logo["artifact_id"],))
+    r = client.post(f"/projects/{target}/artifacts/{mine}/revisions", json={"expected_version": 1, "content_text": '{"mine": true}'})
+    assert r.status_code == 200, r.text
+    seen = {f["path"]: f for f in _inspect(target, _export(source["project"]))["files"]}
+    assert seen["04_brand/genome.json"]["action"] == "KEEP_LOCAL" and seen["04_brand/genome.json"]["notes"] == []
+    for path in ("04_brand/logo-mark.svg", "08_creative/card.svg"):                  # directly, and through another file
+        assert seen[path]["notes"] == ["UPSTREAM_CHANGED_HERE"], "the plan hides that its source changed here"
+
+
+def test_a_warning_that_appeared_after_the_check_stops_the_import(source):
+    _store(source["project"], "logo-mark")
+    old, target = _export(source["project"]), new_project("Late Co")["project_id"]
+    shown = _inspect(target, old)
+    _store(source["project"], "logo-mark", SVG + b"<!-- v2 -->")
+    _import(target, _export(source["project"]))
+    assert shown["files"][0]["notes"] == [] and _inspect(target, old)["files"][0]["notes"] == ["OTHER_VERSION_HERE"]
+    r = _send(target, "import", old, plan_hash=shown["plan_hash"])
+    assert r.status_code == 409, "the import went ahead on a plan that has a new warning"
+
+
+def test_files_the_sender_left_out_are_named(source):
+    _store(source["project"], "logo-mark")
+    _store(source["project"], "note", b"api_key=" + b"abcd1234" * 3, mime="text/plain", type_="design_brief", subtype="note")
+    target = new_project("Gap Co")["project_id"]
+    seen = _inspect(target, _export(source["project"]))
+    assert seen.get("left_out") == [{"artifact_key": "foundry-note", "reason": "SECRET_SUSPECTED"}], "the plan hides files left out"
+    assert seen["importable"] and len(seen["files"]) == 1
+
+
 # --------------------------------------------------------------------------- refusing
 
 

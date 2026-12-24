@@ -524,6 +524,12 @@
       }
     ],
     "importable": false,
+    "left_out": [
+      {
+        "artifact_key": "foundry-note",
+        "reason": "SECRET_SUSPECTED"
+      }
+    ],
     "package_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "plan_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "problems": [

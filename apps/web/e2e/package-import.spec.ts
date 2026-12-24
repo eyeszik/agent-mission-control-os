@@ -54,4 +54,16 @@ test('a package is checked, brought back in, and a damaged one is refused', asyn
 
   await choose(buffer);
   await expect(plan.getByRole('listitem').filter({ hasText: `06_design/${key}.txt` })).toContainText('already in this project');
+
+  // Once the imported copy is changed here, the check must say so instead of "everything is already here".
+  const { artifacts } = await (await request.get(`${API}/projects/${PROJECT}/workspace`)).json();
+  const mine = artifacts.find((file: { artifact_key: string }) => file.artifact_key.startsWith('import-') && file.artifact_key.endsWith(key));
+  const changed = await request.post(`${API}/projects/${PROJECT}/artifacts/${mine.artifact_id}/revisions`, {
+    data: { expected_version: mine.version, content_text: `Mine ${key}` },
+  });
+  expect(changed.status()).toBe(200);
+  await choose(buffer);
+  await expect(plan.getByRole('listitem').filter({ hasText: `06_design/${key}.txt` })).toContainText('your version stays');
+  await expect(plan).toContainText(/Nothing to add: \d+ files? you changed here stays? as/);
+  await expect(plan).not.toContainText('Everything in this package is already here');
 });

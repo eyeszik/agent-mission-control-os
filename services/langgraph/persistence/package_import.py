@@ -20,10 +20,13 @@ from services.langgraph.agency.project_os.package_import import (
     clean_mime,
     import_key,
     imported_subtype,
+    left_out,
+    made_from,
     open_package,
     origin_prefix,
     origin_ref,
     plan_hash,
+    sender_notes,
     type_mismatch,
 )
 from services.langgraph.agency.project_os.projection import is_media
@@ -41,6 +44,7 @@ from services.langgraph.persistence.projects import (
 from services.langgraph.persistence.workspace_projection import _heads
 
 _MAX_CLAIM = 400
+_BEHIND = frozenset({"invalidated", "review_required"})
 
 
 # --------------------------------------------------------------------------- the plan
@@ -67,8 +71,8 @@ def _planned(package: OpenedPackage, file: ManifestFile, project_id: str, heads:
     source, data = package.manifest.project_id, package.contents.get(file.path, b"")
     action, target = _placement(file, project_artifact_id(project_id, import_key(source, file)), heads)
     notes = ["TYPE_MISMATCH"] if type_mismatch(file, data) else []
-    if action == "CREATE" and _other_version_here(file, source, target, heads):
-        notes.append("OTHER_VERSION_HERE")
+    if action == "CREATE":
+        notes += sender_notes(file) + (["OTHER_VERSION_HERE"] if _other_version_here(file, source, target, heads) else [])
     return ImportFile(
         path=file.path, artifact_type=file.artifact_type, version=file.version, content_hash=file.content_hash,
         mime_type=clean_mime(file), byte_size=len(data), action=action, target_artifact_id=target,
@@ -76,14 +80,26 @@ def _planned(package: OpenedPackage, file: ManifestFile, project_id: str, heads:
         missing_dependencies=sorted(set(file.dependency_refs) - packed), notes=notes)
 
 
+def _note_changed_sources(package: OpenedPackage, files: list[ImportFile], heads: dict[str, dict]) -> None:
+    """A new file made from one that was changed, or is already out of date, here would otherwise look current."""
+    pairs = list(zip(package.manifest.files, files))
+    changed = [f.artifact_id for f, p in pairs if p.action == "KEEP_LOCAL" or
+               (p.action == "ALREADY_HERE" and heads[p.target_artifact_id].get("status") in _BEHIND)]
+    behind = made_from(package.manifest.files, changed)
+    for file, planned in pairs:
+        if planned.action == "CREATE" and file.artifact_id in behind:
+            planned.notes.append("UPSTREAM_CHANGED_HERE")
+
+
 def _inspect(package: OpenedPackage, project_id: str) -> PackageInspection:
     heads = {head["artifact_id"]: head for head in _heads(project_id)}
     packed = {file.artifact_id for file in package.manifest.files}
     files = [_planned(package, file, project_id, heads, packed) for file in package.manifest.files]
+    _note_changed_sources(package, files, heads)
     return PackageInspection(
         package_sha256=package.sha256, plan_hash=plan_hash(package.sha256, project_id, files), importable=not package.problems,
         source_project_id=package.manifest.project_id, source_project=package.manifest.project, scope=package.manifest.scope,
-        problems=list(package.problems), files=files)
+        problems=list(package.problems), files=files, left_out=left_out(package.manifest))
 
 
 def inspect_package(project_id: str, data: bytes) -> PackageInspection:
@@ -114,6 +130,7 @@ def _store(workspace: ProjectWorkspaceV2, file: ImportFile, data: bytes, adapter
 def _v2(package: OpenedPackage, file: ManifestFile, planned: ImportFile) -> dict[str, Any]:
     family = planned.mime_type.split("/")[0]
     claims = [f"package-claim:{file.provenance_ref}"[:_MAX_CLAIM]] if file.provenance_ref else []
+    claims += [f"package-note:{note}" for note in planned.notes]
     return {"mime_type": planned.mime_type, "media_type": family if is_media(planned.mime_type) or family == "text" else "data",
             "provenance_ref": origin_ref(package.manifest.project_id, file, package.sha256), "source_refs": claims}
 

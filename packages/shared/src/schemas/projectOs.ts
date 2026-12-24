@@ -1157,7 +1157,8 @@ export const PackageInspectionSchema = z
           notes: Strings
         })
         .strict()
-    )
+    ),
+    left_out: z.array(z.object({ artifact_key: z.string(), reason: z.string() }).strict())
   })
   .strict();
 export const PackageImportReportSchema = z

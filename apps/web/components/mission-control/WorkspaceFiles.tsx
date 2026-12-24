@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { MaterializeReport, WorkspaceArtifact } from '@amc/shared';
-import { PackageImport } from './PackageImport';
+import { PackageImport, SKIPPED_TEXT } from './PackageImport';
 import { requestFoundryApproval } from '../../lib/api/foundry';
 import { downloadPackage, fetchArtifactFile, materializeWorkspace, recordArtifactRights } from '../../lib/api/projects';
 
@@ -26,11 +26,6 @@ const DISK_TEXT: Record<WorkspaceArtifact['disk_state'], string> = {
   OUT_OF_DATE: 'the copy in the workspace is an older version',
   EDITED: 'the copy in the workspace was edited outside the app; writing files keeps that copy in the archive',
   UNSAFE_PATH: 'its workspace folder points outside the project, so nothing is written there',
-};
-const SKIPPED_TEXT: Record<string, string> = {
-  SECRET_SUSPECTED: 'it may contain a secret',
-  BYTES_DO_NOT_MATCH_HASH: 'the stored file is missing or damaged',
-  NOT_IN_PROJECT_STORAGE: 'its file is not in project storage',
 };
 
 export type PreviewKind = 'image' | 'video' | 'text';

@@ -27,6 +27,7 @@ from services.langgraph.agency.project_os.projection import (
     MAX_PACKAGE_BYTES,
     PACKAGE_SCHEMAS,
     PackageScope,
+    SkippedArtifact,
     suspected_secret,
 )
 from services.langgraph.agency.project_os.workspace import slugify
@@ -69,8 +70,19 @@ class ManifestFile(BaseModel):
     mime_type: str = Field(max_length=200)
     dependency_refs: list[str] = Field(default_factory=list, max_length=MAX_FILES)
     provenance_ref: Optional[str] = None
+    status: str = Field(default="", max_length=40)
     approval: str = Field(default="none", max_length=40)
+    rights: str = Field(default="", max_length=40)
     rights_claims: list[RightsClaim] = Field(default_factory=list, max_length=50)
+
+
+class LeftOut(BaseModel):
+    """A file the sender's project had but did not pack, and why."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    artifact_key: str = Field(max_length=400)
+    reason: str = Field(max_length=80)
 
 
 class PackageManifest(BaseModel):
@@ -80,6 +92,7 @@ class PackageManifest(BaseModel):
     project: str = Field(max_length=400)
     scope: PackageScope
     files: list[ManifestFile] = Field(max_length=MAX_FILES)
+    left_out: list[LeftOut] = Field(default_factory=list, max_length=MAX_FILES)
 
 
 class PackageProblem(BaseModel):
@@ -120,6 +133,7 @@ class PackageInspection(BaseModel):
     scope: PackageScope
     problems: list[PackageProblem]
     files: list[ImportFile]
+    left_out: list[SkippedArtifact]
 
 
 class PackageImportReport(BaseModel):
@@ -233,14 +247,19 @@ def _repeated(values: Iterable[str]) -> set[str]:
     return {value for value, count in Counter(values).items() if count > 1}
 
 
+def _needed_by(files: Iterable[ManifestFile]) -> dict[str, list[str]]:
+    found: dict[str, list[str]] = {}
+    for file in files:
+        for ref in set(file.dependency_refs):
+            found.setdefault(ref, []).append(file.artifact_id)
+    return found
+
+
 def _in_cycle(files: list[ManifestFile]) -> set[str]:
     """Ids left once every file whose dependencies are settled is taken away: a cycle and whatever needs it."""
     ids = {f.artifact_id for f in files}
     waiting = {f.artifact_id: set(f.dependency_refs) & ids for f in files}
-    needed_by: dict[str, list[str]] = {}
-    for artifact_id, upstream in waiting.items():
-        for ref in upstream:
-            needed_by.setdefault(ref, []).append(artifact_id)
+    needed_by = _needed_by(files)
     ready = [artifact_id for artifact_id, upstream in waiting.items() if not upstream]
     while ready:
         settled = ready.pop()
@@ -268,6 +287,34 @@ def _content_problems(manifest: PackageManifest, contents: dict[str, bytes]) -> 
 
 
 # --------------------------------------------------------------------------- what a file becomes here
+
+_SENDER_NOTES: tuple[tuple[str, frozenset[str], str], ...] = (
+    ("approval", frozenset({"rejected"}), "SENDER_REJECTED"),
+    ("status", frozenset({"invalidated", "review_required"}), "SENDER_OUT_OF_DATE"),
+    ("status", frozenset({"archived"}), "SENDER_ARCHIVED"),
+    ("rights", frozenset({"RIGHTS_EXPIRED"}), "SENDER_RIGHTS_EXPIRED"),
+)
+
+
+def sender_notes(file: ManifestFile) -> list[str]:
+    """What the sender's project already held against this file. It arrives as new work, so nothing else would say."""
+    return [note for field, values, note in _SENDER_NOTES if getattr(file, field) in values]
+
+
+def left_out(manifest: PackageManifest) -> list[SkippedArtifact]:
+    return [SkippedArtifact(artifact_key=_shown(f.artifact_key), reason=_shown(f.reason)) for f in manifest.left_out]
+
+
+def made_from(files: Iterable[ManifestFile], changed: Iterable[str]) -> set[str]:
+    """Every packed file made from one of ``changed``, directly or through other packed files."""
+    needed_by = _needed_by(files)
+    found: set[str] = set()
+    queue = list(changed)
+    while queue:
+        fresh = [ref for ref in needed_by.get(queue.pop(), []) if ref not in found]
+        found.update(fresh)
+        queue.extend(fresh)
+    return found
 
 
 def clean_mime(file: ManifestFile) -> str:
@@ -302,5 +349,5 @@ def type_mismatch(file: ManifestFile, data: bytes) -> bool:
 
 
 def plan_hash(package_sha256: str, project_id: str, files: Iterable[ImportFile]) -> str:
-    plan = [package_sha256, project_id, [[f.path, f.action, f.target_artifact_id] for f in files]]
+    plan = [package_sha256, project_id, [[f.path, f.action, f.target_artifact_id, f.notes] for f in files]]
     return hashlib.sha256(json.dumps(plan, separators=(",", ":")).encode("utf-8")).hexdigest()

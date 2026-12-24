@@ -381,11 +381,13 @@ J08, J09, AC30 to AC32).
 | Rebuild from the package alone | `persistence/package_import.py`, `POST …/workspace/package/import` | Same bytes, folders and dependency links in another tenant with separate storage; each file names its source version and package | `…rebuilt_from_the_package_alone…` | VERIFIED locally |
 | Only the plan that was shown | `plan_hash` | Checked again under the project lock; a changed project or package is a 409. All files or none | `…only_the_plan_that_was_shown…`, `…failure_part_way…` | VERIFIED locally |
 | Nothing is trusted or overwritten | `_placement`, `imported_subtype` | Approval and licence are shown as the sender's claims. Files arrive unapproved, marked `imported.`, beside existing work | `…only_after_its_own_approval`, `…never_overwritten`, `…never_taken_for_one_the_app_made` | VERIFIED locally |
+| The plan says what counts against a file | `sender_notes`, `_note_changed_sources`, `left_out` | Rejected, outdated, archived or rights-expired at the sender; made from a file changed here; left out by the sender. The notes stay on the imported artifact as `package-note:` source references | `…sender_knew…`, `…really_rejected…`, `…made_from_one_that_changed_here…`, `…sender_left_out…` | VERIFIED locally |
 | A package explains itself | `projection.package_manifest` (`amc-delivery-package/v2`) | Adds artifact key, subtype, licences and restore steps; v1 packages can still be read | `…carries_its_licences_and_restore_steps`, `…before_v2…` | VERIFIED locally |
 | The operator can use it | `PackageImport.tsx` | Check, read what will happen and why, then add | `package-import.test.tsx`, `e2e/package-import.spec.ts` | VERIFIED locally |
 
 Not claimed: who made a package. Hashes prove that its files match its own list, and packages are not signed. A pinned brand
 version and recipes do not travel yet, so AC32 stays PARTIAL. No table, migration, approval path or dependency was added.
+The notes on an imported file are shown in the plan and kept in its source references, but the file list does not repeat them.
 A package made before this slice carries no subtype, so its files are placed by type alone.
 
 ## Completion levels (this slice)
