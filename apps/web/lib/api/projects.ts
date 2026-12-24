@@ -12,6 +12,8 @@ import {
   MeasurementsResponseSchema,
   MessageResponseSchema,
   MessagesResponseSchema,
+  PackageImportReportSchema,
+  PackageInspectionSchema,
   PortfolioSchema,
   ProjectArtifactsResponseSchema,
   ProjectDetailResponseSchema,
@@ -67,6 +69,15 @@ export const materializeWorkspace = (projectId: string) =>
 
 export const downloadPackage = (projectId: string, scope: 'approved' | 'working') =>
   apiFetchBlob(`${project(projectId)}/workspace/package`, { scope });
+
+const zipBody = (file: Blob) => ({ method: 'POST', body: file, headers: { 'Content-Type': 'application/zip' } });
+
+export const inspectPackage = (projectId: string, file: Blob) =>
+  apiFetch(`${project(projectId)}/workspace/package/inspect`, zipBody(file), PackageInspectionSchema);
+
+/** Carries out only the plan `inspectPackage` returned; the server refuses it if anything changed since. */
+export const importPackage = (projectId: string, file: Blob, planHash: string) =>
+  apiFetch(`${project(projectId)}/workspace/package/import?plan_hash=${encodeURIComponent(planHash)}`, zipBody(file), PackageImportReportSchema);
 
 export const fetchArtifactFile = (projectId: string, artifactId: string, download = false) =>
   apiFetchBlob(`${project(projectId)}/artifacts/${encodeURIComponent(artifactId)}/content${download ? '?download=true' : ''}`);

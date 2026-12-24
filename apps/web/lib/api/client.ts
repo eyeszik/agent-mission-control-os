@@ -21,7 +21,7 @@ export interface RuntimeSchema<T> {
 
 export async function apiFetch<T>(endpoint: string, options: FetchOptions = {}, schema?: RuntimeSchema<T>): Promise<T> {
   const headers = new Headers(options.headers || {});
-  headers.set('Content-Type', 'application/json');
+  if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   if (options.idempotencyKey) headers.set('Idempotency-Key', options.idempotencyKey);
 
   const config = getAppConfig();

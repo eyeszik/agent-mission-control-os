@@ -1127,6 +1127,50 @@ export const MaterializeReportSchema = z
     skipped: z.array(z.object({ artifact_key: z.string(), reason: z.string() }).strict())
   })
   .strict();
+// Bringing a package back in. Approval and licences are what the package claims, never facts recorded here;
+// `plan_hash` binds the import to exactly the plan that was shown.
+const Sha256 = z.string().regex(/^[0-9a-f]{64}$/);
+export const PackageInspectionSchema = z
+  .object({
+    package_sha256: Sha256,
+    plan_hash: Sha256,
+    importable: z.boolean(),
+    authenticity: z.literal('NOT_PROVEN'),
+    source_project_id: z.string(),
+    source_project: z.string(),
+    scope: z.enum(['approved', 'working']),
+    problems: z.array(z.object({ path: z.string(), code: z.string() }).strict()),
+    files: z.array(
+      z
+        .object({
+          path: z.string(),
+          artifact_type: z.string(),
+          version: z.number().int().min(1),
+          content_hash: Sha256,
+          mime_type: z.string(),
+          byte_size: z.number().int().min(0),
+          action: z.enum(['CREATE', 'ALREADY_HERE', 'KEEP_LOCAL']),
+          target_artifact_id: z.string(),
+          claimed_approval: z.string(),
+          claimed_licenses: Strings,
+          missing_dependencies: Strings,
+          notes: Strings
+        })
+        .strict()
+    )
+  })
+  .strict();
+export const PackageImportReportSchema = z
+  .object({
+    package_sha256: Sha256,
+    created: Strings,
+    already_here: z.number().int().min(0),
+    kept_local: z.number().int().min(0),
+    dependencies_linked: z.number().int().min(0)
+  })
+  .strict();
+export type PackageInspection = z.infer<typeof PackageInspectionSchema>;
+export type PackageImportReport = z.infer<typeof PackageImportReportSchema>;
 export type WorkspaceArtifact = z.infer<typeof WorkspaceArtifactSchema>;
 export type MaterializeReport = z.infer<typeof MaterializeReportSchema>;
 export const WorkspaceViewSchema = z.object({

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { MaterializeReport, WorkspaceArtifact } from '@amc/shared';
+import { PackageImport } from './PackageImport';
 import { requestFoundryApproval } from '../../lib/api/foundry';
 import { downloadPackage, fetchArtifactFile, materializeWorkspace, recordArtifactRights } from '../../lib/api/projects';
 
@@ -196,6 +197,7 @@ export function WorkspaceFiles({ projectId, files, onChanged }: { projectId: str
         <button type="button" className={BUTTON} disabled={busy || ready === 0} onClick={() => void save('approved')}>Download approved package</button>
         <button type="button" className={BUTTON} disabled={busy || files.length === 0} onClick={() => void save('working')}>Download working copy</button>
       </div>
+      <PackageImport key={projectId} projectId={projectId} onImported={onChanged} />
       {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
       {message && <p role="status" className="text-xs text-zinc-300">{message}</p>}
       {preview && <PreviewPane preview={preview} onClose={() => setPreview(null)} />}

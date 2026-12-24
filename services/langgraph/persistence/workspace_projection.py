@@ -12,9 +12,10 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Optional
 
-from services.langgraph.agency.actions.safety import UnsafeInput, assert_no_secrets
 from services.langgraph.agency.project_os.models import ProjectWorkspaceV2
 from services.langgraph.agency.project_os.projection import (
+    MANIFEST_NAME,
+    MAX_PACKAGE_BYTES,
     RELEASE_SUBJECTS,
     MaterializeReport,
     PackageScope,
@@ -27,6 +28,7 @@ from services.langgraph.agency.project_os.projection import (
     is_media,
     package_manifest,
     status_page,
+    suspected_secret,
     with_distinct_paths,
 )
 from services.langgraph.agency.project_os.storage import StorageAdapter, StorageIntegrityError, assert_scoped, scoped_bytes
@@ -48,8 +50,6 @@ from services.langgraph.persistence.projects import (
     rights_state,
 )
 
-MAX_PACKAGE_BYTES = 200 * 1024 * 1024
-_TEXT_TYPES = frozenset({"application/json", "image/svg+xml", "application/xml", "application/javascript"})
 _REF_CHUNK = 400
 
 
@@ -194,12 +194,7 @@ def _exportable(head: dict, item: WorkspaceArtifact, adapter: StorageAdapter) ->
         data = head_bytes(head, adapter)
     except StorageIntegrityError:
         return None, "BYTES_DO_NOT_MATCH_HASH" if _in_project_storage(head) else "NOT_IN_PROJECT_STORAGE"
-    if item.mime_type.startswith("text/") or item.mime_type in _TEXT_TYPES:
-        try:
-            assert_no_secrets(data.decode("utf-8", errors="replace"))
-        except UnsafeInput:
-            return None, "SECRET_SUSPECTED"
-    return data, ""
+    return (None, "SECRET_SUSPECTED") if suspected_secret(data, item.mime_type) else (data, "")
 
 
 # --------------------------------------------------------------------------- materialize
@@ -293,6 +288,17 @@ def _assert_complete(packed: list, left_out: list[SkippedArtifact]) -> None:
         raise ProjectConflictError("nothing in this project is approved and cleared for delivery yet")
 
 
+_CLAIM_FIELDS = ("license", "territory", "usage_scope", "attribution", "expires_at", "status")
+
+
+def _rights_claims(project_id: str) -> dict[str, list[dict[str, Any]]]:
+    """The licences recorded for each artifact, as the package states them to whoever receives it."""
+    found: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for record in list_asset_rights(project_id):
+        found[record.artifact_id].append({field: getattr(record, field) for field in _CLAIM_FIELDS})
+    return found
+
+
 def build_package(workspace: ProjectWorkspaceV2, adapter: StorageAdapter, *, scope: PackageScope, actor: str) -> bytes:
     """A zip of approved versions, or a labelled working copy. Building one releases and sends nothing."""
     pairs = [(h, a) for h, a in _described(workspace.project_id) if scope == "working" or a.deliverable]
@@ -300,8 +306,9 @@ def build_package(workspace: ProjectWorkspaceV2, adapter: StorageAdapter, *, sco
     if scope == "approved":
         _assert_complete(packed, left_out)
     manifest = package_manifest(project_id=workspace.project_id, display_name=workspace.display_name, scope=scope,
-                                items=[a for a, _ in packed], left_out=left_out)
-    body = build_zip([("package-manifest.json", manifest), *((a.path, data) for a, data in packed)])
+                                items=[a for a, _ in packed], left_out=left_out,
+                                rights_claims=_rights_claims(workspace.project_id))
+    body = build_zip([(MANIFEST_NAME, manifest), *((a.path, data) for a, data in packed)])
     append_project_event(tenant_id=workspace.tenant_id, project_id=workspace.project_id, event_type=ActivityType.MESSAGE, actor=actor,
                          payload={"body": f"Exported a {scope} package of {len(packed)} files", "export_scope": scope,
                                   "file_count": len(packed), "package_sha256": hashlib.sha256(body).hexdigest()})
