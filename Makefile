@@ -18,7 +18,7 @@ help:
 	@echo "  make brand-validate             - Run the kernel's structural self-checks"
 	@echo "  make setup-agent                - Run workspace setup script"
 	@echo "  make gates                      - Run every CI verifier gate"
-	@echo "  make refine-plan                - Show the checks the current change needs"
+	@echo "  make refine-plan [CONTRACT=f]   - Show the checks the current change needs, and a contract's scope and controls"
 	@echo "  make refine-run CONTRACT=f.json - Prove the current change against its contract (edits, commits and pushes nothing)"
 	@echo "  make bootstrap [ARGS=...]       - Install declared dev dependencies (pinned pnpm, frozen lockfile, py3.11 .venv) and build packages; ARGS=\"--with-browser --doctor\""
 	@echo "  make doctor [ARGS=...]          - Diagnose the environment: probes, root causes, fix plan (read-only; ARGS=--apply runs LOCAL_SAFE fixes)"
@@ -81,7 +81,7 @@ bootstrap:
 	@python3 scripts/dev_bootstrap.py $(ARGS)
 
 refine-plan:
-	@python3 scripts/amcos_pipeline.py plan
+	@python3 scripts/amcos_pipeline.py plan $(if $(CONTRACT),--contract $(CONTRACT))
 
 refine-run:
 	@python3 scripts/amcos_pipeline.py run --contract $(CONTRACT)

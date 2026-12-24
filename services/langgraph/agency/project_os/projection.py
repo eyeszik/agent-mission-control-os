@@ -13,9 +13,11 @@ import json
 import re
 import zipfile
 from collections import Counter
-from typing import Any, Iterable, Literal, Optional
+from typing import Any, Iterable, Literal, Mapping, Optional
 
 from pydantic import BaseModel, ConfigDict
+
+from services.langgraph.agency.actions.safety import UnsafeInput, assert_no_secrets
 
 DiskState = Literal["NOT_WRITTEN", "CURRENT", "OUT_OF_DATE", "EDITED", "UNSAFE_PATH"]
 ApprovalFact = Literal["none", "pending", "approved", "rejected"]
@@ -63,10 +65,31 @@ EXTENSIONS: dict[str, str] = {
 _WINDOWS_RESERVED = frozenset({"con", "prn", "aux", "nul", *(f"{d}{n}" for d in ("com", "lpt") for n in range(1, 10))})
 _STORE_PREFIX = "foundry-"
 _MAX_STEM = 72
+MAX_PACKAGE_BYTES = 200 * 1024 * 1024
+MANIFEST_NAME = "package-manifest.json"
+PACKAGE_SCHEMA = "amc-delivery-package/v2"
+PACKAGE_SCHEMAS = frozenset({PACKAGE_SCHEMA, "amc-delivery-package/v1"})  # what can be brought back in
+IMPORTED = "imported."  # marks the subtype of a file that came from a package
+PACKAGE_NOTE = "package-note:"  # marks a source reference that records what counted against that file
+RESTORE_STEPS: tuple[str, ...] = (
+    "Check each file: its SHA-256 must equal the content_hash listed for its path.",
+    "Every file is in its original format and can be used without the app that made this package.",
+    "To rebuild the project in Agent Mission Control, open or create a project, choose 'Bring in a package' under its files and select this zip.",
+    "Files arrive unapproved. Approvals and licences listed here are statements by the sender and must be recorded again.",
+)
+_TEXT_TYPES = frozenset({"application/json", "image/svg+xml", "application/xml", "application/javascript"})
 PACKAGE_NOTES: dict[str, str] = {
     "approved": "Every file here was approved by a person at exactly this version. This package was not published or sent.",
     "working": "WORKING COPY, NOT A DELIVERY: files may be unapproved, out of date or without rights. See each entry.",
 }
+
+
+def import_notes(head: dict[str, Any]) -> list[str]:
+    """What counted against a brought-in file when it arrived. Its later versions were made from it, so they keep it."""
+    if not str(head.get("subtype") or "").startswith(IMPORTED):
+        return []
+    refs = ((head.get("metadata") or {}).get("v2") or {}).get("source_refs") or []
+    return [str(ref).removeprefix(PACKAGE_NOTE) for ref in refs if str(ref).startswith(PACKAGE_NOTE)]
 
 
 class WorkspaceArtifact(BaseModel):
@@ -94,6 +117,7 @@ class WorkspaceArtifact(BaseModel):
     disk_state: DiskState
     deliverable: bool
     blocked_by: list[str]
+    import_notes: list[str]
 
 
 class SkippedArtifact(BaseModel):
@@ -114,8 +138,9 @@ class MaterializeReport(BaseModel):
 
 
 def folder_for(artifact_type: str, subtype: Optional[str]) -> str:
+    original = (subtype or "").removeprefix(IMPORTED)
     for prefix, folder in _SUBTYPE_FOLDERS:
-        if (subtype or "").startswith(prefix):
+        if original.startswith(prefix):
             return folder
     return _TYPE_FOLDERS.get(artifact_type, _FALLBACK_FOLDER)
 
@@ -145,6 +170,18 @@ def is_media(mime_type: str) -> bool:
     return mime_type.split("/")[0] in {"image", "video", "audio"}
 
 
+def suspected_secret(data: bytes, mime_type: str) -> bool:
+    """Whether text bytes look like they carry a credential. The match itself is never returned."""
+    kind = mime_type.split(";")[0].strip().lower()
+    if not kind.startswith("text/") and kind not in _TEXT_TYPES:
+        return False
+    try:
+        assert_no_secrets(data.decode("utf-8", errors="replace"))
+    except UnsafeInput:
+        return True
+    return False
+
+
 def blockers(*, status: str, approval: str, rights: str, stored: bool) -> list[str]:
     """Every reason these bytes may not be delivered; empty means deliverable."""
     found = [status.upper()] if status in {"invalidated", "review_required", "archived"} else []
@@ -169,15 +206,16 @@ def status_page(display_name: str, items: Iterable[WorkspaceArtifact]) -> bytes:
     return ("\n".join(lines) + "\n").encode("utf-8")
 
 
-_PACKAGE_FIELDS = ("path", "artifact_id", "artifact_type", "version", "content_hash", "mime_type", "dependency_refs",
-                   "provenance_ref", "status", "validation", "approval", "approval_id", "rights")
+_PACKAGE_FIELDS = ("path", "artifact_id", "artifact_key", "artifact_type", "subtype", "version", "content_hash", "mime_type", "dependency_refs",
+                   "provenance_ref", "status", "validation", "approval", "approval_id", "rights", "import_notes")
 
 
 def package_manifest(*, project_id: str, display_name: str, scope: PackageScope, items: Iterable[WorkspaceArtifact],
-                     left_out: Iterable[SkippedArtifact]) -> bytes:
+                     left_out: Iterable[SkippedArtifact], rights_claims: Mapping[str, list[dict[str, Any]]]) -> bytes:
     body: dict[str, Any] = {
-        "schema": "amc-delivery-package/v1", "project_id": project_id, "project": display_name, "scope": scope,
-        "note": PACKAGE_NOTES[scope], "files": [{k: getattr(a, k) for k in _PACKAGE_FIELDS} for a in items],
+        "schema": PACKAGE_SCHEMA, "project_id": project_id, "project": display_name, "scope": scope,
+        "note": PACKAGE_NOTES[scope], "restore": list(RESTORE_STEPS),
+        "files": [{**{k: getattr(a, k) for k in _PACKAGE_FIELDS}, "rights_claims": rights_claims.get(a.artifact_id, [])} for a in items],
         "left_out": [s.model_dump() for s in left_out]}
     return json.dumps(body, indent=2, sort_keys=True, ensure_ascii=False).encode("utf-8") + b"\n"
 
