@@ -49,6 +49,7 @@ test('a package is checked, brought back in, and a damaged one is refused', asyn
 
   const row = panel.getByRole('listitem').filter({ has: page.getByRole('button', { name: new RegExp(`^Preview 06_design/import-[0-9a-f]{16}-${key}`) }) });
   await expect(row).toContainText('no release approval for this version');
+  await expect(row).toContainText('When it was brought in: another version of it is already here');
   await row.getByRole('button', { name: /^Preview/ }).click();
   await expect(panel.getByRole('figure')).toContainText(`First ${key}`);
 
@@ -66,4 +67,14 @@ test('a package is checked, brought back in, and a damaged one is refused', asyn
   await expect(plan.getByRole('listitem').filter({ hasText: `06_design/${key}.txt` })).toContainText('your version stays');
   await expect(plan).toContainText(/Nothing to add: \d+ files? you changed here stays? as/);
   await expect(plan).not.toContainText('Everything in this package is already here');
+
+  // The person who decides sees the same warning, on the screen where they decide.
+  await row.getByRole('button', { name: /^Ask for approval/ }).click();
+  await expect(panel.getByRole('status')).toContainText('Approval requested');
+  await page.goto('/agency');
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Approvals', exact: true }).click();
+  const asked = page.getByRole('listitem').filter({ hasText: mine.artifact_id });
+  await expect(asked).toContainText('Release this exact file version');
+  await expect(asked).toContainText('File brought in from another project');
+  await expect(asked).toContainText('When it was brought in: another version of it is already here');
 });

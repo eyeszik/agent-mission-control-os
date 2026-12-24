@@ -833,6 +833,7 @@
     ],
     "disk_state": "OUT_OF_DATE",
     "folder": "04_brand",
+    "import_notes": [],
     "mime_type": "image/svg+xml",
     "path": "04_brand/logo-mark.svg",
     "provenance_ref": "vnexus:gv-1",

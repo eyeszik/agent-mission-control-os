@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { MaterializeReport, WorkspaceArtifact } from '@amc/shared';
-import { PackageImport, SKIPPED_TEXT } from './PackageImport';
+import { NOTE_TEXT, PackageImport, SKIPPED_TEXT } from './PackageImport';
 import { requestFoundryApproval } from '../../lib/api/foundry';
 import { downloadPackage, fetchArtifactFile, materializeWorkspace, recordArtifactRights } from '../../lib/api/projects';
 
@@ -44,6 +44,8 @@ export function describeDelivery(file: WorkspaceArtifact): string {
   if (file.deliverable) return `Approved at version ${file.version}, ready to deliver`;
   return `Not deliverable: ${file.blocked_by.map((code) => BLOCKED_TEXT[code] ?? code).join('; ')}`;
 }
+
+export const describeImportNotes = (notes: string[]): string => `When it was brought in: ${notes.map((code) => NOTE_TEXT[code] ?? code).join('; ')}`;
 
 const isStored = (file: WorkspaceArtifact): boolean => !file.blocked_by.includes('NOT_IN_PROJECT_STORAGE');
 
@@ -99,6 +101,7 @@ function FileRow({ file, onPreview, onDownload, onApproval, onRights }: { file: 
         <span className="shrink-0 text-zinc-500 font-mono">v{file.version}</span>
       </div>
       <p className={file.deliverable ? 'text-emerald-300' : 'text-zinc-400'}>{describeDelivery(file)}</p>
+      {file.import_notes.length > 0 && <p className="text-amber-300">{describeImportNotes(file.import_notes)}</p>}
       {file.disk_state !== 'CURRENT' && <p className="text-zinc-500">Workspace: {describeDisk(file.disk_state)}</p>}
       <div className="flex flex-wrap gap-1.5">
         {isStored(file) && previewKind(file.mime_type) && <button type="button" className={BUTTON} aria-label={`Preview ${file.path}`} onClick={() => onPreview(file)}>Preview</button>}

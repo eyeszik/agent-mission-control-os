@@ -296,6 +296,25 @@ _SENDER_NOTES: tuple[tuple[str, frozenset[str], str], ...] = (
 )
 
 
+# The words the app uses for each note (`NOTE_TEXT` in PackageImport.tsx); a test keeps the two the same.
+NOTE_TEXT: dict[str, str] = {
+    "OTHER_VERSION_HERE": "another version of it is already here and stays",
+    "TYPE_MISMATCH": "its content does not look like the type it states",
+    "UPSTREAM_CHANGED_HERE": "it was made from an older version of a file you changed here",
+    "SENDER_REJECTED": "a reviewer rejected it in the sender’s project",
+    "SENDER_OUT_OF_DATE": "something it was made from had changed in the sender’s project",
+    "SENDER_ARCHIVED": "it was archived in the sender’s project",
+    "SENDER_RIGHTS_EXPIRED": "its usage rights had expired in the sender’s project",
+}
+
+
+def approval_reason(notes: Iterable[str]) -> str:
+    """What the approver of a brought-in file has to know before deciding."""
+    known = "; ".join(NOTE_TEXT.get(note, note) for note in notes)
+    asked = "File brought in from another project requires human visual, brand and accessibility review. No approval from there counts here."
+    return f"{asked} When it was brought in: {known}." if known else asked
+
+
 def sender_notes(file: ManifestFile) -> list[str]:
     """What the sender's project already held against this file. It arrives as new work, so nothing else would say."""
     return [note for field, values, note in _SENDER_NOTES if getattr(file, field) in values]

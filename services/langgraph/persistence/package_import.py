@@ -29,7 +29,7 @@ from services.langgraph.agency.project_os.package_import import (
     sender_notes,
     type_mismatch,
 )
-from services.langgraph.agency.project_os.projection import is_media
+from services.langgraph.agency.project_os.projection import PACKAGE_NOTE, is_media
 from services.langgraph.agency.project_os.storage import StorageAdapter, StorageIntegrityError, StoredObject
 from services.langgraph.agency.project_os.vocabulary import ActivityType
 from services.langgraph.persistence.agency_kernel import ensure_artifact_dependency
@@ -130,7 +130,7 @@ def _store(workspace: ProjectWorkspaceV2, file: ImportFile, data: bytes, adapter
 def _v2(package: OpenedPackage, file: ManifestFile, planned: ImportFile) -> dict[str, Any]:
     family = planned.mime_type.split("/")[0]
     claims = [f"package-claim:{file.provenance_ref}"[:_MAX_CLAIM]] if file.provenance_ref else []
-    claims += [f"package-note:{note}" for note in planned.notes]
+    claims += [f"{PACKAGE_NOTE}{note}" for note in planned.notes]
     return {"mime_type": planned.mime_type, "media_type": family if is_media(planned.mime_type) or family == "text" else "data",
             "provenance_ref": origin_ref(package.manifest.project_id, file, package.sha256), "source_refs": claims}
 

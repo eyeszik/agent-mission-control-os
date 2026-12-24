@@ -63,7 +63,7 @@ def build_fixture() -> dict:
             artifact_id="a1", artifact_key="foundry-logo-mark", artifact_type="media_asset", subtype="logo", version=2, version_ref="a1:v2",
             folder="04_brand", path="04_brand/logo-mark.svg", mime_type="image/svg+xml", content_hash=H, dependency_refs=["a0"],
             provenance_ref="vnexus:gv-1", status="draft", validation="NOT_RECORDED", approval="none", rights="RIGHTS_MISSING",
-            disk_state="OUT_OF_DATE", deliverable=False, blocked_by=["NOT_APPROVED", "RIGHTS_MISSING"]),
+            disk_state="OUT_OF_DATE", deliverable=False, blocked_by=["NOT_APPROVED", "RIGHTS_MISSING"], import_notes=[]),
         "MaterializeReport": w.MaterializeReport(written=2, unchanged=1, removed=0, edits_kept=["21_archive/edited-aaaaaaaaaaaa-logo-mark.svg"],
                                                  skipped=[w.SkippedArtifact(artifact_key="foundry-note", reason="SECRET_SUSPECTED")]),
         "PackageInspection": pk.PackageInspection(

@@ -70,6 +70,7 @@ MANIFEST_NAME = "package-manifest.json"
 PACKAGE_SCHEMA = "amc-delivery-package/v2"
 PACKAGE_SCHEMAS = frozenset({PACKAGE_SCHEMA, "amc-delivery-package/v1"})  # what can be brought back in
 IMPORTED = "imported."  # marks the subtype of a file that came from a package
+PACKAGE_NOTE = "package-note:"  # marks a source reference that records what counted against that file
 RESTORE_STEPS: tuple[str, ...] = (
     "Check each file: its SHA-256 must equal the content_hash listed for its path.",
     "Every file is in its original format and can be used without the app that made this package.",
@@ -81,6 +82,14 @@ PACKAGE_NOTES: dict[str, str] = {
     "approved": "Every file here was approved by a person at exactly this version. This package was not published or sent.",
     "working": "WORKING COPY, NOT A DELIVERY: files may be unapproved, out of date or without rights. See each entry.",
 }
+
+
+def import_notes(head: dict[str, Any]) -> list[str]:
+    """What counted against a brought-in file when it arrived. Its later versions were made from it, so they keep it."""
+    if not str(head.get("subtype") or "").startswith(IMPORTED):
+        return []
+    refs = ((head.get("metadata") or {}).get("v2") or {}).get("source_refs") or []
+    return [str(ref).removeprefix(PACKAGE_NOTE) for ref in refs if str(ref).startswith(PACKAGE_NOTE)]
 
 
 class WorkspaceArtifact(BaseModel):
@@ -108,6 +117,7 @@ class WorkspaceArtifact(BaseModel):
     disk_state: DiskState
     deliverable: bool
     blocked_by: list[str]
+    import_notes: list[str]
 
 
 class SkippedArtifact(BaseModel):

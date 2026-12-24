@@ -25,6 +25,7 @@ from services.langgraph.agency.project_os.projection import (
     build_zip,
     file_name,
     folder_for,
+    import_notes,
     is_media,
     package_manifest,
     status_page,
@@ -124,7 +125,8 @@ def _describe(head: dict, *, approval: Optional[dict], rights: list, upstream: l
         version=int(head["version"]), version_ref=f"{head['artifact_id']}:v{head['version']}", folder=folder,
         path=f"{folder}/{file_name(key, mime)}", mime_type=mime, content_hash=head.get("content_hash"), dependency_refs=upstream,
         provenance_ref=v2.get("provenance_ref"), validation=_validation_fact(head), disk_state="NOT_WRITTEN",
-        approval_id=approval["approval_id"] if approval else None, deliverable=not blocked, blocked_by=blocked, **facts)
+        approval_id=approval["approval_id"] if approval else None, deliverable=not blocked, blocked_by=blocked,
+        import_notes=import_notes(head), **facts)
 
 
 def _described(project_id: str) -> list[tuple[dict, WorkspaceArtifact]]:

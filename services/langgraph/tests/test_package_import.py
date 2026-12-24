@@ -408,3 +408,52 @@ def test_a_package_carries_its_licences_and_restore_steps(source):
     assert manifest["schema"] == "amc-delivery-package/v2" and any("SHA-256" in step for step in manifest["restore"])
     claim = manifest["files"][0]["rights_claims"][0]
     assert claim["license"] == "CC-BY-4.0" and claim["attribution"] == "A. Maker" and claim["status"] == "active"
+
+
+# --------------------------------------------------------------------------- the person who approves it
+
+
+def _ask(project: str, artifact_id: str) -> str:
+    """Ask for approval the way the file list does, and return what the approver is shown."""
+    r = client.post(f"/foundry/projects/{project}/artifacts/{artifact_id}/approval", json={"mission_id": "ws-v1-test"}, headers=headers())
+    assert r.status_code in (200, 201), r.text
+    asked = r.json()["approval"]["approval_id"]
+    return next(a["reason"] for a in client.get("/approvals").json() if a["approval_id"] == asked)
+
+
+def test_the_approver_is_told_what_the_sender_knew(source):
+    logo = _store(source["project"], "logo-mark")
+    _approve(source, logo, decision="reject")
+    target = new_project("Told Co")["project_id"]
+    created = _import(target, _export(source["project"]))["created"][0]
+    reason = _ask(target, created)
+    assert "a reviewer rejected it in the sender’s project" in reason, "the approver is not told what the sender knew"
+    assert "brought in from another project" in reason and "Generated" not in reason
+
+
+def test_the_warning_stays_in_the_file_list_after_an_edit(source):
+    genome = _store(source["project"], "genome", b"{}", mime="application/json", type_="brand_core", subtype="creative_genome")
+    _approve(source, genome, decision="reject")
+    target = new_project("Kept Co")["project_id"]
+    created = _import(target, _export(source["project"]))["created"][0]
+    assert _files(target)[0].get("import_notes") == ["SENDER_REJECTED"], "the file list hides what the sender knew"
+    r = client.post(f"/projects/{target}/artifacts/{created}/revisions", json={"expected_version": 1, "content_text": '{"mine": 1}'})
+    assert r.status_code == 200, r.text
+    assert (_files(target)[0]["version"], _files(target)[0]["import_notes"]) == (2, ["SENDER_REJECTED"])
+
+
+def test_work_made_here_carries_no_package_warning(source):
+    logo = _store(source["project"], "logo-mark", v2={"source_refs": ["package-note:SENDER_REJECTED"]})
+    assert _files(source["project"])[0]["import_notes"] == []
+    assert _ask(source["project"], logo["artifact_id"]).startswith("Generated creative artifact")
+
+
+def test_the_app_and_the_approval_say_a_warning_in_the_same_words():
+    from pathlib import Path
+
+    from services.langgraph.agency.project_os.package_import import NOTE_TEXT
+
+    screen = (Path(__file__).resolve().parents[3] / "apps/web/components/mission-control/PackageImport.tsx").read_text(encoding="utf-8")
+    block = screen.split("NOTE_TEXT: Record<string, string> = {")[1].split("};")[0]
+    shown = dict(line.strip().rstrip(",").split(": ", 1) for line in block.strip().splitlines())
+    assert shown == {code: f"'{text}'" for code, text in NOTE_TEXT.items()}

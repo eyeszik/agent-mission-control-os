@@ -584,7 +584,7 @@
     },
     {
       "path": "services/langgraph/agency/foundry/studio.py",
-      "git_blob_sha": "20cf6e2dfc196437ea7a447320dc3be49aedcd37"
+      "git_blob_sha": "358e7713a6f543dbe27bde914ad482546a24b899"
     },
     {
       "path": "services/langgraph/agency/full_service.py",
@@ -1660,11 +1660,11 @@
     },
     {
       "path": "services/langgraph/agency/project_os/projection.py",
-      "git_blob_sha": "61d3a24f29f8ea97a0cf568ef489a8d8cd0b9c0a"
+      "git_blob_sha": "41fecfedb84d03d802927f3db7c822172501b983"
     },
     {
       "path": "services/langgraph/persistence/workspace_projection.py",
-      "git_blob_sha": "33f69c1508f21bc568d2a3aa717c8f41acbc6d9b"
+      "git_blob_sha": "49498f6db7c17ccd6bcdf8b3f1d368ed5fe67910"
     },
     {
       "path": "services/langgraph/agency/ucpo/application.py",
@@ -1728,11 +1728,11 @@
     },
     {
       "path": "services/langgraph/agency/project_os/package_import.py",
-      "git_blob_sha": "f9b749a3ece8a746b21a5966906f0033de0dec05"
+      "git_blob_sha": "15e868570a3fc20a02c59f9e91c9bd01fbffe31a"
     },
     {
       "path": "services/langgraph/persistence/package_import.py",
-      "git_blob_sha": "ed4666fee17cb238f8cae0d4f1c806a65097803b"
+      "git_blob_sha": "2d28f4396e57b7ef02f95ecf6d05269a47d9090e"
     }
   ]
 }

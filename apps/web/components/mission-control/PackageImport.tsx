@@ -27,7 +27,8 @@ const ACTION_TEXT: Record<PackageFile['action'], string> = {
   ALREADY_HERE: 'already in this project',
   KEEP_LOCAL: 'brought in before and changed here since; your version stays',
 };
-const NOTE_TEXT: Record<string, string> = {
+/** What counts against a file from a package. The approval request says it in the same words (`package_import.NOTE_TEXT`). */
+export const NOTE_TEXT: Record<string, string> = {
   OTHER_VERSION_HERE: 'another version of it is already here and stays',
   TYPE_MISMATCH: 'its content does not look like the type it states',
   UPSTREAM_CHANGED_HERE: 'it was made from an older version of a file you changed here',

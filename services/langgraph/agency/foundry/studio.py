@@ -478,6 +478,15 @@ def create_variant(principal: Principal, project_id: str, *, adapter: StorageAda
     return {"status": "CREATED", "candidate": cand.model_dump(mode="json"), "artifact": entry}
 
 
+def _approval_reason(head: dict) -> str:
+    from services.langgraph.agency.project_os.package_import import approval_reason
+    from services.langgraph.agency.project_os.projection import IMPORTED, import_notes
+
+    if str(head.get("subtype") or "").startswith(IMPORTED):
+        return approval_reason(import_notes(head))
+    return "Generated creative artifact requires human visual, brand and accessibility review"
+
+
 def request_approval(principal: Principal, project_id: str, artifact_id: str, *, adapter: StorageAdapter,
                      mission_id: str) -> dict:
     """Bind an approval to the exact verified bytes of the current head (reuses the shared release module)."""
@@ -495,7 +504,7 @@ def request_approval(principal: Principal, project_id: str, artifact_id: str, *,
                                   contract_hash=canonical_hash({"artifact": artifact_id, "policy": APPROVAL_POLICY}),
                                   artifact_id=artifact_id, version=int(head["version"]), content_hash=sha,
                                   run_pipeline=RUN_PIPELINE, policy_version=APPROVAL_POLICY, subject_type="CREATIVE_ARTIFACT",
-                                  reason="Generated creative artifact requires human visual, brand and accessibility review",
+                                  reason=_approval_reason(head),
                                   metadata={"foundry_version": FOUNDRY_VERSION})
 
 

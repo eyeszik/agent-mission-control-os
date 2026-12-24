@@ -1115,7 +1115,8 @@ export const WorkspaceArtifactSchema = z
     rights: z.string(),
     disk_state: z.enum(['NOT_WRITTEN', 'CURRENT', 'OUT_OF_DATE', 'EDITED', 'UNSAFE_PATH']),
     deliverable: z.boolean(),
-    blocked_by: Strings
+    blocked_by: Strings,
+    import_notes: Strings
   })
   .strict();
 export const MaterializeReportSchema = z
