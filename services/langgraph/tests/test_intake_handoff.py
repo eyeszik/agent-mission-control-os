@@ -163,11 +163,35 @@ def test_the_brief_resumes_with_the_projects_current_state(world):
 def test_saving_again_reuses_and_changed_details_make_a_new_version(world):
     first = _save(world["owner"])
     assert _save(world["owner"])["version"] == 1
-    changed = _save(world["owner"], business_name="Halden & Fen (fictional)")
+    changed = _save_after(world["owner"], 1, business_name="Halden & Fen (fictional)").json()["brief"]
     assert changed["brief_id"] == first["brief_id"] and changed["version"] == 2
     assert len(_briefs(world["owner"])) == 1
     _save(world["owner"], "Plan a spring campaign")
     assert {b["handoff"]["family"] for b in _briefs(world["owner"])} == {"WEBSITE", "CAMPAIGN"}
+
+
+def _save_after(project: str, seen: int | None, **details):
+    """Save details that were filled in after seeing version ``seen`` of the brief (None: no saved brief was seen)."""
+    body = {"brief": SITE_BRIEF, "details": details, **({} if seen is None else {"expected_version": seen})}
+    return client.post(f"/agency-os/projects/{project}/briefs", headers=headers(), json=body)
+
+
+def test_details_saved_by_someone_else_are_never_replaced_unseen(world):
+    _save(world["owner"], business_name="Halden & Fen (fictional)")
+    unseen = _save_after(world["owner"], None, description="Mine")
+    assert unseen.status_code == 409, f"SAVED_OVER_OTHER_DETAILS {unseen.text}"
+    assert _save_after(world["owner"], 1, business_name="Halden & Fen (fictional)", description="Pottery").status_code == 201
+    late = _save_after(world["owner"], 1, description="Mine")
+    assert late.status_code == 409 and "version 2" in late.text
+    [held] = _briefs(world["owner"])
+    assert held["version"] == 2 and held["handoff"]["brief"]["description"] == "Pottery"
+
+
+def test_a_brief_whose_stored_file_is_unreadable_can_be_saved_again(world):
+    _corrupt(_save(world["owner"]))
+    assert _briefs(world["owner"])[0]["status"] == "UNREADABLE"
+    assert _save(world["owner"], business_name="Halden & Fen (fictional)")["version"] == 2
+    assert _briefs(world["owner"])[0]["status"] == "SAVED"
 
 
 def test_a_repeated_click_replays_and_a_changed_body_is_refused(world):
@@ -219,14 +243,17 @@ def test_naming_another_project_stops_before_anything_is_written(world):
     assert _briefs(world["owner"]) == [] and _briefs(world["other"]) == []
 
 
-def test_a_stored_brief_that_was_altered_is_not_shown_as_the_brief(world):
+def _corrupt(saved: dict) -> None:
     from services.langgraph.api.routes._project_common import storage_adapter
     from services.langgraph.persistence.agency_kernel import get_artifact
 
-    saved = _save(world["owner"])
     head = get_artifact(saved["artifact_id"])
     path = next(p for p in storage_adapter().export_root.rglob("*") if p.is_file() and p.name.startswith(head["content_hash"][:16]))
     path.chmod(0o600)
     path.write_bytes(b"{}")
+
+
+def test_a_stored_brief_that_was_altered_is_not_shown_as_the_brief(world):
+    _corrupt(_save(world["owner"]))
     [row] = _briefs(world["owner"])
     assert row["status"] == "UNREADABLE" and row["handoff"] is None

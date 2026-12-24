@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 // A website brief on /agency → Missions against the real local stack: it is recognised as a website
 // (not as the logo it mentions), saved to the project, still there after a reload with its details,
@@ -60,7 +60,7 @@ test('A website brief is saved, resumed after a reload and handed to its owner',
   await expect(saved.getByText(/^AGM-10: \d+ task\(s\) marked required$/)).toBeVisible({ timeout: 20_000 });
   await expect(confirm).toHaveCount(0);
 
-  await saved.getByRole('button', { name: 'Edit brief' }).click();
+  await saved.getByRole('button', { name: 'Edit details' }).click();
   await expect(builder.getByLabel('Brief', { exact: true })).toHaveValue(BRIEF);
   await builder.getByRole('button', { name: 'Preview plan' }).click();
   await expect(builder.getByLabel('Business name')).toHaveValue('Halden & Fen (fictional)');
@@ -75,4 +75,77 @@ test('A website brief is saved, resumed after a reload and handed to its owner',
   await saved.getByRole('button', { name: 'Open Website Production' }).click();
   await expect(page.getByRole('heading', { name: 'Site from an approved brand' })).toBeVisible({ timeout: 15_000 });
   expect(errors).toEqual([]);
+});
+
+// Each of these uses its own wording, because a brief is stored once per wording.
+async function openBuilder(page: Page) {
+  await page.goto('/agency');
+  await page.getByLabel('Project', { exact: true }).selectOption(PROJECT);
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Missions', exact: true }).click();
+  return page.getByRole('region', { name: 'Mission builder' });
+}
+
+async function previewBrief(page: Page, text: string) {
+  const builder = await openBuilder(page);
+  await builder.getByLabel('Brief', { exact: true }).fill(text);
+  await builder.getByRole('button', { name: 'Preview plan' }).click();
+  await expect(builder.getByLabel('Business name')).toBeVisible({ timeout: 15_000 });
+  return builder;
+}
+
+test('Typed details survive a reload', async ({ page }) => {
+  const text = 'Build a website for the reload check (fictional).';
+  let builder = await previewBrief(page, text);
+  await builder.getByLabel('Business name').fill('Typed before the reload');
+  await page.waitForTimeout(1500); // longer than the autosave delay
+  await openBuilder(page);
+  builder = page.getByRole('region', { name: 'Mission builder' });
+  await expect(builder.getByLabel('Brief', { exact: true })).toHaveValue(text);
+  await builder.getByRole('button', { name: 'Preview plan' }).click();
+  await expect(builder.getByLabel('Business name'), 'details typed before the reload').toHaveValue('Typed before the reload');
+});
+
+test('Editing a saved brief does not throw away unsaved typing', async ({ page, request }) => {
+  const kept = await request.post(`${API}/agency-os/projects/${PROJECT}/briefs`, {
+    headers: { 'Idempotency-Key': `briefs-e2e-edit-${Date.now()}` }, data: { brief: 'Build a website for the edit check (fictional).' },
+  });
+  expect(kept.ok()).toBe(true);
+  const builder = await openBuilder(page);
+  const box = builder.getByLabel('Brief', { exact: true });
+  await box.fill('A long brief nobody has saved yet');
+  await page.getByRole('region', { name: 'Saved briefs' }).getByRole('button', { name: /^Edit (brief|details)$/ }).first().click();
+  await expect(box).not.toHaveValue('A long brief nobody has saved yet');
+  await expect(builder.getByRole('button', { name: 'Put back what I was writing' }), 'a way back to the unsaved brief').toBeVisible();
+  await builder.getByRole('button', { name: 'Put back what I was writing' }).click();
+  await expect(box).toHaveValue('A long brief nobody has saved yet');
+  await page.getByRole('region', { name: 'Saved briefs' }).getByRole('button', { name: 'Edit details' }).first().click();
+  await expect(box, 'the same brief can be edited again').not.toHaveValue('A long brief nobody has saved yet');
+});
+
+test('Details another person saved are not replaced, and the way on is shown', async ({ page, request }) => {
+  const text = `Build a website for the conflict check ${Date.now()} (fictional).`;
+  const builder = await previewBrief(page, text);
+  await builder.getByLabel('Business name').fill('Mine');
+  const theirs = await request.post(`${API}/agency-os/projects/${PROJECT}/briefs`, {
+    headers: { 'Idempotency-Key': `briefs-e2e-conflict-${Date.now()}` }, data: { brief: text, details: { business_name: 'Theirs' } },
+  });
+  expect(theirs.ok()).toBe(true);
+  await builder.getByRole('button', { name: 'Save to project' }).click();
+  await expect(builder.getByRole('alert').filter({ hasText: 'saved with other details' }), 'the save is refused').toBeVisible({ timeout: 15_000 });
+  await expect(builder.getByLabel('Business name')).toHaveValue('Mine');
+  await page.getByRole('region', { name: 'Saved briefs' }).getByRole('listitem').filter({ hasText: text }).first().getByRole('button', { name: 'Edit details' }).click();
+  await builder.getByRole('button', { name: 'Preview plan' }).click();
+  await expect(builder.getByLabel('Business name')).toHaveValue('Theirs');
+  await builder.getByLabel('Business name').fill('Agreed');
+  await builder.getByRole('button', { name: 'Save to project' }).click();
+  await expect(builder.getByText('Brief saved to the project (version 2)')).toBeVisible({ timeout: 15_000 });
+});
+
+test('What is typed is not listed as missing, and a refused web address says why', async ({ page }) => {
+  const builder = await previewBrief(page, 'Build a website for the wording check (fictional).');
+  await builder.getByLabel('Business name').fill('Halden & Fen (fictional)');
+  await expect(builder.getByText('Not stated: business name'), 'a name that has been typed').toHaveCount(0);
+  await builder.getByLabel('Current web address').fill('halden.example');
+  await builder.getByRole('button', { name: 'Save to project' }).click();
+  await expect(builder.getByRole('alert')).toContainText('must be a plain http(s) address');
 });

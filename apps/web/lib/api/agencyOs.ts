@@ -118,8 +118,8 @@ export const archiveClient = (clientId: string) => apiFetch(`/agency-os/clients/
 /** Facts the person states beside the brief; nothing is guessed from the text. */
 export interface BriefDetails { business_name?: string; url?: string; description?: string; objectives?: string[]; constraints?: string[] }
 
-export const saveBrief = (projectId: string, brief: string, details: BriefDetails, idempotencyKey: string): Promise<SavedBrief> =>
-  apiFetch(`/agency-os/projects/${enc(projectId)}/briefs`, post({ brief, details }, idempotencyKey), wrap('brief', SavedBriefSchema));
+export const saveBrief = (projectId: string, brief: string, details: BriefDetails, expectedVersion: number, idempotencyKey: string): Promise<SavedBrief> =>
+  apiFetch(`/agency-os/projects/${enc(projectId)}/briefs`, post({ brief, details, expected_version: expectedVersion }, idempotencyKey), wrap('brief', SavedBriefSchema));
 export const listBriefs = (projectId: string): Promise<SavedBrief[]> =>
   apiFetch(`/agency-os/projects/${enc(projectId)}/briefs`, { method: 'GET' }, wrap('briefs', list(SavedBriefSchema)));
 export const previewMission = (brief: string, projectId: string, details: BriefDetails = {}): Promise<MissionPreview> =>

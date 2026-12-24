@@ -334,6 +334,7 @@ nowhere to go.
 | Normalized brief, sources, questions, open points | `agency_os/briefs.py` | One Project OS artifact, versioned per request text; facts that were not stated are listed, not guessed | `…opens_real_project_work` | VERIFIED locally |
 | Resumes through native state | `GET /agency-os/projects/{id}/briefs` | Stored bytes are re-read and shown beside live brand, research and framework state; changed bytes are `UNREADABLE` | `…resumes_with_the_projects_current_state` | VERIFIED locally |
 | Applicability | Operating Framework (unchanged) | Proposed per module. A person starts the plan and confirms; decided tasks are left alone | `…proposed_never_decided`, `e2e/saved-briefs.spec.ts` | VERIFIED locally |
+| Saved details are never replaced unseen | `briefs.py`, `BriefSave.expected_version` | A save based on another version is refused (409) and says how to continue. Typed details are kept in the browser draft | `…never_replaced_unseen`, `e2e/saved-briefs.spec.ts` | VERIFIED locally |
 | Nothing is granted by a brief | `intake/runner.py`, `briefs.py` | No approval, no generation, no request to the stated address. Publish and spend wording is listed as not authorized | `…never_authority` | VERIFIED locally |
 | The operator can use it | `MissionsView.tsx`, `BriefHandoff.tsx` | Details form, save, saved briefs, link to the owner's screen | `brief-handoff.test.tsx`, `e2e/saved-briefs.spec.ts` | VERIFIED locally |
 

@@ -4,12 +4,14 @@ import { MissionPreviewSchema, SavedBriefSchema } from '@amc/shared';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FrameworkProposal, HandoffSummary } from '../components/agency/views/BriefHandoff';
-import { detailsFrom, formFrom, savedFor } from '../lib/agency/brief';
+import { detailsFrom, draftFrom, formFrom, savedFor, sameWork } from '../lib/agency/brief';
 import { saveBrief } from '../lib/api/agencyOs';
 
 const recorded = JSON.parse(readFileSync(join(__dirname, '../../../packages/shared/tests/fixtures/ace12.json'), 'utf-8'));
 const preview = MissionPreviewSchema.parse(recorded.brief_preview);
 const saved = SavedBriefSchema.parse(recorded.saved_brief);
+
+const detailsFormEmpty = { business_name: '', url: '', description: '', objectives: '', constraints: '' };
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -41,13 +43,24 @@ describe('a brief handed to the part of the agency that produces it', () => {
     expect(savedFor([saved], 'Another brief')).toBeNull();
   });
 
+  it('keeps typed details in the draft, and reads drafts written before details were kept', () => {
+    const draft = { text: 'Build a website', savedAt: 5, form: formFrom(saved), base: { request: 'Build a website', version: 2 } };
+    expect(draftFrom(JSON.stringify(draft))).toEqual(draft);
+    expect(draftFrom('{"text":"Old","savedAt":1}')).toEqual({ text: 'Old', savedAt: 1, form: detailsFormEmpty, base: null });
+    expect(draftFrom('{')).toBeNull();
+    expect(draftFrom(null)).toBeNull();
+    expect(sameWork(draft, { text: draft.text, form: { ...draft.form } })).toBe(true);
+    expect(sameWork(draft, { ...draft, form: { ...draft.form, url: 'https://example.com/' } })).toBe(false);
+  });
+
   it('saves to the project route with the caller\'s key, so a repeated click is safe', async () => {
     const sent: { url: string; init: RequestInit }[] = [];
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       sent.push({ url: String(url), init });
       return new Response(JSON.stringify({ brief: recorded.saved_brief }), { status: 201, headers: { 'Content-Type': 'application/json' } });
     });
-    await saveBrief('p1', 'Build a website', {}, 'key-1');
+    await saveBrief('p1', 'Build a website', {}, 3, 'key-1');
+    expect(JSON.parse(String(sent[0].init.body)).expected_version).toBe(3);
     expect(sent[0].url).toMatch(/\/agency-os\/projects\/p1\/briefs$/);
     expect(new Headers(sent[0].init.headers).get('Idempotency-Key')).toBe('key-1');
   });

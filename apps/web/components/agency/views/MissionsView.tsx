@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from 'react';
-import type { ActionPreview, CatalogEntry, MissionPreview, MissionSummary, SavedBrief } from '@amc/shared';
+import type { ActionPreview, CatalogEntry, Handoff, MissionPreview, MissionSummary, SavedBrief } from '@amc/shared';
 import {
   getCatalog, getRecovery, launchMission, listActions, listBriefs, listMissions, newKey, previewAction, previewMission, proposeAction,
   reconcileAction, retryAction, saveBrief,
 } from '../../../lib/api/agencyOs';
-import { EMPTY_FORM, detailsFrom, formFrom, savedFor, type BriefForm } from '../../../lib/agency/brief';
+import { EMPTY_FORM, detailsFrom, draftFrom, formFrom, isBlank, sameWork, savedFor, type BriefBase, type BriefDraft, type BriefForm } from '../../../lib/agency/brief';
 import { RISK_LABELS, formatMinor, labelOf, riskTone } from '../../../lib/agency/status';
 import { useAgencyStore } from '../../../lib/stores/agencyStore';
 import { Badge, Button, Card, Empty, ErrorNote, Field, Hash, KeyValue, RunnerOutput, Skeleton, inputClass, useLoad, useRunner } from '../ui';
@@ -14,57 +14,73 @@ import { BriefDetailsForm, HandoffSummary, SavedBriefs } from './BriefHandoff';
 
 const DRAFT_KEY = (projectId: string) => `amc.agency.brief.${projectId}`;
 
-interface Draft { text: string; savedAt: number }
-
-function readDraft(projectId: string): Draft | null {
+function readDraft(projectId: string): BriefDraft | null {
   try {
-    const raw = window.localStorage.getItem(DRAFT_KEY(projectId));
-    return raw ? (JSON.parse(raw) as Draft) : null;
+    return draftFrom(window.localStorage.getItem(DRAFT_KEY(projectId)));
   } catch {
     return null;
   }
 }
 
-function MissionBuilder({ projectId, saved, editing, onSaved }: {
-  projectId: string; saved: SavedBrief[] | null; editing: SavedBrief | null; onSaved: () => void;
+/** Only what the preview knows better than the form beside it: the form itself shows which details are blank. */
+const openPoints = (handoff: Handoff): Handoff => ({ ...handoff, unresolved: handoff.unresolved.filter((u) => !u.startsWith('Not stated: ')) });
+
+function MissionBuilder({ projectId, editing, onSaved }: {
+  projectId: string; editing: SavedBrief | null; onSaved: () => void;
 }) {
   const refresh = useAgencyStore((s) => s.refresh);
   const [brief, setBrief] = useState('');
   const [loadedAt, setLoadedAt] = useState(0);
-  const [conflict, setConflict] = useState<Draft | null>(null);
+  const [conflict, setConflict] = useState<BriefDraft | null>(null);
+  const [setAside, setSetAside] = useState<BriefDraft | null>(null);
+  const [base, setBase] = useState<BriefBase | null>(null);
   const [preview, setPreview] = useState<MissionPreview | null>(null);
   const [result, setResult] = useState<MissionSummary | null>(null);
   const [form, setForm] = useState<BriefForm>(EMPTY_FORM);
   const runner = useRunner();
 
-  useEffect(() => {
-    const d = readDraft(projectId);
-    setBrief(d?.text ?? '');
-    setLoadedAt(d?.savedAt ?? 0);
+  const show = (work: Omit<BriefDraft, 'savedAt'>) => {
+    setBrief(work.text);
+    setForm(work.form);
+    setBase(work.base);
     setPreview(null);
     setResult(null);
+  };
+
+  useEffect(() => {
+    const d = readDraft(projectId);
+    show(d ?? { text: '', form: EMPTY_FORM, base: null });
+    setLoadedAt(d?.savedAt ?? 0);
   }, [projectId]);
 
   useEffect(() => {
     if (!editing?.request) return;
-    setBrief(editing.request);
-    setForm(formFrom(editing));
-    setPreview(null);
-    setResult(null);
+    const next = { text: editing.request, form: formFrom(editing), base: { request: editing.request, version: editing.version } };
+    const current = { text: brief, form, base, savedAt: 0 };
+    const nothingTyped = (!brief.trim() || brief === next.text) && isBlank(form);
+    setSetAside(nothingTyped || sameWork(current, next) ? null : current);
+    show(next);
     document.getElementById('brief')?.focus();
+    // Runs when a saved brief is chosen, not while typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing]);
 
   const showPreview = async (): Promise<string> => {
-    const earlier = savedFor(saved ?? [], brief);
-    const kept = earlier && form === EMPTY_FORM ? formFrom(earlier) : form;
-    const p = await previewMission(brief, projectId, detailsFrom(kept));
-    setForm(kept); setPreview(p); setResult(null);
+    const p = await previewMission(brief, projectId, detailsFrom(form));
+    // Start from details already saved for this wording, unless some have been typed here.
+    const earlier = p.handoff && isBlank(form) && base?.request !== brief ? savedFor(await listBriefs(projectId), brief) : null;
+    if (earlier) { setForm(formFrom(earlier)); setBase({ request: brief, version: earlier.version }); }
+    setPreview(p); setResult(null);
     return `Plan: ${labelOf(p.outcome)}`;
   };
   const save = async (): Promise<string> => {
-    const made = await saveBrief(projectId, brief, detailsFrom(form), newKey());
-    setPreview(null); setForm(EMPTY_FORM); onSaved();
-    return `Brief saved to the project (version ${made.version})`;
+    try {
+      const made = await saveBrief(projectId, brief, detailsFrom(form), base?.request === brief ? base.version : 0, newKey());
+      setPreview(null); setForm(EMPTY_FORM); setBase(null);
+      return `Brief saved to the project (version ${made.version})`;
+    } finally {
+      onSaved(); // also after a refusal: the list then shows what is saved now
+    }
   };
 
   // Autosave with conflict detection: a draft saved elsewhere (another tab) after
@@ -72,15 +88,15 @@ function MissionBuilder({ projectId, saved, editing, onSaved }: {
   useEffect(() => {
     const t = setTimeout(() => {
       const stored = readDraft(projectId);
-      if (stored && stored.savedAt > loadedAt && stored.text !== brief) { setConflict(stored); return; }
+      if (stored && stored.savedAt > loadedAt && !sameWork(stored, { text: brief, form })) { setConflict(stored); return; }
       try {
         const savedAt = Date.now();
-        window.localStorage.setItem(DRAFT_KEY(projectId), JSON.stringify({ text: brief, savedAt }));
+        window.localStorage.setItem(DRAFT_KEY(projectId), JSON.stringify({ text: brief, savedAt, form, base } satisfies BriefDraft));
         setLoadedAt(savedAt);
       } catch { /* storage unavailable: the draft lives in this tab only */ }
     }, 600);
     return () => clearTimeout(t);
-  }, [brief, projectId, loadedAt]);
+  }, [brief, form, base, projectId, loadedAt]);
 
   const canLaunch = preview?.outcome === 'READY_TO_LAUNCH' && !runner.busy;
   return (
@@ -88,16 +104,24 @@ function MissionBuilder({ projectId, saved, editing, onSaved }: {
       {conflict && (
         <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-status-warning p-3 text-sm text-status-warning">
           A newer draft was saved in another tab.
-          <Button onClick={() => { setBrief(conflict.text); setLoadedAt(conflict.savedAt); setConflict(null); }}>Use that draft</Button>
+          <Button onClick={() => { show(conflict); setLoadedAt(conflict.savedAt); setConflict(null); }}>Use that draft</Button>
           <Button variant="ghost" onClick={() => { setLoadedAt(conflict.savedAt); setConflict(null); }}>Keep mine</Button>
         </div>
       )}
+      {setAside && (
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border border-line-strong p-3 text-sm text-fg-strong">
+          You are editing a saved brief. What you were writing before is set aside.
+          <Button onClick={() => { show(setAside); setSetAside(null); }}>Put back what I was writing</Button>
+          <Button variant="ghost" onClick={() => setSetAside(null)}>Discard it</Button>
+        </div>
+      )}
+      {base && base.request !== brief && <p className="text-sm text-fg">New wording is saved as a new brief. The earlier one stays.</p>}
       <Field label="Brief" htmlFor="brief" hint="For example: “Create an SVG logo mark for the spring collection.” Drafts autosave in this browser.">
         <textarea id="brief" rows={4} maxLength={4000} value={brief} onChange={(e) => { setBrief(e.target.value); setPreview(null); }} className={inputClass} />
       </Field>
       {preview?.handoff && <BriefDetailsForm form={form} onChange={setForm} />}
       <div className="flex flex-wrap gap-2">
-        <Button disabled={runner.busy || !saved || brief.trim().length < 3} onClick={() => runner.run('Preview plan', showPreview)}>Preview plan</Button>
+        <Button disabled={runner.busy || brief.trim().length < 3} onClick={() => runner.run('Preview plan', showPreview)}>Preview plan</Button>
         {preview?.handoff ? (
           <Button variant="primary" disabled={runner.busy} onClick={() => runner.run('Save brief', save)}>Save to project</Button>
         ) : <Button variant="primary" disabled={!canLaunch} onClick={() => runner.run('Launch', async () => {
@@ -115,7 +139,7 @@ function MissionBuilder({ projectId, saved, editing, onSaved }: {
           {preview.also_requested.length > 0 && !preview.handoff && (
             <p className="text-sm text-fg-strong">This brief also asks for: {preview.also_requested.map((a) => a.replace('_', ' ').toLowerCase()).join(', ')}. That needs its own brief.</p>
           )}
-          {preview.handoff && <HandoffSummary handoff={preview.handoff} />}
+          {preview.handoff && <HandoffSummary handoff={openPoints(preview.handoff)} />}
           <KeyValue items={[
             ['Deliverable', String(preview.handoff?.title ?? (preview.intent.deliverable as string | null) ?? 'Not recognised')],
             ['Cost', `${formatMinor(preview.cost.amount_minor, preview.cost.currency)} — ${preview.cost.basis}`],
@@ -304,7 +328,7 @@ function ProjectMissions({ projectId }: { projectId: string }) {
   return (
     <div className="grid gap-6 2xl:grid-cols-2">
       <div className="flex flex-col gap-6">
-        <MissionBuilder projectId={projectId} saved={briefs.data ?? (briefs.error ? [] : null)} editing={editing} onSaved={briefs.reload} />
+        <MissionBuilder projectId={projectId} editing={editing} onSaved={briefs.reload} />
         <SavedBriefs briefs={briefs.data} error={briefs.error} onReload={briefs.reload} onEdit={(b) => setEditing({ ...b })} />
         <MissionTimeline projectId={projectId} />
       </div>

@@ -960,7 +960,7 @@
     },
     {
       "path": "services/langgraph/api/routes/agency_os.py",
-      "git_blob_sha": "349df6e702e31831f26d4921d41d4ca1950b0eeb"
+      "git_blob_sha": "5790d60e82df841e0d4294ef8fae37b7646c5c46"
     },
     {
       "path": "services/langgraph/api/routes/analytics.py",
@@ -1684,7 +1684,7 @@
     },
     {
       "path": "services/langgraph/agency/agency_os/briefs.py",
-      "git_blob_sha": "9cd40df072f09e4d2bfc6ffb12c4f50bb56c7e74"
+      "git_blob_sha": "ade21fd27470a6298cb012d3c0f78c566a48253f"
     },
     {
       "path": "Dockerfile",
