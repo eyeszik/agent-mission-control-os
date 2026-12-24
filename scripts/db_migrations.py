@@ -153,7 +153,7 @@ def rollback_file(migration: Path) -> Path:
 def apply_all(dsn: str, files: list[Path] | None = None) -> list[str]:
     run_sql(dsn, SHIM.read_text(encoding="utf-8"))
     applied = []
-    for path in files or migration_files():
+    for path in migration_files() if files is None else files:  # an empty list means none, not all
         run_sql(dsn, path.read_text(encoding="utf-8"))
         applied.append(path.name)
     return applied

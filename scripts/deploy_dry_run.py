@@ -7,8 +7,10 @@ PASS / FAIL / NOT_RUN matrix. It deploys nothing and makes no external call.
 
 The production-Postgres ``/ready == 200`` leg runs only when a disposable
 Postgres URL is supplied (``--database-url`` or ``AMC_DRYRUN_POSTGRES_URL``).
-Without one it is reported ``NOT_RUN`` — never PASS — honoring "a skip is not a
-pass". Point it only at a disposable local database, never a real project.
+It must already hold every migration in ``supabase/migrations``: ``/ready`` refuses a
+database whose schema is behind the release. Without a URL the leg is reported
+``NOT_RUN`` — never PASS — honoring "a skip is not a pass". Point it only at a
+disposable local database, never a real project.
 """
 
 from __future__ import annotations
@@ -18,7 +20,10 @@ import os
 import sys
 from contextlib import contextmanager
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Iterator, Literal
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # runnable without PYTHONPATH
 
 Status = Literal["PASS", "FAIL", "NOT_RUN"]
 

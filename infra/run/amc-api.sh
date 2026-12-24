@@ -7,6 +7,7 @@ if [[ ! -x "$python_bin" ]]; then
   python_bin="$(command -v python3)"
 fi
 : "${PORT:=8000}"
+: "${AMC_API_HOST:=127.0.0.1}"
 export AMC_ENV="${AMC_ENV:-local}"
 export AMC_AUTH_MODE="${AMC_AUTH_MODE:-local}"
 export AMC_DATABASE_BACKEND="${AMC_DATABASE_BACKEND:-sqlite}"
@@ -19,6 +20,13 @@ export AMC_EXPORT_ROOT="${AMC_EXPORT_ROOT:-$project_root/amc_artifacts}"
 export AMC_CORS_ALLOWED_ORIGINS="${AMC_CORS_ALLOWED_ORIGINS:-http://127.0.0.1:3200,http://localhost:3200}"
 export AMC_PUBLICATION_MODE="${AMC_PUBLICATION_MODE:-disabled}"
 export AMC_PAID_MEDIA_MODE="${AMC_PAID_MEDIA_MODE:-disabled}"
+# Only bearer-token authentication may be reachable from other hosts.
+case "$AMC_API_HOST" in
+  127.0.0.1|::1|localhost) ;;
+  *) if [[ "$AMC_AUTH_MODE" != supabase ]]; then
+       echo "AMC_API_HOST=$AMC_API_HOST needs AMC_AUTH_MODE=supabase; other modes listen on loopback only" >&2; exit 1
+     fi ;;
+esac
 cd "$project_root"
 # Optional mutual TLS (ASI07). Set all three AMC_MTLS_* variables, or none. Partial configuration fails closed.
 tls_args=()
@@ -29,6 +37,6 @@ if [[ -n "${AMC_MTLS_CERT_FILE:-}${AMC_MTLS_KEY_FILE:-}${AMC_MTLS_CLIENT_CA_FILE
 fi
 profile="${AMC_OBSCURA_PROFILE:-$project_root/.amc/obscura-runtime.json}"
 if [[ -n "${AMC_OBSCURA_PROFILE:-}" || -f "$profile" ]]; then
-  exec "$python_bin" -m services.langgraph.agency.obscura_runtime launch --profile "$profile" -- -m uvicorn services.langgraph.app.main:app --host 127.0.0.1 --port "$PORT" "${tls_args[@]}"
+  exec "$python_bin" -m services.langgraph.agency.obscura_runtime launch --profile "$profile" -- -m uvicorn services.langgraph.app.main:app --host "$AMC_API_HOST" --port "$PORT" --timeout-graceful-shutdown "${AMC_API_SHUTDOWN_SECONDS:-20}" "${tls_args[@]}"
 fi
-exec "$python_bin" -m uvicorn services.langgraph.app.main:app --host 127.0.0.1 --port "$PORT" "${tls_args[@]}"
+exec "$python_bin" -m uvicorn services.langgraph.app.main:app --host "$AMC_API_HOST" --port "$PORT" --timeout-graceful-shutdown "${AMC_API_SHUTDOWN_SECONDS:-20}" "${tls_args[@]}"

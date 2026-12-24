@@ -997,6 +997,21 @@ jobs:
             test ! -f "/tmp/amc-${service}.pid" || kill "$(cat "/tmp/amc-${service}.pid")" 2>/dev/null || true
           done
 
+  production-image:
+    # Builds the image a launch deploys and starts it against a disposable PostgreSQL 17, the major Supabase runs.
+    name: Production image (build + smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Ubuntu 24.04 restricts unprivileged user namespaces via AppArmor; the page-build sandbox needs them.
+      - name: Allow unprivileged user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Build the production image
+        run: docker build --build-arg AMC_BUILD_COMMIT_SHA="$GITHUB_SHA" -t amc-api:ci .
+      - name: Start it and prove readiness, sign-in, approval, restart and the sandboxed page build
+        run: python3 scripts/container_smoke.py --image amc-api:ci --site-build
+
   dependency-audit:
     name: Dependency audit
     runs-on: ubuntu-latest

@@ -51,6 +51,9 @@ E2E_BASE_URL=http://127.0.0.1:3000 pnpm --filter @amc/web test:e2e  # needs back
 - **E2E local principal.** For e2e, start the backend with the local-principal env from the "Start local stack" step in `.github/workflows/ci.yml` (`AMC_LOCAL_USER_ID`, `AMC_LOCAL_TENANT_ID`, `AMC_LOCAL_PROJECT_IDS`, `AMC_LOCAL_ROLE`). Without it, `POST /projects` returns 503 and the specs fail in `beforeAll`.
 - **Stopping servers.** Kill local servers by explicit PID from `ps -eo pid=,args=` filtered on the exact argv. Never use `pkill -f` or a grep pattern that also appears in your own command line; it kills the shell running it.
 
+- **New migration.** Regenerate what `/ready` expects: `python scripts/schema_expectations.py --dsn <local PostgreSQL>`. `test_first_launch.py` fails until you do.
+- **Production image.** `docker build -t amc-api:smoke . && python scripts/container_smoke.py --image amc-api:smoke [--site-build]` runs the real API + worker image against a throwaway PostgreSQL 17 (`docs/production-activation.md` §1). `.dockerignore` denies by default: allow any new top-level path the runtime reads.
+
 ### Lint / typecheck / build
 
 ```bash
@@ -78,7 +81,7 @@ python scripts/verify_guidance_registry.py
 
 ### Critical-file integrity manifest
 
-`manifest.json` (schema `amc-integrity/v2`) pins git-blob SHAs for the security/authorization-boundary files (count them in `manifest.json`; 391 as of the AMCOS v14 remediation (F-001 added the distributed-security migration and module)) (auth, config, persistence, the N1–N4 kernel modules, CI workflow, verifier scripts themselves, etc.). Editing any tracked file drifts its hash and fails `verify_manifest.py`. Regenerate deliberately, never by copying a printed hash by hand:
+`manifest.json` (schema `amc-integrity/v2`) pins git-blob SHAs for the security/authorization-boundary files (count them in `manifest.json`; 431 as of the first-launch work) (auth, config, persistence, the N1–N4 kernel modules, CI workflow, verifier scripts themselves, etc.). Editing any tracked file drifts its hash and fails `verify_manifest.py`. Regenerate deliberately, never by copying a printed hash by hand:
 
 ```python
 import hashlib, json

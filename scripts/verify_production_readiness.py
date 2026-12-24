@@ -21,7 +21,10 @@ def require(path: str, token: str | None = None) -> None:
 def main() -> None:
     require("supabase/migrations/20260820_amc_production_foundation_v1.sql", "amc.tenant_memberships")
     require("supabase/migrations/20260820_amc_production_foundation_v2_fk_indexes.sql", "idx_amc_runs_project_id")
-    require("services/langgraph/vercel.json", "app/main.py")
+    require("Dockerfile", "infra/run/amc-container.sh")
+    require("infra/run/amc-container.sh", "amc-worker.sh")
+    require("services/langgraph/app/main.py", "schema_errors()")
+    require("supabase/bootstrap/first_tenant.sql", "owner and reviewer must be two different people")
     require("apps/web/vercel.json", "nextjs")
     require("services/langgraph/app/config.py", "AMC_AUTH_MODE must be supabase")
     require("services/langgraph/security/auth.py", "X-AMC-Tenant")

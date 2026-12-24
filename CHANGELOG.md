@@ -1,5 +1,11 @@
 # CHANGELOG.md
 
+## Unreleased
+
+- The API deploys as a container image that also runs the worker (`Dockerfile`); its unusable Vercel manifest is removed.
+- `/ready` returns 503 when the PostgreSQL schema is missing a migration of the release.
+- `scripts/first_launch.py` and `supabase/bootstrap/first_tenant.sql` cover the first launch on an empty database.
+
 ## 1.1.0 — Production foundation: durable execution, artifacts, observability (2026-11-04)
 
 ### Added
