@@ -112,6 +112,22 @@ function str(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
+/** FastAPI's request validation issues as one sentence, naming each field ("objectives 3" is the third line). */
+function validationMessage(detail: unknown): string | undefined {
+  if (!Array.isArray(detail)) return undefined;
+  const parts = detail.flatMap((issue: unknown) => {
+    if (typeof issue !== 'object' || issue === null) return [];
+    const { loc, msg } = issue as Record<string, unknown>;
+    const text = str(msg)?.replace(/^Value error, /, '');
+    if (text === undefined) return [];
+    const path = Array.isArray(loc) ? loc : [];
+    const last: unknown = path[path.length - 1];
+    const field = typeof last === 'number' ? `${String(path[path.length - 2])} ${last + 1}` : str(last);
+    return [field === undefined ? text : `${field}: ${text}`];
+  });
+  return parts.length > 0 ? parts.join('; ') : undefined;
+}
+
 /**
  * Build the typed error for an HTTP error response body. Accepts the AMC
  * envelope and FastAPI's plain `{ detail }` / `{ message, code }` bodies.
@@ -119,7 +135,7 @@ function str(value: unknown): string | undefined {
 export function errorFromResponse(status: number, body: unknown, fallbackMessage = 'Request failed'): AMCError {
   const record = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
   const nested = typeof record.error === 'object' && record.error !== null ? (record.error as Record<string, unknown>) : {};
-  const message = str(nested.message) ?? str(record.detail) ?? str(record.message) ?? fallbackMessage;
+  const message = str(nested.message) ?? str(record.detail) ?? validationMessage(record.detail) ?? str(record.message) ?? fallbackMessage;
   const code = str(nested.code) ?? str(record.code);
   const details = typeof nested.details === 'object' && nested.details !== null ? (nested.details as ErrorDetails) : undefined;
   const options = { ...(code === undefined ? {} : { code }), ...(details === undefined ? {} : { details }) };

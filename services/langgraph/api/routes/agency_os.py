@@ -46,6 +46,7 @@ class BriefPreview(Brief):
 class BriefSave(_Body):
     brief: str = Field(min_length=3, max_length=4000)
     details: BriefDetails = Field(default_factory=BriefDetails)
+    expected_version: int = Field(default=0, ge=0)
 
 
 class Revision(_Body):
@@ -156,7 +157,8 @@ def list_missions(project_id: str, principal: Principal = Depends(get_principal)
 def save_brief(project_id: str, body: BriefSave, idempotency_key: str = Header(..., alias="Idempotency-Key"),
                principal: Principal = Depends(get_principal)) -> dict:
     return _idempotent(principal, "brief.save", idempotency_key, {**body.model_dump(), "project_id": project_id},
-                       lambda: {"brief": briefs.save(principal, project_id, brief=body.brief, details=body.details)})
+                       lambda: {"brief": briefs.save(principal, project_id, brief=body.brief, details=body.details,
+                                                    expected_version=body.expected_version)})
 
 
 @router.get("/projects/{project_id}/briefs")

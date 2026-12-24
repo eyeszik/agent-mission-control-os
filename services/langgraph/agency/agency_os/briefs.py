@@ -14,6 +14,7 @@ applicability through ``/agency-framework/plans/{id}/applicability``.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from typing import Any, Optional
 
@@ -28,6 +29,8 @@ SCHEMA = "amc-intake-brief/v1"
 ARTIFACT_TYPE, SUBTYPE = "knowledge_capsule", "intake_brief"
 _SOURCE_TYPES = frozenset({"brand_core", "brand_platform", "positioning_statement", "identity_guidelines", "brand_guidelines_doc"})
 _MAX_REFS = 20
+_CONFLICT = ("this brief was saved with other details ({at}), so yours were not saved. "
+             "Choose Edit details under Saved briefs to start from the saved ones")
 _FIELD_NAMES = {"business_name": "business name", "url": "current web address", "description": "what the business does"}
 
 
@@ -36,9 +39,12 @@ def preview(principal: Principal, project_id: str, intent: CompiledIntent, detai
     return _view(_document(intent, details), _ProjectState(principal, project_id))
 
 
-def save(principal: Principal, project_id: str, *, brief: str, details: BriefDetails) -> dict[str, Any]:
+def save(principal: Principal, project_id: str, *, brief: str, details: BriefDetails, expected_version: int = 0) -> dict[str, Any]:
+    """Store the brief. ``expected_version`` is the saved version the details were based on (0: none was seen)."""
     from services.langgraph.agency.foundry.studio import store
     from services.langgraph.agency.intake.intent import compile_intent
+    from services.langgraph.persistence.actions import ActionConflict
+    from services.langgraph.persistence.agency_kernel import StaleArtifactVersionError
     from services.langgraph.api.routes._project_common import storage_adapter
 
     from .missions import require_active_client
@@ -48,11 +54,15 @@ def save(principal: Principal, project_id: str, *, brief: str, details: BriefDet
     intent = compile_intent(brief)
     _require_handoff(principal, project_id, intent)
     document = _document(intent, details)
-    open_research_questions(tenant_id=principal.tenant_id, project_id=project_id, actor=principal.user_id, intent=intent)
     data = json.dumps(document, indent=2, sort_keys=True).encode()
-    head = store(principal, project_id, f"intake-{_brief_id(document)}.json", data, mime="application/json",
-                 artifact_type=ARTIFACT_TYPE, subtype=SUBTYPE, adapter=storage_adapter(),
-                 v2={"provenance_ref": f"intake:{intent.request_hash}"})
+    name = f"intake-{_brief_id(document)}.json"
+    seen_hash = _require_seen(project_id, name, data, expected_version)
+    open_research_questions(tenant_id=principal.tenant_id, project_id=project_id, actor=principal.user_id, intent=intent)
+    try:
+        head = store(principal, project_id, name, data, mime="application/json", artifact_type=ARTIFACT_TYPE, subtype=SUBTYPE,
+                     adapter=storage_adapter(), expect_head_hash=seen_hash, v2={"provenance_ref": f"intake:{intent.request_hash}"})
+    except StaleArtifactVersionError as exc:  # someone saved between the check and the write
+        raise ActionConflict(_CONFLICT.format(at="just now")) from exc
     return _record(document, head["artifact_id"], head["version"], _ProjectState(principal, project_id))
 
 
@@ -60,6 +70,36 @@ def list_briefs(principal: Principal, project_id: str) -> list[dict[str, Any]]:
     broker.authorize_scope(principal, project_id, write=False)
     state = _ProjectState(principal, project_id)
     return [_read(meta, state) for meta in state.artifacts if meta.subtype == SUBTYPE]
+
+
+def _require_seen(project_id: str, name: str, data: bytes, expected_version: int) -> Optional[str]:
+    """Refuse to replace details the person never saw. Returns the head's hash, so the write can check it again."""
+    from services.langgraph.persistence.actions import ActionConflict
+    from services.langgraph.persistence.agency_kernel import get_artifact
+    from services.langgraph.persistence.projects import project_artifact_id
+
+    head = get_artifact(project_artifact_id(project_id, f"foundry-{name}"))
+    if head is None:
+        return None
+    version, content_hash = int(head["version"]), head["content_hash"]
+    unchanged = content_hash == hashlib.sha256(data).hexdigest()
+    # Unreadable details can't be shown to anyone, so saving again is the only way forward.
+    if version != expected_version and not unchanged and _stored(head["artifact_id"]) is not None:
+        raise ActionConflict(_CONFLICT.format(at=f"version {version}"))
+    return content_hash
+
+
+def _stored(artifact_id: str) -> Optional[tuple[dict[str, Any], int]]:
+    """The stored brief and its version, or None when its bytes are missing or are not the ones recorded."""
+    from services.langgraph.agency.foundry.studio import observe
+    from services.langgraph.agency.project_os.storage import StorageIntegrityError
+    from services.langgraph.api.routes._project_common import storage_adapter
+
+    try:
+        data, head = observe(artifact_id, storage_adapter())
+    except (StorageIntegrityError, FileNotFoundError):
+        return None
+    return json.loads(data), int(head["version"])
 
 
 def _require_handoff(principal: Principal, project_id: str, intent: CompiledIntent) -> None:
@@ -94,17 +134,12 @@ def _brief_id(document: dict[str, Any]) -> str:
 
 
 def _read(meta: Any, state: "_ProjectState") -> dict[str, Any]:
-    from services.langgraph.agency.foundry.studio import observe
-    from services.langgraph.agency.project_os.storage import StorageIntegrityError
-    from services.langgraph.api.routes._project_common import storage_adapter
-
-    try:
-        data, head = observe(meta.artifact_id, storage_adapter())
-    except (StorageIntegrityError, FileNotFoundError):
-        # The stored bytes are missing or are not the ones recorded: say so, never show them as the brief.
+    stored = _stored(meta.artifact_id)
+    if stored is None:
         return {"brief_id": None, "artifact_id": meta.artifact_id, "version": meta.version, "status": "UNREADABLE",
                 "request": None, "also_requested": [], "framework_plan_id": state.plan_id, "handoff": None}
-    return _record(json.loads(data), meta.artifact_id, int(head["version"]), state)
+    document, version = stored
+    return _record(document, meta.artifact_id, version, state)
 
 
 def _record(document: dict[str, Any], artifact_id: str, version: int, state: "_ProjectState") -> dict[str, Any]:

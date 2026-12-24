@@ -57,6 +57,11 @@ describe('@amc/errors', () => {
     const envelope = errorFromResponse(409, { detail: 'x', error: { code: 'STALE', message: 'Stale approval', status: 409 } });
     expect(envelope).toBeInstanceOf(ConflictError);
     expect([envelope.code, envelope.message]).toEqual(['STALE', 'Stale approval']);
+    const invalid = errorFromResponse(422, { detail: [
+      { loc: ['body', 'details', 'url'], msg: 'Value error, url must be a plain address', type: 'value_error' },
+      { loc: ['body', 'objectives', 2], msg: 'Too long', type: 'x' }, 'not an issue'] }, 'Unprocessable');
+    expect(invalid.message).toBe('url: url must be a plain address; objectives 3: Too long');
+    expect(errorFromResponse(422, { detail: [] }, 'Unprocessable').message).toBe('Unprocessable');
     const other = errorFromResponse(503, {}, 'Service Unavailable');
     expect([other.code, other.status, other.message]).toEqual(['UNKNOWN', 503, 'Service Unavailable']);
   });
