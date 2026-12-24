@@ -145,7 +145,10 @@ a new UTF-8 server on `127.0.0.1` with a free port, applies the Supabase stand-i
 order as CI does, and removes it afterwards. It never uses a `DATABASE_URL` from the environment. A migration that
 does not apply is a FAIL. Without installed server programs the check is `NOT_RUN`.
 
-**5. Isolation.** Checks receive no variable that looks like a credential, no `DATABASE_URL`, no
+**5. Size of a part.** Backend tests are split into parts of about 100 seconds of recorded time, and two parts
+run at once. A file without a recorded time gets a part of its own, because it may be slow.
+
+**6. Isolation.** Checks receive no variable that looks like a credential, no `DATABASE_URL`, no
 `AMC_*` setting and no injected git configuration. Each has a new local database and a time limit, and two run
 at once.
 
@@ -203,6 +206,7 @@ The table in `.claude/amcos/engineering.md` decides who may do what. In short:
 | Work is bounded | `MAX_ROUNDS`, `failed_rounds` | `test_the_round_limit_stops_a_fourth_failing_version`, `test_rewriting_the_contract_...` |
 | A change cannot quietly weaken its own checks | `GUARDS`, `is_guard` | `test_a_wide_scope_never_covers_...`, `test_removing_a_test_...` |
 | Interface tests meet the current packages | `collect` | `test_packages_are_built_before_an_interface_control` |
+| One slow file cannot use up the time of others | `balance` | `test_slow_test_files_are_split_...`, `test_a_test_file_nobody_has_timed_...` |
 | Stored work holds on PostgreSQL | `stores_work`, `throwaway_postgres` | `test_code_that_stores_work_...`, `test_postgres_checks_get_...` |
 | No live service or injected command | `safe_env`, `TARGETS` | `test_checks_never_receive_...`, `test_an_unusable_contract_runs_nothing` |
 | One project's data never appears in, or is sent to, another | `useLoad`, `PROJECT_SECTIONS`, `FoundationInputs` | `apps/web/e2e/project-switch.spec.ts`, `tests/use-load.test.tsx` |

@@ -222,6 +222,13 @@ def test_slow_test_files_are_split_by_recorded_time(repo):
     assert ap.balance(repo, ["a", "b", "c"]) == [["a"], ["b"], ["c"], []]
 
 
+def test_a_test_file_nobody_has_timed_is_not_assumed_to_be_quick(repo):
+    put(repo, ".github/test-timings.json", json.dumps({"files": {"a": 10, "b": 10}}))
+    parts = ap.balance(repo, ["a", "b", "new1", "new2", "new3"])
+    assert max(sum(name.startswith("new") for name in part) for part in parts) == 1, "files nobody has timed share one part"
+
+
+
 def test_scripts_and_repository_wide_tests_are_selected(repo):
     put(repo, ap.REPOSITORY_WIDE[0], "def test_scan():\n    pass\n")
     put(repo, "services/langgraph/tests/test_tool.py", "import tool\n")

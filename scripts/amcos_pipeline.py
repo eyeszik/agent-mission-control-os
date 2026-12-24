@@ -222,12 +222,12 @@ def stores_work(root: Path, path: str) -> bool:
 
 
 def balance(root: Path, tests: list[str]) -> list[list[str]]:
-    """Split by recorded duration, slowest first, into parts of about PART_SECONDS each."""
+    """Split by recorded duration, slowest first, into parts of about PART_SECONDS each. An untimed file may be slow."""
     try:
         recorded = json.loads((root / ".github/test-timings.json").read_text())["files"]
     except OSError:
         recorded = {}
-    cost = {name: recorded.get(name, 1.0) for name in tests}
+    cost = {name: recorded.get(name, PART_SECONDS) for name in tests}
     count = max(CONCURRENCY, math.ceil(sum(cost.values()) / PART_SECONDS))
     parts: list[list[str]] = [[] for _ in range(count)]
     for name in sorted(tests, key=lambda n: (-cost[n], n)):
