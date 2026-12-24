@@ -17,11 +17,11 @@ network access and a full resolve, and its error doesn't say which pin to restor
 python scripts/verify_council_constraints.py            # PASS/FAIL, exit 0/1 (2 = cannot decide)
 python scripts/verify_council_constraints.py --json     # machine-readable report
 python scripts/verify_council_constraints.py --apply    # restore known-good pins in place
-python scripts/verify_council_constraints.py --strict   # also fail on stale snapshot entries
+python scripts/verify_council_constraints.py --strict   # also fail on stale entries and unresolved pins
 ```
 
-It reads three files and needs no network and no council install. On the current pins it
-checks 268 edges in about 0.1 s:
+It reads three files and needs no network and no council install. It runs
+in about 0.1 s and prints how many edges it checked:
 
 | Stage | What happens |
 |---|---|
@@ -55,7 +55,8 @@ the gate when replayed, and a compatible bump (jsonpointer 3.12 → 3.13) passes
 
 ## Regenerating the snapshot
 
-After any intentional change to the constraints file (for example a crewai upgrade), install
+After any intentional change to the constraints file (for example a crewai upgrade, or once a
+batch of Dependabot bumps has merged; `--strict` lists what is out of date), install
 the council extra exactly as CI does, on Python 3.11, then regenerate:
 
 ```bash
@@ -63,7 +64,8 @@ python -m pip install -e "./services/langgraph[dev,council]" -c services/langgra
 python scripts/verify_council_constraints.py --regenerate
 ```
 
-Regeneration refuses to run if any installed version differs from its pin.
+Regeneration refuses to run, and leaves the snapshot alone, if any installed version differs from
+its pin or if a pinned package that the install requires is missing.
 
 ## Related
 

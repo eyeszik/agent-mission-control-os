@@ -5,7 +5,7 @@
   "os_name": "posix",
   "platform_machine": "x86_64",
   "platform_python_implementation": "CPython",
-  "platform_release": "6.18.44-fc-v4990",
+  "platform_release": "6.18.44-fc-v5705",
   "platform_system": "Linux",
   "platform_version": "#1 SMP PREEMPT_DYNAMIC @0",
   "python_full_version": "3.11.18",
@@ -287,10 +287,10 @@
   },
   "grpcio": {
    "requires": [
-    "grpcio-tools>=1.86.0; extra == \"protobuf\"",
+    "grpcio-tools>=1.86.1; extra == \"protobuf\"",
     "typing-extensions~=4.12"
    ],
-   "version": "1.86.0"
+   "version": "1.86.1"
   },
   "h11": {
    "requires": [],
@@ -707,7 +707,7 @@
     "gprof2dot ; extra == \"profiling\"",
     "ipykernel ; extra == \"rtd\"",
     "jupyter_sphinx ; extra == \"rtd\"",
-    "linkify-it-py>=1,<3 ; extra == \"linkify\"",
+    "linkify-it-py>=2.2.1,<3 ; extra == \"linkify\"",
     "markdown-it-pyrs ; extra == \"compare\"",
     "markdown~=3.4 ; extra == \"compare\"",
     "mdit-py-plugins>=0.5.0 ; extra == \"plugins\"",
@@ -716,7 +716,7 @@
     "mistletoe~=1.0 ; extra == \"compare\"",
     "mistune~=3.0 ; extra == \"compare\"",
     "myst-parser ; extra == \"rtd\"",
-    "panflute~=2.3 ; extra == \"compare\"",
+    "panflute>=2.3,<4.0 ; extra == \"compare\"",
     "psutil ; extra == \"benchmarking\"",
     "pytest ; extra == \"benchmarking\"",
     "pytest ; extra == \"testing\"",
@@ -731,7 +731,7 @@
     "sphinx-copybutton ; extra == \"rtd\"",
     "sphinx-design ; extra == \"rtd\""
    ],
-   "version": "4.3.0"
+   "version": "4.4.0"
   },
   "markupsafe": {
    "requires": [],
@@ -1236,15 +1236,15 @@
   "tqdm": {
    "requires": [
     "colorama; platform_system == \"Windows\"",
-    "envwrap; extra == \"discord\"",
-    "envwrap; extra == \"slack\"",
-    "envwrap; extra == \"telegram\"",
+    "envwrap~=1.1; extra == \"discord\"",
+    "envwrap~=1.1; extra == \"slack\"",
+    "envwrap~=1.1; extra == \"telegram\"",
     "ipywidgets>=6; extra == \"notebook\"",
     "requests; extra == \"discord\"",
     "requests; extra == \"telegram\"",
     "slack-sdk; extra == \"slack\""
    ],
-   "version": "4.70.1"
+   "version": "4.70.2"
   },
   "truststore": {
    "requires": [],
@@ -1268,15 +1268,15 @@
    "requires": [
     "backports-zstd>=1.0.0; (python_version < '3.14') and extra == 'zstd'",
     "brotli>=1.2.0; (platform_python_implementation == 'CPython') and extra == 'brotli'",
-    "brotlicffi>=1.2.0.0; (platform_python_implementation != 'CPython') and extra == 'brotli'",
+    "brotlicffi>=1.2.1.0; (platform_python_implementation != 'CPython') and extra == 'brotli'",
     "h2<5,>=4; extra == 'h2'",
     "pysocks!=1.5.7,<2.0,>=1.5.6; extra == 'socks'"
    ],
-   "version": "2.8.0"
+   "version": "2.8.1"
   },
   "uuid-utils": {
    "requires": [],
-   "version": "0.19.0"
+   "version": "0.20.0"
   },
   "uv": {
    "requires": [],

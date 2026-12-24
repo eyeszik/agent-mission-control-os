@@ -1604,7 +1604,7 @@
     },
     {
       "path": "scripts/verify_council_constraints.py",
-      "git_blob_sha": "7f79e02c578500b63e909edef3db9bc84759db2c"
+      "git_blob_sha": "b96f0deb6cedaa66f96b41415222edc1b3acb77b"
     },
     {
       "path": "services/langgraph/agency/skills/marketing/context.py",

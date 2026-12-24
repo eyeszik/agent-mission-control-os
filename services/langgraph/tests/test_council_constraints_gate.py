@@ -9,6 +9,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+from importlib import metadata
 from pathlib import Path
 
 import pytest
@@ -142,6 +143,33 @@ def test_apply_restores_only_conflicting_pins(tmp_path, capsys):
     assert after == before.replace("json5==0.17.3", "json5==0.10.0").replace("openai==3.68.0", "openai==2.54.0")
     capsys.readouterr()
     assert vcc.main(args) == 0
+
+
+def test_regenerate_to_a_path_outside_the_repository_succeeds(tmp_path, capsys):
+    """A scratch snapshot must not end in a traceback after the file is already written."""
+    args = _write(tmp_path, {"not-installed-pkg": "1.0"})
+    assert vcc.main(args + ["--regenerate"]) == 0
+    assert str(tmp_path / "s.json") in capsys.readouterr().out
+    assert json.loads((tmp_path / "s.json").read_text())["unresolved"] == {"not-installed-pkg": "1.0"}
+
+
+def test_regenerate_refuses_when_a_required_package_is_not_installed(tmp_path, monkeypatch, capsys):
+    """Without the council install, required pins must not be recorded as unresolved."""
+    def not_installed(name):
+        raise metadata.PackageNotFoundError(name)
+
+    monkeypatch.setattr(metadata, "distribution", not_installed)
+    args = _write(tmp_path, _pins())
+    before = (tmp_path / "s.json").read_text()
+    assert vcc.main(args + ["--regenerate"]) == 2, "an incomplete install replaced the snapshot"
+    assert "crewai: not installed, required by amc-langgraph" in capsys.readouterr().out
+    assert (tmp_path / "s.json").read_text() == before
+
+
+def test_unresolved_pin_fails_strict(tmp_path, capsys):
+    args = _write(tmp_path, dict(_pins(), chromadb="1.5.9"), unresolved={"chromadb": "1.5.9"})
+    assert vcc.main(args + ["--strict", "--json"]) == 1, "strict accepted an unresolved pin"
+    assert _json(capsys)["result"] == "FAIL"
 
 
 def test_repository_constraints_are_coherent():
