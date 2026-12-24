@@ -16,8 +16,9 @@ Pipeline: ingest -> graph -> reason -> mutate (opt-in) -> validate -> compile.
   python scripts/verify_council_constraints.py --regenerate  # rewrite the snapshot
                                                          # from the active venv
 
-Exit codes: 0 coherent, 1 conflicts found, 2 inputs unusable (missing or
-malformed file, stale snapshot under --strict). Fail closed: an unreadable
+Exit codes: 0 coherent, 1 conflicts found (under --strict also stale entries or
+unresolved pins), 2 inputs unusable (missing or malformed file, or an
+incomplete install under --regenerate). Fail closed: an unreadable
 input is never a pass.
 """
 from __future__ import annotations
@@ -261,7 +262,21 @@ def apply_known_good(conflicts: list[Conflict], path: Path, report: Report) -> N
     path.write_text("".join(lines))
 
 
-def regenerate(pins: dict[str, str], path: Path) -> int:
+def required_but_missing(packages: dict, unresolved: dict[str, str], roots: list[str]) -> list[str]:
+    """Pins absent from this environment although the root or an installed package requires them."""
+    graph, env = build_graph({"packages": packages}, roots), default_environment()
+    extras = active_extras(graph, env)
+    missing = {canonicalize_name(name) for name in unresolved}
+    found = {}
+    for source, (_, reqs) in sorted(graph.items()):
+        for req in reqs:
+            target = canonicalize_name(req.name)
+            if target in missing and marker_active(req.marker, env, extras[source]):
+                found.setdefault(target, f"{target}: not installed, required by {source}")
+    return [found[name] for name in sorted(found)]
+
+
+def regenerate(pins: dict[str, str], path: Path, roots: list[str]) -> int:
     """Record Requires-Dist of every pinned package installed in the active environment.
 
     A pin that the council install does not resolve (nothing requires it) is kept
@@ -280,6 +295,7 @@ def regenerate(pins: dict[str, str], path: Path) -> int:
             errors.append(f"{name}: installed {dist.version}, pinned {version}")
             continue
         packages[name] = {"version": version, "requires": sorted(dist.requires or [])}
+    errors += required_but_missing(packages, unresolved, roots)
     if errors:
         print("cannot regenerate; reinstall the council extra with the constraints:", *errors, sep="\n  ")
         return 2
@@ -302,6 +318,10 @@ def _write_snapshot(packages: dict, unresolved: dict, path: Path) -> None:
 
 # --------------------------------------------------------------- compile ---
 
+def failed(report: Report, strict: bool) -> bool:
+    return bool(report.conflicts or (strict and (report.stale or report.unresolved)))
+
+
 def render_text(report: Report, strict: bool) -> str:
     out = [f"council constraints: {report.edges_checked} pinned edges checked"]
     for c in report.conflicts:
@@ -318,13 +338,13 @@ def render_text(report: Report, strict: bool) -> str:
     if report.unresolved:
         out.append(f"note {len(report.unresolved)} pins are not resolved by the council install "
                    f"(nothing requires them): {', '.join(sorted(report.unresolved))}")
-    out.append("result: " + ("FAIL" if report.conflicts or (strict and report.stale) else "PASS"))
+    out.append("result: " + ("FAIL" if failed(report, strict) else "PASS"))
     return "\n".join(out)
 
 
 def render_json(report: Report, strict: bool) -> str:
     return json.dumps({
-        "result": "FAIL" if report.conflicts or (strict and report.stale) else "PASS",
+        "result": "FAIL" if failed(report, strict) else "PASS",
         "edges_checked": report.edges_checked,
         "conflicts": [c.as_dict() for c in report.conflicts],
         "stale": {k: {"recorded": a, "pinned": b} for k, (a, b) in sorted(report.stale.items())},
@@ -350,7 +370,7 @@ def run_check(args: argparse.Namespace) -> int:
     if args.apply and report.conflicts:
         apply_known_good(report.conflicts, args.constraints, report)
     print(render_json(report, args.strict) if args.json else render_text(report, args.strict))
-    return 1 if report.conflicts or (args.strict and report.stale) else 0
+    return 1 if failed(report, args.strict) else 0
 
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -359,7 +379,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--snapshot", type=Path, default=SNAPSHOT)
     p.add_argument("--pyproject", type=Path, default=PYPROJECT)
     p.add_argument("--json", action="store_true", help="print a JSON report")
-    p.add_argument("--strict", action="store_true", help="a stale snapshot entry fails the gate")
+    p.add_argument("--strict", action="store_true", help="a stale entry or unresolved pin fails the gate")
     p.add_argument("--no-blame", dest="blame", action="store_false", help="skip git attribution")
     p.add_argument("--apply", action="store_true", help="restore known-good pins in place")
     p.add_argument("--regenerate", action="store_true", help="rewrite the snapshot from this venv")
@@ -370,7 +390,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     try:
         if args.regenerate:
-            return regenerate(read_pins(args.constraints), args.snapshot)
+            roots = read_root_requirements(args.pyproject, ROOT_EXTRAS)
+            return regenerate(read_pins(args.constraints), args.snapshot, roots)
         return run_check(args)
     except InputError as exc:
         print(f"council constraints: cannot decide: {exc}", file=sys.stderr)

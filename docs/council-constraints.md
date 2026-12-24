@@ -17,7 +17,7 @@ network access and a full resolve, and its error doesn't say which pin to restor
 python scripts/verify_council_constraints.py            # PASS/FAIL, exit 0/1 (2 = cannot decide)
 python scripts/verify_council_constraints.py --json     # machine-readable report
 python scripts/verify_council_constraints.py --apply    # restore known-good pins in place
-python scripts/verify_council_constraints.py --strict   # also fail on stale snapshot entries
+python scripts/verify_council_constraints.py --strict   # also fail on stale entries and unresolved pins
 ```
 
 It reads three files and needs no network and no council install. It runs
@@ -64,7 +64,8 @@ python -m pip install -e "./services/langgraph[dev,council]" -c services/langgra
 python scripts/verify_council_constraints.py --regenerate
 ```
 
-Regeneration refuses to run if any installed version differs from its pin.
+Regeneration refuses to run, and leaves the snapshot alone, if any installed version differs from
+its pin or if a pinned package that the install requires is missing.
 
 ## Related
 
