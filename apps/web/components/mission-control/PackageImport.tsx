@@ -36,6 +36,10 @@ export const NOTE_TEXT: Record<string, string> = {
   SENDER_OUT_OF_DATE: 'something it was made from had changed in the sender’s project',
   SENDER_ARCHIVED: 'it was archived in the sender’s project',
   SENDER_RIGHTS_EXPIRED: 'its usage rights had expired in the sender’s project',
+  EARLIER_REJECTED: 'a reviewer rejected it in an earlier project',
+  EARLIER_OUT_OF_DATE: 'something it was made from had changed in an earlier project',
+  EARLIER_ARCHIVED: 'it was archived in an earlier project',
+  EARLIER_RIGHTS_EXPIRED: 'its usage rights had expired in an earlier project',
 };
 /** Why a file was left out of a package or workspace copy. */
 export const SKIPPED_TEXT: Record<string, string> = {

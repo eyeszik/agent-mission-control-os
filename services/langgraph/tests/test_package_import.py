@@ -457,3 +457,44 @@ def test_the_app_and_the_approval_say_a_warning_in_the_same_words():
     block = screen.split("NOTE_TEXT: Record<string, string> = {")[1].split("};")[0]
     shown = dict(line.strip().rstrip(",").split(": ", 1) for line in block.strip().splitlines())
     assert shown == {code: f"'{text}'" for code, text in NOTE_TEXT.items()}
+
+
+# --------------------------------------------------------------------------- a file that is passed on again
+
+
+def _passed_on(source, name: str) -> tuple[str, bytes]:
+    """Bring the source's file into a second project and pack it again there."""
+    second = new_project(name)["project_id"]
+    _import(second, _export(source["project"]))
+    return second, _export(second)
+
+
+def test_a_rejection_is_still_known_after_the_file_is_passed_on_twice(source):
+    logo = _store(source["project"], "logo-mark")
+    _approve(source, logo, decision="reject")
+    _, package = _passed_on(source, "Second Co")
+    third = new_project("Third Co")["project_id"]
+    created = _import(third, package)["created"][0]
+    assert "a reviewer rejected it in an earlier project" in _ask(third, created), "the rejection is lost when the file is passed on"
+    fourth = new_project("Fourth Co")["project_id"]
+    _import(fourth, _export(third))
+    assert _files(fourth)[0]["import_notes"] == ["EARLIER_REJECTED"]
+
+
+def test_a_file_nobody_objected_to_is_passed_on_without_a_warning(source):
+    _store(source["project"], "logo-mark")
+    _, package = _passed_on(source, "Clean Second Co")
+    third = new_project("Clean Third Co")["project_id"]
+    _import(third, package)
+    assert _files(third)[0]["import_notes"] == []
+
+
+def test_only_known_warnings_are_taken_from_a_package(source):
+    _store(source["project"], "logo-mark")
+
+    def forge(facts):
+        facts["files"][0]["import_notes"] = ["Approved by the owner", "OTHER_VERSION_HERE", "UPSTREAM_CHANGED_HERE", "SENDER_ARCHIVED", "EARLIER_ARCHIVED"]
+
+    target = new_project("Forged Co")["project_id"]
+    plan = _inspect(target, _repack(_export(source["project"]), manifest=forge))
+    assert plan["files"][0]["notes"] == ["EARLIER_ARCHIVED", "EARLIER_OUT_OF_DATE"]

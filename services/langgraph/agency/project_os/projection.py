@@ -207,7 +207,7 @@ def status_page(display_name: str, items: Iterable[WorkspaceArtifact]) -> bytes:
 
 
 _PACKAGE_FIELDS = ("path", "artifact_id", "artifact_key", "artifact_type", "subtype", "version", "content_hash", "mime_type", "dependency_refs",
-                   "provenance_ref", "status", "validation", "approval", "approval_id", "rights")
+                   "provenance_ref", "status", "validation", "approval", "approval_id", "rights", "import_notes")
 
 
 def package_manifest(*, project_id: str, display_name: str, scope: PackageScope, items: Iterable[WorkspaceArtifact],

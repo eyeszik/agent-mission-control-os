@@ -382,13 +382,13 @@ J08, J09, AC30 to AC32).
 | Only the plan that was shown | `plan_hash` | Checked again under the project lock; a changed project or package is a 409. All files or none | `…only_the_plan_that_was_shown…`, `…failure_part_way…` | VERIFIED locally |
 | Nothing is trusted or overwritten | `_placement`, `imported_subtype` | Approval and licence are shown as the sender's claims. Files arrive unapproved, marked `imported.`, beside existing work | `…only_after_its_own_approval`, `…never_overwritten`, `…never_taken_for_one_the_app_made` | VERIFIED locally |
 | The plan says what counts against a file | `sender_notes`, `_note_changed_sources`, `left_out` | Rejected, outdated, archived or rights-expired at the sender; made from a file changed here; left out by the sender. The notes stay on the imported artifact as `package-note:` source references | `…sender_knew…`, `…really_rejected…`, `…made_from_one_that_changed_here…`, `…sender_left_out…` | VERIFIED locally |
-| Whoever approves it is told | `import_notes`, `approval_reason`, `studio.request_approval` | The approval request, on every approval screen, and the file list both say what counted against the file when it was brought in, also after it is edited here | `…approver_is_told…`, `…stays_in_the_file_list…`, `…same_words`, `import-warnings.test.tsx` | VERIFIED locally |
+| Whoever approves it is told | `import_notes`, `approval_reason`, `studio.request_approval` | The approval request, on every approval screen, and the file list both say what counted against the file when it was brought in, also after it is edited here | `…approver_is_told…`, `…passed_on_twice`, `…only_known_warnings…`, `…stays_in_the_file_list…`, `…same_words`, `import-warnings.test.tsx` | VERIFIED locally |
 | A package explains itself | `projection.package_manifest` (`amc-delivery-package/v2`) | Adds artifact key, subtype, licences and restore steps; v1 packages can still be read | `…carries_its_licences_and_restore_steps`, `…before_v2…` | VERIFIED locally |
 | The operator can use it | `PackageImport.tsx` | Check, read what will happen and why, then add | `package-import.test.tsx`, `e2e/package-import.spec.ts` | VERIFIED locally |
 
 Not claimed: who made a package. Hashes prove that its files match its own list, and packages are not signed. A pinned brand
 version and recipes do not travel yet, so AC32 stays PARTIAL. No table, migration, approval path or dependency was added.
-The notes do not travel further: a working copy made from this project does not repeat what an earlier sender held against a file.
+When a file is packed again, what an earlier project held against it goes along (`EARLIER_…`), as a claim like the rest of the package. A sender can remove it.
 A package made before this slice carries no subtype, so its files are placed by type alone.
 
 ## Completion levels (this slice)

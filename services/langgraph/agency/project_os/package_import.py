@@ -74,6 +74,7 @@ class ManifestFile(BaseModel):
     approval: str = Field(default="none", max_length=40)
     rights: str = Field(default="", max_length=40)
     rights_claims: list[RightsClaim] = Field(default_factory=list, max_length=50)
+    import_notes: list[str] = Field(default_factory=list, max_length=50)
 
 
 class LeftOut(BaseModel):
@@ -305,6 +306,10 @@ NOTE_TEXT: dict[str, str] = {
     "SENDER_OUT_OF_DATE": "something it was made from had changed in the sender’s project",
     "SENDER_ARCHIVED": "it was archived in the sender’s project",
     "SENDER_RIGHTS_EXPIRED": "its usage rights had expired in the sender’s project",
+    "EARLIER_REJECTED": "a reviewer rejected it in an earlier project",
+    "EARLIER_OUT_OF_DATE": "something it was made from had changed in an earlier project",
+    "EARLIER_ARCHIVED": "it was archived in an earlier project",
+    "EARLIER_RIGHTS_EXPIRED": "its usage rights had expired in an earlier project",
 }
 
 
@@ -315,9 +320,17 @@ def approval_reason(notes: Iterable[str]) -> str:
     return f"{asked} When it was brought in: {known}." if known else asked
 
 
+# What a note the file already carried means one project later. Notes about the sender's own copies do not travel.
+_CARRIED: dict[str, str] = {
+    "UPSTREAM_CHANGED_HERE": "EARLIER_OUT_OF_DATE",
+    **{f"{who}_{what}": f"EARLIER_{what}" for who in ("SENDER", "EARLIER") for what in ("REJECTED", "OUT_OF_DATE", "ARCHIVED", "RIGHTS_EXPIRED")},
+}
+
+
 def sender_notes(file: ManifestFile) -> list[str]:
-    """What the sender's project already held against this file. It arrives as new work, so nothing else would say."""
-    return [note for field, values, note in _SENDER_NOTES if getattr(file, field) in values]
+    """What the sender's project, or one before it, held against this file. It arrives as new work, so nothing else would say."""
+    carried = {_CARRIED[note] for note in file.import_notes if note in _CARRIED}
+    return [note for field, values, note in _SENDER_NOTES if getattr(file, field) in values] + sorted(carried)
 
 
 def left_out(manifest: PackageManifest) -> list[SkippedArtifact]:
