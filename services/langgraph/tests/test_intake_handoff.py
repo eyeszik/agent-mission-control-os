@@ -1,4 +1,6 @@
-"""UALO A01: briefs for a website, a campaign or a brand strategy enter the project and resume there.
+"""UALO A01: briefs for work another part of the agency produces enter the project and resume there.
+
+Websites, campaigns, brand strategy, automations and research.
 
 They are saved as project work and handed to the screen that already owns it.
 Nothing is generated, no framework task is decided and no approval is opened.
@@ -7,9 +9,12 @@ All names are fictional.
 
 from __future__ import annotations
 
+import time
+from datetime import datetime, timezone
+
 import pytest
 
-from services.langgraph.agency.intake import Deliverable, HandoffFamily, compile_intent
+from services.langgraph.agency.intake import Deliverable, HandoffFamily, compile_intent, handoff
 from services.langgraph.tests._project_os_support import as_user, client, headers
 from services.langgraph.tests._vnexus_support import BRAND_DOC, _approve, _draft, make_world
 
@@ -74,6 +79,64 @@ def test_the_thing_being_asked_for_decides_the_family(text, family):
 def test_media_requests_that_mention_a_site_or_campaign_stay_missions(text, deliverable):
     intent = compile_intent(text)
     assert intent.deliverable is deliverable and intent.handoff is None
+
+
+@pytest.mark.parametrize("text, family", [
+    ("Automate our invoice reminders", "AUTOMATION"),
+    ("Just automate this", "AUTOMATION"),
+    ("Please automate replies from our website contact form", "AUTOMATION"),
+    ("Automate our website's booking replies", "AUTOMATION"),
+    ("We want to automate our weekly stock report", "AUTOMATION"),
+    ("Build automated invoice reminders", "AUTOMATION"),
+    ("Set up an automation for new enquiries", "AUTOMATION"),
+    ("Research our competitors", "RESEARCH"),
+    ("Just research that", "RESEARCH"),
+    ("Can you research which logo styles bakeries use?", "RESEARCH"),
+    ("Research logo trends for bakeries", "RESEARCH"),
+    ("We need market research on home bakeries", "RESEARCH"),
+    ("Do a competitor analysis for our clinic", "RESEARCH"),
+    ("For our clinic, research the local competitors", "RESEARCH"),
+    ("Find out what our customers want from a website", "RESEARCH"),
+])
+def test_automation_and_research_are_work_of_their_own(text, family):
+    intent = compile_intent(text)
+    assert intent.handoff and intent.handoff.value == family, f"WORK_NOT_RECOGNISED {text}"
+    assert intent.deliverable is None and intent.clarifications == ()
+    assert handoff.also_requested(text, intent.handoff) == []
+
+
+@pytest.mark.parametrize("text, family", [
+    ("Build a website with booking automation", HandoffFamily.WEBSITE),
+    ("Build a website to automate bookings", HandoffFamily.WEBSITE),
+    ("Build a website for our automation agency", HandoffFamily.WEBSITE),
+    ("Build a website with news, research and events", HandoffFamily.WEBSITE),
+    ("Create a logo for our research institute", Deliverable.VECTOR_MARK),
+    ("We are a research company. Create an svg logo", Deliverable.VECTOR_MARK),
+    ("We research pottery glazes. Create an svg logo", Deliverable.VECTOR_MARK),
+    ("Our goal is to research cures. Create an svg logo", Deliverable.VECTOR_MARK),
+    ("Research and design an svg logo", Deliverable.VECTOR_MARK),
+    ("Create a research poster", Deliverable.RASTER_IMAGE),
+    ("Research poster for the spring conference", Deliverable.RASTER_IMAGE),
+    ("Create an automation explainer video", Deliverable.GENERATED_VIDEO),
+    ("Plan a campaign about our research", HandoffFamily.CAMPAIGN),
+])
+def test_mentioning_automation_or_research_does_not_ask_for_it(text, family):
+    intent = compile_intent(text)
+    assert (intent.handoff or intent.deliverable) is family
+    assert handoff.also_requested(text, family) == []
+
+
+@pytest.mark.parametrize("piece", [", ", "- ", "please just ", "do a a a ", "we need to ", "research and "])
+def test_reading_a_brief_stays_fast_on_the_longest_odd_text(piece):
+    started = time.perf_counter()
+    handoff.requested_families((piece * 4000)[:4000])
+    assert time.perf_counter() - started < 0.5  # about 0.01 s; 1.6 s before the lead-in was bounded
+
+
+def test_automation_and_research_beside_other_work_are_both_kept():
+    assert handoff.also_requested("Research our competitors and build a website", HandoffFamily("RESEARCH")) == ["WEBSITE"]
+    assert handoff.also_requested("Build a website and automate our bookings", HandoffFamily.WEBSITE) == ["AUTOMATION"]
+    assert handoff.also_requested("Create an svg logo and research our competitors", Deliverable.VECTOR_MARK) == ["RESEARCH"]
 
 
 def test_a_second_thing_in_the_same_brief_is_reported_not_dropped(world):
@@ -208,6 +271,57 @@ def test_strategy_needs_no_brand_and_lists_work_the_project_already_has(world):
     assert saved["handoff"]["prerequisites"] == [] and saved["handoff"]["owner"]["section"] == "projects"
     assert [w["artifact_type"] for w in saved["handoff"]["existing_work"]] == ["positioning_statement"]
     assert any(s["kind"] == "ARTIFACT" for s in saved["handoff"]["sources"])
+
+
+def _record_work(project: str, artifact_type: str, text: str) -> None:
+    r = client.post(f"/projects/{project}/artifacts", headers=headers(), json={
+        "artifact_key": artifact_type, "artifact_type": artifact_type, "content_text": text})
+    assert r.status_code == 201, r.text
+
+
+_BRAND_AND_CREATIVE = {"AGM-06", "AGM-07", "AGM-08", "AGM-10", "AGM-12", "AGM-13", "AGM-14", "AGM-20"}
+
+
+@pytest.mark.parametrize("brief, family, output", [
+    ("Automate our invoice reminders", "AUTOMATION", "automation_spec"),
+    ("Research our competitors", "RESEARCH", "research_brief"),
+])
+def test_automation_and_research_need_no_brand_and_no_creative_work(world, brief, family, output):
+    _record_work(world["owner"], output, "Recorded by a person (fictional).")
+    saved = _save(world["owner"], brief)["handoff"]
+    assert saved["family"] == family and saved["owner"]["section"] == "projects"
+    assert saved["prerequisites"] == []
+    assert not _BRAND_AND_CREATIVE & {m["module_id"] for m in saved["framework"]}
+    assert [w["artifact_type"] for w in saved["existing_work"]] == [output]
+    assert saved["research_questions"] and all(q["status"] == "UNRESOLVED" for q in saved["research_questions"])
+    assert client.get("/agency-os/attention").json()["items"] == []
+
+
+def test_an_automation_brief_never_authorizes_or_schedules_anything(world):
+    saved = _save(world["owner"], "Automate our invoice reminders and email the customers")["handoff"]
+    assert any(u.startswith("SEND: mentioned in the brief, not authorized") for u in saved["unresolved"])
+    assert "Nothing runs" in saved["owner"]["next_step"]
+    entries = client.get(f"/projects/{world['owner']}/calendar/entries")
+    assert entries.status_code == 200 and not any(v for v in entries.json().values() if isinstance(v, list))
+
+
+def test_a_research_brief_shows_an_answer_once_its_source_is_reviewed(world):
+    question = _save(world["owner"], "Research our competitors")["handoff"]["research_questions"][0]["question_id"]
+    r = client.post(f"/projects/{world['owner']}/research/sources", headers=headers(), json={
+        "method": "IMPORTED", "domain": "business", "source_uri": "https://example.com/report", "rights_declared": "LICENSED",
+        "published_at": datetime.now(timezone.utc).date().isoformat(), "question_id": question,
+        "text": "Local studios compare opening hours, class sizes and prices before they choose one."})
+    assert r.status_code == 201, r.text
+    assert _question_status(world, question) == "PROVISIONAL"
+    as_user(world["mp"], "ada", role="approver", tenant=world["tenant"])
+    r = client.post(f"/projects/{world['owner']}/knowledge/{r.json()['item']['item_id']}/review", headers=headers(), json={"accept": True})
+    assert r.status_code == 200, r.text
+    assert _question_status(world, question) == "SUPPORTED"
+
+
+def _question_status(world, question: str) -> str:
+    [saved] = _briefs(world["owner"])
+    return next(q["status"] for q in saved["handoff"]["research_questions"] if q["question_id"] == question)
 
 
 # --------------------------------------------------------------------------- refusals

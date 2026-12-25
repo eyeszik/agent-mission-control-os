@@ -15,7 +15,7 @@ Baseline: `master` @ `816266d` (2026-12-24). Moved onto `133404e` (#509) before 
 | U01 identity | N1/N4 kernel, Project OS | PARTIAL | No organization entity above the project; a tenant stands in for it |
 | U02 context | M2/M4/M6 memory, `vnexus` projection | PARTIAL | No single task-context resolver, and no portable `BRAND_CONTEXT.md` family of files |
 | U03 state | Relational store, version checks | PARTIAL | Verified per owner; desired, authorized, observed and verified state are not shown side by side for a mission |
-| U04 lifecycle | Intake, Operating Framework | PARTIAL | No intake family for automation-only, research-only or server work |
+| U04 lifecycle | Intake, Operating Framework | PARTIAL | No intake family for mobile apps or server work; automation and research are slice 23 |
 | U05 execution | Skill dispatcher, execution fabric | PARTIAL | Six framework tasks have a qualified local method (slices 6, 10) |
 | U06 intelligence | Research, decisions, genome, artifacts | PARTIAL | No implementation recipe record; lineage stops before measured outcomes |
 | U07 authority | `security/`, `/approvals/{id}/decide` | VERIFIED locally | Hosted verification has not been run |
@@ -27,10 +27,9 @@ Baseline: `master` @ `816266d` (2026-12-24). Moved onto `133404e` (#509) before 
 
 Dependency-ordered next slices, smallest first:
 
-1. **Intake for automation-only and research-only work (AC12, J02, U04).** Extend `agency/intake/handoff.py`; `automation_spec` already exists as an artifact type.
-2. **Qualified implementation recipes (section 15, AC32, AC33).** A recipe as a Project OS artifact that names the run which proved it, checked again on reuse.
-3. **Portable context files and package profiles (section 13, AC27).** Projections of the approved genome and 2, not new sources.
-4. **One mission view (U03, U11, J20).** Joins existing state; adds none.
+1. **Qualified implementation recipes (section 15, AC32, AC33).** A recipe as a Project OS artifact that names the run which proved it, checked again on reuse.
+2. **Portable context files and package profiles (section 13, AC27).** Projections of the approved genome and 1, not new sources.
+3. **One mission view (U03, U11, J20).** Joins existing state; adds none.
 
 Needs a person or an outside party: live research egress, any live publishing or analytics account, a deployed worker, hosted PostgreSQL migrations and restore, and hosted generation providers. All default to off and cost nothing.
 
@@ -423,3 +422,21 @@ Not claimed: that the first project really approved it. Packages are not signed,
 one given here counts. Only the brand-wide genome travels, not project, page or asset layers. An approved package leaves
 out a logo that has no release approval and rights of its own, and says so; a working copy contains it. No table,
 migration, approval path or dependency was added.
+
+## Slice 23 — automation-only and research-only work has a way in
+
+**Gap found.** "Just automate this" and "Research our competitors" were not recognised: the brief ended in a question
+about which picture or page to make. A phrase such as "Automate our website's replies" was read as a website. Projects
+could hold research questions, sources and reviews, but no screen showed them (v9.0-C AC12, J02, U04).
+
+| Requirement | Owner / path | Implementation | Evidence (`test_intake_handoff.py` unless named) | Status |
+|---|---|---|---|---|
+| Recognised as work of its own | `intake/handoff.py` `_COMMANDS`, `HANDOFF_PATTERNS` | Two handoff families. "Automate" and "research" are verbs, so what follows is their object | `…work_of_their_own` (15 briefs) | VERIFIED locally |
+| Mentioning it is not asking for it | `_Sentence`, `_NOT_A_NAME` | "A website with booking automation", "our research institute", "a research poster" keep their earlier reading | `…does_not_ask_for_it` (13 briefs) and every earlier worded brief, unchanged | VERIFIED locally |
+| No forced brand or creative work | `HANDOFFS` | No brand is required and no brand or creative module is proposed | `…need_no_brand_and_no_creative_work` | VERIFIED locally |
+| Research can be done here | `ResearchCard.tsx` over the existing research and knowledge routes | Questions, sources a person supplies, review by an approver, findings as `research_brief` | `…once_its_source_is_reviewed`, `work-inputs.test.tsx`, `e2e/work-briefs.spec.ts` | VERIFIED locally |
+| An automation is written down, not run | `AutomationPlanCard.tsx`, `automation_spec` | Start, steps, approvals, contacts, failure. Unanswered parts are stored as "Not decided yet". A later save is a new version and is refused if someone else saved first | `…never_authorizes_or_schedules_anything`, `e2e/work-briefs.spec.ts` | VERIFIED locally |
+
+Not claimed: an automation runner. No plan is executed, scheduled or connected to an account. Nothing is looked up on the
+web. An approver can accept a source they supplied themselves, because the existing review route has no separation of
+duties; that is a follow-up. No table, migration, route, approval path or dependency was added.

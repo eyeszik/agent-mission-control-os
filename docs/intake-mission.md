@@ -149,13 +149,15 @@ those sources must be supplied for the actual project.
 
 ## Briefs another part of the agency produces
 
-Websites, campaigns and brand strategy already have owners, so intake does not produce them. It reads the brief, saves it and hands it over:
+Websites, campaigns, brand strategy, automations and research already have owners, so intake does not produce them. It reads the brief, saves it and hands it over:
 
 | Family | Owner screen | Must exist first |
 |---|---|---|
 | Website | Website Production | An approved brand |
 | Campaign | Mission Control: VNEXUS Studio | An approved brand |
 | Brand strategy | Projects | Nothing |
+| Automation | Projects: Automation plan | Nothing |
+| Research | Projects: Research | Nothing |
 
 - `POST /agency-os/missions/preview` returns `READY_TO_SAVE` with a `handoff`, and writes nothing.
 - `POST /agency-os/projects/{id}/briefs` (`Idempotency-Key`) stores the brief as one Project OS artifact and opens its research questions. The same request text with new details becomes a new version. `expected_version` is the saved version the details were filled in from (0 when none was seen); if someone has saved other details since, the answer is 409 and nothing is replaced. New wording is a new brief.
@@ -163,7 +165,9 @@ Websites, campaigns and brand strategy already have owners, so intake does not p
 - Framework applicability is proposed from the kind of work. A person starts the framework plan (its engagement type and scope can't be changed later) and confirms each module. Tasks that already have a decision are left alone.
 - The stated web address is recorded. It is never visited.
 
-**How a brief is read.** Rules, no model call. Words after "for", "with" or "about" describe the request and don't decide it, so "Build a website with our logo" is a website. A phrase that asks outranks one that states a fact, so "Our campaign starts on Friday. Create a poster" is a poster. Anything else asked for is listed as needing its own brief.
+**How a brief is read.** Rules, no model call. Words after "for", "with" or "about" describe the request and don't decide it, so "Build a website with our logo" is a website. A phrase that asks outranks one that states a fact, so "Our campaign starts on Friday. Create a poster" is a poster. Anything else asked for is listed as needing its own brief. "Automate" and "research" name the work themselves, so "Automate our website's replies" is an automation, while "Build a website with booking automation" is a website.
+
+**Working on them.** Projects has a card for each. Research lists the questions, takes sources a person supplies, lets an approver accept them and saves the findings as a `research_brief`; it uses the existing research and knowledge routes. Automation plan saves an `automation_spec` in plain words. Nothing is looked up, scheduled or sent from either.
 
 **Known limits.** Among media families the original fixed order still applies, so "Create a poster with our logo" is read as a logo. Mobile apps and server applications have no family. The saved details are not filled into the owner's screen. The project's first 1000 artifacts are read.
 

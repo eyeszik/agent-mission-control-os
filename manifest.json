@@ -1688,7 +1688,7 @@
     },
     {
       "path": "services/langgraph/agency/agency_os/briefs.py",
-      "git_blob_sha": "ade21fd27470a6298cb012d3c0f78c566a48253f"
+      "git_blob_sha": "47508df2af07f4c197a256875719ae5e7333c2e2"
     },
     {
       "path": "Dockerfile",

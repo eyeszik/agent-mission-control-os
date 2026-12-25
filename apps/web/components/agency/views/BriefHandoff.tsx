@@ -140,10 +140,10 @@ export function SavedBriefs({ briefs, error, onReload, onEdit }: {
   briefs: SavedBrief[] | null; error: string | null; onReload: () => void; onEdit: (saved: SavedBrief) => void;
 }) {
   return (
-    <Card id="saved-briefs" title="Saved briefs" description="Websites, campaigns and brand strategy. Each shows where the project stands now.">
+    <Card id="saved-briefs" title="Saved briefs" description="Websites, campaigns, brand strategy, automations and research. Each shows where the project stands now.">
       {error && <ErrorNote error={error} onRetry={onReload} />}
       {!briefs && !error && <Skeleton />}
-      {briefs && briefs.length === 0 && <Empty title="No saved briefs yet">Preview a website, campaign or brand strategy brief, then save it.</Empty>}
+      {briefs && briefs.length === 0 && <Empty title="No saved briefs yet">Preview a brief for a website, campaign, brand strategy, automation or research, then save it.</Empty>}
       <ul className="flex flex-col divide-y divide-line">
         {(briefs ?? []).map((b) => <SavedBriefRow key={b.artifact_id} saved={b} onEdit={onEdit} onDecided={onReload} />)}
       </ul>
