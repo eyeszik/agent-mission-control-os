@@ -62,6 +62,16 @@ _QUESTIONS: dict[Union[Deliverable, HandoffFamily], tuple[tuple[ResearchArea, st
         (ResearchArea.AUDIENCE, "Which customers matter most, and what do they need that is not met today?"),
         (ResearchArea.COMPETITORS, "How do direct competitors position themselves, and what is left unclaimed?"),
     ),
+    HandoffFamily.AUTOMATION: (
+        (ResearchArea.BUSINESS, "What starts this process today, which steps follow, and which of them need a person to decide?"),
+        (ResearchArea.DIGITAL, "Which systems and accounts does the process use, and who may allow access to each?"),
+        (ResearchArea.COMMUNICATIONS, "Who would receive messages from it, what have they agreed to, and how can they opt out?"),
+    ),
+    HandoffFamily.RESEARCH: (
+        (ResearchArea.BUSINESS, "Which decision must this research support, and what would change that decision?"),
+        (ResearchArea.MARKET, "Which facts asked for in the brief can a dated source support?"),
+        (ResearchArea.SYNTHESIS, "Where do the sources agree, where do they disagree, and what stays unknown?"),
+    ),
 }
 
 

@@ -286,7 +286,7 @@ export const MissionNodeSchema = z.object({
 
 /** A brief for work another part of the agency produces, beside the project's current state (`agency_os/briefs.py`). */
 export const HandoffSchema = z.object({
-  family: z.enum(['WEBSITE', 'CAMPAIGN', 'BRAND_STRATEGY']),
+  family: z.enum(['WEBSITE', 'CAMPAIGN', 'BRAND_STRATEGY', 'AUTOMATION', 'RESEARCH']),
   title: z.string(),
   owner: z.object({ section: z.enum(['websites', 'projects']).nullable(), href: nullableString, label: z.string(), next_step: z.string() }).strict(),
   brief: z.object({

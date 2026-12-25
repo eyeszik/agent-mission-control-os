@@ -40,6 +40,9 @@ export const STATUS_LABELS: Record<string, string> = {
   UNREADABLE: 'Stored file is missing or changed',
   UNRESOLVED: 'Not answered yet',
   NOT_OPENED: 'Opens when saved',
+  PROVISIONAL: 'Source not verified yet',
+  SUPPORTED: 'Answered by a verified source',
+  NOT_APPLICABLE: 'Not applicable',
   NEEDS_CLARIFICATION: 'Needs clarification',
   EXECUTABLE: 'Ready to run',
   PASSED: 'Passed',
@@ -58,10 +61,10 @@ export type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
 const TONES: Record<Tone, string[]> = {
   success: ['COMPLETED', 'VERIFIED', 'DONE', 'IMPLEMENTED', 'TESTED', 'PASSED', 'READY_TO_LAUNCH', 'READY_TO_SAVE', 'SAVED', 'AUTHORIZED', 'ACTIVE', 'READY',
-    'EXECUTABLE', 'WOULD_RUN_WITHOUT_APPROVAL', 'approve', 'SIGNED', 'RECORDED'],
+    'SUPPORTED', 'EXECUTABLE', 'WOULD_RUN_WITHOUT_APPROVAL', 'approve', 'SIGNED', 'RECORDED'],
   warning: ['AWAITING_APPROVAL', 'PENDING', 'pending', 'IN_PROGRESS', 'RECONCILING', 'UNKNOWN', 'NEEDS_HUMAN', 'OFFBOARDING',
     'BLOCKED_DEPENDENCY', 'NEEDS_CLARIFICATION', 'WOULD_REQUEST_APPROVAL', 'RESERVED', 'DISPATCHING', 'OBSERVING', 'INCONCLUSIVE',
-    'UNSIGNED', 'NOT_RECORDED', 'ATTENTION', 'PROVIDER_GAP'],
+    'UNSIGNED', 'NOT_RECORDED', 'ATTENTION', 'PROVISIONAL', 'PROVIDER_GAP'],
   danger: ['UNREADABLE', 'FAILED', 'REJECTED', 'BLOCKED', 'EXPIRED', 'WOULD_BE_BLOCKED', 'reject', 'stale', 'ARCHIVED'],
   info: ['LIVE_GATED', 'SIMULATED', 'NOT_MEASURED', 'VOID_DETECTED', 'NOT_IMPLEMENTED', 'UNAVAILABLE', 'CANCELLED', 'NOT_STARTED'],
   neutral: [],

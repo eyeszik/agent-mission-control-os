@@ -91,7 +91,7 @@ def compile_intent(raw_request: str, *, requested_mode: Optional[ExecutionMode] 
         facts.append(IntentFact(kind="deliverable", value=None, fact_type=FactType.AMBIGUOUS_CRITICAL,
                                 note="no deliverable family this slice can route was named"))
         questions.append("What should be made: a vector mark (SVG), design tokens, an image, a video, "
-                         "a website, a campaign or a brand strategy?")
+                         "a website, a campaign or a brand strategy? Or should something be automated or researched?")
 
     side_effects: list[SideEffect] = []
     for effect, pattern in _SIDE_EFFECT_PATTERNS:

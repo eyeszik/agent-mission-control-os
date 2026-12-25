@@ -6,6 +6,8 @@ import { createProject, listProjectArtifacts } from '../../../lib/api/projects';
 import { labelOf } from '../../../lib/agency/status';
 import { useAgencyStore } from '../../../lib/stores/agencyStore';
 import { Badge, Button, Card, Empty, ErrorNote, Field, RunnerOutput, Skeleton, inputClass, useLoad, useRunner } from '../ui';
+import { AutomationPlanCard } from './AutomationPlanCard';
+import { ResearchCard } from './ResearchCard';
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const FOUNDATION: { type: string; label: string; hint: string }[] = [
@@ -75,6 +77,9 @@ export function ProjectsView() {
   const [name, setName] = useState('');
   const runner = useRunner();
   const existing = new Set((artifacts.data?.artifacts ?? []).map((a) => a.artifact_type));
+  const canApprove = me.data?.can.decide_approvals ?? false;
+  const written = (type: string) => artifacts.data?.artifacts.find((a) => a.artifact_key === type) ?? null;
+  const saved = () => { artifacts.reload(); lifecycle.reload(); };
 
   return (
     <div className="flex flex-col gap-6">
@@ -115,8 +120,11 @@ export function ProjectsView() {
       </div>
 
       {projectId && (
-        <FoundationInputs key={projectId} projectId={projectId} existing={existing} canApprove={me.data?.can.decide_approvals ?? false}
-          onSaved={() => { artifacts.reload(); lifecycle.reload(); }} />
+        <>
+          <FoundationInputs key={`foundation:${projectId}`} projectId={projectId} existing={existing} canApprove={canApprove} onSaved={saved} />
+          <ResearchCard key={`research:${projectId}`} projectId={projectId} canReview={canApprove} findings={written('research_brief')} onSaved={saved} />
+          <AutomationPlanCard key={`automation:${projectId}`} projectId={projectId} current={written('automation_spec')} onSaved={saved} />
+        </>
       )}
     </div>
   );
