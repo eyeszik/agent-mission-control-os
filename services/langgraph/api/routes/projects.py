@@ -21,6 +21,7 @@ from services.langgraph.agency.project_os.video import freevideoforge_capability
 from services.langgraph.agency.project_os.vocabulary import CapabilityStatus, ProjectLifecycle
 from services.langgraph.agency.project_os.workspace import tree
 from services.langgraph.agency.project_os.workstreams import WORKSTREAMS, plan_workstream
+from services.langgraph.agency.vnexus.portable import settle_brands
 from services.langgraph.api.routes._project_common import (
     authorize_project_access,
     domain_errors,
@@ -342,6 +343,7 @@ def package_files(project_id: str, req: PackageRequest, principal: Principal = D
     """A07: a zip of approved versions (or a labelled working copy). It releases, publishes and sends nothing."""
     workspace = authorize_project_access(principal, project_id)
     _require_exporter(principal)
+    settle_brands(principal, project_id)
     data = build_package(workspace, storage_adapter(), scope=req.scope, actor=principal.user_id)
     return Response(data, media_type="application/zip", headers={
         **CONTENT_HEADERS, "X-AMC-Content-SHA256": hashlib.sha256(data).hexdigest(),

@@ -2,18 +2,20 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MaterializeReportSchema, WorkspaceArtifactSchema, type WorkspaceArtifact } from '@amc/shared';
-import { WorkspaceFileList, canAskForApproval, describeDelivery, describeDisk, describeReport, previewKind } from '../components/mission-control/WorkspaceFiles';
+import { BrandStartSchema, MaterializeReportSchema, WorkspaceArtifactSchema, type WorkspaceArtifact } from '@amc/shared';
+import { WorkspaceFileList, WorkspaceFiles, canAskForApproval, canStartBrand, describeDelivery, describeDisk, describeReport, describeStart, previewKind } from '../components/mission-control/WorkspaceFiles';
 import { downloadPackage, fetchArtifactFile, materializeWorkspace } from '../lib/api/projects';
+import { startBrandFromPackage } from '../lib/api/vnexus';
 
 const fixture = JSON.parse(readFileSync(join(__dirname, '../../../packages/shared/tests/fixtures/project-os.json'), 'utf-8'));
+const vnexus = JSON.parse(readFileSync(join(__dirname, '../../../packages/shared/tests/fixtures/vnexus.json'), 'utf-8'));
 const blocked = WorkspaceArtifactSchema.parse(fixture.WorkspaceArtifact);
 const report = MaterializeReportSchema.parse(fixture.MaterializeReport);
 const ready: WorkspaceArtifact = { ...blocked, artifact_id: 'a2', approval: 'approved', rights: 'OK', disk_state: 'CURRENT', deliverable: true, blocked_by: [] };
 const noop = () => undefined;
 
 const render = (files: WorkspaceArtifact[]) =>
-  renderToStaticMarkup(<WorkspaceFileList files={files} onPreview={noop} onDownload={noop} onApproval={noop} onRights={noop} />);
+  renderToStaticMarkup(<WorkspaceFileList files={files} onPreview={noop} onDownload={noop} onApproval={noop} onRights={noop} onStartBrand={noop} />);
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -60,6 +62,46 @@ describe('workspace files', () => {
     expect(text).toContain('2 written, 1 already current');
     expect(text).toContain('An edited copy kept in 21_archive/edited-aaaaaaaaaaaa-logo-mark.svg');
     expect(text).toContain('foundry-note was left out: it may contain a secret');
+  });
+});
+
+describe('a brand brought in from another project', () => {
+  const brand: WorkspaceArtifact = { ...blocked, subtype: 'imported.vnexus_genome', path: '04_brand/brand-acme.json', approval: 'none', status: 'draft', blocked_by: ['NOT_APPROVED'] };
+  const started = BrandStartSchema.parse(vnexus.brand_start);
+
+  it('is started as a brand, not released as a file', () => {
+    const html = render([brand]);
+    expect(html).toContain('Start a brand from this file');
+    expect(html).toContain('Its approval there does not count here');
+    expect(html).not.toContain('Ask for approval');
+    expect(render([blocked])).not.toContain('Start a brand');
+  });
+
+  it('is not offered while its logo file changed here', () => {
+    expect(canStartBrand({ ...brand, status: 'review_required' })).toBe(false);
+    expect(render([{ ...brand, status: 'review_required' }])).not.toContain('Start a brand from this file');
+  });
+
+  it('can be packed by a project that holds no files of its own', () => {
+    const html = renderToStaticMarkup(<WorkspaceFiles projectId="p1" files={[]} onChanged={async () => undefined} />);
+    for (const label of ['Download approved package', 'Download working copy']) {
+      expect(html).toMatch(new RegExp(`<button type="button" class="[^"]*">${label}`)); // no disabled attribute
+    }
+  });
+
+  it('says which version was used and what happens next', () => {
+    expect(describeStart(started)).toMatch(/^Started .+ from version \d+ of project .+\. It is a draft: check it in VNEXUS Studio/);
+    const approved = { ...started, created: false, version: { ...started.version, status: 'APPROVED' as const } };
+    expect(describeStart(approved)).toMatch(/^Already started .+ It is approved here and in use\.$/);
+  });
+
+  it('names the project and the file, and checks the answer', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify(vnexus.brand_start), { status: 201 }));
+    vi.stubGlobal('fetch', fetchMock);
+    expect((await startBrandFromPackage('p1', 'a1')).brand.brand_id).toBe(started.brand.brand_id);
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'POST', body: JSON.stringify({ project_id: 'p1', artifact_id: 'a1' }) });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"brand":{}}', { status: 201 })));
+    await expect(startBrandFromPackage('p1', 'a1')).rejects.toThrow();
   });
 });
 

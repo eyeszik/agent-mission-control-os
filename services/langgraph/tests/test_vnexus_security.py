@@ -117,6 +117,8 @@ def _body(path: str, ids: dict) -> dict:
             return {**p, key: ids["candidate_id"], "session_id": ids["session_id"]}
         if path.endswith("/reconstructions"):
             return {**p, "candidate_id": ids["candidate_id"], "method": "controlled_trace"}
+    if path == "/vnexus/brands/from-package":
+        return {"project_id": ids["project_id"], "artifact_id": "x"}
     if path == "/vnexus/brands":
         return {"brand_id": f"x-{uuid4().hex[:6]}", "display_name": "x", "owner_project_id": ids["project_id"]}
     return {}

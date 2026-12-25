@@ -9,7 +9,7 @@ const fixture = JSON.parse(readFileSync(join(__dirname, '../../../packages/share
 const noop = () => undefined;
 const render = (import_notes: string[]): string => {
   const file: WorkspaceArtifact = { ...fixture.WorkspaceArtifact, import_notes };
-  return renderToStaticMarkup(<WorkspaceFileList files={[file]} onPreview={noop} onDownload={noop} onApproval={noop} onRights={noop} />);
+  return renderToStaticMarkup(<WorkspaceFileList files={[file]} onPreview={noop} onDownload={noop} onApproval={noop} onRights={noop} onStartBrand={noop} />);
 };
 
 describe('warnings on a file that came from a package', () => {

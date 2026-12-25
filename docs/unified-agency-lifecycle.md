@@ -21,17 +21,16 @@ Baseline: `master` @ `816266d` (2026-12-24). Moved onto `133404e` (#509) before 
 | U07 authority | `security/`, `/approvals/{id}/decide` | VERIFIED locally | Hosted verification has not been run |
 | U08 assurance | Framework verify, UCPO QA, CI | VERIFIED locally | — |
 | U09 continuity | Scheduler claims, durable runs | VERIFIED locally | No worker is deployed; no hosted restore rehearsal |
-| U10 portability | Slices 18 and 21 | PARTIAL | Package profiles are approved or working only; no brand pin or recipes in a package |
+| U10 portability | Slices 18, 21 and 22 | PARTIAL | Package profiles are approved or working only; no recipes in a package |
 | U11 experience | Mission Control, Agency shell | PARTIAL | Reachable per subsystem; no single mission timeline across them |
 | U12 evolution | Improvement and promotion (slice 16) | VERIFIED locally | A promoted heuristic is applied by hand |
 
 Dependency-ordered next slices, smallest first:
 
-1. **Pinned brand reuse (AC32, J09).** Carry the approved genome version and its decisions in a package and bind the second project to that pinned version. Needs slice 21.
-2. **Intake for automation-only and research-only work (AC12, J02, U04).** Extend `agency/intake/handoff.py`; `automation_spec` already exists as an artifact type.
-3. **Qualified implementation recipes (section 15, AC33).** A recipe as a Project OS artifact that names the run which proved it, checked again on reuse. Needs 1.
-4. **Portable context files and package profiles (section 13, AC27).** Projections of 1 and 3, not new sources.
-5. **One mission view (U03, U11, J20).** Joins existing state; adds none.
+1. **Intake for automation-only and research-only work (AC12, J02, U04).** Extend `agency/intake/handoff.py`; `automation_spec` already exists as an artifact type.
+2. **Qualified implementation recipes (section 15, AC32, AC33).** A recipe as a Project OS artifact that names the run which proved it, checked again on reuse.
+3. **Portable context files and package profiles (section 13, AC27).** Projections of the approved genome and 2, not new sources.
+4. **One mission view (U03, U11, J20).** Joins existing state; adds none.
 
 Needs a person or an outside party: live research egress, any live publishing or analytics account, a deployed worker, hosted PostgreSQL migrations and restore, and hosted generation providers. All default to off and cost nothing.
 
@@ -387,8 +386,8 @@ J08, J09, AC30 to AC32).
 | A package explains itself | `projection.package_manifest` (`amc-delivery-package/v2`) | Adds artifact key, subtype, licences and restore steps; v1 packages can still be read | `…carries_its_licences_and_restore_steps`, `…before_v2…` | VERIFIED locally |
 | The operator can use it | `PackageImport.tsx` | Check, read what will happen and why, then add | `package-import.test.tsx`, `e2e/package-import.spec.ts` | VERIFIED locally |
 
-Not claimed: who made a package. Hashes prove that its files match its own list, and packages are not signed. A pinned brand
-version and recipes do not travel yet, so AC32 stays PARTIAL. No table, migration, approval path or dependency was added.
+Not claimed: who made a package. Hashes prove that its files match its own list, and packages are not signed. Recipes
+do not travel yet, so AC32 stays PARTIAL; an approved brand does since slice 22. No table, migration, approval path or dependency was added.
 When a file is packed again, what an earlier project held against it goes along (`EARLIER_…`), as a claim like the rest of the package. A sender can remove it.
 A package made before this slice carries no subtype, so its files are placed by type alone.
 
@@ -402,3 +401,25 @@ fails if a write reads the history again.
 ## Completion levels (this slice)
 
 IMPLEMENTED: yes. VERIFIED: yes (local SQLite; fixture broker). INTEGRATED: research → evidence → decision, yes; decision → genome and onward, no. OPERATIONAL: no — live acquisition needs an egress path that admits IP-pinned CONNECT and an owner decision to set `AMC_OBSCURA_PUBLIC_ENABLED=1`.
+
+## Slice 22 — an approved brand can be reused, pinned to its version
+
+**Gap found.** A brand belonged to one project. Another project could only follow its live version, so an approval in the
+first project changed the second one's work unseen, and a project in another tenant could not use the brand at all
+(v9.0-C AC32, J09).
+
+| Requirement | Owner / path | Implementation | Evidence (`test_brand_reuse.py` unless named) | Status |
+|---|---|---|---|---|
+| The approved version travels | `vnexus/portable.py` `brand_files`, `workspace_projection.build_package` | Each brand the project owns is one file in the package: the values, rules and hash its reviewer approved, and what the cited decisions said then. Decisions already made are applied before packing | `…pinned_version_in_another_tenant`, `…version_that_was_just_approved` | VERIFIED locally |
+| It starts as a draft here | `POST /vnexus/brands/from-package`, `start_brand` | A brand owned by this project, origin `IMPORT`. Production refuses until someone here approves it through the existing genome approval | `…pinned_version_in_another_tenant`, `…starting_twice…`, `…rejected_start_can_be_tried_again` | VERIFIED locally |
+| It stays at that version | `local_brand_id`, `_draft` | A later version in the first project changes nothing here. Bringing in a newer package offers a new draft of the same brand; the approved one stays until that is approved | `…keeps_its_version_when_the_first_moves_on` | VERIFIED locally |
+| The logo is the same file | `_local_masters` | The genome names this project's copy, matched by hash. Without it the start is refused; no other logo is used | `…without_its_logo_file_is_not_started` | VERIFIED locally |
+| Nothing is claimed that was not checked here | `_claim`, `review_note` | Research and decisions of the first project become its statements, not evidence. The approver reads the source, the version, whether it was edited since, and package warnings | `…is_a_statement_here_and_not_evidence`, `…approver_is_told_where_it_came_from…` | VERIFIED locally |
+| Outdated research is passed on | `brand_files`, `reopen_reviews` | Such a brand leaves only in a working copy, marked out of date. A waiting review here is withdrawn so it is asked again with the warning | `…whose_research_changed_is_packed_as_out_of_date_only` | VERIFIED locally |
+| Altered files and other people are refused | `_brand_head`, `_read`, `_refuse_own` | Hash mismatch, unknown fields, a file edited here, a file of another project, a viewer, another tenant, a copy of the project's own brand | `…tampered_with_is_refused` (4 cases), `…changed_here…`, `…viewer_or_another_tenant…`, `…copy_of_its_own_brand`, `test_vnexus_security.py` | VERIFIED locally |
+| The operator can use it | `WorkspaceFiles.tsx` | "Start a brand from this file", then VNEXUS Studio opens on the draft | `workspace-files.test.tsx`, `e2e/package-import.spec.ts` | VERIFIED locally |
+
+Not claimed: that the first project really approved it. Packages are not signed, so that approval is a claim and only the
+one given here counts. Only the brand-wide genome travels, not project, page or asset layers. An approved package leaves
+out a logo that has no release approval and rights of its own, and says so; a working copy contains it. No table,
+migration, approval path or dependency was added.

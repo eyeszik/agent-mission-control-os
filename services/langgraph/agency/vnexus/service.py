@@ -243,12 +243,14 @@ def submit_version(principal: Principal, version_id: str) -> dict:
         raise GenomeBlocked("version has blocking conflicts or findings against its approved ancestors", report)
     from services.langgraph.agency.intake.release import open_artifact_approval
 
+    from .portable import review_note
+
     approval = open_artifact_approval(
         principal, tenant_id=row["tenant_id"], project_id=row["project_id"], mission_id=f"vnexus-genome:{version_id}",
         contract_hash=canonical_hash({"policy": APPROVAL_POLICY, "scope": row["scope"], "scope_ref": row["scope_ref"]}),
         artifact_id=version_id, version=int(row["version"]), content_hash=row["content_hash"], run_pipeline="vnexus.genome",
         policy_version=APPROVAL_POLICY, subject_type=SUBJECT_GENOME,
-        reason=f"Approve brand genome {row['brand_id']} {row['scope']}:{row['scope_ref']} v{row['version']}",
+        reason=f"Approve brand genome {row['brand_id']} {row['scope']}:{row['scope_ref']} v{row['version']}{'.' if row['origin'] == 'IMPORT' else ''}{review_note(row)}",
         metadata={"brand_id": row["brand_id"], "scope": row["scope"], "scope_ref": row["scope_ref"]},
     )
     stamp = db.now_iso()

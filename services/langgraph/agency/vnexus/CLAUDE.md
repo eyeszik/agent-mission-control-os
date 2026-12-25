@@ -32,5 +32,8 @@ _Guidance for this directory, moved verbatim from the root `CLAUDE.md` so it loa
   `AMC_REGENERATE_FIXTURES=1 pytest services/langgraph/tests/test_vnexus_contracts.py`).
 - **Security.** `test_vnexus_security.py` sweeps every `/vnexus` route from the OpenAPI table as another tenant, a
   viewer and unauthenticated. A new route is covered automatically and must pass.
+- **Reuse in another project** (`portable.py`). An approved brand leaves as a file in the project package and starts here as
+  an `IMPORT` draft pinned to that version, through the normal approval. Never bind a brand to another project's live version
+  instead, and never treat the sender's approval, research or decisions as evidence here.
 
 Details: `docs/vnexus-ace.md`.
