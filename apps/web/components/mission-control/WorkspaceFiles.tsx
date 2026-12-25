@@ -45,7 +45,7 @@ export function describeDelivery(file: WorkspaceArtifact): string {
   return `Not deliverable: ${file.blocked_by.map((code) => BLOCKED_TEXT[code] ?? code).join('; ')}`;
 }
 
-export const describeImportNotes = (notes: string[]): string => `When it was brought in: ${notes.map((code) => NOTE_TEXT[code] ?? code).join('; ')}`;
+export const describeImportNotes = (notes: string[]): string => `Package check: ${notes.map((code) => NOTE_TEXT[code] ?? code).join('; ')}`;
 
 const isStored = (file: WorkspaceArtifact): boolean => !file.blocked_by.includes('NOT_IN_PROJECT_STORAGE');
 
@@ -195,7 +195,7 @@ export function WorkspaceFiles({ projectId, files, onChanged }: { projectId: str
         <button type="button" className={BUTTON} disabled={busy || ready === 0} onClick={() => void save('approved')}>Download approved package</button>
         <button type="button" className={BUTTON} disabled={busy || files.length === 0} onClick={() => void save('working')}>Download working copy</button>
       </div>
-      <PackageImport key={projectId} projectId={projectId} onImported={onChanged} />
+      <PackageImport key={projectId} projectId={projectId} onImported={async () => { setMessage(null); await onChanged(); }} />
       {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
       {message && <p role="status" className="text-xs text-zinc-300">{message}</p>}
       {preview && <PreviewPane preview={preview} onClose={() => setPreview(null)} />}

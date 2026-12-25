@@ -1196,7 +1196,7 @@
     },
     {
       "path": "services/langgraph/persistence/projects.py",
-      "git_blob_sha": "25384372458cc010786d96d0bdcfd102f9af8bd1"
+      "git_blob_sha": "4a6d8a4332a4b56aaf691ebbdd8758d522aa9cf9"
     },
     {
       "path": "services/langgraph/persistence/runs.py",
@@ -1660,7 +1660,7 @@
     },
     {
       "path": "services/langgraph/agency/project_os/projection.py",
-      "git_blob_sha": "68fcc2ec74016549f89cf891a16b3830576c9d13"
+      "git_blob_sha": "7a2343c53344a5c9f174ffaa9ac0f6e818a461a3"
     },
     {
       "path": "services/langgraph/persistence/workspace_projection.py",
@@ -1728,11 +1728,11 @@
     },
     {
       "path": "services/langgraph/agency/project_os/package_import.py",
-      "git_blob_sha": "7892d243d38955086b0c25d87331a3fb1a62ecfe"
+      "git_blob_sha": "a321672d690c4865f85afbc7beca5119928763e6"
     },
     {
       "path": "services/langgraph/persistence/package_import.py",
-      "git_blob_sha": "13d881aca1221ca6dd0deed41386597de7eb0937"
+      "git_blob_sha": "1ceba24e6f357346d52585bcf4f2b4e04e8151cf"
     }
   ]
 }

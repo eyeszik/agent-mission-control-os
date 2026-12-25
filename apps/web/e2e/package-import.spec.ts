@@ -49,7 +49,7 @@ test('a package is checked, brought back in, and a damaged one is refused', asyn
 
   const row = panel.getByRole('listitem').filter({ has: page.getByRole('button', { name: new RegExp(`^Preview 06_design/import-[0-9a-f]{16}-${key}`) }) });
   await expect(row).toContainText('no release approval for this version');
-  await expect(row).toContainText('When it was brought in: another version of it is already here');
+  await expect(row).toContainText('Package check: another version of it is already here');
   await row.getByRole('button', { name: /^Preview/ }).click();
   await expect(panel.getByRole('figure')).toContainText(`First ${key}`);
 
@@ -76,5 +76,73 @@ test('a package is checked, brought back in, and a damaged one is refused', asyn
   const asked = page.getByRole('listitem').filter({ hasText: mine.artifact_id });
   await expect(asked).toContainText('Release this exact file version');
   await expect(asked).toContainText('File brought in from another project');
-  await expect(asked).toContainText('When it was brought in: another version of it is already here');
+  await expect(asked).toContainText('Package check: another version of it is already here');
+});
+
+test('a warning the sender adds later reaches the person who decides', async ({ page, request }) => {
+  const created = await request.post(`${API}/projects`, {
+    headers: { 'Idempotency-Key': `council-e2e-${PROJECT}` },
+    data: { display_name: 'Council E2E (fictional)', project_id: PROJECT, slug: `council-e2e-${PROJECT}` },
+  });
+  expect([201, 409]).toContain(created.status());
+  const key = `later-${Date.now().toString(36)}`;
+  const svg = (label: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><title>${label} ${key}</title></svg>`;
+  const stored = await request.post(`${API}/projects/${PROJECT}/artifacts`, {
+    data: { artifact_key: key, artifact_type: 'media_asset', content_text: svg('First'), v2: { mime_type: 'image/svg+xml' } },
+  });
+  expect(stored.status()).toBe(201);
+  const { artifact } = await stored.json();
+  const pack = async (): Promise<Buffer> => {
+    const packed = await request.post(`${API}/projects/${PROJECT}/workspace/package`, { data: { scope: 'working' } });
+    expect(packed.status()).toBe(200);
+    return packed.body();
+  };
+  const older = await pack();
+  const rights = await request.post(`${API}/projects/${PROJECT}/artifacts/${artifact.artifact_id}/rights`, {
+    data: { license: 'fictional licence', expires_at: '2020-01-01T00:00:00Z' },
+  });
+  expect(rights.status()).toBe(201);
+  const newer = await pack();
+  const revised = await request.post(`${API}/projects/${PROJECT}/artifacts/${artifact.artifact_id}/revisions`, {
+    data: { expected_version: 1, content_text: svg('Second') },
+  });
+  expect(revised.status()).toBe(200);
+
+  await page.goto('/mission-control');
+  await page.getByRole('group', { name: 'Mission Control mode' }).getByRole('button', { name: 'Projects', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Project Workspace' });
+  await panel.getByRole('combobox', { name: 'Project', exact: true }).selectOption(PROJECT);
+  const plan = panel.getByRole('region', { name: 'Package contents' });
+  const choose = async (body: Buffer) => {
+    const chooser = page.waitForEvent('filechooser');
+    await panel.getByRole('button', { name: 'Bring in a package' }).click();
+    await (await chooser).setFiles({ name: 'project-working.zip', mimeType: 'application/zip', buffer: body });
+  };
+  await choose(older);
+  await plan.getByRole('button', { name: /^Add \d+ files?/ }).click();
+  await expect(panel.getByRole('status')).toContainText('None is approved here yet');
+
+  const warning = 'its usage rights had expired in the sender’s project';
+  const row = panel.getByRole('listitem').filter({ has: page.getByRole('button', { name: new RegExp(`^Preview .*import-[0-9a-f]{16}-${key}`) }) });
+  await row.getByRole('button', { name: /^Ask for approval/ }).click();
+  await expect(panel.getByRole('status').filter({ hasText: 'Approval requested' })).toBeVisible();
+  await expect(row).not.toContainText(warning);
+
+  await choose(newer);
+  await expect(plan).toContainText('Open approval requests for');
+  await plan.getByRole('button', { name: /new warnings to \d+ files? already here$/ }).click();
+  await expect(panel.getByRole('status').filter({ hasText: 'withdrawn: ask again' })).toBeVisible();
+  await expect(panel.getByRole('status').filter({ hasText: 'Approval requested' })).toHaveCount(0); // that request is gone
+  await expect(row).toContainText('Package check: ');
+  await expect(row).toContainText(warning);
+
+  await row.getByRole('button', { name: /^Ask for approval/ }).click();
+  await expect(panel.getByRole('status').filter({ hasText: 'Approval requested' })).toBeVisible();
+  const { artifacts } = await (await request.get(`${API}/projects/${PROJECT}/workspace`)).json();
+  const mine = artifacts.find((file: { artifact_key: string }) => file.artifact_key.startsWith('import-') && file.artifact_key.endsWith(key));
+  await page.goto('/agency');
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Approvals', exact: true }).click();
+  const asked = page.getByRole('listitem').filter({ hasText: mine.artifact_id });
+  await expect(asked).toHaveCount(1);
+  await expect(asked).toContainText(warning);
 });

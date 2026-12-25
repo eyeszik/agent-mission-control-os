@@ -120,6 +120,7 @@ class ImportFile(BaseModel):
     claimed_licenses: list[str]
     missing_dependencies: list[str]
     notes: list[str]
+    new_warnings: list[str]  # held against a file that is already here, and not recorded on it yet
 
 
 class PackageInspection(BaseModel):
@@ -145,6 +146,8 @@ class PackageImportReport(BaseModel):
     already_here: int
     kept_local: int
     dependencies_linked: int
+    warned: list[str]  # files already here that now carry a warning they did not have
+    requests_withdrawn: int  # approval requests that did not show that warning
 
 
 @dataclass(frozen=True)
@@ -317,7 +320,7 @@ def approval_reason(notes: Iterable[str]) -> str:
     """What the approver of a brought-in file has to know before deciding."""
     known = "; ".join(NOTE_TEXT.get(note, note) for note in notes)
     asked = "File brought in from another project requires human visual, brand and accessibility review. No approval from there counts here."
-    return f"{asked} When it was brought in: {known}." if known else asked
+    return f"{asked} Package check: {known}." if known else asked
 
 
 # What a note the file already carried means one project later. Notes about the sender's own copies do not travel.
@@ -381,5 +384,5 @@ def type_mismatch(file: ManifestFile, data: bytes) -> bool:
 
 
 def plan_hash(package_sha256: str, project_id: str, files: Iterable[ImportFile]) -> str:
-    plan = [package_sha256, project_id, [[f.path, f.action, f.target_artifact_id, f.notes] for f in files]]
+    plan = [package_sha256, project_id, [[f.path, f.action, f.target_artifact_id, f.notes, f.new_warnings] for f in files]]
     return hashlib.sha256(json.dumps(plan, separators=(",", ":")).encode("utf-8")).hexdigest()

@@ -510,3 +510,104 @@ def test_a_file_rejected_after_it_was_brought_in_is_not_just_already_here(source
     assert (late["action"], late["notes"]) == ("ALREADY_HERE", ["SENDER_REJECTED"]), "a later rejection is reported as nothing new"
     own = _inspect(source["project"], package)["files"][0]
     assert (own["action"], own["notes"]) == ("ALREADY_HERE", [])
+
+
+# --------------------------------------------------------------------------- what the sender finds out later
+
+
+def _rejected_later(source, name: str, *, data: bytes = SVG, **kw) -> tuple[str, str, bytes]:
+    """A file is brought into a second project, and only then rejected by the sender: (project, file, newer package)."""
+    made = _store(source["project"], "logo-mark", data, **kw)
+    target = new_project(name)["project_id"]
+    created = _import(target, _export(source["project"]))["created"][0]
+    _approve(source, made, decision="reject")
+    return target, created, _export(source["project"])
+
+
+def test_the_approver_is_told_what_the_sender_found_out_later(source):
+    target, created, newer = _rejected_later(source, "Later Co")
+    before = _files(target)[0]
+    report = _import(target, newer)
+    assert "a reviewer rejected it in the sender’s project" in _ask(target, created), "the approver is not told of a later rejection"
+    after = _files(target)[0]
+    assert (report["created"], report["warned"]) == ([], [created])
+    assert after["import_notes"] == ["SENDER_REJECTED"]
+    assert (after["version"], after["content_hash"], after["status"]) == (before["version"], before["content_hash"], before["status"])
+
+
+def test_a_waiting_request_is_withdrawn_so_nobody_approves_without_the_warning(source):
+    target, created, newer = _rejected_later(source, "Waiting Co")
+    assert "rejected" not in _ask(target, created)
+    waiting = next(a["approval_id"] for a in client.get("/approvals").json() if a["subject_ref"] == created)
+    assert _import(target, newer)["requests_withdrawn"] == 1
+    assert waiting not in [a["approval_id"] for a in client.get("/approvals").json()]
+    as_user(source["mp"], "reviewer", role="approver")
+    r = client.post(f"/approvals/{waiting}/decide", json={"decision": "approve"}, headers=headers())
+    assert r.status_code >= 400, "a request without the warning could still be approved"
+    as_user(source["mp"], "maker", role="operator")
+    assert "a reviewer rejected it in the sender’s project" in _ask(target, created)
+
+
+def test_a_decision_already_made_here_stands(source):
+    target, created, newer = _rejected_later(source, "Decided Co")
+    here = _files(target)[0]
+    _approve({**source, "project": target}, {"artifact_id": created, "version": here["version"], "content_hash": here["content_hash"]})
+    assert _import(target, newer)["requests_withdrawn"] == 0
+    assert (_files(target)[0]["approval"], _files(target)[0]["import_notes"]) == ("approved", ["SENDER_REJECTED"])
+
+
+def test_a_later_warning_is_recorded_once_and_only_as_shown(source):
+    target, _, newer = _rejected_later(source, "Once Co")
+    stale = _inspect(target, newer)
+    assert stale["files"][0]["new_warnings"] == ["SENDER_REJECTED"]
+    _import(target, newer)
+    again = _inspect(target, newer)["files"][0]
+    assert (again["notes"], again["new_warnings"]) == (["SENDER_REJECTED"], [])
+    assert _send(target, "import", newer, plan_hash=stale["plan_hash"]).status_code == 409
+    assert _import(target, newer)["warned"] == []
+    assert _files(target)[0]["import_notes"] == ["SENDER_REJECTED"]
+
+
+def test_a_later_warning_reaches_a_copy_that_was_changed_here(source):
+    target, created, newer = _rejected_later(source, "Changed Co", data=b"{}", mime="application/json", type_="brand_core", subtype="creative_genome")
+    r = client.post(f"/projects/{target}/artifacts/{created}/revisions", json={"expected_version": 1, "content_text": '{"mine": 1}'})
+    assert r.status_code == 200, r.text
+    assert _import(target, newer)["warned"] == [created]
+    assert (_files(target)[0]["version"], _files(target)[0]["import_notes"]) == (2, ["SENDER_REJECTED"])
+
+
+@pytest.mark.parametrize("undo", ["restore", "clear"])
+def test_a_warning_survives_restoring_or_clearing_the_sources(source, undo):
+    target, created, newer = _rejected_later(source, f"Undo {undo} Co", data=b"{}", mime="application/json", type_="brand_core", subtype="creative_genome")
+    _import(target, newer)
+    if undo == "restore":
+        r = client.post(f"/projects/{target}/artifacts/{created}/restore", json={"version": 1, "expected_version": 1}, headers=headers())
+    else:
+        r = client.post(f"/projects/{target}/artifacts/{created}/revisions",
+                        json={"expected_version": 1, "content_text": "{}", "v2_patch": {"source_refs": []}})
+    assert r.status_code == 200, r.text
+    assert _files(target)[0]["version"] == 2
+    assert _files(target)[0]["import_notes"] == ["SENDER_REJECTED"], "the warning can be lost by a later version"
+
+
+def test_the_senders_own_file_gets_no_warning_from_its_own_package(source):
+    logo = _store(source["project"], "logo-mark")
+    _approve(source, logo, decision="reject")
+    plan = _inspect(source["project"], _export(source["project"]))
+    assert plan["files"][0]["new_warnings"] == []
+
+
+def test_a_warning_recorded_during_an_edit_is_kept(source, monkeypatch):
+    from services.langgraph.persistence import projects
+
+    target, created, _ = _rejected_later(source, "Busy Co", data=b"{}", mime="application/json", type_="brand_core", subtype="creative_genome")
+    take_version = projects.record_artifact_revision
+
+    def warned_meanwhile(artifact_id, **kw):
+        projects.add_package_warnings(target, artifact_id, ["SENDER_REJECTED"])
+        return take_version(artifact_id, **kw)
+
+    monkeypatch.setattr(projects, "record_artifact_revision", warned_meanwhile)
+    r = client.post(f"/projects/{target}/artifacts/{created}/revisions", json={"expected_version": 1, "content_text": '{"mine": 1}'})
+    assert r.status_code == 200, r.text
+    assert _files(target)[0]["import_notes"] == ["SENDER_REJECTED"]

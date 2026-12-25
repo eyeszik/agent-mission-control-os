@@ -497,7 +497,9 @@
     ],
     "dependencies_linked": 0,
     "kept_local": 1,
-    "package_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    "package_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "requests_withdrawn": 0,
+    "warned": []
   },
   "PackageInspection": {
     "authenticity": "NOT_PROVEN",
@@ -515,6 +517,7 @@
         "missing_dependencies": [
           "a0"
         ],
+        "new_warnings": [],
         "notes": [
           "OTHER_VERSION_HERE"
         ],
