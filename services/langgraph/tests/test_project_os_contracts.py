@@ -15,6 +15,7 @@ import re
 from pathlib import Path
 
 from services.langgraph.agency.project_os import models as m
+from services.langgraph.agency.project_os import package_import as pk
 from services.langgraph.agency.project_os import projection as w
 from services.langgraph.agency.project_os.vocabulary import (
     CONTENT_TRANSITIONS,
@@ -62,9 +63,18 @@ def build_fixture() -> dict:
             artifact_id="a1", artifact_key="foundry-logo-mark", artifact_type="media_asset", subtype="logo", version=2, version_ref="a1:v2",
             folder="04_brand", path="04_brand/logo-mark.svg", mime_type="image/svg+xml", content_hash=H, dependency_refs=["a0"],
             provenance_ref="vnexus:gv-1", status="draft", validation="NOT_RECORDED", approval="none", rights="RIGHTS_MISSING",
-            disk_state="OUT_OF_DATE", deliverable=False, blocked_by=["NOT_APPROVED", "RIGHTS_MISSING"]),
+            disk_state="OUT_OF_DATE", deliverable=False, blocked_by=["NOT_APPROVED", "RIGHTS_MISSING"], import_notes=[]),
         "MaterializeReport": w.MaterializeReport(written=2, unchanged=1, removed=0, edits_kept=["21_archive/edited-aaaaaaaaaaaa-logo-mark.svg"],
                                                  skipped=[w.SkippedArtifact(artifact_key="foundry-note", reason="SECRET_SUSPECTED")]),
+        "PackageInspection": pk.PackageInspection(
+            package_sha256=H, plan_hash=H, importable=False, source_project_id="p0", source_project="Acme Brand", scope="approved",
+            problems=[pk.PackageProblem(path="04_brand/mark.svg", code="HASH_MISMATCH")],
+            files=[pk.ImportFile(path="04_brand/logo-mark.svg", artifact_type="media_asset", version=2, content_hash=H, mime_type="image/svg+xml",
+                                 byte_size=512, action="CREATE", target_artifact_id="art-p1-import-aaaa-logo-mark", claimed_approval="approved",
+                                 claimed_licenses=["owned by Acme"], missing_dependencies=["a0"], notes=["OTHER_VERSION_HERE"])],
+            left_out=[w.SkippedArtifact(artifact_key="foundry-note", reason="SECRET_SUSPECTED")]),
+        "PackageImportReport": pk.PackageImportReport(package_sha256=H, created=["art-p1-import-aaaa-logo-mark"], already_here=2, kept_local=1,
+                                                      dependencies_linked=0),
         "ArtifactMetadataV2": m.ArtifactMetadataV2(artifact_id="a1", project_id="p1", artifact_key="hero-ig", artifact_type="media_asset",
                                                    owner_department="creative", media_type="image", mime_type="image/png", channel="instagram",
                                                    dimensions="1080x1350", version=1, version_ref="a1:v1", master_artifact_id="a0", variant_of="a0",

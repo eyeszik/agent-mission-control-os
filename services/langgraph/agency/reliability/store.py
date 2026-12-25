@@ -31,9 +31,26 @@ class ReliabilityState:
     recovery: dict[str, RecoveryCase] = field(default_factory=dict)
 
 
+# Records the kernel fetches one at a time: kind -> (model, key column).
+LOOKUPS: dict[str, tuple[Any, str]] = {
+    "bindings": (TenantProjectBinding, "project_id"),
+    "idempotency": (IdempotencyRecord, "idempotency_key"),
+    "outbox": (OutboxMessage, "message_id"),
+    "recovery": (RecoveryCase, "recovery_id"),
+}
+
+
+def _known_kind(kind: str) -> str:
+    if kind not in LOOKUPS:
+        raise ReliabilityStoreError(f"unknown reliability record kind: {kind}")
+    return kind
+
+
 class ReliabilityStore(Protocol):
     @property
     def state(self) -> ReliabilityState: ...
+    def lookup(self, kind: str, key: str) -> Any: ...
+    def audit_tip(self, tx: Any) -> AuditCheckpoint | None: ...
     def transaction(self): ...
     def put_binding(self, tx: Any, value: TenantProjectBinding) -> None: ...
     def put_policy(self, tx: Any, value: PolicyDecisionRecord) -> None: ...
@@ -50,6 +67,13 @@ class InMemoryReliabilityStore:
     @property
     def state(self) -> ReliabilityState:
         return copy.deepcopy(self._state)
+
+    def lookup(self, kind: str, key: str) -> Any:
+        return copy.deepcopy(getattr(self._state, _known_kind(kind)).get(key))
+
+    @staticmethod
+    def audit_tip(tx: ReliabilityState) -> AuditCheckpoint | None:
+        return tx.audits[-1] if tx.audits else None
 
     @contextmanager
     def transaction(self) -> Iterator[ReliabilityState]:
@@ -192,6 +216,16 @@ class SqliteReliabilityStore:
         for recovery_id, payload in self.conn.execute("SELECT recovery_id,payload FROM reliability_recovery"):
             state.recovery[recovery_id] = RecoveryCase.model_validate_json(payload)
         return state
+
+    def lookup(self, kind: str, key: str) -> Any:
+        model, column = LOOKUPS[_known_kind(kind)]
+        row = self.conn.execute(f"SELECT payload FROM reliability_{kind} WHERE {column}=?", (key,)).fetchone()
+        return model.model_validate_json(row[0]) if row else None
+
+    @staticmethod
+    def audit_tip(tx: sqlite3.Connection) -> AuditCheckpoint | None:
+        row = tx.execute("SELECT payload FROM reliability_audit_chain ORDER BY seq DESC LIMIT 1").fetchone()
+        return AuditCheckpoint.model_validate_json(row[0]) if row else None
 
     @staticmethod
     def put_binding(tx: sqlite3.Connection, value: TenantProjectBinding) -> None:

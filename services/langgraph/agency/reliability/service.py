@@ -47,7 +47,7 @@ class ProductionTrustKernel:
             project_id=project_id,
             binding_hash=canonical_hash(payload),
         )
-        current = self.store.state.bindings.get(project_id)
+        current = self.store.lookup("bindings", project_id)
         if current and current.tenant_id != tenant_id and current.status == BindingStatus.ACTIVE:
             raise ReliabilityError("PROJECT_ALREADY_BOUND_TO_DIFFERENT_TENANT")
         with self.store.transaction() as tx:
@@ -55,7 +55,7 @@ class ProductionTrustKernel:
         return binding
 
     def assert_scope(self, *, tenant_id: str, project_id: str) -> TenantProjectBinding:
-        binding = self.store.state.bindings.get(project_id)
+        binding = self.store.lookup("bindings", project_id)
         if binding is None:
             raise ReliabilityError("UNKNOWN_PROJECT_SCOPE")
         if binding.status != BindingStatus.ACTIVE:
@@ -136,7 +136,7 @@ class ProductionTrustKernel:
     ) -> IdempotencyRecord:
         self.assert_scope(tenant_id=tenant_id, project_id=project_id)
         request_hash = canonical_hash(request)
-        existing = self.store.state.idempotency.get(idempotency_key)
+        existing = self.store.lookup("idempotency", idempotency_key)
         if existing:
             if existing.tenant_id != tenant_id or existing.project_id != project_id:
                 raise ReliabilityError("IDEMPOTENCY_SCOPE_CONFLICT")
@@ -169,7 +169,7 @@ class ProductionTrustKernel:
         result_ref: str | None,
         status: IdempotencyStatus = IdempotencyStatus.SUCCEEDED,
     ) -> IdempotencyRecord:
-        current = self.store.state.idempotency.get(idempotency_key)
+        current = self.store.lookup("idempotency", idempotency_key)
         if current is None:
             raise ReliabilityError("UNKNOWN_IDEMPOTENCY_KEY")
         updated = current.model_copy(update={
@@ -193,7 +193,7 @@ class ProductionTrustKernel:
         idempotency_key: str,
     ) -> OutboxMessage:
         self.assert_scope(tenant_id=tenant_id, project_id=project_id)
-        existing = self.store.state.outbox.get(message_id)
+        existing = self.store.lookup("outbox", message_id)
         payload_hash = canonical_hash(payload)
         if existing:
             if existing.payload_hash != payload_hash or existing.idempotency_key != idempotency_key:
@@ -214,7 +214,7 @@ class ProductionTrustKernel:
         return msg
 
     def claim_outbox(self, *, message_id: str, worker_id: str) -> OutboxMessage:
-        current = self.store.state.outbox.get(message_id)
+        current = self.store.lookup("outbox", message_id)
         if current is None:
             raise ReliabilityError("UNKNOWN_OUTBOX_MESSAGE")
         if current.status == OutboxStatus.DELIVERED:
@@ -231,7 +231,7 @@ class ProductionTrustKernel:
         return updated
 
     def mark_outbox_delivered(self, *, message_id: str) -> OutboxMessage:
-        current = self.store.state.outbox.get(message_id)
+        current = self.store.lookup("outbox", message_id)
         if current is None:
             raise ReliabilityError("UNKNOWN_OUTBOX_MESSAGE")
         if current.status == OutboxStatus.DELIVERED:
@@ -248,7 +248,7 @@ class ProductionTrustKernel:
 
     def defer_outbox(self, *, message_id: str, reason: str) -> OutboxMessage:
         """Put a claimed message back because it may not be sent yet. Nothing was sent, so the claim does not count."""
-        current = self.store.state.outbox.get(message_id)
+        current = self.store.lookup("outbox", message_id)
         if current is None:
             raise ReliabilityError("UNKNOWN_OUTBOX_MESSAGE")
         if current.status != OutboxStatus.CLAIMED:
@@ -261,7 +261,7 @@ class ProductionTrustKernel:
         return updated
 
     def mark_outbox_failed(self, *, message_id: str, error: str) -> OutboxMessage:
-        current = self.store.state.outbox.get(message_id)
+        current = self.store.lookup("outbox", message_id)
         if current is None:
             raise ReliabilityError("UNKNOWN_OUTBOX_MESSAGE")
         if current.status == OutboxStatus.DELIVERED:
@@ -290,7 +290,7 @@ class ProductionTrustKernel:
             "operation_id": operation_id,
             "reason": reason,
         })[:24]
-        existing = self.store.state.recovery.get(recovery_id)
+        existing = self.store.lookup("recovery", recovery_id)
         if existing:
             return existing
         case = RecoveryCase(
@@ -354,7 +354,7 @@ class ProductionTrustKernel:
         if status == RecoveryStatus.OPEN:
             raise ReliabilityError("RECOVERY_RESOLUTION_MUST_BE_TERMINAL")
         self.assert_scope(tenant_id=tenant_id, project_id=project_id)
-        current = self.store.state.recovery.get(recovery_id)
+        current = self.store.lookup("recovery", recovery_id)
         # A case owned by another tenant or project is indistinguishable from a
         # missing one, so recovery ids cannot be probed across scopes.
         if current is None or current.tenant_id != tenant_id or current.project_id != project_id:
@@ -412,8 +412,8 @@ class ProductionTrustKernel:
                object_ref: str, payload_hash: str) -> None:
         """Append one audit checkpoint with the chain tip read under the lock.
 
-        ``_next_audit`` derives ``seq`` and ``previous_hash`` from store state.
-        Reading that state before taking the chain lock would hand two
+        ``_next_audit`` derives ``seq`` and ``previous_hash`` from the chain tip.
+        Reading the tip before taking the chain lock would hand two
         PostgreSQL writers the same tip, so both would compute the same seq and
         the second would be rejected. The lock therefore has to be taken here,
         before the tip is read, not inside ``append_audit`` afterwards.
@@ -421,17 +421,18 @@ class ProductionTrustKernel:
         lock = getattr(self.store, "lock_audit_chain", None)
         if lock is not None:
             lock(tx)
-        self.store.append_audit(tx, self._next_audit(tenant_id, project_id, event_type, object_ref, payload_hash))
+        self.store.append_audit(tx, self._next_audit(tx, tenant_id, project_id, event_type, object_ref, payload_hash))
 
-    def _next_audit(self, tenant_id: str, project_id: str, event_type: str, object_ref: str, payload_hash: str) -> AuditCheckpoint:
-        state = self.store.state
+    def _next_audit(self, tx: Any, tenant_id: str, project_id: str, event_type: str,
+                    object_ref: str, payload_hash: str) -> AuditCheckpoint:
+        tip = self.store.audit_tip(tx)
         # Derive from the tip's seq, never from the number of rows. A retained
         # or pruned history can hold seqs 1..10 with only 9 rows, and len()+1
         # then proposes a seq the store correctly rejects as discontinuous --
         # a permanent wedge. The stores already read MAX(seq) to validate, so
         # they agree with this; the two derivations must not disagree.
-        seq = (state.audits[-1].seq + 1) if state.audits else 1
-        previous_hash = state.audits[-1].checkpoint_hash if state.audits else ZERO_HASH
+        seq = tip.seq + 1 if tip else 1
+        previous_hash = tip.checkpoint_hash if tip else ZERO_HASH
         payload = {
             "seq": seq,
             "tenant_id": tenant_id,

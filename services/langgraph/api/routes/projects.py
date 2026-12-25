@@ -10,10 +10,11 @@ from pathlib import Path
 from typing import Annotated, Any, Literal, Optional
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Response
 from pydantic import AfterValidator, BaseModel, Field
 
 from services.langgraph.agency.project_os.brand_drift import BrandFacts, analyze
+from services.langgraph.agency.project_os.package_import import PackageImportReport, PackageInspection
 from services.langgraph.agency.project_os.paid_media import PaidMediaBrief, plan_campaign
 from services.langgraph.agency.project_os.projection import MaterializeReport, PackageScope, file_name
 from services.langgraph.agency.project_os.video import freevideoforge_capability, plan_video_production
@@ -28,6 +29,7 @@ from services.langgraph.api.routes._project_common import (
 from services.langgraph.persistence.agency_kernel import get_artifact
 from services.langgraph.persistence.change_preview import preview_artifact_change, revision_change_payload
 from services.langgraph.persistence.idempotency import complete_idempotency, fail_idempotency, hash_payload, reserve_idempotency
+from services.langgraph.persistence.package_import import import_package, inspect_package
 from services.langgraph.persistence.project_media import (
     collect_drift_subjects,
     ingest_video_run,
@@ -322,7 +324,7 @@ def workspace_view(project_id: str, principal: Principal = Depends(get_principal
 
 def _require_exporter(principal: Principal) -> None:
     if principal.role.strip().lower() not in PROJECT_CREATOR_ROLES | approver_roles():
-        raise HTTPException(status_code=403, detail="exporting project files requires an operator or approver role")
+        raise HTTPException(status_code=403, detail="moving project files in or out requires an operator or approver role")
 
 
 @router.post("/{project_id}/workspace/materialize", response_model=MaterializeReport)
@@ -344,6 +346,26 @@ def package_files(project_id: str, req: PackageRequest, principal: Principal = D
     return Response(data, media_type="application/zip", headers={
         **CONTENT_HEADERS, "X-AMC-Content-SHA256": hashlib.sha256(data).hexdigest(),
         "Content-Disposition": f'attachment; filename="project-{req.scope}.zip"'})
+
+
+@router.post("/{project_id}/workspace/package/inspect", response_model=PackageInspection)
+@domain_errors
+def inspect_package_file(project_id: str, data: bytes = Body(media_type="application/zip"),
+                         principal: Principal = Depends(get_principal)):
+    """Check a package someone holds: is it intact and safe, and what would bringing it in do here? Writes nothing."""
+    authorize_project_access(principal, project_id)
+    _require_exporter(principal)
+    return inspect_package(project_id, data)
+
+
+@router.post("/{project_id}/workspace/package/import", response_model=PackageImportReport, status_code=201)
+@domain_errors
+def import_package_file(project_id: str, plan_hash: str = Query(pattern=r"^[0-9a-f]{64}$"),
+                        data: bytes = Body(media_type="application/zip"), principal: Principal = Depends(get_principal)):
+    """Carry out exactly the plan ``inspect`` returned. Files arrive unapproved; nothing here is overwritten."""
+    workspace = authorize_project_access(principal, project_id)
+    _require_exporter(principal)
+    return import_package(workspace, data, storage_adapter(), expected_plan=plan_hash, actor=principal.user_id)
 
 
 @router.post("/{project_id}/workspace/prompts/materialize")
