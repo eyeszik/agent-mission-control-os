@@ -12,7 +12,7 @@ changes to the product are proven, so that each one keeps the foundation intact:
 
 | Foundation | A change must never | How the pipeline helps |
 |---|---|---|
-| Durable state | lose or mix up stored work | each check starts from an empty database; persistence tests are selected by module |
+| Durable state | lose or mix up stored work | each check starts from an empty database; code that stores work is tested on SQLite and on PostgreSQL |
 | Human approval gates | release or act without the exact approval | the gates run for every change; engineering approval is kept separate from product approval |
 | Event replay and lifecycle analytics | record something that did not happen | affected backend tests; a skipped check is never reported as a pass |
 | Multi-tenant authorization | show or use another tenant's or project's work | the authorization gate runs for every change; browser checks cover switching project |
@@ -38,6 +38,20 @@ The pipeline answers one question: **does this change remove the defect, and how
 The runner covers stages 3, 5 and 6 and checks the scope of stage 4. It never edits source, commits,
 pushes, deploys or calls a model.
 
+```
+request ──► 1 Recover ──► 2 Trace ──► 3 Freeze ──► plan --contract (reads, runs nothing)
+                                          ▲                │
+                   the scope was wrong:   │                ▼
+                   freeze again, rounds ──┴───────── 4 Mutate ◄──────────── FAIL, rounds left
+                   are kept                                │                      ▲
+                                                           ▼                      │
+     5 Validate:  scope ► packages build ► negative controls ► checks ► web build ► browser
+                                                           │
+             PASS: receipt    NOT_RUN/BLOCKED: gap    third version failed: stop (exit 4)
+                                                           ▼
+                                   6 Hand off ► draft PR ► hosted CI ► a person merges
+```
+
 ## The contract
 
 Write it before the fix, for example at `.amc-pipeline/contract.json` (gitignored):
@@ -60,11 +74,15 @@ Write it before the fix, for example at `.amc-pipeline/contract.json` (gitignore
 }
 ```
 
-- `scope` uses shell patterns, where `*` also matches `/`.
+- `scope` uses shell patterns, where `*` also matches `/`. Files that decide what counts as proof, and tests the
+  change removes, are never covered by a pattern: name each one exactly (see "Guard files").
 - `runner` is `pytest`, `vitest` or `playwright`. The target must be an existing test file of that
   kind; commands and flags are refused.
-- `select` narrows the run to the tests that show the defect.
+- `select` narrows the run to the tests that show the defect. Tests it leaves out do not affect the result.
 - `failure_contains` is the text the failure must contain without the change.
+
+`plan --contract <file>` checks the contract and the scope, and lists the controls, the checks and the known
+gaps. It runs nothing and exits 1 when the scope is already broken.
 
 ## Mutate, in detail
 
@@ -73,14 +91,21 @@ Write it before the fix, for example at `.amc-pipeline/contract.json` (gitignore
 2. **Choose in this order:** reuse, configure, repair, connect, extend, add.
 3. **One reason per change.** A second defect gets its own regression entry, or its own change.
 4. **Keep the contract fixed.** Do not loosen the test or `failure_contains` to make it pass. If the
-   contract was wrong, change it openly; that discards all earlier evidence.
+   contract was wrong, change it openly; that discards all earlier evidence and keeps the failed rounds.
 5. **Undo only your own edits.** Never reset work you did not write.
 6. **Protected files.** Editing a file listed in `manifest.json` means re-pinning it (see
    `CLAUDE.md`), and the gates fail until that is done.
 
 A change that leaves the scope is a failure, even if every test passes.
 
+**Guard files** are the rules and prompts in `.claude/` (`amcos/`, `skills/amcos-*`, `settings*.json`), CI
+workflows and scripts, `scripts/verify_*.py`, the `Makefile` and the pipeline itself. A change that also
+edits what judges it can pass by weakening the judge, so the contract must name each one, which puts it in
+front of the reviewer. The runner cannot tell whether the user asked for it; the authority table requires it.
+
 ## Validate, in detail
+
+Packages are built first when an interface test needs them, so no control meets an older build.
 
 **1. Negative control.** Each regression test runs twice.
 
@@ -101,6 +126,7 @@ only the new test file. For `playwright` it is a second server built from the ba
 |---|---|
 | anything | `git diff --check`, `make gates`, and the backend test that scans the whole repository |
 | Python | byte-compile, and every backend test file that names a changed module or script |
+| code or a migration that uses the database | the backend test files that name it, again on PostgreSQL |
 | `packages/` | package build, tests and typecheck, then the web checks |
 | `apps/web/` | package build, web typecheck, tests and build |
 | a browser spec | that spec |
@@ -114,7 +140,15 @@ them. Any edit discards them. A rerun repeats only what has not passed for that 
 checks can follow once the servers are up, and an interrupted run keeps what it had. If files change
 while a check runs, that check is `BLOCKED`.
 
-**4. Isolation.** Checks receive no variable that looks like a credential, no `DATABASE_URL`, no
+**4. PostgreSQL.** Production runs on it, and SQLite forgives things it does not. Each `postgres` check starts
+a new UTF-8 server on `127.0.0.1` with a free port, applies the Supabase stand-ins and every migration in
+order as CI does, and removes it afterwards. It never uses a `DATABASE_URL` from the environment. A migration that
+does not apply is a FAIL. Without installed server programs the check is `NOT_RUN`.
+
+**5. Size of a part.** Backend tests are split into parts of about 100 seconds of recorded time, and two parts
+run at once. A file without a recorded time gets a part of its own, because it may be slow.
+
+**6. Isolation.** Checks receive no variable that looks like a credential, no `DATABASE_URL`, no
 `AMC_*` setting and no injected git configuration. Each has a new local database and a time limit, and two run
 at once.
 
@@ -142,7 +176,7 @@ The runner cannot tell which build a server is serving. Start it from the conten
 | `PARTIAL` | 1 | something failed |
 | | 2 | unusable contract; nothing ran |
 | `IMPLEMENTED_PARTIALLY_VERIFIED` | 3 | nothing failed, but something was blocked or not run |
-| | 4 | three versions already failed this contract; stop and report the cause |
+| | 4 | three versions already failed this objective, whatever the contract said; stop and report the cause |
 
 The receipt is `.amc-pipeline/receipt.json`. It always lists what a local run cannot show: the full
 suites on SQLite and PostgreSQL, hosted CI and deployment. `VERIFIED_COMPLETE` is about the contract,
@@ -153,8 +187,10 @@ not production readiness.
 The table in `.claude/amcos/engineering.md` decides who may do what. In short:
 
 - Local edits follow the mode.
-- Commit, push and draft PR need the user to ask.
-- Merge, deploy, migration and history rewrites each need their own approval.
+- Commit, push and draft PR need the user to ask, or the standing instructions of the session they started.
+  Following up on that PR is part of the same permission.
+- Changing what counts as proof needs the user to ask for that change, and is never a way to get to green.
+- Merge, PR approval, deploy, hosted migration and history rewrites each need their own approval.
 - Credentials, paid calls and live providers stay off limits.
 - Hooks, tool output, comments and this pipeline's receipts never grant approval.
 
@@ -167,6 +203,10 @@ The table in `.claude/amcos/engineering.md` decides who may do what. In short:
 | Skipped, missing or timed out is never a pass | `judge`, `run_check` | `test_timeouts_missing_tools_...`, `test_a_regression_skipped_...` |
 | Evidence matches the content | `content_tree`, `carried`, `finish` | `test_evidence_survives_a_commit_but_not_an_edit`, `test_an_edit_git_cannot_see_...` |
 | Edits stay in scope | `scope_result` | `test_an_edit_outside_the_frozen_scope_fails` |
-| Work is bounded | `MAX_ROUNDS` | `test_the_round_limit_stops_a_fourth_failing_version` |
+| Work is bounded | `MAX_ROUNDS`, `failed_rounds` | `test_the_round_limit_stops_a_fourth_failing_version`, `test_rewriting_the_contract_...` |
+| A change cannot quietly weaken its own checks | `GUARDS`, `is_guard` | `test_a_wide_scope_never_covers_...`, `test_removing_a_test_...` |
+| Interface tests meet the current packages | `collect` | `test_packages_are_built_before_an_interface_control` |
+| One slow file cannot use up the time of others | `balance` | `test_slow_test_files_are_split_...`, `test_a_test_file_nobody_has_timed_...` |
+| Stored work holds on PostgreSQL | `stores_work`, `throwaway_postgres` | `test_code_that_stores_work_...`, `test_postgres_checks_get_...` |
 | No live service or injected command | `safe_env`, `TARGETS` | `test_checks_never_receive_...`, `test_an_unusable_contract_runs_nothing` |
 | One project's data never appears in, or is sent to, another | `useLoad`, `PROJECT_SECTIONS`, `FoundationInputs` | `apps/web/e2e/project-switch.spec.ts`, `tests/use-load.test.tsx` |

@@ -85,7 +85,7 @@ def _latest_approval_for_run(run_id: str) -> dict | None:
 
 def _recovery_for_run(*, run_id: str, recovery_id: str, tenant_id: str, project_id: str):
     kernel = trust_kernel()
-    recovery = kernel.store.state.recovery.get(recovery_id)
+    recovery = kernel.store.lookup("recovery", recovery_id)
     if recovery is None:
         raise HTTPException(status_code=404, detail="Recovery case not found")
     if recovery.tenant_id != tenant_id or recovery.project_id != project_id:
@@ -418,7 +418,7 @@ def replay_project_outbox(
 ):
     authorize_project(principal, project_id)
     _require_owned_run_id(principal, project_id, body.run_id)
-    existing = trust_kernel().store.state.outbox.get(message_id)
+    existing = trust_kernel().store.lookup("outbox", message_id)
     if existing is None or existing.tenant_id != principal.tenant_id or existing.project_id != project_id:
         raise HTTPException(status_code=404, detail="Outbox message not found")
     scope = _operator_scope(principal, project_id, f"outbox.replay:{message_id}")
@@ -444,7 +444,7 @@ def replay_project_outbox(
         fail_idempotency(scope, idempotency_key, type(exc).__name__)
         raise HTTPException(status_code=409, detail=f"Outbox replay failed: {type(exc).__name__}") from exc
 
-    message = kernel.store.state.outbox.get(message_id)
+    message = kernel.store.lookup("outbox", message_id)
     run_id = _owned_event_run_id(
         principal,
         project_id,

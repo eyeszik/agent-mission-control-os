@@ -6,6 +6,37 @@ This is the single checkpoint for the UALO contract. "Unified lifecycle" is beha
 
 States: VERIFIED (executed here) · IMPLEMENTED_UNVERIFIED · PARTIAL · PROVIDER_GAP · BLOCKED · HUMAN_REQUIRED · NOT_RUN.
 
+## Reconciliation with the v9.0-C convergence contract
+
+Baseline: `master` @ `816266d` (2026-12-24). Moved onto `133404e` (#509) before the commit; the full local suite ran on `816266d` and the affected checks were repeated on `133404e`. This section maps the v9.0-C contract onto the owners below. It adds no second ledger. A state here is the strongest one the slices in this file or the code support; unless a row names slice 21, its tests were run as part of the full suite and not audited again one by one. **Full unification (U) is FALSE**: mandatory requirements, invariants and journeys are still open.
+
+| Invariant | Owner | State | Still open |
+|---|---|---|---|
+| U01 identity | N1/N4 kernel, Project OS | PARTIAL | No organization entity above the project; a tenant stands in for it |
+| U02 context | M2/M4/M6 memory, `vnexus` projection | PARTIAL | No single task-context resolver, and no portable `BRAND_CONTEXT.md` family of files |
+| U03 state | Relational store, version checks | PARTIAL | Verified per owner; desired, authorized, observed and verified state are not shown side by side for a mission |
+| U04 lifecycle | Intake, Operating Framework | PARTIAL | No intake family for automation-only, research-only or server work |
+| U05 execution | Skill dispatcher, execution fabric | PARTIAL | Six framework tasks have a qualified local method (slices 6, 10) |
+| U06 intelligence | Research, decisions, genome, artifacts | PARTIAL | No implementation recipe record; lineage stops before measured outcomes |
+| U07 authority | `security/`, `/approvals/{id}/decide` | VERIFIED locally | Hosted verification has not been run |
+| U08 assurance | Framework verify, UCPO QA, CI | VERIFIED locally | — |
+| U09 continuity | Scheduler claims, durable runs | VERIFIED locally | No worker is deployed; no hosted restore rehearsal |
+| U10 portability | Slices 18 and 21 | PARTIAL | Package profiles are approved or working only; no brand pin or recipes in a package |
+| U11 experience | Mission Control, Agency shell | PARTIAL | Reachable per subsystem; no single mission timeline across them |
+| U12 evolution | Improvement and promotion (slice 16) | VERIFIED locally | A promoted heuristic is applied by hand |
+
+Dependency-ordered next slices, smallest first:
+
+1. **Pinned brand reuse (AC32, J09).** Carry the approved genome version and its decisions in a package and bind the second project to that pinned version. Needs slice 21.
+2. **Intake for automation-only and research-only work (AC12, J02, U04).** Extend `agency/intake/handoff.py`; `automation_spec` already exists as an artifact type.
+3. **Qualified implementation recipes (section 15, AC33).** A recipe as a Project OS artifact that names the run which proved it, checked again on reuse. Needs 1.
+4. **Portable context files and package profiles (section 13, AC27).** Projections of 1 and 3, not new sources.
+5. **One mission view (U03, U11, J20).** Joins existing state; adds none.
+
+Needs a person or an outside party: live research egress, any live publishing or analytics account, a deployed worker, hosted PostgreSQL migrations and restore, and hosted generation providers. All default to off and cost nothing.
+
+Not available to reconcile: the original BAIOS, PACI and UOEK texts and the archive `PACI_Portable_Project_Template_v1.0(1).zip` are not in this repository. Their requirements are taken from the v9.0-C contract only, and exhaustive historical closure is not claimed.
+
 ## Slice delivered this session — P1/P2: research execution → evidence → strategy lineage
 
 The repository reported `knowledge_fetching: NOT_AVAILABLE`: a restricted fetch broker (`agency/obscura_egress.py`) and KnowledgeOps (`agency/project_os/knowledge.py`) both existed and were never connected, and no strategy decision could resolve its evidence. Connected now, over native owners (M2/M4 memory, `knowledge_items`); no table, migration, scheduler or approval path added. Details: `docs/memory-knowledge.md` § Research execution.
@@ -29,7 +60,7 @@ The repository reported `knowledge_fetching: NOT_AVAILABLE`: a restricted fetch 
 | A03 research → strategy → genome | `agency/vnexus/evidence.py`, `service.readiness`, `intelligence_service.plan_campaign` | VERIFIED (slice 2): a genome version citing `knowledge:` / `strategy.decision:` in provenance cannot be submitted or settled as APPROVED unless each resolves in its project; a decision invalidated during review returns the version to DRAFT; RESEARCHED segments and proof points citing research must resolve | Carry genome-property → derivative lineage into production outputs; feed research revisions into the invalidation closure (A13) |
 | A04 qualified skill execution | `agency/operating_framework/execution.py` over the fabric skills in `agency/skills` | PARTIAL (slices 6 and 10): a framework task with a task-level qualified local method (six AGM-11 tasks: indexability, canonical inventory, on-page SEO, mobile usability, structured data, static-DOM accessibility) is executed through `dispatch_skill` under its module's N3 role; the validated report is stored through `foundry.studio.store` with `depends_on` its inputs and feeds the unchanged second-person `/verify` | Qualify more tasks only where a local method answers them; most catalog tasks have no local executor (authored content is PROVIDER_GAP:llm_drafting) |
 | A05/A06 identity, brand book, design system | Foundry, AVIC, VNEXUS brandbook, `ui_ux` DTCG compiler | A06 PARTIAL (slice 11): a production brand book ships DTCG tokens + CSS compiled from its own approved values by the one token compiler, stored `depends_on` the book; disagreement with the book, missing tokens or later token drift block approval and release. A05 VERIFIED locally for logo directions (slice 17): the selected direction's approved master is what identity files, landing pages and the video reveal are drawn from, or they are refused | Only the logo master is frozen from a direction; type, colour and layout decisions still enter the genome as ordinary reviewed drafts. Hosted image generation is DISABLED, so alternatives are locally composed marks or operator imports. Moodboards, patterns, illustration, stationery, packaging and signage have no producer (PROVIDER_GAP). Components and page composition (`design_system_spec`) are not compiled from the genome yet |
-| A07 workspace / deliverables | `project_os/projection.py`, `persistence/workspace_projection.py`; Project OS `workspace.py`, `foundry.studio.store` | VERIFIED locally (slice 18): every stored artifact appears in its workspace folder as a hash-checked copy with its version, lineage, approval and rights, can be reopened from the app, and leaves only in a package of files approved at exactly that version | Files kept outside project storage (older run exports) are listed but not served or packaged. A generated website is one bundle artifact here; unpacked source and build delivery belongs to A08. R2 storage stays unavailable. A package is downloaded by a person; nothing is sent |
+| A07 workspace / deliverables | `project_os/projection.py`, `persistence/workspace_projection.py`; Project OS `workspace.py`, `foundry.studio.store` | VERIFIED locally (slice 18): every stored artifact appears in its workspace folder as a hash-checked copy with its version, lineage, approval and rights, can be reopened from the app, and leaves only in a package of files approved at exactly that version | Files kept outside project storage (older run exports) are listed but not served or packaged. A generated website is one bundle artifact here; unpacked source and build delivery belongs to A08. R2 storage stays unavailable. A package is downloaded by a person; nothing is sent. It can be brought back in (slice 21) |
 | A08 digital / marketing production | `agency/ucpo/` (website, application page), VNEXUS `production.py` (media), `ucpo/inheritance.py` | PARTIAL (slice 19). VERIFIED locally: a brand's website, a working application page and logo/colour media follow one approved genome, and each is checked independently | Applications have no server. Stationery, packaging, signage, brochures, email, decks, proposals and case studies have no brand-governed producer. No Lighthouse measurement, manual accessibility review or comparison with a visual target |
 | A09 calendar | `project_os/calendar.py`, `persistence/project_ops.py`, `persistence/project_calendar.py` | VERIFIED locally (slice 13), dry-run only: entries carry content, approval, dependencies and the scheduler's own readiness decision; work that has not started can be moved or cancelled; invalidated dependencies block it | Slots cannot be added or removed one by one; planning horizons are a fixed set (direct scheduling has none); content must declare its `depends_on`; ticks run from the local worker when it is started; none is deployed (A10) |
 | A10 durable workers | `runtime/worker.py --scheduler`, `persistence/scheduled_claims.py`, `project_ops.run_scheduler_tick`; `agency/durable` | VERIFIED locally (slice 14) for scheduled publication work: leases, fencing, heartbeat, backoff, terminal failure and recovery at every commit boundary, including a killed process; local worker entry point | No worker is deployed (`RuntimeActive` false). One job at a time per process. `agency/durable` jobs (renders, site builds) have their own tested recovery but are still started per kind, not by this worker; genome invalidation sweeps still run on request |
@@ -337,6 +368,36 @@ nowhere to go.
 | Saved details are never replaced unseen | `briefs.py`, `BriefSave.expected_version` | A save based on another version is refused (409) and says how to continue. Typed details are kept in the browser draft | `…never_replaced_unseen`, `e2e/saved-briefs.spec.ts` | VERIFIED locally |
 | Nothing is granted by a brief | `intake/runner.py`, `briefs.py` | No approval, no generation, no request to the stated address. Publish and spend wording is listed as not authorized | `…never_authority` | VERIFIED locally |
 | The operator can use it | `MissionsView.tsx`, `BriefHandoff.tsx` | Details form, save, saved briefs, link to the owner's screen | `brief-handoff.test.tsx`, `e2e/saved-briefs.spec.ts` | VERIFIED locally |
+
+## Slice 21 — portability: a package can be brought back in
+
+**Gap found.** Slice 18 let approved work leave as a package, but nothing could read one. A project could not be rebuilt
+from its package, and a second project could not reuse work without copying files by hand (v9.0-C sections 31 to 33, U10,
+J08, J09, AC30 to AC32).
+
+| Requirement | Owner / path | Implementation | Evidence (`test_package_import.py` unless named) | Status |
+|---|---|---|---|---|
+| Inspect before anything is written | `project_os/package_import.py`, `POST …/workspace/package/inspect` | Size limits on declared sizes, safe paths, no links, no encryption, no duplicates; every file must match its listed hash and nothing may be unlisted | `…unsafe_or_altered_package_is_refused_whole` (11 cases), `…expands_too_far…`, `…not_a_package_says_so`, `…suspected_secret…` | VERIFIED locally |
+| Rebuild from the package alone | `persistence/package_import.py`, `POST …/workspace/package/import` | Same bytes, folders and dependency links in another tenant with separate storage; each file names its source version and package | `…rebuilt_from_the_package_alone…` | VERIFIED locally |
+| Only the plan that was shown | `plan_hash` | Checked again under the project lock; a changed project or package is a 409. All files or none | `…only_the_plan_that_was_shown…`, `…failure_part_way…` | VERIFIED locally |
+| Nothing is trusted or overwritten | `_placement`, `imported_subtype` | Approval and licence are shown as the sender's claims. Files arrive unapproved, marked `imported.`, beside existing work | `…only_after_its_own_approval`, `…never_overwritten`, `…never_taken_for_one_the_app_made` | VERIFIED locally |
+| The plan says what counts against a file | `sender_notes`, `_note_changed_sources`, `left_out` | Rejected, outdated, archived or rights-expired at the sender; made from a file changed here; left out by the sender. The notes stay on the imported artifact as `package-note:` source references | `…sender_knew…`, `…really_rejected…`, `…made_from_one_that_changed_here…`, `…sender_left_out…` | VERIFIED locally |
+| A later warning is not hidden | `_planned` | Checking a newer package from the same sender says what the sender now holds against a file that was already brought in. The file here is not changed | `…rejected_after_it_was_brought_in…` | VERIFIED locally |
+| Whoever approves it is told | `import_notes`, `approval_reason`, `studio.request_approval` | The approval request, on every approval screen, and the file list both say what counted against the file when it was brought in, also after it is edited here | `…approver_is_told…`, `…passed_on_twice`, `…only_known_warnings…`, `…stays_in_the_file_list…`, `…same_words`, `import-warnings.test.tsx` | VERIFIED locally |
+| A package explains itself | `projection.package_manifest` (`amc-delivery-package/v2`) | Adds artifact key, subtype, licences and restore steps; v1 packages can still be read | `…carries_its_licences_and_restore_steps`, `…before_v2…` | VERIFIED locally |
+| The operator can use it | `PackageImport.tsx` | Check, read what will happen and why, then add | `package-import.test.tsx`, `e2e/package-import.spec.ts` | VERIFIED locally |
+
+Not claimed: who made a package. Hashes prove that its files match its own list, and packages are not signed. A pinned brand
+version and recipes do not travel yet, so AC32 stays PARTIAL. No table, migration, approval path or dependency was added.
+When a file is packed again, what an earlier project held against it goes along (`EARLIER_…`), as a claim like the rest of the package. A sender can remove it.
+A package made before this slice carries no subtype, so its files are placed by type alone.
+
+**Saving work no longer slows down as history grows.** Each saved artifact, dependency link and policy decision used to
+read every trust record of every tenant up to six times. `ProductionTrustKernel` now fetches the one record it needs
+(`ReliabilityStore.lookup`) and the newest audit entry (`audit_tip`), the latter in the writing transaction, under the
+chain lock. `state` stays for reports and `verify_audit_chain`. Local SQLite, 20-file import with about 5,000 earlier
+decisions: median 10.6 s before, 0.15 s after (2 runs each). Not measured on hosted PostgreSQL. `test_trust_lookup_cost.py`
+fails if a write reads the history again.
 
 ## Completion levels (this slice)
 

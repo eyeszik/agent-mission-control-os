@@ -222,6 +222,13 @@ def test_slow_test_files_are_split_by_recorded_time(repo):
     assert ap.balance(repo, ["a", "b", "c"]) == [["a"], ["b"], ["c"], []]
 
 
+def test_a_test_file_nobody_has_timed_is_not_assumed_to_be_quick(repo):
+    put(repo, ".github/test-timings.json", json.dumps({"files": {"a": 10, "b": 10}}))
+    parts = ap.balance(repo, ["a", "b", "new1", "new2", "new3"])
+    assert max(sum(name.startswith("new") for name in part) for part in parts) == 1, "files nobody has timed share one part"
+
+
+
 def test_scripts_and_repository_wide_tests_are_selected(repo):
     put(repo, ap.REPOSITORY_WIDE[0], "def test_scan():\n    pass\n")
     put(repo, "services/langgraph/tests/test_tool.py", "import tool\n")
@@ -246,3 +253,125 @@ def test_browser_checks_need_a_running_stack(repo, monkeypatch):
     assert ap.run_check(repo, check).status == "NOT_RUN"
     item = {"id": "a", "runner": "playwright", "target": "apps/web/e2e/a.spec.ts", "failure_contains": "x"}
     assert ap.run_control(repo, "master", item).status == "NOT_RUN"
+
+
+# ---- a rewritten contract, a wide scope or an old build must not make a change look proven
+
+UI_TEST = "apps/web/tests/a.test.tsx"
+UI = {"runner": "vitest", "target": UI_TEST, "select": "says so", "failure_contains": "x"}
+
+
+def ui_contract(root: Path) -> Path:
+    put(root, UI_TEST, "")
+    return contract(root, scope=["services/langgraph/*", "apps/web/*"], regression=UI)
+
+
+@pytest.mark.parametrize("extra", [(), ("--only", "control-add")])
+def test_packages_are_built_before_an_interface_control(repo, monkeypatch, extra):
+    order: list[str] = []
+
+    def done(check_id: str) -> "ap.Result":
+        order.append(check_id)
+        return ap.Result(check_id, "PASS", "")
+
+    monkeypatch.setattr(ap, "run_check", lambda _root, check: done(check.id))
+    monkeypatch.setattr(ap, "run_control", lambda _root, _base, item: done(f"control-{item['id']}"))
+    run(repo, ui_contract(repo), *extra)
+    assert order[:2] == ["packages-build", "control-add"], "the control ran against an old package build"
+    assert order.count("packages-build") == 1
+
+
+@pytest.mark.parametrize(("state", "expected"), [("", "PASS"), ("<skipped/>", "NOT_RUN")])
+def test_only_selected_interface_tests_count_as_skipped(repo, monkeypatch, state, expected):
+    report = f"<testsuites><testcase name='File list &gt; says so'>{state}</testcase>" \
+             "<testcase name='File list &gt; other'><skipped/></testcase></testsuites>"
+
+    def argv(_root: Path, _runner: str, _target: str, _select: str | None, junit: Path) -> tuple[str, ...]:
+        return sys.executable, "-c", f"import pathlib; pathlib.Path({str(junit)!r}).write_text({report!r})"
+
+    (repo / ap.OUT).mkdir(exist_ok=True)
+    monkeypatch.setattr(ap, "test_argv", argv)
+    monkeypatch.setattr(ap, "run_baseline", lambda *_: ("PASS", "failed on the baseline"))
+    result = ap.run_control(repo, "master", {"id": "a", **UI})
+    assert result.status == expected, f"tests that were not selected decided the result: {result.detail}"
+
+
+def test_rewriting_the_contract_does_not_reset_the_round_limit(repo):
+    for n in range(ap.MAX_ROUNDS):
+        put(repo, SOURCE, f"def add(a, b):\n    return {n}\n")
+        assert run(repo, contract(repo, scope=["services/langgraph/*", f"round-{n}"]), "--only", "control-add")[0] == 1
+    put(repo, SOURCE, "def add(a, b):\n    return 9\n")
+    again = contract(repo, scope=["services/langgraph/*", "one-more"])
+    assert ap.main(["run", "--contract", str(again), "--fresh"], root=repo) == 4, "a rewritten contract reset the round limit"
+    assert run(repo, contract(repo, objective="another task"), "--only", "gates")[0] == 3
+
+
+def test_a_verified_change_clears_its_failed_rounds(repo):
+    put(repo, SOURCE, "def add(a, b):\n    return 1\n")
+    assert run(repo, contract(repo))[2]["failed_trees"]
+    put(repo, SOURCE, "def add(a, b):\n    return a + b\n")
+    assert run(repo, contract(repo))[0] == 0
+    put(repo, SOURCE, "def add(a, b):\n    return b + a\n")
+    assert run(repo, contract(repo), "--only", "gates")[2]["failed_trees"] == []
+
+
+@pytest.mark.parametrize("guard", ["scripts/verify_x.py", ".github/workflows/ci.yml", ".claude/amcos/engineering.md", "Makefile"])
+def test_a_wide_scope_never_covers_the_checks_themselves(repo, guard):
+    put(repo, guard, "gates:\n\t@true\n# weaker\n")
+    _, results, _ = run(repo, contract(repo, scope=["*"]), "--only", "whitespace")
+    assert results["scope"]["status"] == "FAIL", "a wildcard scope let a change edit its own checks"
+    assert guard in results["scope"]["detail"]
+    _, results, _ = run(repo, contract(repo, scope=["*", guard]), "--only", "whitespace")
+    assert results["scope"]["status"] == "PASS"
+
+
+def test_removing_a_test_has_to_be_named_in_the_scope(repo):
+    sh(repo, "git", "add", "-A")
+    sh(repo, "git", "commit", "-qm", "with a test")
+    (repo / TEST).unlink()
+    assert ap.scope_result(repo, [TEST], ["*"]).status == "FAIL"
+    assert ap.scope_result(repo, [TEST], [TEST]).status == "PASS"
+
+
+def test_the_plan_reads_the_contract_and_runs_nothing(repo, capsys):
+    assert ap.main(["plan", "--contract", str(contract(repo))], root=repo) == 0
+    shown = capsys.readouterr().out
+    assert "control-add" in shown and "assert 0 == 4" in shown and "2 files in scope" in shown
+    assert not (repo / ap.OUT / "receipt.json").exists()
+    put(repo, "README.md", "surprise")
+    assert ap.main(["plan", "--contract", str(contract(repo))], root=repo) == 1
+
+
+DB_MODULE, DB_TEST = "services/langgraph/persistence/things.py", "services/langgraph/tests/test_things.py"
+
+
+def test_code_that_stores_work_is_also_checked_on_postgres(repo):
+    put(repo, DB_MODULE, "def save(db):\n    db.execute('SELECT 1')\n")
+    put(repo, DB_TEST, "from services.langgraph.persistence import things\n")
+    plan, _ = ap.build_plan(repo, ap.git(repo, "rev-parse", "master"), ap.content_tree(repo))
+    postgres = [c for c in plan if c.id.startswith("postgres")]
+    assert postgres, "stored work was only checked on SQLite"
+    assert DB_TEST in postgres[0].argv and TEST not in postgres[0].argv
+
+
+def test_postgres_checks_get_their_own_migrated_server(repo, monkeypatch):
+    if ap.postgres_tools() is None:
+        pytest.skip("PostgreSQL server programs are not installed")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://live.example.invalid/live")
+    put(repo, "supabase/ci/supabase_shim.sql", "CREATE SCHEMA amc;\n")
+    put(repo, "supabase/migrations/0001_things.sql", "CREATE TABLE amc.things (name text);\n")
+    code = "import os, psycopg\nurl = os.environ['DATABASE_URL']\nassert '127.0.0.1' in url\nwith psycopg.connect(url) as db:\n" \
+           "    db.execute('INSERT INTO amc.things VALUES (%s)', ('\\u00e9',))\n    print(url, db.execute('SHOW server_encoding').fetchone())\n"
+    (repo / ap.OUT).mkdir(exist_ok=True)
+    result = ap.run_check(repo, ap.Check("postgres-1", (sys.executable, "-c", code), "", postgres=True))
+    log = (repo / ap.OUT / "postgres-1.log").read_text()
+    assert result.status == "PASS" and "UTF8" in log, log
+    put(repo, "supabase/migrations/0002_bad.sql", "SELECT nope;\n")
+    broken = ap.run_check(repo, ap.Check("postgres-1", ("true",), "", postgres=True))
+    assert broken.status == "FAIL" and "0002_bad.sql" in broken.detail
+
+
+def test_without_postgres_the_check_is_not_a_pass(repo, monkeypatch):
+    (repo / ap.OUT).mkdir(exist_ok=True)
+    monkeypatch.setattr(ap, "postgres_tools", lambda: None)
+    assert ap.run_check(repo, ap.Check("postgres-1", ("true",), "", postgres=True)).status == "NOT_RUN"

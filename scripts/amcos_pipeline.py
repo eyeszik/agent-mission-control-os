@@ -2,6 +2,7 @@
 """AMCOS refine pipeline: freeze -> scope -> negative control -> validate -> hand off.
 
   amcos_pipeline.py plan [--base origin/master]         # what would run, and why
+  amcos_pipeline.py plan --contract refine.json         # the same for a contract, with its scope and controls
   amcos_pipeline.py run --contract refine.json          # run it and write a receipt
   amcos_pipeline.py run --contract refine.json --only web-build
 
@@ -20,6 +21,7 @@ import os
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -50,11 +52,20 @@ TARGETS = {
     "playwright": re.compile(r"apps/web/e2e/[\w\-/]+\.spec\.ts"),
 }
 SELECT_FLAG = {"pytest": "-k", "vitest": "-t", "playwright": "-g"}
+# These decide what counts as proof, so a scope pattern never covers them: a contract names each one exactly.
+GUARDS = (".claude/amcos/*", ".claude/settings*.json", ".claude/skills/amcos-*", ".github/workflows/*", ".github/scripts/*",
+          "scripts/amcos_pipeline.py", "scripts/verify_*.py", "Makefile")
+TEST_FILE = re.compile(r"(^|/)test_[^/]+\.py$|\.(test|spec)\.tsx?$")
+USES_DATABASE = re.compile(r"\btransaction\(|\.execute\(")
 OUTSIDE = ("full backend suite on SQLite", "full backend suite on PostgreSQL", "hosted CI", "deployment")
 
 
 class ContractError(ValueError):
     """The contract is not usable; nothing was run."""
+
+
+class SetupError(RuntimeError):
+    """The disposable database could not be prepared from this content."""
 
 
 @dataclass(frozen=True)
@@ -66,6 +77,8 @@ class Check:
     timeout: int = 600
     junit: str | None = None  # the runner whose junit report decides the result
     needs_env: str | None = None
+    select: str | None = None  # the vitest name filter, which reports every other test as skipped
+    postgres: bool = False  # run against a new PostgreSQL server that only this check uses
 
 
 @dataclass
@@ -182,6 +195,11 @@ def related_tests(root: Path, changed: list[str]) -> tuple[list[str], list[str]]
     tests = {p.relative_to(root).as_posix(): p.read_text() for p in (root / "services/langgraph/tests").rglob("test_*.py")}
     picked, unnamed = {t for t in (*changed, *REPOSITORY_WIDE) if t in tests}, []
     for path in changed:
+        if path.startswith("supabase/") and path.endswith(".sql"):
+            hits = {name for name, text in tests.items() if Path(path).stem in text}
+            picked |= hits
+            unnamed += [] if hits else [path]
+            continue
         if not re.match(r"(services/langgraph/(?!tests/)|scripts/).*\.py$", path):
             continue
         *package, module = path.removeprefix("services/langgraph/").removeprefix("scripts/").removesuffix("/__init__.py").removesuffix(".py").split("/")
@@ -195,13 +213,21 @@ def related_tests(root: Path, changed: list[str]) -> tuple[list[str], list[str]]
     return sorted(picked), unnamed
 
 
+def stores_work(root: Path, path: str) -> bool:
+    """Whether a changed file talks to the database, where SQLite and PostgreSQL behave differently."""
+    if path.startswith("supabase/") and path.endswith(".sql"):
+        return True
+    return bool(re.match(r"services/langgraph/(?!tests/).*\.py$", path)) and (root / path).is_file() \
+        and bool(USES_DATABASE.search((root / path).read_text()))
+
+
 def balance(root: Path, tests: list[str]) -> list[list[str]]:
-    """Split by recorded duration, slowest first, into parts of about PART_SECONDS each."""
+    """Split by recorded duration, slowest first, into parts of about PART_SECONDS each. An untimed file may be slow."""
     try:
         recorded = json.loads((root / ".github/test-timings.json").read_text())["files"]
     except OSError:
         recorded = {}
-    cost = {name: recorded.get(name, 1.0) for name in tests}
+    cost = {name: recorded.get(name, PART_SECONDS) for name in tests}
     count = max(CONCURRENCY, math.ceil(sum(cost.values()) / PART_SECONDS))
     parts: list[list[str]] = [[] for _ in range(count)]
     for name in sorted(tests, key=lambda n: (-cost[n], n)):
@@ -224,12 +250,21 @@ def build_plan(root: Path, base: str, tree: str) -> tuple[list[Check], list[Resu
     changed = changed_paths(root, base, tree)
     plan = [c for pattern, c in fixed_checks(root, base, tree) if any(re.search(pattern, p) for p in changed)]
     tests, unnamed = related_tests(root, changed)
-    for part, files in enumerate(balance(root, tests), start=1):
-        if files:
-            argv = test_argv(root, "pytest", " ".join(files), None, junit_path(root, f"backend-{part}"))
-            plan.append(Check(f"backend-{part}", argv, f"{len(files)} test files name a changed module or scan the repository", timeout=1200, junit="pytest"))
+    plan += backend_checks(root, "backend", tests, "name a changed module or scan the repository")
+    stored, _ = related_tests(root, [p for p in changed if stores_work(root, p)])
+    plan += backend_checks(root, "postgres", [t for t in stored if t not in REPOSITORY_WIDE], "name a changed module that uses the database")
     gaps = [Result(f"untested:{p}", NOT_RUN, "no backend test names this module") for p in unnamed]
     return plan + browser_checks(root, changed, gaps), gaps
+
+
+def backend_checks(root: Path, name: str, tests: list[str], why: str) -> list[Check]:
+    checks = []
+    for part, files in enumerate(balance(root, tests), start=1):
+        if files:
+            check_id = f"{name}-{part}"
+            argv = test_argv(root, "pytest", " ".join(files), None, junit_path(root, check_id))
+            checks.append(Check(check_id, argv, f"{len(files)} test files {why}", timeout=1200, junit="pytest", postgres=name == "postgres"))
+    return checks
 
 
 def browser_checks(root: Path, changed: list[str], gaps: list[Result]) -> list[Check]:
@@ -270,6 +305,54 @@ def check_env(root: Path, name: str, **extra: str) -> dict[str, str]:
     return safe_env(root, AMC_DB_PATH=str(database), PLAYWRIGHT_JUNIT_OUTPUT_FILE=str(junit_path(root, name)), **extra)
 
 
+def postgres_tools() -> Path | None:
+    """The folder with the newest installed PostgreSQL server programs."""
+    found = sorted(Path("/usr/lib/postgresql").glob("*/bin/initdb"), key=lambda p: int(p.parts[-3]) if p.parts[-3].isdigit() else 0)
+    if found:
+        return found[-1].parent
+    return Path(on_path).parent if (on_path := shutil.which("initdb")) else None
+
+
+def _free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
+def _database_step(root: Path, home: Path, *argv: str) -> None:
+    """Run one server program. PostgreSQL refuses to run as root, so root hands over to the `postgres` account."""
+    account = {"user": "postgres", "group": "postgres", "extra_groups": []} if os.geteuid() == 0 else {}
+    log = home / "step.log"
+    with log.open("wb") as out:  # a file, because the server would hold a pipe open for ever
+        done = subprocess.run(argv, cwd=home, env=safe_env(root), stdout=out, stderr=subprocess.STDOUT, timeout=120, **account)
+    if done.returncode:
+        raise SetupError(f"{Path(argv[0]).name} {Path(argv[-1]).name}: {log.read_text(errors='replace').strip()[-300:]}")
+
+
+@contextmanager
+def throwaway_postgres(root: Path, tools: Path) -> Iterator[dict[str, str]]:
+    """A new server on this machine only, with every migration applied, removed afterwards."""
+    home, port = Path(tempfile.mkdtemp(prefix="amcos-postgres-")), _free_port()
+    data, url = home / "data", f"postgresql://amc@127.0.0.1:{port}"
+    if os.geteuid() == 0:
+        shutil.chown(home, "postgres", "postgres")
+    try:
+        _database_step(root, home, f"{tools}/initdb", "-U", "amc", "-A", "trust", "-E", "UTF8", "--locale=C.UTF-8", "-D", str(data))
+        options = f"-p {port} -c listen_addresses=127.0.0.1 -c fsync=off -k {home}"
+        _database_step(root, home, f"{tools}/pg_ctl", "-w", "-l", str(home / "server.log"), "-o", options, "-D", str(data), "start")
+        _database_step(root, home, f"{tools}/createdb", "-h", "127.0.0.1", "-p", str(port), "-U", "amc", "amc_test")
+        for script in (*(root / "supabase/ci").glob("supabase_shim.sql"), *sorted((root / "supabase/migrations").glob("*.sql"))):
+            copy = shutil.copyfile(script, home / script.name)  # the postgres account may not read the checkout
+            copy.chmod(0o644)
+            _database_step(root, home, f"{tools}/psql", "-q", "-v", "ON_ERROR_STOP=1", "-d", f"{url}/amc_test", "-f", str(copy))
+        yield {"AMC_DATABASE_BACKEND": "postgres", "DATABASE_URL": f"{url}/amc_test", "AMC_EPHEMERAL_POSTGRES_DSN": f"{url}/postgres",
+               "AMC_EXPORT_ROOT": str(root / OUT / "exports"), "PYTHONUTF8": "1"}
+    finally:
+        if (data / "postmaster.pid").exists():
+            _database_step(root, home, f"{tools}/pg_ctl", "-m", "immediate", "-D", str(data), "stop")
+        shutil.rmtree(home, ignore_errors=True)
+
+
 def execute(argv: tuple[str, ...], cwd: Path, env: dict[str, str], log: Path, timeout: int) -> int | None:
     """Exit code, or None when the time limit stopped it. The whole process group is stopped."""
     with log.open("wb") as out:
@@ -282,9 +365,19 @@ def execute(argv: tuple[str, ...], cwd: Path, env: dict[str, str], log: Path, ti
             return None
 
 
-def read_junit(path: Path) -> Junit | None:
+def selected(cases: list[ET.Element], select: str | None) -> list[ET.Element]:
+    """The cases a vitest name filter picked. If that cannot be told, all of them, which never makes a pass easier."""
     try:
-        cases = list(ET.parse(path).getroot().iter("testcase"))
+        picked = [c for c in cases if select and re.search(select, c.get("name", "").replace(" > ", " "))]
+    except re.error:
+        return cases
+    failed = [c for c in cases if c not in picked and (c.find("failure") is not None or c.find("error") is not None)]
+    return picked + failed if picked else cases
+
+
+def read_junit(path: Path, select: str | None = None) -> Junit | None:
+    try:
+        cases = selected(list(ET.parse(path).getroot().iter("testcase")), select)
     except (OSError, ET.ParseError):
         return None
     bad = [n for c in cases for n in c if n.tag in ("failure", "error")]
@@ -312,10 +405,26 @@ def run_check(root: Path, check: Check) -> Result:
         return Result(check.id, NOT_RUN, f"{check.needs_env} is not set")
     if not shutil.which(check.argv[0], path=safe_env(root)["PATH"]):
         return Result(check.id, BLOCKED, f"{check.argv[0]} is not installed")
-    report, start = junit_path(root, check.id), time.monotonic()
-    code = execute(check.argv, root, check_env(root, check.id), root / OUT / f"{check.id}.log", check.timeout)
-    status, detail = judge(code, check, read_junit(report) if check.junit else None)
+    start = time.monotonic()
+    status, detail = _run_on_postgres(root, check) if check.postgres else _run(root, check, {})
     return Result(check.id, status, detail, round(time.monotonic() - start, 1))
+
+
+def _run(root: Path, check: Check, extra: dict[str, str]) -> tuple[str, str]:
+    code = execute(check.argv, root, check_env(root, check.id, **extra), root / OUT / f"{check.id}.log", check.timeout)
+    return judge(code, check, read_junit(junit_path(root, check.id), check.select) if check.junit else None)
+
+
+def _run_on_postgres(root: Path, check: Check) -> tuple[str, str]:
+    if (tools := postgres_tools()) is None:
+        return NOT_RUN, "PostgreSQL server programs are not installed"
+    try:
+        with throwaway_postgres(root, tools) as extra:
+            return _run(root, check, extra)
+    except SetupError as exc:
+        return FAIL if "psql " in str(exc) else BLOCKED, str(exc)
+    except (OSError, LookupError, subprocess.SubprocessError) as exc:
+        return BLOCKED, f"no disposable PostgreSQL server: {exc}"
 
 
 def run_phases(root: Path, plan: list[Check], record: Callable[[Result], None]) -> None:
@@ -385,7 +494,8 @@ def run_control(root: Path, base: str, item: dict) -> Result:
     if status == PASS:
         argv = test_argv(root, item["runner"], item["target"], item.get("select"), junit_path(root, name))
         needs = "E2E_BASE_URL" if item["runner"] == "playwright" else None
-        after = run_check(root, Check(name, argv, "regression", junit=item["runner"], timeout=900, needs_env=needs))
+        select = item.get("select") if item["runner"] == "vitest" else None
+        after = run_check(root, Check(name, argv, "regression", junit=item["runner"], timeout=900, needs_env=needs, select=select))
         skipped = after.status == PASS and not after.detail.endswith(" 0 skipped")
         status, before = (NOT_RUN if skipped else after.status), f"{before}; with the change: {after.detail}"
     return Result(name, status, before, round(time.monotonic() - start, 1))
@@ -416,11 +526,20 @@ class Receipt:
         path.with_suffix(".tmp").replace(path)
 
 
-def scope_result(changed: list[str], scope: list[str]) -> Result:
+def is_guard(root: Path, path: str) -> bool:
+    """A file that decides what counts as proof, or a test that this change removes."""
+    removed_test = bool(TEST_FILE.search(path)) and not (root / path).exists()
+    return removed_test or any(fnmatch.fnmatchcase(path, g) for g in GUARDS)
+
+
+def scope_result(root: Path, changed: list[str], scope: list[str]) -> Result:
     outside = [p for p in changed if not any(fnmatch.fnmatchcase(p, s) for s in scope)]
+    unnamed = [p for p in changed if p not in outside and p not in scope and is_guard(root, p)]
     if not changed:
         return Result("scope", FAIL, "nothing changed")
-    return Result("scope", FAIL if outside else PASS, f"outside the frozen scope: {outside}" if outside else f"{len(changed)} files in scope")
+    problems = [f"outside the frozen scope: {outside}"] if outside else []
+    problems += [f"checks or removed tests that the scope must name exactly: {unnamed}"] if unnamed else []
+    return Result("scope", FAIL if problems else PASS, "; ".join(problems) or f"{len(changed)} files in scope")
 
 
 def verdict(results: list[Result]) -> tuple[str, int]:
@@ -441,6 +560,23 @@ def load_receipt(root: Path, contract_sha: str) -> dict:
     return old if old.get("contract_sha256") == contract_sha else {}
 
 
+def failed_rounds(root: Path) -> dict[str, list[str]]:
+    """Objective -> the versions that failed it. Kept apart from the receipt, so a rewritten contract cannot reset it."""
+    try:
+        rounds = json.loads((root / OUT / "rounds.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return rounds if isinstance(rounds, dict) else {}
+
+
+def save_rounds(receipt: Receipt, code: int) -> None:
+    rounds, head = failed_rounds(receipt.root), receipt.head
+    if code == 1:
+        head["failed_trees"] = sorted({*head["failed_trees"], head["tree"]})
+    rounds[head["objective"]] = [] if code == 0 else head["failed_trees"]
+    (receipt.root / OUT / "rounds.json").write_text(json.dumps(rounds, indent=2) + "\n")
+
+
 def carried(old: dict, base: str, tree: str) -> dict[str, Result]:
     """Passing evidence for exactly this content and base. Anything else has to run again."""
     if (old.get("tree"), old.get("base")) != (tree, base):
@@ -458,20 +594,22 @@ def collect(receipt: Receipt, contract: dict, keep: dict[str, Result], only: lis
     def wanted(check_id: str) -> bool:
         return check_id not in keep and (not only or check_id in only)
 
-    for known_already in [scope_result(changed_paths(root, base, tree), contract["scope"]), *gaps, *(keep[i] for i in sorted(known & keep.keys()))]:
+    for known_already in [scope_result(root, changed_paths(root, base, tree), contract["scope"]), *gaps, *(keep[i] for i in sorted(known & keep.keys()))]:
         receipt.record(known_already)
-    for item in contract["regressions"]:
-        if wanted(f"control-{item['id']}"):
-            receipt.record(run_control(root, base, item))
-    run_phases(root, [c for c in plan if wanted(c.id)], receipt.record)
+    controls = [item for item in contract["regressions"] if wanted(f"control-{item['id']}")]
+    first = [c for c in plan if c.phase == 0 and c.id not in keep and any(item["runner"] != "pytest" for item in controls)]
+    if first:  # interface tests import the built packages, so a control must not meet an older build
+        run_phases(root, first, receipt.record)
+    for item in controls:
+        receipt.record(run_control(root, base, item))
+    run_phases(root, [c for c in plan if c not in first and wanted(c.id)], receipt.record)
     for missing in sorted(known - {r.id for r in receipt.results}):
         receipt.record(Result(missing, NOT_RUN, "not selected"))
 
 
 def finish(receipt: Receipt) -> int:
     status, code = verdict(receipt.results)
-    if code == 1:
-        receipt.head["failed_trees"] = sorted({*receipt.head["failed_trees"], receipt.head["tree"]})
+    save_rounds(receipt, code)
     receipt.save(status)
     print(f"\n{status}  tree {receipt.head['tree'][:12]}  base {receipt.head['base'][:12]}")
     print(f"Not covered here: {', '.join(OUTSIDE)}. This receipt approves nothing.")
@@ -485,9 +623,9 @@ def cmd_run(root: Path, args: argparse.Namespace) -> int:
     sha = hashlib.sha256(json.dumps(contract, sort_keys=True).encode()).hexdigest()
     base, tree = git(root, "merge-base", contract["base"], "HEAD"), content_tree(root)
     old = load_receipt(root, sha)
-    failed = old.get("failed_trees", [])
+    failed = failed_rounds(root).get(contract["objective"], [])
     if len(failed) >= MAX_ROUNDS and tree not in failed:
-        print(f"{MAX_ROUNDS} different versions have already failed this contract. Stop and report the cause.")
+        print(f"{MAX_ROUNDS} different versions have already failed this objective. Stop and report the cause.")
         return 4
     (root / OUT).mkdir(exist_ok=True)
     head = {"schema": SCHEMA, "objective": contract["objective"], "contract_sha256": sha,
@@ -499,13 +637,19 @@ def cmd_run(root: Path, args: argparse.Namespace) -> int:
 
 
 def cmd_plan(root: Path, args: argparse.Namespace) -> int:
-    base = git(root, "merge-base", args.base, "HEAD")
-    plan, gaps = build_plan(root, base, content_tree(root))
+    contract = load_contract(root, args.contract) if args.contract else None
+    base, tree = git(root, "merge-base", contract["base"] if contract else args.base, "HEAD"), content_tree(root)
+    plan, gaps = build_plan(root, base, tree)
+    scope = scope_result(root, changed_paths(root, base, tree), contract["scope"]) if contract else None
+    if contract and scope:
+        print(f"{scope.status:8} scope: {scope.detail}")
+        for item in contract["regressions"]:
+            print(f"control  control-{item['id']:12} {item['target']} must fail without the change with {item['failure_contains']!r}")
     for c in sorted(plan, key=lambda c: c.phase):
         print(f"phase {c.phase}  {c.id:20} {c.why}\n         {' '.join(c.argv)}")
     for g in gaps:
         print(f"gap      {g.id}: {g.detail}")
-    return 0
+    return 1 if scope and scope.status != PASS else 0
 
 
 def main(argv: list[str] | None = None, root: Path | None = None) -> int:
@@ -513,6 +657,7 @@ def main(argv: list[str] | None = None, root: Path | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     plan = sub.add_parser("plan", help="show the checks this change needs")
     plan.add_argument("--base", default="origin/master")
+    plan.add_argument("--contract", type=Path, help="also check this contract's scope and list its controls")
     run = sub.add_parser("run", help="run the checks and write a receipt")
     run.add_argument("--contract", type=Path, required=True)
     run.add_argument("--only", nargs="+", default=[], metavar="CHECK", help="run these; the rest stay NOT_RUN or carried")

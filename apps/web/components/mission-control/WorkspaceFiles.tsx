@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { MaterializeReport, WorkspaceArtifact } from '@amc/shared';
+import { NOTE_TEXT, PackageImport, SKIPPED_TEXT } from './PackageImport';
 import { requestFoundryApproval } from '../../lib/api/foundry';
 import { downloadPackage, fetchArtifactFile, materializeWorkspace, recordArtifactRights } from '../../lib/api/projects';
 
@@ -26,11 +27,6 @@ const DISK_TEXT: Record<WorkspaceArtifact['disk_state'], string> = {
   EDITED: 'the copy in the workspace was edited outside the app; writing files keeps that copy in the archive',
   UNSAFE_PATH: 'its workspace folder points outside the project, so nothing is written there',
 };
-const SKIPPED_TEXT: Record<string, string> = {
-  SECRET_SUSPECTED: 'it may contain a secret',
-  BYTES_DO_NOT_MATCH_HASH: 'the stored file is missing or damaged',
-  NOT_IN_PROJECT_STORAGE: 'its file is not in project storage',
-};
 
 export type PreviewKind = 'image' | 'video' | 'text';
 interface Preview { name: string; kind: PreviewKind; url: string; text: string }
@@ -48,6 +44,8 @@ export function describeDelivery(file: WorkspaceArtifact): string {
   if (file.deliverable) return `Approved at version ${file.version}, ready to deliver`;
   return `Not deliverable: ${file.blocked_by.map((code) => BLOCKED_TEXT[code] ?? code).join('; ')}`;
 }
+
+export const describeImportNotes = (notes: string[]): string => `When it was brought in: ${notes.map((code) => NOTE_TEXT[code] ?? code).join('; ')}`;
 
 const isStored = (file: WorkspaceArtifact): boolean => !file.blocked_by.includes('NOT_IN_PROJECT_STORAGE');
 
@@ -103,6 +101,7 @@ function FileRow({ file, onPreview, onDownload, onApproval, onRights }: { file: 
         <span className="shrink-0 text-zinc-500 font-mono">v{file.version}</span>
       </div>
       <p className={file.deliverable ? 'text-emerald-300' : 'text-zinc-400'}>{describeDelivery(file)}</p>
+      {file.import_notes.length > 0 && <p className="text-amber-300">{describeImportNotes(file.import_notes)}</p>}
       {file.disk_state !== 'CURRENT' && <p className="text-zinc-500">Workspace: {describeDisk(file.disk_state)}</p>}
       <div className="flex flex-wrap gap-1.5">
         {isStored(file) && previewKind(file.mime_type) && <button type="button" className={BUTTON} aria-label={`Preview ${file.path}`} onClick={() => onPreview(file)}>Preview</button>}
@@ -196,6 +195,7 @@ export function WorkspaceFiles({ projectId, files, onChanged }: { projectId: str
         <button type="button" className={BUTTON} disabled={busy || ready === 0} onClick={() => void save('approved')}>Download approved package</button>
         <button type="button" className={BUTTON} disabled={busy || files.length === 0} onClick={() => void save('working')}>Download working copy</button>
       </div>
+      <PackageImport key={projectId} projectId={projectId} onImported={onChanged} />
       {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
       {message && <p role="status" className="text-xs text-zinc-300">{message}</p>}
       {preview && <PreviewPane preview={preview} onClose={() => setPreview(null)} />}
