@@ -53,7 +53,7 @@ class OutboxDispatcher:
         self.handlers[topic] = handler
 
     def dispatch_one(self, *, message_id: str, worker_id: str) -> OutboxDeliveryResult:
-        message = self.kernel.store.state.outbox.get(message_id)
+        message = self.kernel.store.lookup("outbox", message_id)
         if message is None:
             raise ReliabilityError("UNKNOWN_OUTBOX_MESSAGE")
         if message.status == OutboxStatus.DELIVERED:

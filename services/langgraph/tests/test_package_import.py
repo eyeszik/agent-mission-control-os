@@ -498,3 +498,15 @@ def test_only_known_warnings_are_taken_from_a_package(source):
     target = new_project("Forged Co")["project_id"]
     plan = _inspect(target, _repack(_export(source["project"]), manifest=forge))
     assert plan["files"][0]["notes"] == ["EARLIER_ARCHIVED", "EARLIER_OUT_OF_DATE"]
+
+
+def test_a_file_rejected_after_it_was_brought_in_is_not_just_already_here(source):
+    logo = _store(source["project"], "logo-mark")
+    target = new_project("Late Co")["project_id"]
+    _import(target, _export(source["project"]))
+    _approve(source, logo, decision="reject")
+    package = _export(source["project"])
+    late = _inspect(target, package)["files"][0]
+    assert (late["action"], late["notes"]) == ("ALREADY_HERE", ["SENDER_REJECTED"]), "a later rejection is reported as nothing new"
+    own = _inspect(source["project"], package)["files"][0]
+    assert (own["action"], own["notes"]) == ("ALREADY_HERE", [])

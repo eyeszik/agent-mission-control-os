@@ -382,6 +382,7 @@ J08, J09, AC30 to AC32).
 | Only the plan that was shown | `plan_hash` | Checked again under the project lock; a changed project or package is a 409. All files or none | `…only_the_plan_that_was_shown…`, `…failure_part_way…` | VERIFIED locally |
 | Nothing is trusted or overwritten | `_placement`, `imported_subtype` | Approval and licence are shown as the sender's claims. Files arrive unapproved, marked `imported.`, beside existing work | `…only_after_its_own_approval`, `…never_overwritten`, `…never_taken_for_one_the_app_made` | VERIFIED locally |
 | The plan says what counts against a file | `sender_notes`, `_note_changed_sources`, `left_out` | Rejected, outdated, archived or rights-expired at the sender; made from a file changed here; left out by the sender. The notes stay on the imported artifact as `package-note:` source references | `…sender_knew…`, `…really_rejected…`, `…made_from_one_that_changed_here…`, `…sender_left_out…` | VERIFIED locally |
+| A later warning is not hidden | `_planned` | Checking a newer package from the same sender says what the sender now holds against a file that was already brought in. The file here is not changed | `…rejected_after_it_was_brought_in…` | VERIFIED locally |
 | Whoever approves it is told | `import_notes`, `approval_reason`, `studio.request_approval` | The approval request, on every approval screen, and the file list both say what counted against the file when it was brought in, also after it is edited here | `…approver_is_told…`, `…passed_on_twice`, `…only_known_warnings…`, `…stays_in_the_file_list…`, `…same_words`, `import-warnings.test.tsx` | VERIFIED locally |
 | A package explains itself | `projection.package_manifest` (`amc-delivery-package/v2`) | Adds artifact key, subtype, licences and restore steps; v1 packages can still be read | `…carries_its_licences_and_restore_steps`, `…before_v2…` | VERIFIED locally |
 | The operator can use it | `PackageImport.tsx` | Check, read what will happen and why, then add | `package-import.test.tsx`, `e2e/package-import.spec.ts` | VERIFIED locally |
@@ -390,6 +391,13 @@ Not claimed: who made a package. Hashes prove that its files match its own list,
 version and recipes do not travel yet, so AC32 stays PARTIAL. No table, migration, approval path or dependency was added.
 When a file is packed again, what an earlier project held against it goes along (`EARLIER_…`), as a claim like the rest of the package. A sender can remove it.
 A package made before this slice carries no subtype, so its files are placed by type alone.
+
+**Saving work no longer slows down as history grows.** Each saved artifact, dependency link and policy decision used to
+read every trust record of every tenant up to six times. `ProductionTrustKernel` now fetches the one record it needs
+(`ReliabilityStore.lookup`) and the newest audit entry (`audit_tip`), the latter in the writing transaction, under the
+chain lock. `state` stays for reports and `verify_audit_chain`. Local SQLite, 20-file import with about 5,000 earlier
+decisions: median 10.6 s before, 0.15 s after (2 runs each). Not measured on hosted PostgreSQL. `test_trust_lookup_cost.py`
+fails if a write reads the history again.
 
 ## Completion levels (this slice)
 

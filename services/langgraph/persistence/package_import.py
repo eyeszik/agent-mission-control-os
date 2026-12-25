@@ -73,6 +73,8 @@ def _planned(package: OpenedPackage, file: ManifestFile, project_id: str, heads:
     notes = ["TYPE_MISMATCH"] if type_mismatch(file, data) else []
     if action == "CREATE":
         notes += sender_notes(file) + (["OTHER_VERSION_HERE"] if _other_version_here(file, source, target, heads) else [])
+    elif action == "ALREADY_HERE" and target != file.artifact_id:  # brought in before; the sender may know more by now
+        notes += sender_notes(file)
     return ImportFile(
         path=file.path, artifact_type=file.artifact_type, version=file.version, content_hash=file.content_hash,
         mime_type=clean_mime(file), byte_size=len(data), action=action, target_artifact_id=target,

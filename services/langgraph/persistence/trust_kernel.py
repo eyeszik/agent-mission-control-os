@@ -11,9 +11,17 @@ from services.langgraph.agency.reliability.models import (
     RecoveryCase,
     TenantProjectBinding,
 )
-from services.langgraph.agency.reliability.store import ReliabilityState, ReliabilityStoreError
+from services.langgraph.agency.reliability.store import LOOKUPS, ReliabilityState, ReliabilityStoreError
 from services.langgraph.persistence.database import is_postgres, json_param, table, transaction
 from services.langgraph.persistence.tenancy import ensure_tenant_project
+
+
+_TABLES = {
+    "bindings": "tenant_project_bindings",
+    "idempotency": "trust_idempotency_records",
+    "outbox": "outbox_messages",
+    "recovery": "recovery_cases",
+}
 
 
 def _payload_to_model(model_cls, payload):
@@ -27,6 +35,7 @@ def _payload_to_model(model_cls, payload):
 class DatabaseReliabilityStore:
     @property
     def state(self) -> ReliabilityState:
+        """Everything on record. For reports and chain verification; a write uses ``lookup`` and ``audit_tip``."""
         state = ReliabilityState()
         with transaction() as db:
             for row in db.execute(f"SELECT payload FROM {table('tenant_project_bindings')} ORDER BY project_id").fetchall():
@@ -47,6 +56,21 @@ class DatabaseReliabilityStore:
                 record = _payload_to_model(RecoveryCase, row["payload"])
                 state.recovery[record.recovery_id] = record
         return state
+
+    def lookup(self, kind: str, key: str):
+        """One record by its primary key, or None. Costs the same however long the history is."""
+        if kind not in _TABLES:
+            raise ReliabilityStoreError(f"unknown reliability record kind: {kind}")
+        model, column = LOOKUPS[kind]
+        with transaction() as db:
+            row = db.execute(f"SELECT payload FROM {table(_TABLES[kind])} WHERE {column} = ?", (key,)).fetchone()
+        return _payload_to_model(model, row["payload"]) if row else None
+
+    @staticmethod
+    def audit_tip(tx) -> AuditCheckpoint | None:
+        """The newest checkpoint, read in the caller's transaction so it is read under the chain lock."""
+        row = tx.execute(f"SELECT payload FROM {table('audit_checkpoints')} ORDER BY seq DESC LIMIT 1").fetchone()
+        return _payload_to_model(AuditCheckpoint, row["payload"]) if row else None
 
     @contextmanager
     def transaction(self) -> Iterator:
