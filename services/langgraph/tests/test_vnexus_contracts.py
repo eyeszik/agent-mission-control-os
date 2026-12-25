@@ -56,6 +56,15 @@ def _shape_matches(live: Any, recorded: Any, path: str = "$") -> list[str]:
     return problems
 
 
+def _brand_start(w) -> dict[str, Any]:
+    """The same brand started in the tenant's other project, from a package."""
+    from services.langgraph.tests.test_brand_reuse import _reused
+
+    started = _reused(w)
+    as_user(w["mp"], "alice", role="editor", tenant=w["tenant"])
+    return started
+
+
 def capture(w) -> dict[str, Any]:
     brand = client.get(f"/vnexus/brands/{w['brand']}").json()["brand"]
     draft = _draft(w, "brand", w["brand"], FULL_DOC)
@@ -88,7 +97,7 @@ def capture(w) -> dict[str, Any]:
     twin = client.get(f"/vnexus/brands/{w['brand']}/twin").json()
     prompts = client.get(f"/vnexus/brands/{w['brand']}/prompts").json()
     audit = client.get(f"/vnexus/brands/{w['brand']}/audit").json()
-    return {"brand": brand, "version": version, "readiness": readiness, "resolve": resolve, "compare": compare, "audit": audit,
+    return {"brand_start": _brand_start(w), "brand": brand, "version": version, "readiness": readiness, "resolve": resolve, "compare": compare, "audit": audit,
             "branch": branch_full, "branch_comparison": comparison, "graph": graph, "impact": impact, "research_regeneration": regeneration, "research_invalidation": invalidation, "research_sweep": sweep, "providers": providers,
             "media_job": job_full, "immune_scan": scan, "twin": twin, "art_direction_claims": art["brief"]["claims"],
             "prompt_inventory": prompts["inventory"]}

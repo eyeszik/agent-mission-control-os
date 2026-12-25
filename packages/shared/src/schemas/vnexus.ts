@@ -70,6 +70,11 @@ export const GenomeVersionSchema = z.object({
   submitted_at: nullableString, approval_id: nullableString, decided_by: nullableString, decided_at: nullableString,
 }).strict();
 
+/** A draft brand started from a file another project packed. It governs nothing until it is approved here. */
+export const BrandStartSchema = z.object({
+  brand: BrandSchema, version: GenomeVersionSchema, created: z.boolean(), source_project_id: z.string(), source_version: z.number().int(),
+}).strict();
+
 export const GenomeConflictSchema = z.object({
   key: z.string(), reason: VnexusConflictReasonSchema, scope_ref: z.string(), detail: z.string(), constraint_id: nullableString,
 }).strict();
@@ -286,6 +291,7 @@ export type GenomeConstraint = z.infer<typeof GenomeConstraintSchema>;
 export type GenomeValue = z.infer<typeof GenomeValueSchema>;
 export type GenomeVersion = z.infer<typeof GenomeVersionSchema>;
 export type VnexusBrand = z.infer<typeof BrandSchema>;
+export type BrandStart = z.infer<typeof BrandStartSchema>;
 export type VnexusResolution = z.infer<typeof ResolutionSchema>;
 export type ResolveResponse = z.infer<typeof ResolveResponseSchema>;
 export type Readiness = z.infer<typeof ReadinessSchema>;

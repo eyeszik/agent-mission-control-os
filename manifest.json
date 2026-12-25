@@ -928,7 +928,7 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/service.py",
-      "git_blob_sha": "1fde997098011c562f2f64ce789d97f0e6154b36"
+      "git_blob_sha": "47f1fa5a230a754ffc73c987af28f7d153523239"
     },
     {
       "path": "services/langgraph/agency/vnexus/timeline_render.py",
@@ -1016,7 +1016,7 @@
     },
     {
       "path": "services/langgraph/api/routes/projects.py",
-      "git_blob_sha": "03bc591050900092d335360a1d06c539357129d5"
+      "git_blob_sha": "b7df1b90d5033473803c786d11cc958b479a5512"
     },
     {
       "path": "services/langgraph/api/routes/rendering.py",
@@ -1032,7 +1032,7 @@
     },
     {
       "path": "services/langgraph/api/routes/vnexus.py",
-      "git_blob_sha": "ef2940de1b521f310e4b562b8af1f6d15902a3ca"
+      "git_blob_sha": "ab1391def4156de7f16380fb453af9abf0e6f57c"
     },
     {
       "path": "services/langgraph/app/config.py",
@@ -1172,7 +1172,7 @@
     },
     {
       "path": "services/langgraph/persistence/project_research.py",
-      "git_blob_sha": "ce1a2b465038fa8acf478d4218f85d8ab2dbefa0"
+      "git_blob_sha": "2b1bfce564db240eb93b47dc4e3bb0aade4b41d3"
     },
     {
       "path": "services/langgraph/persistence/project_media.py",
@@ -1216,7 +1216,7 @@
     },
     {
       "path": "services/langgraph/persistence/vnexus.py",
-      "git_blob_sha": "be4a2a76f0d101291b30e1b9acf8be2b5036e3f1"
+      "git_blob_sha": "d2c4fdddb0b128de0da1d64992933e03b1a8e8b8"
     },
     {
       "path": "services/langgraph/pyproject.toml",
@@ -1659,12 +1659,16 @@
       "git_blob_sha": "c19c54ba234daf3173c9e28c0cf1bc7209bd789d"
     },
     {
+      "path": "services/langgraph/agency/vnexus/portable.py",
+      "git_blob_sha": "f771f5124a5d9185c041fc060191113a6f5874d8"
+    },
+    {
       "path": "services/langgraph/agency/project_os/projection.py",
       "git_blob_sha": "7a2343c53344a5c9f174ffaa9ac0f6e818a461a3"
     },
     {
       "path": "services/langgraph/persistence/workspace_projection.py",
-      "git_blob_sha": "49498f6db7c17ccd6bcdf8b3f1d368ed5fe67910"
+      "git_blob_sha": "35915122463624ce685ce10be69b19409759c54e"
     },
     {
       "path": "services/langgraph/agency/ucpo/application.py",
@@ -1732,7 +1736,7 @@
     },
     {
       "path": "services/langgraph/persistence/package_import.py",
-      "git_blob_sha": "1ceba24e6f357346d52585bcf4f2b4e04e8151cf"
+      "git_blob_sha": "5f4533edb023b069f109c87c1b4c71975d1785da"
     }
   ]
 }

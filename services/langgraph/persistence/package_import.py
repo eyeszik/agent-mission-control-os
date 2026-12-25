@@ -105,8 +105,18 @@ def _note_changed_sources(package: OpenedPackage, files: list[ImportFile], heads
             planned.notes.append("UPSTREAM_CHANGED_HERE")
 
 
+def _own_brands(project_id: str) -> dict[str, dict]:
+    """The project's own approved brands, which are packed as files but are not stored as one."""
+    from services.langgraph.agency.vnexus.portable import brand_files
+    from services.langgraph.persistence.projects import get_project_workspace
+
+    workspace = get_project_workspace(project_id)
+    brands = brand_files(project_id, workspace.tenant_id) if workspace else []
+    return {a.artifact_id: {"artifact_id": a.artifact_id, "content_hash": a.content_hash, "status": a.status} for a, _ in brands}
+
+
 def _inspect(package: OpenedPackage, project_id: str) -> PackageInspection:
-    heads = {head["artifact_id"]: head for head in _heads(project_id)}
+    heads = {**{head["artifact_id"]: head for head in _heads(project_id)}, **_own_brands(project_id)}
     packed = {file.artifact_id for file in package.manifest.files}
     files = [_planned(package, file, project_id, heads, packed) for file in package.manifest.files]
     _note_changed_sources(package, files, heads)
@@ -166,9 +176,11 @@ def _create(workspace: ProjectWorkspaceV2, package: OpenedPackage, plan: Package
 
 def _link(package: OpenedPackage, plan: PackageInspection, created: list[str]) -> int:
     """The package's own dependency edges, between the artifacts its files became. Existing artifacts gain none."""
+    from services.langgraph.agency.vnexus.portable import BRAND_REF
+
     here = {file.artifact_id: planned.target_artifact_id for file, planned in zip(package.manifest.files, plan.files)}
     edges = [(here[file.artifact_id], here[ref]) for file in package.manifest.files for ref in sorted(set(file.dependency_refs))
-             if ref in here and here[file.artifact_id] in created]
+             if ref in here and here[file.artifact_id] in created and not here[ref].startswith(BRAND_REF)]
     for artifact_id, upstream in edges:
         ensure_artifact_dependency(artifact_id, upstream)
     return len(edges)
@@ -176,13 +188,16 @@ def _link(package: OpenedPackage, plan: PackageInspection, created: list[str]) -
 
 def _warn(plan: PackageInspection, project_id: str) -> tuple[list[str], int]:
     """Put each new warning on its file, and withdraw the requests that were opened without it."""
+    from services.langgraph.agency.vnexus.portable import reopen_reviews
+
     warned = [f for f in plan.files if f.new_warnings]
     for file in warned:
         add_package_warnings(project_id, file.target_artifact_id, file.new_warnings)
     waiting = [a for f in warned for a in list_approvals_for_subject_refs(project_id, [f.target_artifact_id]) if a["status"] == "pending"]
     for approval in waiting:
         mark_approval_stale(approval["approval_id"], "a package check found a new warning about this file; ask again")
-    return [f.target_artifact_id for f in warned], len(waiting)
+    ids = [f.target_artifact_id for f in warned]
+    return ids, len(waiting) + reopen_reviews(project_id, ids)
 
 
 def _record(workspace: ProjectWorkspaceV2, package: OpenedPackage, created: list[str], warned: list[str], actor: str) -> None:

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 
 // A real package leaves the app and comes back through the browser. The local
@@ -145,4 +147,39 @@ test('a warning the sender adds later reaches the person who decides', async ({ 
   const asked = page.getByRole('listitem').filter({ hasText: mine.artifact_id });
   await expect(asked).toHaveCount(1);
   await expect(asked).toContainText(warning);
+});
+
+test('a brand another project approved starts here as a draft that still needs approval', async ({ page, request }) => {
+  const created = await request.post(`${API}/projects`, {
+    headers: { 'Idempotency-Key': `council-e2e-${PROJECT}` },
+    data: { display_name: 'Council E2E (fictional)', project_id: PROJECT, slug: `council-e2e-${PROJECT}` },
+  });
+  expect([201, 409]).toContain(created.status());
+  await page.goto('/mission-control');
+  await page.getByRole('group', { name: 'Mission Control mode' }).getByRole('button', { name: 'Projects', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Project Workspace' });
+  await panel.getByRole('combobox', { name: 'Project', exact: true }).selectOption(PROJECT);
+
+  // Recorded by test_brand_reuse.py, which also proves it can still be brought in.
+  const buffer = readFileSync(join(__dirname, 'fixtures', 'brand-package.zip'));
+  const chooser = page.waitForEvent('filechooser');
+  await panel.getByRole('button', { name: 'Bring in a package' }).click();
+  await (await chooser).setFiles({ name: 'brand-package.zip', mimeType: 'application/zip', buffer });
+  const plan = panel.getByRole('region', { name: 'Package contents' });
+  await expect(plan).toContainText('brand-');
+  const add = plan.getByRole('button', { name: /^Add \d+ files? to this project$/ });
+  if (await add.count()) await add.click(); // a retry finds it already here
+
+  const row = panel.getByRole('listitem').filter({ has: page.getByRole('button', { name: /^Start a brand from / }) });
+  await expect(row).toContainText('Its approval there does not count here');
+  await row.getByRole('button', { name: /^Start a brand from / }).click();
+  await expect(panel.getByRole('status').filter({ hasText: 'check it in VNEXUS Studio and submit it there for approval' })).toBeVisible();
+
+  // The studio opens on it, says where it came from, and will not produce from it yet.
+  await page.getByRole('button', { name: 'VNEXUS Studio' }).click();
+  await page.getByRole('tab', { name: 'Versions', exact: true }).click();
+  await expect(page.getByRole('cell', { name: /^IMPORT/ })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('tab', { name: 'Graphic Design', exact: true }).click();
+  await page.getByRole('button', { name: 'Render' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: /no approved genome/i })).toBeVisible({ timeout: 15_000 });
 });

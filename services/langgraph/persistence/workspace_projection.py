@@ -303,8 +303,18 @@ def _rights_claims(project_id: str) -> dict[str, list[dict[str, Any]]]:
 
 def build_package(workspace: ProjectWorkspaceV2, adapter: StorageAdapter, *, scope: PackageScope, actor: str) -> bytes:
     """A zip of approved versions, or a labelled working copy. Building one releases and sends nothing."""
-    pairs = [(h, a) for h, a in _described(workspace.project_id) if scope == "working" or a.deliverable]
+    from services.langgraph.agency.vnexus.portable import brand_files
+
+    described, brands = _described(workspace.project_id), brand_files(workspace.project_id, workspace.tenant_id)
+    placed = with_distinct_paths([a for _, a in described] + [a for a, _ in brands])
+    pairs = [(h, a) for (h, _), a in zip(described, placed) if scope == "working" or a.deliverable]
     packed, left_out = _collect(pairs, adapter)
+    for (_, data), item in zip(brands, placed[len(described):]):
+        if scope == "working" or item.deliverable:
+            if suspected_secret(data, item.mime_type):
+                left_out.append(SkippedArtifact(artifact_key=item.artifact_key, reason="SECRET_SUSPECTED"))
+            else:
+                packed.append((item, data))
     if scope == "approved":
         _assert_complete(packed, left_out)
     manifest = package_manifest(project_id=workspace.project_id, display_name=workspace.display_name, scope=scope,

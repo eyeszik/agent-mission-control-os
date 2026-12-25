@@ -168,6 +168,16 @@ def approved_version(brand_id: str, scope: str, scope_ref: str) -> Optional[dict
     return found[0] if found else None
 
 
+def imported_versions(project_id: str, origin_refs: list[str], *, status: str) -> list[dict]:
+    """Versions of this project started from these package files."""
+    if not origin_refs:
+        return []
+    query = (f"SELECT * FROM {table('vnexus_genome_versions')} WHERE project_id = ? AND origin = 'IMPORT' AND status = ? "
+             f"AND origin_ref IN ({','.join('?' * len(origin_refs))}) ORDER BY version_id")
+    with transaction() as db:
+        return [_rec(r, _VERSION_JSON) for r in db.execute(query, [project_id, status, *origin_refs]).fetchall()]
+
+
 def create_version(*, tenant_id: str, brand_id: str, scope: str, scope_ref: str, project_id: str, document: dict,
                    content_hash: str, actor: str, status: str = "DRAFT", origin: str = "AUTHORED",
                    origin_ref: Optional[str] = None, parent_version_id: Optional[str] = None) -> dict:
