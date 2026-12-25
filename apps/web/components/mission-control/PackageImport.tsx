@@ -51,6 +51,14 @@ export const SKIPPED_TEXT: Record<string, string> = {
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 const keptText = (count: number): string => `${plural(count, 'file')} you changed here ${count === 1 ? 'stays as it is' : 'stay as they are'}`;
 export const countToAdd = (plan: PackageInspection): number => plan.files.filter((file) => file.action === 'CREATE').length;
+export const countToWarn = (plan: PackageInspection): number => plan.files.filter((file) => file.new_warnings.length > 0).length;
+
+/** What the one button does. It is only offered when there is something to do. */
+export function describeWork(adding: number, warning: number): string {
+  if (warning === 0) return `Add ${plural(adding, 'file')} to this project`;
+  const warn = `new warnings to ${plural(warning, 'file')} already here`;
+  return adding === 0 ? `Add ${warn}` : `Add ${plural(adding, 'file')}, and ${warn}`;
+}
 
 export function describeFile(file: PackageFile): string {
   return [
@@ -62,10 +70,17 @@ export function describeFile(file: PackageFile): string {
   ].join('; ');
 }
 
+function describeWarned({ warned, requests_withdrawn }: PackageImportReport): string {
+  if (warned.length === 0) return '';
+  const asked = requests_withdrawn ? ` ${plural(requests_withdrawn, 'approval request')} did not show it and ${requests_withdrawn === 1 ? 'was' : 'were'} withdrawn: ask again.` : '';
+  return ` ${plural(warned.length, 'file')} already here now ${warned.length === 1 ? 'carries' : 'carry'} a new warning. Decisions already made here stand, so look at ${warned.length === 1 ? 'it' : 'them'} again.${asked}`;
+}
+
 export function describeImport(report: PackageImportReport): string {
-  if (report.created.length === 0) return `Nothing was added${report.kept_local ? `: ${keptText(report.kept_local)}` : ''}.`;
+  const warned = describeWarned(report);
   const kept = report.kept_local ? ` ${keptText(report.kept_local)}.` : '';
-  return `${plural(report.created.length, 'file')} added. None is approved here yet: record rights and ask for approval as usual.${kept}`;
+  if (report.created.length === 0) return warned ? `No file was added.${kept}${warned}` : `Nothing was added${report.kept_local ? `: ${keptText(report.kept_local)}` : ''}.`;
+  return `${plural(report.created.length, 'file')} added. None is approved here yet: record rights and ask for approval as usual.${kept}${warned}`;
 }
 
 function describeNothingToAdd(plan: PackageInspection): string {
@@ -87,6 +102,8 @@ function LeftOut({ files }: { files: PackageInspection['left_out'] }) {
 
 export function PackagePlan({ plan, busy, onImport, onCancel }: { plan: PackageInspection; busy: boolean; onImport: () => void; onCancel: () => void }) {
   const adding = countToAdd(plan);
+  const warning = countToWarn(plan);
+  const work = adding + warning > 0;
   return (
     <section aria-label="Package contents" className="flex flex-col gap-2 border border-zinc-800 rounded-md p-2">
       <p className="text-zinc-300">From “{plan.source_project}”, {plan.scope === 'approved' ? 'an approved package' : 'a working copy'} with {plural(plan.files.length, 'file')}.</p>
@@ -104,10 +121,11 @@ export function PackagePlan({ plan, busy, onImport, onCancel }: { plan: PackageI
         </li>)}
       </ul>
       <div className="flex gap-1.5">
-        {plan.importable && adding > 0 && <button type="button" className={BUTTON} disabled={busy} onClick={onImport}>Add {plural(adding, 'file')} to this project</button>}
+        {plan.importable && work && <button type="button" className={BUTTON} disabled={busy} onClick={onImport}>{describeWork(adding, warning)}</button>}
         <button type="button" className={BUTTON} disabled={busy} onClick={onCancel}>Close</button>
       </div>
-      {plan.importable && adding === 0 && <p className="text-zinc-300">{describeNothingToAdd(plan)}</p>}
+      {plan.importable && warning > 0 && <p className="text-amber-300">The sender now holds something against {plural(warning, 'file')} you brought in before. Adding the warning changes no file. Open approval requests for {warning === 1 ? 'it' : 'them'} are withdrawn, so whoever decides sees it.</p>}
+      {plan.importable && !work && <p className="text-zinc-300">{describeNothingToAdd(plan)}</p>}
     </section>
   );
 }

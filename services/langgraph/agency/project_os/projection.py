@@ -85,7 +85,7 @@ PACKAGE_NOTES: dict[str, str] = {
 
 
 def import_notes(head: dict[str, Any]) -> list[str]:
-    """What counted against a brought-in file when it arrived. Its later versions were made from it, so they keep it."""
+    """What a package check held against a brought-in file, on arrival or later. Its later versions keep it."""
     if not str(head.get("subtype") or "").startswith(IMPORTED):
         return []
     refs = ((head.get("metadata") or {}).get("v2") or {}).get("source_refs") or []

@@ -18,7 +18,7 @@ import difflib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional
 from uuid import uuid4
 
 from services.langgraph.agency.kernel.ontology import owning_department, resolve_artifact_type
@@ -33,6 +33,7 @@ from services.langgraph.agency.project_os.models import (
     ProjectWorkspaceV2,
     StorageObject,
 )
+from services.langgraph.agency.project_os.projection import PACKAGE_NOTE
 from services.langgraph.agency.project_os.storage import StorageAdapter, StoredObject, scoped_bytes
 from services.langgraph.agency.project_os.vocabulary import (
     PROJECT_TRANSITIONS,
@@ -750,7 +751,39 @@ def _merged_v2(artifact: dict, v2_patch: Optional[dict]) -> tuple[dict, dict]:
     for key, value in dict(v2_patch or {}).items():
         if key in _V2_KEYS:
             v2_meta[key] = value
+    refs = list(v2_meta.get("source_refs") or [])
+    if lost := [ref for ref in _package_notes(metadata) if ref not in refs]:
+        v2_meta["source_refs"] = refs + lost
     return metadata, v2_meta
+
+
+def _package_notes(metadata: dict) -> list[str]:
+    """Warnings a package check left on an artifact. No edit or restore removes them."""
+    refs = (metadata.get("v2") or {}).get("source_refs") or []
+    return [ref for ref in refs if str(ref).startswith(PACKAGE_NOTE)]
+
+
+def _patch_v2(project_id: str, artifact_id: str, change: Callable[[dict], dict]) -> None:
+    """Change metadata beside the content: no new version. The row is held, so a concurrent edit loses nothing."""
+    with transaction(write=True) as db:
+        if is_postgres():
+            db.execute(f"SELECT artifact_id FROM {table('agency_artifacts')} WHERE artifact_id = ? FOR UPDATE", (artifact_id,))
+        metadata = dict(_scoped_artifact(artifact_id, project_id).get("metadata") or {})
+        current = dict(metadata.get("v2") or {})
+        metadata["v2"] = {**current, **change(current)}
+        db.execute(f"UPDATE {table('agency_artifacts')} SET metadata = ?, updated_at = ? WHERE artifact_id = ?",
+                   (json_param(metadata), _now(), artifact_id))
+
+
+def add_package_warnings(project_id: str, artifact_id: str, warnings: Iterable[str]) -> None:
+    """Record what a sender holds against this file. Its content, version, status and any decision stay as they are."""
+    refs = [f"{PACKAGE_NOTE}{warning}" for warning in warnings]
+
+    def with_warnings(v2_meta: dict) -> dict:
+        known = list(v2_meta.get("source_refs") or [])
+        return {"source_refs": known + [ref for ref in refs if ref not in known]}
+
+    _patch_v2(project_id, artifact_id, with_warnings)
 
 
 def _recomputed_preview(project_id: str, artifact_id: str, payload: dict[str, Any], expected_hash: str) -> Any:
@@ -865,13 +898,15 @@ def _revise_in_scope(
     db: Any, *, project_id: str, artifact_id: str, actor: str, expected_version: int, content_hash: Optional[str],
     location: Optional[str], v2_patch: Optional[dict], change_kind: str, restored_from_version: Optional[int],
 ) -> dict[str, Any]:
-    metadata, v2_meta = _merged_v2(_scoped_artifact(artifact_id, project_id), v2_patch)
-    if location:
-        v2_meta["storage_uri"] = location
+    _scoped_artifact(artifact_id, project_id)
     revision = record_artifact_revision(
         artifact_id, content_hash=content_hash, semantic_fingerprint=content_hash,
         content_location=location, expected_version=expected_version,
     )
+    # Read after the version is taken: that write holds the row, so a warning recorded meanwhile is not lost.
+    metadata, v2_meta = _merged_v2(_scoped_artifact(artifact_id, project_id), v2_patch)
+    if location:
+        v2_meta["storage_uri"] = location
     metadata["v2"] = v2_meta
     _set_metadata(artifact_id, metadata)
     updated = get_artifact(artifact_id)
@@ -1166,11 +1201,7 @@ def register_asset_rights(
             (rights_id, artifact["tenant_id"], project_id, artifact_id, license, territory, usage_scope, attribution, source_ref, expires_at, _now()),
         )
         row = db.execute(f"SELECT * FROM {table('asset_rights')} WHERE rights_id = ?", (rights_id,)).fetchone()
-    metadata = dict(artifact.get("metadata") or {})
-    v2_meta = dict(metadata.get("v2") or {})
-    v2_meta["rights_ref"] = rights_id
-    metadata["v2"] = v2_meta
-    _set_metadata(artifact_id, metadata)
+    _patch_v2(project_id, artifact_id, lambda _: {"rights_ref": rights_id})
     return _rights_from_row(row)
 
 

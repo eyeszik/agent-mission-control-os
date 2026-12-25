@@ -1155,7 +1155,8 @@ export const PackageInspectionSchema = z
           claimed_approval: z.string(),
           claimed_licenses: Strings,
           missing_dependencies: Strings,
-          notes: Strings
+          notes: Strings,
+          new_warnings: Strings
         })
         .strict()
     ),
@@ -1168,7 +1169,9 @@ export const PackageImportReportSchema = z
     created: Strings,
     already_here: z.number().int().min(0),
     kept_local: z.number().int().min(0),
-    dependencies_linked: z.number().int().min(0)
+    dependencies_linked: z.number().int().min(0),
+    warned: Strings,
+    requests_withdrawn: z.number().int().min(0)
   })
   .strict();
 export type PackageInspection = z.infer<typeof PackageInspectionSchema>;
