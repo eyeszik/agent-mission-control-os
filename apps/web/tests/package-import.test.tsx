@@ -31,6 +31,18 @@ describe('package plan', () => {
     expect(text).toContain('the sender says it was approved; the sender states this licence: owned by Acme');
   });
 
+  it('lets the keyboard reach every list that scrolls', () => {
+    const lists = render(refused).match(/<ul[^>]*overflow-auto[^>]*>/g) ?? [];
+    expect(lists).toHaveLength(3); // problems, left out, files
+    for (const list of lists) expect(list).toMatch(/tabindex="0".*aria-label="[^"]+"|aria-label="[^"]+".*tabindex="0"/i);
+  });
+
+  it('names the package type and says its context pages are not brought in', () => {
+    expect(render(refused)).toContain('(Brand environment)');
+    expect(render(refused)).toContain('2 context pages for people and AI tools. They summarise these files and are not brought in');
+    expect(render({ ...good, profile: 'everything', context_files: [] })).not.toContain('context page');
+  });
+
   it('offers nothing to add when everything is already here', () => {
     const html = render({ ...good, files: [{ ...good.files[0], action: 'ALREADY_HERE' }] });
     expect(html).toContain('Everything in this package is already here');

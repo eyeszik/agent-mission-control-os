@@ -13,6 +13,8 @@ from pathlib import Path
 from typing import Any, Optional
 
 from services.langgraph.agency.project_os.models import ProjectWorkspaceV2
+from services.langgraph.agency.project_os.context_files import context_files
+from services.langgraph.agency.project_os.package_profiles import PROFILES, PackageProfile, select
 from services.langgraph.agency.project_os.projection import (
     MANIFEST_NAME,
     MAX_PACKAGE_BYTES,
@@ -301,27 +303,48 @@ def _rights_claims(project_id: str) -> dict[str, list[dict[str, Any]]]:
     return found
 
 
-def build_package(workspace: ProjectWorkspaceV2, adapter: StorageAdapter, *, scope: PackageScope, actor: str) -> bytes:
-    """A zip of approved versions, or a labelled working copy. Building one releases and sends nothing."""
+def _held(workspace: ProjectWorkspaceV2, profile: PackageProfile) -> list[tuple[Optional[dict], WorkspaceArtifact, Optional[bytes]]]:
+    """Every file this package type holds, approved or not: stored heads, then the brands this project owns with their bytes."""
     from services.langgraph.agency.vnexus.portable import brand_files
 
     described, brands = _described(workspace.project_id), brand_files(workspace.project_id, workspace.tenant_id)
     placed = with_distinct_paths([a for _, a in described] + [a for a, _ in brands])
-    pairs = [(h, a) for (h, _), a in zip(described, placed) if scope == "working" or a.deliverable]
-    packed, left_out = _collect(pairs, adapter)
-    for (_, data), item in zip(brands, placed[len(described):]):
-        if scope == "working" or item.deliverable:
-            if suspected_secret(data, item.mime_type):
-                left_out.append(SkippedArtifact(artifact_key=item.artifact_key, reason="SECRET_SUSPECTED"))
-            else:
-                packed.append((item, data))
+    sources = [(head, None) for head, _ in described] + [(None, data) for _, data in brands]
+    wanted = select(profile, placed)
+    return [(head, item, data) for (head, data), item in zip(sources, placed) if item.artifact_id in wanted]
+
+
+def _packed(held: list, adapter: StorageAdapter) -> tuple[list[tuple[WorkspaceArtifact, bytes]], list[SkippedArtifact]]:
+    packed, left_out = _collect([(head, item) for head, item, _ in held if head is not None], adapter)
+    for head, item, data in held:
+        if head is None and suspected_secret(data, item.mime_type):
+            left_out.append(SkippedArtifact(artifact_key=item.artifact_key, reason="SECRET_SUSPECTED"))
+        elif head is None:
+            packed.append((item, data))
+    return packed, left_out
+
+
+def _contents(workspace: ProjectWorkspaceV2, adapter: StorageAdapter, scope: PackageScope, profile: PackageProfile) \
+        -> tuple[list[tuple[WorkspaceArtifact, bytes]], list[SkippedArtifact]]:
+    held = _held(workspace, profile)
+    if not held and profile != "everything":
+        raise ProjectConflictError(f"this project has nothing for a {PROFILES[profile].label.lower()} package yet: it holds {PROFILES[profile].holds}")
+    packed, left_out = _packed([h for h in held if scope == "working" or h[1].deliverable], adapter)
     if scope == "approved":
         _assert_complete(packed, left_out)
+    return packed, left_out
+
+
+def build_package(workspace: ProjectWorkspaceV2, adapter: StorageAdapter, *, scope: PackageScope, actor: str,
+                  profile: PackageProfile = "everything") -> bytes:
+    """A zip of approved versions, or a labelled working copy. Building one releases and sends nothing."""
+    packed, left_out = _contents(workspace, adapter, scope, profile)
+    context = context_files(packed, left_out, project=workspace.display_name, scope=scope, profile=profile)
     manifest = package_manifest(project_id=workspace.project_id, display_name=workspace.display_name, scope=scope,
                                 items=[a for a, _ in packed], left_out=left_out,
-                                rights_claims=_rights_claims(workspace.project_id))
-    body = build_zip([(MANIFEST_NAME, manifest), *((a.path, data) for a, data in packed)])
+                                rights_claims=_rights_claims(workspace.project_id), profile=profile, context=context)
+    body = build_zip([(MANIFEST_NAME, manifest), *((a.path, data) for a, data in packed), *context])
     append_project_event(tenant_id=workspace.tenant_id, project_id=workspace.project_id, event_type=ActivityType.MESSAGE, actor=actor,
-                         payload={"body": f"Exported a {scope} package of {len(packed)} files", "export_scope": scope,
+                         payload={"body": f"Exported a {scope} package of {len(packed)} files", "export_scope": scope, "export_profile": profile,
                                   "file_count": len(packed), "package_sha256": hashlib.sha256(body).hexdigest()})
     return body

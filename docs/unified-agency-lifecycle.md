@@ -13,7 +13,7 @@ Baseline: `master` @ `816266d` (2026-12-24). Moved onto `133404e` (#509) before 
 | Invariant | Owner | State | Still open |
 |---|---|---|---|
 | U01 identity | N1/N4 kernel, Project OS | PARTIAL | No organization entity above the project; a tenant stands in for it |
-| U02 context | M2/M4/M6 memory, `vnexus` projection | PARTIAL | No single task-context resolver, and no portable `BRAND_CONTEXT.md` family of files |
+| U02 context | M2/M4/M6 memory, `vnexus` projection | PARTIAL | No single task-context resolver, portable context pages exist per package (slice 25), not as a live resolver |
 | U03 state | Relational store, version checks | PARTIAL | Verified per owner; desired, authorized, observed and verified state are not shown side by side for a mission |
 | U04 lifecycle | Intake, Operating Framework | PARTIAL | No intake family for mobile apps or server work; automation and research are slice 23 |
 | U05 execution | Skill dispatcher, execution fabric | PARTIAL | Six framework tasks have a qualified local method (slices 6, 10) |
@@ -21,14 +21,13 @@ Baseline: `master` @ `816266d` (2026-12-24). Moved onto `133404e` (#509) before 
 | U07 authority | `security/`, `/approvals/{id}/decide` | VERIFIED locally | Hosted verification has not been run |
 | U08 assurance | Framework verify, UCPO QA, CI | VERIFIED locally | — |
 | U09 continuity | Scheduler claims, durable runs | VERIFIED locally | No worker is deployed; no hosted restore rehearsal |
-| U10 portability | Slices 18, 21, 22 and 24 | PARTIAL | Package profiles are approved or working only; packages are not signed |
+| U10 portability | Slices 18, 21, 22, 24 and 25 | PARTIAL | No native source-tree package (PK04): sites are stored as separate files; packages are not signed |
 | U11 experience | Mission Control, Agency shell | PARTIAL | Reachable per subsystem; no single mission timeline across them |
 | U12 evolution | Improvement and promotion (slice 16) | VERIFIED locally | A promoted heuristic is applied by hand |
 
 Dependency-ordered next slices, smallest first:
 
-1. **Portable context files and package profiles (section 13, AC27).** Projections of the approved genome and the recipes, not new sources.
-2. **One mission view (U03, U11, J20).** Joins existing state; adds none.
+1. **One mission view (U03, U11, J20).** Joins existing state; adds none.
 
 Needs a person or an outside party: live research egress, any live publishing or analytics account, a deployed worker, hosted PostgreSQL migrations and restore, and hosted generation providers. All default to off and cost nothing.
 
@@ -461,3 +460,34 @@ Not claimed: recipes for work without a local check. Written, designed and strat
 they cannot be saved as recipes. The proof of a recipe from a package is its sender's claim. The committed browser test
 covers running a check; saving and reusing a recipe needs two people and was rehearsed once in a browser, not in CI. No
 table, migration, approval path or dependency was added.
+
+## Slice 25 — package types, and context pages an AI tool can use
+
+**Gap found.** A package held either everything approved or everything. A designer could not take only the design system,
+and someone opening a package with an AI tool had to work out the brand, its rules and what was not approved from raw
+files (v9.0-C sections 13 and 32, AC27, U02).
+
+| Contract profile | Package type | Holds |
+|---|---|---|
+| PK01 complete brand environment | `brand_environment` | Every file, with context pages |
+| PK02 style guide | `style_guide` | Brand guidelines and the logo files the brand is pinned to |
+| PK03 design system | `design_system` | Tokens, component specifications, icons, with context pages |
+| PK04 native workspace | — | **Not offered.** No source tree is stored, so there is nothing to keep in its original structure |
+| PK05 / PK06 delivery and working copy | `everything`, approved or working | As before, byte format unchanged (`v2`) |
+| PK07 brand reuse | `brand_reuse` | The approved brand, its logo files, saved recipes, with context pages |
+
+| Requirement | Owner / path | Implementation | Evidence (`test_package_profiles.py` unless named) | Status |
+|---|---|---|---|---|
+| Only applicable material | `project_os/package_profiles.py` `select` | A type narrows; approval, rights and storage checks are unchanged. A type with nothing to hold is refused | `…holds_only_its_own_kind…`, `…never_loosens_approval`, `…nothing_to_hold…` | VERIFIED locally |
+| Context is not a second source | `project_os/context_files.py` | Made only from the packed bytes. `context-manifest.json` names each source file, version and hash. Empty pages are not written | `…names_packed_files_at_their_exact_bytes`, `…something_to_say…`, `…same_package` | VERIFIED locally |
+| Brand text is data | `_quoted`, `_AGENT_RULES` | Values are quoted on one line; `AGENTS.md` and `CLAUDE.md` hold fixed wording only | `…can_not_become_an_instruction` | VERIFIED locally |
+| Nothing poses as approved | `is_own_brand` | A brand counts only under an id the server gives; an uploaded look-alike is not summarised, and a recipe is never called proved | `…can_not_pose_as_the_approved_brand…`, `…without_vouching_for_it` | VERIFIED locally |
+| It can be brought back in | `package_import.py`, `amc-delivery-package/v3` | Context is hash-checked, shown and left out. `v1` and `v2` still read | `…context_stays_out`, `…changed_removed_or_added…`, `…hidden_as_context` | VERIFIED locally |
+| The operator can use it | `WorkspaceFiles.tsx`, `PackageImport.tsx` | Choose a type, read what it holds, download, check it again | `package-import.test.tsx`, `e2e/workspace-files.spec.ts` | VERIFIED locally |
+
+`[ASSUMPTION A25-1]` Context pages go only in the types that name them, so existing delivery packages do not change.
+Reversal: set `with_context` for that type. `[ASSUMPTION A25-2]` The contract's numbered export folders are called
+logical there, so the project's own folders are kept.
+
+Not claimed: a native source-tree package, signed packages, or a context resolver inside the app. No table, migration,
+route, approval path or dependency was added.

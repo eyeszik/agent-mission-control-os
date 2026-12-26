@@ -21,6 +21,7 @@ from typing import Any, Iterable, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from services.langgraph.agency.kernel.ontology import ArtifactType
+from services.langgraph.agency.project_os.package_profiles import PackageProfile
 from services.langgraph.agency.project_os.projection import (
     IMPORTED,
     MANIFEST_NAME,
@@ -86,6 +87,15 @@ class LeftOut(BaseModel):
     reason: str = Field(max_length=80)
 
 
+class ContextFile(BaseModel):
+    """A generated summary the package carries for people and AI tools. It is checked, never brought in or read."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    path: str = Field(pattern=r"^(START_HERE\.md|ai-context/[A-Za-z0-9_./-]{1,200})$")
+    content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class PackageManifest(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -94,6 +104,8 @@ class PackageManifest(BaseModel):
     scope: PackageScope
     files: list[ManifestFile] = Field(max_length=MAX_FILES)
     left_out: list[LeftOut] = Field(default_factory=list, max_length=MAX_FILES)
+    profile: PackageProfile = "everything"
+    context_files: list[ContextFile] = Field(default_factory=list, max_length=100)
 
 
 class PackageProblem(BaseModel):
@@ -136,6 +148,8 @@ class PackageInspection(BaseModel):
     problems: list[PackageProblem]
     files: list[ImportFile]
     left_out: list[SkippedArtifact]
+    profile: PackageProfile
+    context_files: list[str]  # checked against the package's own list; not brought in
 
 
 class PackageImportReport(BaseModel):
@@ -277,7 +291,7 @@ def _in_cycle(files: list[ManifestFile]) -> set[str]:
 
 def _content_problems(manifest: PackageManifest, contents: dict[str, bytes]) -> list[PackageProblem]:
     files = manifest.files
-    twice = _repeated(f.path for f in files)
+    twice = _repeated([f.path for f in files] + [c.path for c in manifest.context_files])
     same_id = _repeated(f.artifact_id for f in files)
     cyclic = _in_cycle(files) if not same_id else set()
     found: list[PackageProblem] = []
@@ -286,7 +300,13 @@ def _content_problems(manifest: PackageManifest, contents: dict[str, bytes]) -> 
                 else "DEPENDENCY_CYCLE" if file.artifact_id in cyclic else _file_problem(file, contents.get(file.path)))
         if code:
             found.append(PackageProblem(path=_shown(file.path), code=code))
-    undeclared = sorted(set(contents) - {f.path for f in files})
+    for page in manifest.context_files:
+        data = contents.get(page.path)
+        code = ("DECLARED_TWICE" if page.path in twice else "MISSING" if data is None
+                else "HASH_MISMATCH" if hashlib.sha256(data).hexdigest() != page.content_hash else None)
+        if code:
+            found.append(PackageProblem(path=_shown(page.path), code=code))
+    undeclared = sorted(set(contents) - {f.path for f in files} - {c.path for c in manifest.context_files})
     return found + [PackageProblem(path=_shown(path), code="NOT_IN_MANIFEST") for path in undeclared]
 
 

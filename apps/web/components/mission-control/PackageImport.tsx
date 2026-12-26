@@ -3,6 +3,7 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { PackageImportReport, PackageInspection } from '@amc/shared';
 import { importPackage, inspectPackage } from '../../lib/api/projects';
+import { PACKAGE_PROFILES } from '../../lib/workspace/package-profiles';
 
 type PackageFile = PackageInspection['files'][number];
 interface Checked { file: File; plan: PackageInspection }
@@ -95,7 +96,7 @@ function LeftOut({ files }: { files: PackageInspection['left_out'] }) {
   return (
     <div className="text-amber-300">
       <p>The sender’s project had {plural(files.length, 'file')} that {files.length === 1 ? 'is' : 'are'} not in this package:</p>
-      <ul className="list-disc pl-4 max-h-48 overflow-auto">{files.map((f, i) => <li key={`${i}|${f.artifact_key}`} className="break-all">{f.artifact_key}: {SKIPPED_TEXT[f.reason] ?? f.reason}</li>)}</ul>
+      <ul tabIndex={0} aria-label="Files left out" className="list-disc pl-4 max-h-48 overflow-auto">{files.map((f, i) => <li key={`${i}|${f.artifact_key}`} className="break-all">{f.artifact_key}: {SKIPPED_TEXT[f.reason] ?? f.reason}</li>)}</ul>
     </div>
   );
 }
@@ -106,12 +107,13 @@ export function PackagePlan({ plan, busy, onImport, onCancel }: { plan: PackageI
   const work = adding + warning > 0;
   return (
     <section aria-label="Package contents" className="flex flex-col gap-2 border border-zinc-800 rounded-md p-2">
-      <p className="text-zinc-300">From “{plan.source_project}”, {plan.scope === 'approved' ? 'an approved package' : 'a working copy'} with {plural(plan.files.length, 'file')}.</p>
+      <p className="text-zinc-300">From “{plan.source_project}”, {plan.scope === 'approved' ? 'an approved package' : 'a working copy'} with {plural(plan.files.length, 'file')}{plan.profile === 'everything' ? '' : ` (${PACKAGE_PROFILES[plan.profile].label})`}.</p>
+      {plan.context_files.length > 0 && <p className="text-zinc-400">It also carries {plural(plan.context_files.length, 'context page')} for people and AI tools. They summarise these files and are not brought in.</p>}
       <p className="text-zinc-400">The check shows whether files match the package’s own list. It can’t prove who made the package, so only bring in one from someone you trust.</p>
       {plan.problems.length > 0 && (
         <div role="alert" className="text-rose-300">
           <p>This package can’t be brought in:</p>
-          <ul className="list-disc pl-4 max-h-48 overflow-auto">{plan.problems.map((p) => <li key={`${p.path}|${p.code}`} className="break-all">{p.path}: {PROBLEM_TEXT[p.code] ?? p.code}</li>)}</ul>
+          <ul tabIndex={0} aria-label="Problems with this package" className="list-disc pl-4 max-h-48 overflow-auto">{plan.problems.map((p) => <li key={`${p.path}|${p.code}`} className="break-all">{p.path}: {PROBLEM_TEXT[p.code] ?? p.code}</li>)}</ul>
         </div>
       )}
       <LeftOut files={plan.left_out} />

@@ -503,6 +503,10 @@
   },
   "PackageInspection": {
     "authenticity": "NOT_PROVEN",
+    "context_files": [
+      "START_HERE.md",
+      "ai-context/AGENTS.md"
+    ],
     "files": [
       {
         "action": "CREATE",
@@ -541,6 +545,7 @@
         "path": "04_brand/mark.svg"
       }
     ],
+    "profile": "brand_environment",
     "scope": "approved",
     "source_project": "Acme Brand",
     "source_project_id": "p0"

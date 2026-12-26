@@ -24,7 +24,7 @@ Companion documents:
 | Capability | Status | Notes |
 | --- | --- | --- |
 | Project workspaces, initializer, lifecycle | IMPLEMENTED | `persistence/projects.py`, `POST /projects` (idempotent) |
-| Stored artifacts in the workspace, reopen, delivery package | IMPLEMENTED | `project_os/projection.py`, `persistence/workspace_projection.py`; `POST /projects/{id}/workspace/materialize`, `POST /projects/{id}/workspace/package`, `GET /projects/{id}/artifacts/{artifact_id}/content` |
+| Stored artifacts in the workspace, reopen, delivery package | IMPLEMENTED | `project_os/projection.py`, `persistence/workspace_projection.py`; `POST /projects/{id}/workspace/materialize`, `POST /projects/{id}/workspace/package` (`scope`, `profile`: package types and context pages, ledger slice 25), `GET /projects/{id}/artifacts/{artifact_id}/content` |
 | Check a package and bring it into a project | IMPLEMENTED | `project_os/package_import.py`, `persistence/package_import.py`; `POST /projects/{id}/workspace/package/inspect`, `POST /projects/{id}/workspace/package/import?plan_hash=` (raw zip body) |
 | Project activity stream | IMPLEMENTED | `project_events`; runs, chats, artifacts, approvals and publication all append |
 | Artifact graph v2 (versions, compare, restore, branch, merge, replace master) | IMPLEMENTED | metadata over the N4 registry, not a second registry |
