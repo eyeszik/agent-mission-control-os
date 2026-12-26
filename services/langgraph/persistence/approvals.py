@@ -12,6 +12,21 @@ class FramingAcknowledgementRequired(PermissionError):
     """An approve decision on a summary with high persuasive framing needs an explicit acknowledgement (ASI09)."""
 
 
+class ApprovalLapsed(RuntimeError):
+    """What the request would allow can no longer run, so there is nothing left to decide."""
+
+
+def not_lapsed(now: Optional[datetime] = None) -> tuple[str, tuple[str, ...]]:
+    """SQL condition, with its parameters, that leaves out requests for an action whose permission has run out.
+
+    A lapse reaches the stored rows only when somebody opens, runs or sweeps the action, so ``status = 'pending'`` alone
+    doesn't mean a decision is still wanted. Every read of waiting decisions adds this. It writes nothing."""
+    from services.langgraph.persistence.actions import iso
+
+    return (f"NOT EXISTS (SELECT 1 FROM {table('action_requests')} lapsed WHERE lapsed.action_id = {table('approvals')}.subject_ref "
+            f"AND lapsed.tenant_id = {table('approvals')}.tenant_id AND lapsed.expires_at < ?)", (iso(now or datetime.now(timezone.utc)),))
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -106,11 +121,13 @@ def get_approval(approval_id: str) -> Optional[dict]:
         return _row_to_dict(row)
 
 
-def list_pending_approvals(tenant_id: str) -> list:
+def list_pending_approvals(tenant_id: str, now: Optional[datetime] = None) -> list:
+    """Requests somebody can still decide, oldest first."""
+    open_only, moment = not_lapsed(now)
     with transaction() as db:
         rows = db.execute(
-            f"SELECT * FROM {table('approvals')} WHERE status = 'pending' AND tenant_id = ? ORDER BY created_at ASC",
-            (tenant_id,),
+            f"SELECT * FROM {table('approvals')} WHERE status = 'pending' AND tenant_id = ? AND {open_only} ORDER BY created_at ASC",
+            (tenant_id, *moment),
         ).fetchall()
         return [_row_to_dict(row) for row in rows]
 
@@ -171,7 +188,12 @@ def resolve_approval(approval_id: str, reviewer: str, decision: str, *,
     if decision not in ("approve", "reject"):
         raise ValueError("decision must be 'approve' or 'reject'")
     decided_at = _now()
+    open_only, moment = not_lapsed()
     with transaction(write=True) as db:
+        waiting = f"SELECT 1 AS n FROM {table('approvals')} WHERE approval_id = ? AND status = 'pending'"
+        if (db.execute(waiting, (approval_id,)).fetchone() is not None
+                and db.execute(f"{waiting} AND {open_only}", (approval_id, *moment)).fetchone() is None):
+            raise ApprovalLapsed("The permission this asked for ran out, so it can no longer be decided. Ask for it again")
         if decision == "approve" and not framing_acknowledged:
             row = db.execute(f"SELECT framing_level FROM {table('approvals')} WHERE approval_id = ?",
                              (approval_id,)).fetchone()

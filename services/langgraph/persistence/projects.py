@@ -416,7 +416,10 @@ def list_project_events(project_id: str, *, after_sequence: int = 0, limit: int 
 
 
 def project_snapshot(project_id: str) -> ProjectSnapshot:
+    from services.langgraph.persistence.approvals import not_lapsed
+
     workspace = require_project_workspace(project_id)
+    open_only, moment = not_lapsed()
     with transaction() as db:
         artifacts = db.execute(
             f"SELECT artifact_id, artifact_type, version, status, content_hash FROM {table('agency_artifacts')} WHERE project_id = ? ORDER BY artifact_id",
@@ -427,8 +430,8 @@ def project_snapshot(project_id: str) -> ProjectSnapshot:
             (project_id,),
         ).fetchall()
         open_approvals = db.execute(
-            f"SELECT COUNT(*) AS n FROM {table('approvals')} WHERE project_id = ? AND status = 'pending'",
-            (project_id,),
+            f"SELECT COUNT(*) AS n FROM {table('approvals')} WHERE project_id = ? AND status = 'pending' AND {open_only}",
+            (project_id, *moment),
         ).fetchone()
     heads = tuple(
         ArtifactHead(
