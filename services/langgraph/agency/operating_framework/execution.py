@@ -177,7 +177,8 @@ def _store(principal: Principal, plan: dict, task_id: str, method: LocalMethod, 
             **({"synthetic": True} if synthetic else {})}
     head = store(principal, plan["project_id"], _output_name(plan, task_id, method.skill_id, refs), data,
                  mime=result["mime_type"], artifact_type=FABRIC_SKILLS[method.skill_id].produces.value,
-                 subtype=result["subtype"], adapter=adapter, depends_on=tuple(parse_artifact_ref(r)[0] for r in refs), v2=meta)
+                 subtype=result["subtype"], adapter=adapter, depends_on=tuple(parse_artifact_ref(r)[0] for r in refs), v2=meta,
+                 refresh_stale=True)  # the same findings over a revised input are a current report again
     stored, _ = observe(head["artifact_id"], adapter)
     if hashlib.sha256(stored).hexdigest() != head["content_hash"] or stored != data:
         raise FrameworkError("READBACK_MISMATCH", "the stored report does not read back as written", 500)
@@ -185,7 +186,7 @@ def _store(principal: Principal, plan: dict, task_id: str, method: LocalMethod, 
 
 
 def execute(principal: Principal, plan_id: str, task_id: str, req: ExecuteRequest) -> dict[str, Any]:
-    from . import service
+    from . import recipes, service
 
     if principal.role.strip().lower() in _WRITE_ROLES_DENIED:
         raise FrameworkError("EXECUTOR_ROLE_REQUIRED", "A viewer cannot execute work", 403)
@@ -199,27 +200,36 @@ def execute(principal: Principal, plan_id: str, task_id: str, req: ExecuteReques
     module_id = service._catalog().task(task_id).module_id
     method = _method_for(module_id, task_id)
     adapter = service._adapter()
+    recipe = recipes.require_usable(plan, task_id, req.recipe_ref, adapter) if req.recipe_ref else None
     pages, synthetic = _read_inputs(req.input_refs, plan, adapter, method)
     result, checks = _run(binding(module_id).n3_role, method, pages)
     head = _store(principal, plan, task_id, method, req.input_refs, result, synthetic, adapter)
-    return _attach(principal, plan, task, req, method, head, result, checks, module_id)
+    return _attach(principal, plan, task, req, method, head, result, checks, module_id, recipe)
 
 
 def _attach(principal: Principal, plan: dict, task: dict, req: ExecuteRequest, method: LocalMethod, head: dict,
-            result: dict, checks: list[dict], module_id: str) -> dict[str, Any]:
+            result: dict, checks: list[dict], module_id: str, recipe: dict | None) -> dict[str, Any]:
     from services.langgraph.agency.project_os.vocabulary import ActivityType
 
-    from . import service
+    from . import recipes, service
 
     output_ref = f"artifact:{head['artifact_id']}@v{head['version']}"
     refs = [r for r in task["artifact_refs"] if parse_artifact_ref(r)[0] != head["artifact_id"]] + [output_ref]
+    passed = bool(json.loads(result["content"]).get("passed"))
     receipt = {"kind": "agency_framework.executed", "module_id": module_id, "skill": method.skill_id,
                "role": binding(module_id).n3_role, "scope": method.scope, "inputs": req.input_refs, "output_ref": output_ref,
                "content_hash": head["content_hash"], "store_action": head["action"], "validators": checks,
-               "report_passed": bool(json.loads(result["content"]).get("passed"))}
+               "report_passed": passed,
+               "recipe": recipes.use_record(recipe, req.input_refs, passed) if recipe else None}
     updated = service._update(plan, task, expected_version=req.expected_version, actor=principal.user_id,
                               changes={"artifact_refs": refs}, event=ActivityType.COMMENT, payload=receipt)
     return {"task": updated, "execution": receipt}
 
 
-__all__ = ["LOCAL_METHODS", "LocalMethod", "execute"]
+def method_view(task_id: str) -> dict[str, Any] | None:
+    """What the task's own local check covers, or None when nothing here answers this task."""
+    method = LOCAL_METHODS.get(task_id)
+    return None if method is None else {"skill": method.skill_id, "scope": method.scope, "single_input": method.single_input}
+
+
+__all__ = ["LOCAL_METHODS", "LocalMethod", "execute", "method_view"]

@@ -10,6 +10,7 @@ import {
 } from '../../lib/framework/view';
 import { useAgencyStore } from '../../lib/stores/agencyStore';
 import { Badge, Button, ErrorNote, Field, KeyValue, RunnerOutput, Skeleton, errorMessage, inputClass, useRunner } from '../agency/ui';
+import { TaskRun } from './TaskRun';
 
 const CAPABILITY_LABEL: Record<string, string> = {
   LOCAL_AVAILABLE: 'Runs locally',
@@ -158,6 +159,8 @@ export function TaskInspector({ planId, taskId, onClose }: { planId: string; tas
         </p>
         <RunnerOutput message={runner.message} error={runner.error} />
       </div>
+
+      <TaskRun key={d.task_id} detail={detail} onChanged={() => { setTick((n) => n + 1); refresh(); }} />
 
       <fieldset className="flex flex-col gap-2 rounded-md border border-line p-3" disabled={!canEditRefs || runner.busy}>
         <legend className="px-1 text-sm font-medium text-fg-strong">References {canEditRefs ? '' : '(locked in this state)'}</legend>

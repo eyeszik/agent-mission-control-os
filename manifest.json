@@ -724,7 +724,7 @@
     },
     {
       "path": "services/langgraph/agency/operating_framework/contracts.py",
-      "git_blob_sha": "2c30035473423294f378959ac1886e7a875ee3af"
+      "git_blob_sha": "e20f844417de4ba3148902c38d4848b05596b2f2"
     },
     {
       "path": "services/langgraph/agency/operating_framework/data/catalog.seed-v1.json",
@@ -732,7 +732,7 @@
     },
     {
       "path": "services/langgraph/agency/operating_framework/execution.py",
-      "git_blob_sha": "a757de89db32396009621ff0747f5bff80daf444"
+      "git_blob_sha": "414af7fe1465009fac785ef83968d2050bed9c7f"
     },
     {
       "path": "services/langgraph/agency/operating_framework/refs.py",
@@ -740,7 +740,7 @@
     },
     {
       "path": "services/langgraph/agency/operating_framework/service.py",
-      "git_blob_sha": "15848a1a1acf5e9a8c8294344627138fac1eb83f"
+      "git_blob_sha": "e64bca452e7e1c1eb32c95e4cd223164739dd763"
     },
     {
       "path": "services/langgraph/agency/project_os/publishing.py",
@@ -956,7 +956,7 @@
     },
     {
       "path": "services/langgraph/api/routes/agency_framework.py",
-      "git_blob_sha": "dc48c36056f1b80e5e2ba2d886178105a1e35f0c"
+      "git_blob_sha": "d3720f9eeac05129bac8bcbaa790b0287623aaca"
     },
     {
       "path": "services/langgraph/api/routes/agency_os.py",
@@ -1156,7 +1156,7 @@
     },
     {
       "path": "services/langgraph/persistence/operating_framework.py",
-      "git_blob_sha": "a3808c4445c6ab15597bc0ec4244ca7f81f4b683"
+      "git_blob_sha": "a195ad16af8bbd4acdd1d9941642fafc8e6b40af"
     },
     {
       "path": "services/langgraph/persistence/operations.py",
@@ -1649,6 +1649,10 @@
     {
       "path": "services/langgraph/agency/operating_framework/metrics.py",
       "git_blob_sha": "e68550996232e06ac6ae78e39bfcc2d7f0328d43"
+    },
+    {
+      "path": "services/langgraph/agency/operating_framework/recipes.py",
+      "git_blob_sha": "f2aeebaf630aa6f2e671e4e6d9d788423f2e3b56"
     },
     {
       "path": "services/langgraph/agency/vnexus/master.py",
