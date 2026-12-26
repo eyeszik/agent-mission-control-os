@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
-  BarChart3, Bell, Bot, Globe, ListChecks, FolderKanban, LayoutDashboard, Megaphone, Menu, Moon, Package, Palette, PenTool, Plug, Search, Settings, ShieldCheck, Sun,
+  Activity, BarChart3, Bell, Bot, Globe, ListChecks, FolderKanban, LayoutDashboard, Megaphone, Menu, Moon, Package, Palette, PenTool, Plug, Search, Settings, ShieldCheck, Sun,
   Users, Workflow, X,
 } from 'lucide-react';
 import { listProjects } from '../../lib/api/projects';
@@ -14,6 +14,7 @@ import { OverviewView } from './views/OverviewView';
 import { ClientsView } from './views/ClientsView';
 import { ProjectsView } from './views/ProjectsView';
 import { MissionsView } from './views/MissionsView';
+import { MissionStatusView } from './views/MissionStatusView';
 import { MissionDashboard } from '../missions/MissionDashboard';
 import { FrameworkView } from '../framework/FrameworkView';
 import { WebsiteProductionView } from '../ucpo/WebsiteProductionView';
@@ -30,6 +31,7 @@ const NAV: { id: AgencySection; label: string; Icon: typeof LayoutDashboard }[] 
   { id: 'overview', label: 'Overview', Icon: LayoutDashboard },
   { id: 'clients', label: 'Clients', Icon: Users },
   { id: 'projects', label: 'Projects', Icon: FolderKanban },
+  { id: 'mission', label: 'Mission status', Icon: Activity },
   { id: 'missions', label: 'Missions', Icon: Workflow },
   { id: 'council', label: 'Mission Council', Icon: Bot },
   { id: 'framework', label: 'Operating Framework', Icon: ListChecks },
@@ -74,7 +76,7 @@ function useResolvedTheme(theme: Theme): 'light' | 'dark' {
  * creating a project selects it, and the "Created" message must survive that.
  */
 const PROJECT_SECTIONS: ReadonlySet<AgencySection> = new Set<AgencySection>([
-  'missions', 'council', 'framework', 'websites', 'visuals', 'methods', 'deliverables', 'integrations', 'settings',
+  'mission', 'missions', 'council', 'framework', 'websites', 'visuals', 'methods', 'deliverables', 'integrations', 'settings',
 ]);
 
 function View({ section }: { section: AgencySection }) {
@@ -82,6 +84,7 @@ function View({ section }: { section: AgencySection }) {
     case 'overview': return <OverviewView />;
     case 'clients': return <ClientsView />;
     case 'projects': return <ProjectsView />;
+    case 'mission': return <MissionStatusView />;
     case 'missions': return <MissionsView />;
     case 'council': return <MissionDashboard />;
     case 'framework': return <FrameworkView />;

@@ -145,6 +145,11 @@ def _described(project_id: str) -> list[tuple[dict, WorkspaceArtifact]]:
 # --------------------------------------------------------------------------- files on disk
 
 
+def described_files(project_id: str) -> list[tuple[dict, WorkspaceArtifact]]:
+    """Every stored file with its delivery facts. The caller must have authorized the project."""
+    return _described(project_id)
+
+
 def _target(root: Path, path: str) -> Path:
     folder, _, name = path.partition("/")
     return folder_path(root, folder, name)

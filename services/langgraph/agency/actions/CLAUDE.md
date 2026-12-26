@@ -18,6 +18,8 @@ _Guidance for this directory, moved verbatim from the root `CLAUDE.md` so it loa
   set, and a hash-chained `action_transitions` row.
 - **Effects.** Adapters are sandbox fakes writing only `action_sandbox_effects`; completion needs an independent
   read-back. A timeout becomes `UNKNOWN` and leaves only by reconciliation.
+- **Mission view.** `agency_os/mission_view.py` only joins what owners already recorded. Don't store state, decide or
+  start anything there, and never turn a missing fact into a pass: it is `NOT_RECORDED`.
 - **LIVE.** `governance.live_enablement()` always returns `DISABLED`. There is no switch.
 - **Reserved ids.** EXT-001…090 / ART-001…012 have no source definitions: they are `VOID_DETECTED`. Never invent
   them.

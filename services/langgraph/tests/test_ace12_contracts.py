@@ -14,11 +14,12 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 from services.langgraph.agency.actions.adapters import adapters
 from services.langgraph.agency.actions.fsm import ActionState
 from services.langgraph.agency.actions.vocabulary import AutonomyLevel, Environment, ImplStatus, RiskClass
+from services.langgraph.agency.agency_os import mission_view as mv
 from services.langgraph.agency.agency_os.service import STAGES
 from services.langgraph.tests._ace12_support import CMS, REQUESTER, REVIEWER, act_as, approve_all, make_world, propose
 from services.langgraph.tests._project_os_support import client, headers
@@ -44,6 +45,11 @@ def test_t57_enums_match_their_python_vocabularies():
     assert _ts_enum("ImplStatusSchema") == [s.value for s in ImplStatus]
     assert _ts_enum("AutonomyLevelSchema") == [a.value for a in AutonomyLevel]
     assert _ts_enum("LifecycleStageSchema") == [s for s, _ in STAGES]
+    assert _ts_enum("MissionNeedSchema") == list(get_args(mv.Need))
+    assert _ts_enum("MissionSectionSchema") == list(get_args(mv.Section))
+    block = SCHEMA_TS.read_text(encoding="utf-8").split("export const MissionCellSchema")[1].split("export const MissionViewSchema")[0]
+    for name in (mv.CellState, mv.Kind):  # inline enums: compared in place
+        assert ", ".join(f"'{v}'" for v in get_args(name)) in block
 
 
 def capture(monkeypatch, tmp_path) -> dict[str, Any]:
@@ -96,6 +102,7 @@ def capture(monkeypatch, tmp_path) -> dict[str, Any]:
         "catalog": catalog, "action_preview": preview, "action": done, "evidence": evidence, "recovery_item": recovery[0],
         "client": client.get("/agency-os/clients").json()["clients"][0],
         "lifecycle": client.get(f"/agency-os/projects/{w['project']}/lifecycle").json(),
+        "mission_view": client.get(f"/agency-os/projects/{w['project']}/mission").json(),
         "attention_item": next(i for i in client.get("/agency-os/attention").json()["items"] if i["ref"] or stale),
         "mission_preview": mission_preview, "mission": mission, "brief_preview": brief_preview, "saved_brief": saved_brief,
         "deliverable": next(d for d in deliverables if d["artifact_id"] == mission["verification"]["artifact_id"]),
