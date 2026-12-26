@@ -231,7 +231,50 @@ export const AfExecutionReceiptSchema = z.object({
   store_action: z.enum(['created', 'revised', 'reused_unchanged']),
   validators: z.array(z.object({ validator: z.string(), passed: z.boolean(), detail: z.string() })),
   report_passed: z.boolean(),
+  recipe: z.object({
+    ref: z.string(),
+    title: z.string(),
+    source_project_id: z.string(),
+    proven_here: z.boolean(),
+    differences: z.array(z.object({ what: z.string(), recipe: z.string(), here: z.string() })),
+  }).nullable().default(null), // absent when an older response is replayed
 });
+
+// An implementation recipe (agency/operating_framework/recipes.py): a way of doing a task, kept with the run that proved it.
+export const AfRecipeProblemSchema = z.enum(['UNREADABLE', 'FILE_CHANGED', 'OUT_OF_DATE', 'PROOF_CHANGED', 'METHOD_CHANGED', 'TOO_OLD', 'NOT_SHARED', 'SENDER_WARNING']);
+export const AfRecipeNotesSchema = z.object({
+  title: z.string(),
+  problem: z.string(),
+  use_when: z.string(),
+  prerequisites: z.string(),
+  known_failures: z.string(),
+  reuse: z.enum(['THIS_PROJECT', 'ANY_PROJECT']),
+}).strict();
+export const AfRecipeDocumentSchema = z.object({
+  schema: z.literal('amc-implementation-recipe/v1'),
+  notes: AfRecipeNotesSchema,
+  task: z.object({ task_id: z.string(), module_id: z.string(), title: z.string(), acceptance: z.string(), catalog_version: z.string() }).strict(),
+  method: z.object({
+    skill: z.string(), role: z.string(), scope: z.string(), single_input: z.boolean(), validators: z.array(z.string()), fingerprint: z.string(),
+  }).strict(),
+  inputs: z.array(z.object({ artifact_type: z.string(), mime_type: z.string().nullable() }).strict()),
+  report_passed: z.boolean(),
+  paid_services: z.literal(false),
+  proof: z.object({
+    project_id: z.string(), plan_id: z.string(), proof_hash: z.string(), report_ref: z.string(), report_hash: z.string(), verified_at: z.string(),
+  }).strict(),
+}).strict();
+export const AfRecipeSchema = z.object({
+  ref: z.string(),
+  artifact_id: z.string(),
+  version: z.number().int(),
+  proven_here: z.boolean(),
+  from_package: z.boolean(),
+  usable: z.boolean(),
+  problems: z.array(AfRecipeProblemSchema),
+  recipe: AfRecipeDocumentSchema.nullable(),
+}).strict();
+export const AfRecipeListSchema = z.object({ items: z.array(AfRecipeSchema) });
 
 export const AfTaskExecutionSchema = z.object({
   task: AfInstanceSchema,
@@ -266,6 +309,7 @@ export const AfTaskDetailSchema = z.object({
       stale_reason: z.string().nullable(),
     })
     .nullable(),
+  local_method: z.object({ skill: z.string(), scope: z.string(), single_input: z.boolean() }).nullable(),
   events: z.array(AfEventSchema),
 });
 
@@ -414,3 +458,8 @@ export type AfAssuranceRow = z.infer<typeof AfAssuranceRowSchema>;
 export type AfAssuranceRecord = z.infer<typeof AfAssuranceRecordSchema>;
 export type AfReleaseCandidateInspection = z.infer<typeof AfReleaseCandidateInspectionSchema>;
 export type AfApplicabilityResult = z.infer<typeof AfApplicabilityResultSchema>;
+export type AfExecutionReceipt = z.infer<typeof AfExecutionReceiptSchema>;
+export type AfTaskExecution = z.infer<typeof AfTaskExecutionSchema>;
+export type AfRecipe = z.infer<typeof AfRecipeSchema>;
+export type AfRecipeNotes = z.infer<typeof AfRecipeNotesSchema>;
+export type AfRecipeProblem = z.infer<typeof AfRecipeProblemSchema>;

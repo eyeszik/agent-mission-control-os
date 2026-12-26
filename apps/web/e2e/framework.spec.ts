@@ -279,3 +279,33 @@ test('Accessibility: every framework state passes axe; keyboard, focus, announce
   await page.getByRole('tab', { name: 'Tasks' }).click();
   await expectNoAxeViolations(page, 'Tasks tab at phone width');
 });
+
+test('A task with its own local check runs it from the screen; nothing is verified by running', async ({ page, request }) => {
+  const made = await request.post(`${API}/projects/${PROJECT}/artifacts`, {
+    headers: { 'Idempotency-Key': `framework-e2e-page-${Date.now()}` },
+    data: { artifact_key: 'fictional-home-page', artifact_type: 'app_build_spec',
+      content_text: '<!doctype html><html lang="en"><head><title>Fictional home</title></head><body><h1>Hello</h1></body></html>' },
+  });
+  expect(made.status()).toBe(201);
+  await openFramework(page);
+  await page.getByRole('navigation', { name: 'Modules' }).getByRole('button', { name: /^AGM-11 / }).click();
+  await page.getByRole('list', { name: 'Tasks in AGM-11' }).getByRole('button', { name: /AGM-11-004/ }).click();
+  const inspector = page.locator('section[aria-labelledby="task-inspector-title"]');
+  await inspector.getByLabel('Reason', { exact: true }).fill('The site needs a search check');
+  await inspector.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(inspector.getByText(/Current: Required — The site needs/)).toBeVisible({ timeout: 15_000 });
+  await inspector.getByRole('button', { name: 'Mark ready' }).click();
+  await inspector.getByRole('button', { name: 'Start work' }).click();
+
+  const check = inspector.getByRole('region', { name: 'Check and recipes' });
+  await expect(check.getByRole('button', { name: 'Run check' })).toBeDisabled({ timeout: 15_000 });
+  await check.getByLabel(/^fictional-home-page/).check();
+  await check.getByRole('button', { name: 'Run check' }).click();
+  await expect(check.getByText(/^Check finished and its report is attached\. It found problems/)).toBeVisible({ timeout: 15_000 });
+  await expect(inspector.getByRole('button', { name: 'Submit for review' })).toBeVisible();
+  await expect(check.getByText('Save this run as a recipe')).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, 0)); // scrolled, the sticky header half covers a module button
+  await expectNoAxeViolations(page, 'a finished check');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});

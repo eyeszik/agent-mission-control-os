@@ -214,3 +214,16 @@ def test_mobile_usability_task_uses_the_dom_audit_with_its_own_scope(afw):
     receipt = ok(_execute(plan_id, "AGM-11-005", [page]))["execution"]
     assert receipt["skill"] == "uiux_dom_audit" and "Core Web Vitals" in receipt["scope"]
     assert any(f["rule"] == "fixed-width" for f in _report(project_id, receipt["output_ref"])["findings"])
+
+
+def test_the_same_findings_over_a_revised_page_are_a_current_report_again(afw, monkeypatch):
+    """The page changed, its report did not: the report must not stay out of date, or it could never be verified."""
+    project_id, plan_id = _setup()
+    page = artifact(project_id, "home", "app_build_spec", HOME)
+    first = ok(_execute(plan_id, SEO_TASK, [page]))["execution"]
+    revised = revise(project_id, page, HOME.replace("Light for rooms", "Light for every room"))
+    again = ok(_execute(plan_id, SEO_TASK, [revised]))["execution"]
+    assert again["content_hash"] == first["content_hash"]
+    assert again["output_ref"] != first["output_ref"], "REPORT_STAYED_OUT_OF_DATE"
+    ok(move(plan_id, SEO_TASK, "IN_REVIEW"))
+    assert ok(verify(monkeypatch, plan_id, SEO_TASK))["state"] == "VERIFIED"

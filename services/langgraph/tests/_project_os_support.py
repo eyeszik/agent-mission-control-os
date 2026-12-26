@@ -32,7 +32,7 @@ def new_project(name: str = "Acme Launch", **extra) -> dict:
     project_id = extra.pop("project_id", f"prj-test-{uuid4().hex[:12]}")
     response = client.post(
         "/projects",
-        json={"display_name": name, "project_id": project_id, "slug": f"{name.lower().replace(' ', '-')}-{uuid4().hex[:6]}", **extra},
+        json={"display_name": name, "project_id": project_id, "slug": f"{name.lower().replace(' ', '-')}-{uuid4().hex[:12]}", **extra},
         headers=headers(),
     )
     assert response.status_code == 201, response.text

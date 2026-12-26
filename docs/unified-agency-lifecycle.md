@@ -17,19 +17,18 @@ Baseline: `master` @ `816266d` (2026-12-24). Moved onto `133404e` (#509) before 
 | U03 state | Relational store, version checks | PARTIAL | Verified per owner; desired, authorized, observed and verified state are not shown side by side for a mission |
 | U04 lifecycle | Intake, Operating Framework | PARTIAL | No intake family for mobile apps or server work; automation and research are slice 23 |
 | U05 execution | Skill dispatcher, execution fabric | PARTIAL | Six framework tasks have a qualified local method (slices 6, 10) |
-| U06 intelligence | Research, decisions, genome, artifacts | PARTIAL | No implementation recipe record; lineage stops before measured outcomes |
+| U06 intelligence | Research, decisions, genome, artifacts | PARTIAL | Recipes (slice 24) exist only for the six tasks with a local check; lineage stops before measured outcomes |
 | U07 authority | `security/`, `/approvals/{id}/decide` | VERIFIED locally | Hosted verification has not been run |
 | U08 assurance | Framework verify, UCPO QA, CI | VERIFIED locally | — |
 | U09 continuity | Scheduler claims, durable runs | VERIFIED locally | No worker is deployed; no hosted restore rehearsal |
-| U10 portability | Slices 18, 21 and 22 | PARTIAL | Package profiles are approved or working only; no recipes in a package |
+| U10 portability | Slices 18, 21, 22 and 24 | PARTIAL | Package profiles are approved or working only; packages are not signed |
 | U11 experience | Mission Control, Agency shell | PARTIAL | Reachable per subsystem; no single mission timeline across them |
 | U12 evolution | Improvement and promotion (slice 16) | VERIFIED locally | A promoted heuristic is applied by hand |
 
 Dependency-ordered next slices, smallest first:
 
-1. **Qualified implementation recipes (section 15, AC32, AC33).** A recipe as a Project OS artifact that names the run which proved it, checked again on reuse.
-2. **Portable context files and package profiles (section 13, AC27).** Projections of the approved genome and 1, not new sources.
-3. **One mission view (U03, U11, J20).** Joins existing state; adds none.
+1. **Portable context files and package profiles (section 13, AC27).** Projections of the approved genome and the recipes, not new sources.
+2. **One mission view (U03, U11, J20).** Joins existing state; adds none.
 
 Needs a person or an outside party: live research egress, any live publishing or analytics account, a deployed worker, hosted PostgreSQL migrations and restore, and hosted generation providers. All default to off and cost nothing.
 
@@ -440,3 +439,25 @@ could hold research questions, sources and reviews, but no screen showed them (v
 Not claimed: an automation runner. No plan is executed, scheduled or connected to an account. Nothing is looked up on the
 web. An approver can accept a source they supplied themselves, because the existing review route has no separation of
 duties; that is a follow-up. No table, migration, route, approval path or dependency was added.
+
+## Slice 24 — a verified way of working can be reused
+
+**Gap found.** Work that was run and verified left a report but no reusable record of how it was done, so a second
+project started again from nothing (v9.0-C section 15, AC32, AC33, J09). No screen could run a framework task's local
+check; only the API could.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_implementation_recipes.py` unless named) | Status |
+|---|---|---|---|---|
+| Only proven work qualifies | `operating_framework/recipes.py` `_require_proven`, `_proving_run` | The task must be verified by a second person and its report must come from a real run | `…names_its_proof`, `…nothing_unproven…`, `…no_run_is_not_a_recipe` | VERIFIED locally |
+| Checked again on reuse | `_problems`, `require_usable` | Proof, method, age, permission, file and sender's warnings; any fault refuses the run before it starts | `…proof_moves_on…`, `…changed_method_or_an_old_proof…`, `…edited_or_hand_written…`, `…own_task_version_and_project` | VERIFIED locally |
+| A second project reuses it | ordinary package, `execute` with `recipe_ref` | Brought in as a claim, run here, differences recorded, verified here, then saved as this project's own | `…second_project_reuses…` (same and another tenant), `…kept_to_its_project…` | VERIFIED locally |
+| It grants nothing | same | The task stays active after a run; viewers, other tenants and stale clicks are refused | `…viewers_other_tenants…` | VERIFIED locally |
+| The operator can use it | `TaskRun.tsx` | Choose pages, choose a recipe, run, read the result, save the recipe | `framework-recipes.test.tsx`, `e2e/framework.spec.ts` | VERIFIED locally |
+
+Also repaired: a page that changed without changing the check's findings left its report out of date for good, so the
+task could never be verified (`test_agency_framework_execution.py::…same_findings_over_a_revised_page…`).
+
+Not claimed: recipes for work without a local check. Written, designed and strategic tasks have no executed proof here, so
+they cannot be saved as recipes. The proof of a recipe from a package is its sender's claim. The committed browser test
+covers running a check; saving and reusing a recipe needs two people and was rehearsed once in a browser, not in CI. No
+table, migration, approval path or dependency was added.
