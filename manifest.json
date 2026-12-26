@@ -40,7 +40,7 @@
     },
     {
       "path": "apps/web/app/mission-control/page.tsx",
-      "git_blob_sha": "06fff03c21129f3bcf52316bd86b8e08fa4348e1"
+      "git_blob_sha": "aacc372c95108f7e94333e36610cc99e263a164c"
     },
     {
       "path": "apps/web/components/mission-control/CommandInputPanel.tsx",
@@ -960,7 +960,7 @@
     },
     {
       "path": "services/langgraph/api/routes/agency_os.py",
-      "git_blob_sha": "5790d60e82df841e0d4294ef8fae37b7646c5c46"
+      "git_blob_sha": "45e8039443c70d4d05979397b5063ddbfaec987e"
     },
     {
       "path": "services/langgraph/api/routes/analytics.py",
@@ -1672,7 +1672,7 @@
     },
     {
       "path": "services/langgraph/persistence/workspace_projection.py",
-      "git_blob_sha": "72ead7f9ee41b026e8f456b6354ad3a4f492e316"
+      "git_blob_sha": "963f2ee8b9c8d5eee4da0e3febce99ed41ef3ec4"
     },
     {
       "path": "services/langgraph/agency/ucpo/application.py",
@@ -1749,6 +1749,14 @@
     {
       "path": "services/langgraph/persistence/package_import.py",
       "git_blob_sha": "267e0384827154f1598c1b279124a8ff19ebfc01"
+    },
+    {
+      "path": "services/langgraph/agency/agency_os/mission_view.py",
+      "git_blob_sha": "7220bd4830a591033bed2cbb83671a9fedf93a6a"
+    },
+    {
+      "path": "services/langgraph/persistence/mission_view.py",
+      "git_blob_sha": "c66a0452685850671c2a367c95149158857bc730"
     }
   ]
 }

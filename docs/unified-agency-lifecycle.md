@@ -14,7 +14,7 @@ Baseline: `master` @ `816266d` (2026-12-24). Moved onto `133404e` (#509) before 
 |---|---|---|---|
 | U01 identity | N1/N4 kernel, Project OS | PARTIAL | No organization entity above the project; a tenant stands in for it |
 | U02 context | M2/M4/M6 memory, `vnexus` projection | PARTIAL | No single task-context resolver, portable context pages exist per package (slice 25), not as a live resolver |
-| U03 state | Relational store, version checks | PARTIAL | Verified per owner; desired, authorized, observed and verified state are not shown side by side for a mission |
+| U03 state | Relational store, version checks | VERIFIED locally | Asked for, allowed, done and checked are shown side by side per piece of work (slice 26) |
 | U04 lifecycle | Intake, Operating Framework | PARTIAL | No intake family for mobile apps or server work; automation and research are slice 23 |
 | U05 execution | Skill dispatcher, execution fabric | PARTIAL | Six framework tasks have a qualified local method (slices 6, 10) |
 | U06 intelligence | Research, decisions, genome, artifacts | PARTIAL | Recipes (slice 24) exist only for the six tasks with a local check; lineage stops before measured outcomes |
@@ -22,12 +22,10 @@ Baseline: `master` @ `816266d` (2026-12-24). Moved onto `133404e` (#509) before 
 | U08 assurance | Framework verify, UCPO QA, CI | VERIFIED locally | — |
 | U09 continuity | Scheduler claims, durable runs | VERIFIED locally | No worker is deployed; no hosted restore rehearsal |
 | U10 portability | Slices 18, 21, 22, 24 and 25 | PARTIAL | No native source-tree package (PK04): sites are stored as separate files; packages are not signed |
-| U11 experience | Mission Control, Agency shell | PARTIAL | Reachable per subsystem; no single mission timeline across them |
+| U11 experience | Mission Control, Agency shell | PARTIAL | One mission view and history (slice 26). Files, usage rights and the calendar still open in Mission Control, a separate page |
 | U12 evolution | Improvement and promotion (slice 16) | VERIFIED locally | A promoted heuristic is applied by hand |
 
-Dependency-ordered next slices, smallest first:
-
-1. **One mission view (U03, U11, J20).** Joins existing state; adds none.
+No planned local slice is left; slice 26 was the last on this list. The PARTIAL rows above say what is still open.
 
 Needs a person or an outside party: live research egress, any live publishing or analytics account, a deployed worker, hosted PostgreSQL migrations and restore, and hosted generation providers. All default to off and cost nothing.
 
@@ -491,3 +489,25 @@ logical there, so the project's own folders are kept.
 
 Not claimed: a native source-tree package, signed packages, or a context resolver inside the app. No table, migration,
 route, approval path or dependency was added.
+
+## Slice 26 — one view of a whole mission
+
+**Gap found.** Every owner showed its own state, so nobody could see in one place what had been asked for, what was
+allowed, what was done and what was checked, or what to do next (v9.0-C U03, U11, J17, J20).
+
+| Requirement | Owner / path | Implementation | Evidence (`test_mission_view.py` unless named) | Status |
+|---|---|---|---|---|
+| Four facts side by side | `agency_os/mission_view.py`, `GET /agency-os/projects/{id}/mission` | One line per file, required task, action, post, council run, saved brief, stopped launch and other waiting decision, read from its owner on each request | `…moves_from_waiting_to_allowed_in_every_column`, `…scheduled_post…` | VERIFIED locally |
+| Nothing assumed | `_file_checked`, `_file_asked` | A fact no owner recorded is `NOT_RECORDED`. A check or approval counts only for its exact version | `…not_dressed_up`, `…older_version_does_not_count…` | VERIFIED locally |
+| Owners that disagree are shown | `_outdated_file` | A checked task resting on a replaced or outdated file is a problem to fix | `…resting_on_a_replaced_file…` | VERIFIED locally |
+| One next step | `_next_step` | Unknown outcome, then waiting decision, then fault, then open step, then the first unfinished stage | `…unknown_outcome_comes_before…`, `…what_to_do_first…` | VERIFIED locally |
+| Nothing hidden silently | `items_total`, `items_complete`, `history_complete` | Unfinished actions and posts are read apart from old ones. Any cut is stated | `…age_never_hides…`, `…every_waiting_decision…`, `…says_when_it_is_cut` | VERIFIED locally |
+| Read-only and scoped | `broker.authorize_scope`, `persistence/mission_view.py` | Every query is held to one tenant and project | `…looking_changes_nothing`, `…another_project_or_tenant` | VERIFIED locally |
+| The operator can use it | `MissionStatusView.tsx`, `/mission-control?mode=projects&project=` | "Open" leads to where the work is done, in the same project | `mission-status.test.tsx`, `e2e/mission-status.spec.ts` | VERIFIED locally |
+
+`[ASSUMPTION A26-1]` Only tasks marked as required in the current framework plan are listed; undecided tasks stay in the
+Operating Framework. Reversal: the filter in `_load_tasks`. `[ASSUMPTION A26-2]` "Asked for" on a file means a task uses
+that version or the intake runner checked it; other files say `NOT_RECORDED`.
+
+Not claimed: finished work is not linked back to its saved brief, and Mission Council runs have no separate check, so
+both say so. Nothing is started, decided or stored here. No table, migration, approval path or dependency was added.

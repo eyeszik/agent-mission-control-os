@@ -259,6 +259,49 @@ export const LifecycleSchema = z.object({
   computed_at: z.string(),
 }).strict();
 
+// One view of a project's whole mission. Twin of agency/agency_os/mission_view.py.
+export const MissionCellSchema = z.object({
+  state: z.enum(['YES', 'NO', 'WAITING', 'PROBLEM', 'NOT_NEEDED', 'NOT_RECORDED']),
+  detail: z.string(),
+}).strict();
+export const MissionNeedSchema = z.enum(['CHECK_OUTCOME', 'DECIDE', 'FIX', 'CONTINUE']);
+export const MissionSectionSchema = z.enum([
+  'missions', 'framework', 'deliverables', 'approvals', 'council', 'projects', 'clients', 'studio', 'integrations', 'overview', 'workspace',
+]);
+export const MissionWorkItemSchema = z.object({
+  kind: z.enum(['BRIEF', 'TASK', 'FILE', 'ACTION', 'POST', 'COUNCIL', 'LAUNCH', 'DECISION']),
+  ref: z.string(),
+  title: z.string(),
+  asked: MissionCellSchema,
+  allowed: MissionCellSchema,
+  done: MissionCellSchema,
+  checked: MissionCellSchema,
+  needs: MissionNeedSchema.nullable(),
+  next: nullableString,
+  section: MissionSectionSchema,
+  at: z.string(),
+}).strict();
+export const MissionHistoryEntrySchema = z.object({
+  at: z.string(),
+  source: z.enum(['PROJECT', 'ACTION', 'APPROVAL']),
+  text: z.string(),
+  subject: nullableString,
+  actor: nullableString,
+}).strict();
+export const MissionViewSchema = z.object({
+  project_id: z.string(),
+  display_name: z.string(),
+  lifecycle_state: z.string(),
+  next_step: z.object({ text: z.string(), subject: nullableString, section: MissionSectionSchema }).strict().nullable(),
+  counts: z.record(MissionNeedSchema, z.number().int().nonnegative()),
+  items: z.array(MissionWorkItemSchema),
+  items_total: z.number().int().nonnegative(),
+  items_complete: z.boolean(),
+  history: z.array(MissionHistoryEntrySchema),
+  history_complete: z.boolean(),
+  computed_at: z.string(),
+}).strict();
+
 export const AttentionItemSchema = z.object({
   category: z.enum(['RECOVERY', 'APPROVAL', 'EXPIRING', 'BLOCKED']),
   kind: nullableString,
@@ -408,6 +451,10 @@ export type ActionPreview = z.infer<typeof ActionPreviewSchema>;
 export type ActionEvidence = z.infer<typeof EvidenceSchema>;
 export type RecoveryItem = z.infer<typeof RecoveryItemSchema>;
 export type AgencyClient = z.infer<typeof ClientSchema>;
+export type MissionView = z.infer<typeof MissionViewSchema>;
+export type MissionWorkItem = z.infer<typeof MissionWorkItemSchema>;
+export type MissionCell = z.infer<typeof MissionCellSchema>;
+export type MissionNeed = z.infer<typeof MissionNeedSchema>;
 export type Lifecycle = z.infer<typeof LifecycleSchema>;
 export type AttentionItem = z.infer<typeof AttentionItemSchema>;
 export type Handoff = z.infer<typeof HandoffSchema>;
