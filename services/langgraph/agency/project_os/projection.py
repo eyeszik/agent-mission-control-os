@@ -68,7 +68,8 @@ _MAX_STEM = 72
 MAX_PACKAGE_BYTES = 200 * 1024 * 1024
 MANIFEST_NAME = "package-manifest.json"
 PACKAGE_SCHEMA = "amc-delivery-package/v2"
-PACKAGE_SCHEMAS = frozenset({PACKAGE_SCHEMA, "amc-delivery-package/v1"})  # what can be brought back in
+CONTEXT_PACKAGE_SCHEMA = "amc-delivery-package/v3"  # also lists generated context files, which an older app would refuse
+PACKAGE_SCHEMAS = frozenset({CONTEXT_PACKAGE_SCHEMA, PACKAGE_SCHEMA, "amc-delivery-package/v1"})  # what can be brought back in
 IMPORTED = "imported."  # marks the subtype of a file that came from a package
 PACKAGE_NOTE = "package-note:"  # marks a source reference that records what counted against that file
 RESTORE_STEPS: tuple[str, ...] = (
@@ -82,6 +83,8 @@ PACKAGE_NOTES: dict[str, str] = {
     "approved": "Every file here was approved by a person at exactly this version. This package was not published or sent.",
     "working": "WORKING COPY, NOT A DELIVERY: files may be unapproved, out of date or without rights. See each entry.",
 }
+
+CONTEXT_NOTE = " The context files are generated summaries of these files. Nobody approved them, and they are not brought in."
 
 
 def import_notes(head: dict[str, Any]) -> list[str]:
@@ -211,12 +214,15 @@ _PACKAGE_FIELDS = ("path", "artifact_id", "artifact_key", "artifact_type", "subt
 
 
 def package_manifest(*, project_id: str, display_name: str, scope: PackageScope, items: Iterable[WorkspaceArtifact],
-                     left_out: Iterable[SkippedArtifact], rights_claims: Mapping[str, list[dict[str, Any]]]) -> bytes:
+                     left_out: Iterable[SkippedArtifact], rights_claims: Mapping[str, list[dict[str, Any]]],
+                     profile: str = "everything", context: Iterable[tuple[str, bytes]] = ()) -> bytes:
+    generated = [{"path": path, "content_hash": hashlib.sha256(data).hexdigest()} for path, data in context]
     body: dict[str, Any] = {
-        "schema": PACKAGE_SCHEMA, "project_id": project_id, "project": display_name, "scope": scope,
-        "note": PACKAGE_NOTES[scope], "restore": list(RESTORE_STEPS),
+        "schema": CONTEXT_PACKAGE_SCHEMA if generated else PACKAGE_SCHEMA, "project_id": project_id, "project": display_name, "scope": scope, "profile": profile,
+        "note": PACKAGE_NOTES[scope] + (CONTEXT_NOTE if generated else ""), "restore": list(RESTORE_STEPS),
         "files": [{**{k: getattr(a, k) for k in _PACKAGE_FIELDS}, "rights_claims": rights_claims.get(a.artifact_id, [])} for a in items],
-        "left_out": [s.model_dump() for s in left_out]}
+        "left_out": [s.model_dump() for s in left_out],
+        **({"context_files": generated} if generated else {})}
     return json.dumps(body, indent=2, sort_keys=True, ensure_ascii=False).encode("utf-8") + b"\n"
 
 

@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from 'react';
-import type { BrandStart, MaterializeReport, WorkspaceArtifact } from '@amc/shared';
+import { PackageProfileSchema, type BrandStart, type MaterializeReport, type PackageProfile, type WorkspaceArtifact } from '@amc/shared';
 import { NOTE_TEXT, PackageImport, SKIPPED_TEXT } from './PackageImport';
 import { requestFoundryApproval } from '../../lib/api/foundry';
 import { downloadPackage, fetchArtifactFile, materializeWorkspace, recordArtifactRights } from '../../lib/api/projects';
 import { startBrandFromPackage } from '../../lib/api/vnexus';
 import { useVnexusStore } from '../../lib/stores/vnexusStore';
+import { PACKAGE_PROFILES, PROFILE_IDS, packageFileName } from '../../lib/workspace/package-profiles';
 
 const MEDIA_FILTERS = ['', 'image', 'video', 'audio', 'text', 'application'] as const;
 const PREVIEW_TEXT_LIMIT = 20_000;
@@ -173,6 +174,8 @@ export function WorkspaceFiles({ projectId, files, onChanged }: { projectId: str
   useEffect(() => { setPreview(null); setMessage(null); setError(null); }, [projectId]);
   useEffect(() => () => { if (preview?.url) URL.revokeObjectURL(preview.url); }, [preview]);
 
+  const [profile, setProfile] = useState<PackageProfile>('everything');
+
   const run = async (work: () => Promise<string | null>) => {
     setBusy(true);
     setError(null);
@@ -187,7 +190,7 @@ export function WorkspaceFiles({ projectId, files, onChanged }: { projectId: str
   };
   const changing = (work: () => Promise<string>) => run(async () => { const done = await work(); await onChanged(); return done; });
   const save = (scope: 'approved' | 'working') => run(async () => {
-    saveBlob((await downloadPackage(projectId, scope)).blob, `project-${scope}.zip`);
+    saveBlob((await downloadPackage(projectId, scope, profile)).blob, packageFileName(scope, profile));
     return scope === 'approved' ? 'Package downloaded. Nothing was published or sent.' : 'Working copy downloaded. It is not a delivery.';
   });
   const actions: RowActions = {
@@ -217,12 +220,19 @@ export function WorkspaceFiles({ projectId, files, onChanged }: { projectId: str
           </select>
         </label>
       </div>
-      <div className="flex flex-wrap gap-1.5 text-xs">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <label className="text-zinc-400 flex items-center gap-1">
+          Package type
+          <select value={profile} aria-describedby="package-type-holds" onChange={(event) => setProfile(PackageProfileSchema.parse(event.target.value))} className="min-h-6 bg-zinc-950 border border-zinc-800 rounded-sm px-1 text-zinc-200">
+            {PROFILE_IDS.map((id) => <option key={id} value={id}>{PACKAGE_PROFILES[id].label}</option>)}
+          </select>
+        </label>
         <button type="button" className={BUTTON} disabled={busy || files.length === 0} onClick={() => void changing(async () => describeReport(await materializeWorkspace(projectId)))}>Write files to workspace</button>
         <button type="button" className={BUTTON} disabled={busy} onClick={() => void save('approved')}>Download approved package</button>
         <button type="button" className={BUTTON} disabled={busy} onClick={() => void save('working')}>Download working copy</button>
       </div>
-      <p className="text-xs text-zinc-500">This project’s approved brands go along. One whose research has changed goes only in the working copy.</p>
+      <p id="package-type-holds" className="text-xs text-zinc-400">This type holds {PACKAGE_PROFILES[profile].holds}. The approved package leaves out anything not approved.</p>
+      {profile !== 'style_guide' && profile !== 'design_system' && <p className="text-xs text-zinc-500">This project’s approved brands go along. One whose research has changed goes only in the working copy.</p>}
       <PackageImport key={projectId} projectId={projectId} onImported={async () => { setMessage(null); await onChanged(); }} />
       {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
       {message && <p role="status" className="text-xs text-zinc-300">{message}</p>}

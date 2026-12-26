@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BrandStartSchema, MaterializeReportSchema, WorkspaceArtifactSchema, type WorkspaceArtifact } from '@amc/shared';
 import { WorkspaceFileList, WorkspaceFiles, canAskForApproval, canStartBrand, describeDelivery, describeDisk, describeReport, describeStart, previewKind } from '../components/mission-control/WorkspaceFiles';
 import { downloadPackage, fetchArtifactFile, materializeWorkspace } from '../lib/api/projects';
+import { packageFileName } from '../lib/workspace/package-profiles';
 import { startBrandFromPackage } from '../lib/api/vnexus';
 
 const fixture = JSON.parse(readFileSync(join(__dirname, '../../../packages/shared/tests/fixtures/project-os.json'), 'utf-8'));
@@ -111,10 +112,13 @@ describe('workspace requests', () => {
     vi.stubGlobal('fetch', fetchMock);
     await downloadPackage('p 1', 'approved');
     expect(fetchMock.mock.calls[0][0]).toContain('/projects/p%201/workspace/package');
-    expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'POST', body: JSON.stringify({ scope: 'approved' }) });
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'POST', body: JSON.stringify({ scope: 'approved', profile: 'everything' }) });
     expect(new Headers(fetchMock.mock.calls[0][1].headers).get('Content-Type')).toBe('application/json');
+    await downloadPackage('p 1', 'working', 'brand_reuse');
+    expect(fetchMock.mock.calls[1][1]).toMatchObject({ body: JSON.stringify({ scope: 'working', profile: 'brand_reuse' }) });
+    expect(packageFileName('working', 'brand_reuse')).toBe('project-working-brand_reuse.zip');
     await fetchArtifactFile('p1', 'a1', true);
-    expect(fetchMock.mock.calls[1][0]).toContain('/projects/p1/artifacts/a1/content?download=true');
+    expect(fetchMock.mock.calls[2][0]).toContain('/projects/p1/artifacts/a1/content?download=true');
   });
 
   it('rejects a report that does not match the contract', async () => {

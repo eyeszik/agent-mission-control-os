@@ -1131,6 +1131,8 @@ export const MaterializeReportSchema = z
 // Bringing a package back in. Approval and licences are what the package claims, never facts recorded here;
 // `plan_hash` binds the import to exactly the plan that was shown.
 const Sha256 = z.string().regex(/^[0-9a-f]{64}$/);
+export const PackageProfileSchema = z.enum(['everything', 'brand_environment', 'style_guide', 'design_system', 'brand_reuse']);
+export type PackageProfile = z.infer<typeof PackageProfileSchema>;
 export const PackageInspectionSchema = z
   .object({
     package_sha256: Sha256,
@@ -1160,7 +1162,9 @@ export const PackageInspectionSchema = z
         })
         .strict()
     ),
-    left_out: z.array(z.object({ artifact_key: z.string(), reason: z.string() }).strict())
+    left_out: z.array(z.object({ artifact_key: z.string(), reason: z.string() }).strict()),
+    profile: PackageProfileSchema,
+    context_files: Strings
   })
   .strict();
 export const PackageImportReportSchema = z

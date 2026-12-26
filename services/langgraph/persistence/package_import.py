@@ -123,7 +123,8 @@ def _inspect(package: OpenedPackage, project_id: str) -> PackageInspection:
     return PackageInspection(
         package_sha256=package.sha256, plan_hash=plan_hash(package.sha256, project_id, files), importable=not package.problems,
         source_project_id=package.manifest.project_id, source_project=package.manifest.project, scope=package.manifest.scope,
-        problems=list(package.problems), files=files, left_out=left_out(package.manifest))
+        problems=list(package.problems), files=files, left_out=left_out(package.manifest),
+        profile=package.manifest.profile, context_files=[c.path for c in package.manifest.context_files])
 
 
 def inspect_package(project_id: str, data: bytes) -> PackageInspection:

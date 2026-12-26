@@ -14,6 +14,7 @@ from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Resp
 from pydantic import AfterValidator, BaseModel, Field
 
 from services.langgraph.agency.project_os.brand_drift import BrandFacts, analyze
+from services.langgraph.agency.project_os.package_profiles import PackageProfile
 from services.langgraph.agency.project_os.package_import import PackageImportReport, PackageInspection
 from services.langgraph.agency.project_os.paid_media import PaidMediaBrief, plan_campaign
 from services.langgraph.agency.project_os.projection import MaterializeReport, PackageScope, file_name
@@ -159,6 +160,7 @@ class RightsRequest(BaseModel):
 
 class PackageRequest(BaseModel):
     scope: PackageScope = "approved"
+    profile: PackageProfile = "everything"
 
     model_config = {"extra": "forbid"}
 
@@ -344,10 +346,10 @@ def package_files(project_id: str, req: PackageRequest, principal: Principal = D
     workspace = authorize_project_access(principal, project_id)
     _require_exporter(principal)
     settle_brands(principal, project_id)
-    data = build_package(workspace, storage_adapter(), scope=req.scope, actor=principal.user_id)
+    data = build_package(workspace, storage_adapter(), scope=req.scope, actor=principal.user_id, profile=req.profile)
     return Response(data, media_type="application/zip", headers={
         **CONTENT_HEADERS, "X-AMC-Content-SHA256": hashlib.sha256(data).hexdigest(),
-        "Content-Disposition": f'attachment; filename="project-{req.scope}.zip"'})
+        "Content-Disposition": f'attachment; filename="project-{req.scope}{"" if req.profile == "everything" else "-" + req.profile}.zip"'})
 
 
 @router.post("/{project_id}/workspace/package/inspect", response_model=PackageInspection)
