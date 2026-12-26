@@ -45,7 +45,7 @@ def get_pending_approvals(
 ):
     if tenant_id is not None and tenant_id != principal.tenant_id:
         raise HTTPException(status_code=403, detail="tenant_id does not match authenticated principal")
-    return list_pending_approvals(principal.tenant_id)
+    return [a for a in list_pending_approvals(principal.tenant_id) if principal.can_access_project(a["project_id"])]
 
 
 @router.post("/{approval_id}/decide")

@@ -527,3 +527,15 @@ approving it was recorded as a decision (v9.0-C U03, J17).
 | Looking changes nothing | `not_lapsed` | Read-only. Settle, dispatch and the sweep still own the move to `EXPIRED` | `…does_not_change…` | VERIFIED locally |
 
 Not claimed: nothing sweeps lapsed actions on a schedule. No table, migration or approval path was added.
+
+## Slice 28 — the inbox respects project access
+
+**Gap found.** `GET /approvals` returned every waiting request in the tenant, with its title, to people who can open
+only some of its projects. Deciding one was already refused (v9.0-C tenant and project isolation).
+
+| Requirement | Owner / path | Implementation | Evidence (`test_project_visibility.py`) | Status |
+|---|---|---|---|---|
+| Only requests from projects the reader can open | `api/routes/approvals.py` | The same `can_access_project` check the bell uses | `…inbox_shows_only…` | VERIFIED locally |
+| No other list has the gap | every published GET without a path parameter | A sweep as a one-project reviewer finds nothing from the other project, and does find it for somebody with access | `…no_list_in_the_api…` | VERIFIED locally |
+
+Not claimed: the sweep does not cover addresses with an id in the path, which have their own route-security tests.
