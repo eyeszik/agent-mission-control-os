@@ -20,6 +20,7 @@ from services.langgraph.agency.actions.vocabulary import STATUS_LABELS
 from services.langgraph.security.auth import Principal
 
 CellState = Literal["YES", "NO", "WAITING", "PROBLEM", "NOT_NEEDED", "NOT_RECORDED"]
+Decision = Literal["none", "pending", "approved", "rejected"]
 Need = Literal["CHECK_OUTCOME", "DECIDE", "FIX", "CONTINUE"]
 Kind = Literal["BRIEF", "TASK", "FILE", "ACTION", "POST", "COUNCIL", "LAUNCH", "DECISION"]
 Section = Literal["missions", "framework", "deliverables", "approvals", "council", "projects", "clients", "studio", "integrations", "overview", "workspace"]
@@ -117,8 +118,16 @@ class _State:
     cut: bool = False  # an owner held more than was read, so the list can't be called complete
     shown: set[Optional[str]] = field(default_factory=set)  # approvals that already have a line
 
-    def approval(self, approval_id: Optional[str]) -> Optional[dict]:
-        return next((a for a in self.approvals if a["approval_id"] == approval_id), None) if approval_id else None
+    def decision(self, approval_id: Optional[str]) -> Decision:
+        """What was decided, read from the approval itself. Owners apply a decision in a later step, so their own state lags it."""
+        from services.langgraph.persistence.approvals import get_approval
+
+        if not approval_id:
+            return "none"
+        row = next((a for a in self.approvals if a["approval_id"] == approval_id), None) or get_approval(approval_id)
+        if row is None or row["status"] not in {"pending", "resolved"}:
+            return "none"  # a stale request no longer stands for anything
+        return "pending" if row["status"] == "pending" else "approved" if row["decision"] == "approve" else "rejected"
 
 
 def _load(principal: Principal, project_id: str) -> _State:
@@ -159,7 +168,7 @@ def _load_tasks(state: _State) -> None:
 
 _APPROVAL_CELLS: dict[str, Cell] = {
     "none": _no("Nobody has been asked to approve this version"),
-    "pending": _cell("WAITING", "Waiting for a decision"),
+    "pending": _cell("WAITING", "Waiting for an approver"),
     "approved": _yes("Approved at exactly this version"),
     "rejected": _cell("PROBLEM", "A reviewer rejected this version"),
 }
@@ -218,12 +227,8 @@ def _file_item(state: _State, item: Any) -> WorkItem:
 def _task_allowed(state: _State, task: dict) -> Cell:
     if task["state"] == "APPROVED":
         return _yes("Approved")
-    approval = state.approval(task.get("approval_ref"))
-    if approval is not None and approval["status"] == "pending":
-        return _cell("WAITING", "Waiting for a decision")
-    if approval is not None and approval["status"] == "resolved" and approval["decision"] != "approve":
-        return _cell("PROBLEM", "A reviewer rejected it")
-    return _no("Not approved yet")
+    return {"pending": _cell("WAITING", "Waiting for an approver"), "approved": _yes("Approved. The task has not been updated yet"),
+            "rejected": _cell("PROBLEM", "A reviewer rejected it"), "none": _no("Not approved yet")}[state.decision(task.get("approval_ref"))]
 
 
 def _outdated_file(state: _State, task: dict) -> Optional[str]:
@@ -265,6 +270,10 @@ def _task_item(state: _State, task: dict) -> WorkItem:
     if task["state"] == "APPROVED":
         needs, step = None, None
     section: Section = "framework"
+    if task["state"] == "VERIFIED" and allowed.state == "YES":
+        needs, step = "CONTINUE", "Apply the decision to finish this task"
+    if task["state"] == "VERIFIED" and allowed.state == "PROBLEM":
+        needs, step = "FIX", "Apply the decision, then do the task again"
     if allowed.state == "WAITING":
         needs, step, section = "DECIDE", "Approve or reject this task", "approvals"
     if outdated is not None:
@@ -276,7 +285,7 @@ def _task_item(state: _State, task: dict) -> WorkItem:
 
 
 _ACTION_ALLOWED: dict[str, Cell] = {
-    "AWAITING_APPROVAL": _cell("WAITING", "Waiting for a decision"), "REJECTED": _cell("PROBLEM", "A reviewer rejected it"),
+    "AWAITING_APPROVAL": _cell("WAITING", "Waiting for an approver"), "REJECTED": _cell("PROBLEM", "A reviewer rejected it"),
     "BLOCKED": _cell("PROBLEM", "The safety rules do not allow it"), "EXPIRED": _no("The permission ran out"),
     "CANCELLED": _no("Cancelled"), "PROPOSED": _no("Not allowed yet"), "VALIDATED": _no("Not allowed yet"), "PREPARED": _no("Not allowed yet"),
 }
@@ -292,10 +301,28 @@ _ACTION_STEPS: dict[str, tuple[Need, str, Section]] = {
     "AWAITING_APPROVAL": ("DECIDE", "Approve or reject this action", "approvals"),
     "FAILED": ("FIX", "Open it to see why it failed and whether it can be tried again", "missions"),
     "AUTHORIZED": ("CONTINUE", "It is allowed. Run it in the sandbox", "missions"),
+    "RESERVED": ("CONTINUE", "It is allowed. Run it in the sandbox", "missions"),
 }
 
 
-def _action_items(state: _State) -> list[WorkItem]:
+_NOT_STARTED = {"PROPOSED", "VALIDATED", "PREPARED", "AWAITING_APPROVAL", "AUTHORIZED", "RESERVED"}
+
+
+def _action_status(state: _State, row: dict, now: datetime) -> str:
+    """The state this action is really in. A lapse or a decision reaches its stored state only when somebody next opens or runs it."""
+    if row["state"] not in _NOT_STARTED:
+        return row["state"]
+    if _moment(row["expires_at"]) <= now:
+        return "EXPIRED"
+    if row["state"] != "AWAITING_APPROVAL":
+        return row["state"]
+    decisions = {state.decision(a) for a in (row.get("approval_id"), row.get("financial_approval_id")) if a}
+    if "rejected" in decisions:
+        return "REJECTED"
+    return "AUTHORIZED" if decisions == {"approved"} else "AWAITING_APPROVAL"
+
+
+def _action_items(state: _State, now: datetime) -> list[WorkItem]:
     from services.langgraph.persistence.actions import list_requests
 
     scope = {"project_ids": [state.project_id], "limit": _READ}
@@ -304,7 +331,7 @@ def _action_items(state: _State) -> list[WorkItem]:
     state.cut |= _READ in {len(unfinished), len(recent)}
     found = []
     for row in {r["action_id"]: r for r in [*unfinished, *recent]}.values():
-        status = row["state"]
+        status = _action_status(state, row, now)
         state.shown |= {row.get("approval_id"), row.get("financial_approval_id")}
         needs, step, section = _ACTION_STEPS.get(status, (None, None, "missions"))
         checked = _yes("The result was read back and matched") if status in {"COMPLETED", "VERIFIED"} else _no("No result has been read back")
@@ -323,6 +350,22 @@ _POST_DONE: dict[str, Cell] = {
 }
 
 
+_JOB_DONE: dict[str, Cell] = {"FAILED": _cell("PROBLEM", "It failed"), "BLOCKED": _cell("PROBLEM", "It was stopped"), "CANCELLED": _no("Cancelled"),
+                              "DELIVERED": _yes("The scheduler finished it")}
+
+
+def _when(value: str) -> str:
+    return _moment(value).astimezone(timezone.utc).strftime("%d %b %Y, %H:%M UTC")
+
+
+def _reminder_item(entry: Any) -> WorkItem:
+    """Scheduled work that posts nothing, such as a content refresh. It needs no approval and has nothing to read back."""
+    needs, step = _post_need(entry, "")
+    return WorkItem(kind="POST", ref=entry.job_id, title=entry.title or entry.job_kind.value.lower(), asked=_yes(f"Scheduled for {_when(entry.due_at)}"),
+                    allowed=_cell("NOT_NEEDED", "It posts nothing"), done=_JOB_DONE.get(entry.status.value, _cell("WAITING", f"Due {_when(entry.due_at)}")),
+                    checked=_cell("NOT_NEEDED", "It posts nothing"), needs=needs, next=step, section="workspace", at=entry.due_at)
+
+
 def _post_need(entry: Any, publication: str) -> tuple[Optional[Need], Optional[str]]:
     if publication in {"UNCERTAIN", "WITHDRAWAL_UNCERTAIN"}:
         return "CHECK_OUTCOME", "Find out what happened before doing anything else"
@@ -332,31 +375,41 @@ def _post_need(entry: Any, publication: str) -> tuple[Optional[Need], Optional[s
     return None, None
 
 
-def _post_item(entry: Any) -> WorkItem:
+def _post_item(entry: Any, dry_run: bool) -> WorkItem:
+    if entry.job_kind.value != "PUBLISH":
+        return _reminder_item(entry)
     publication = entry.publication_state.value if entry.publication_state else ""
     needs, step = _post_need(entry, publication)
     current = entry.approved_version is not None and entry.approved_version == entry.scheduled_version
-    waiting = _no("Cancelled") if entry.status.value == "CANCELLED" else _cell("WAITING", f"Due {entry.due_at}")
-    return WorkItem(kind="POST", ref=entry.job_id, title=entry.title or entry.job_kind.value.lower(), asked=_yes(f"Scheduled for {entry.due_at}"),
+    done = _POST_DONE.get(publication) or _JOB_DONE.get(entry.status.value) or _cell("WAITING", f"Due {_when(entry.due_at)}")
+    checked = _yes("The result was read back and matched") if publication == "VERIFIED" else _no("No result has been read back")
+    if dry_run and publication in {"VERIFIED", "RECONCILED"}:
+        done, checked = _no("Dry run only. Nothing was posted"), _cell("NOT_NEEDED", "There is no post to read back")
+    return WorkItem(kind="POST", ref=entry.job_id, title=entry.title or entry.job_kind.value.lower(), asked=_yes(f"Scheduled for {_when(entry.due_at)}"),
                     allowed=_yes("The scheduled version is approved") if current else _no("The scheduled version is not approved"),
-                    done=_POST_DONE.get(publication, waiting),
-                    checked=_yes("The result was read back and matched") if publication == "VERIFIED" else _no("No result has been read back"),
-                    needs=needs, next=step, section="workspace", at=entry.due_at)
+                    done=done, checked=checked, needs=needs, next=step, section="workspace", at=entry.due_at)
 
 
 def _post_items(state: _State, now: datetime) -> list[WorkItem]:
+    from services.langgraph.persistence.mission_view import dry_run_jobs
     from services.langgraph.persistence.project_calendar import calendar_entries
 
     waiting, more_waiting = calendar_entries(state.project_id, limit=_READ, now=now)
     every, more = calendar_entries(state.project_id, include_closed=True, limit=_READ, now=now)
     state.cut |= more_waiting or more
-    return [_post_item(entry) for entry in {e.job_id: e for e in [*waiting, *every]}.values()]
+    dry = dry_run_jobs(state.principal.tenant_id, state.project_id)
+    return [_post_item(entry, entry.job_id in dry) for entry in {e.job_id: e for e in [*waiting, *every]}.values()]
 
 
 _COUNCIL_DONE: dict[str, Cell] = {"completed": _yes("The council finished"), "failed": _cell("PROBLEM", "It failed"),
                                   "rejected": _no("Stopped by the reviewer"), "cancelled": _no("Cancelled")}
 
 
+_COUNCIL_ALLOWED: dict[Decision, Cell] = {
+    "none": _no("No decision has been given"), "pending": _cell("WAITING", "Waiting for an approver"),
+    "approved": _yes("A person allowed it to continue"), "rejected": _cell("PROBLEM", "A reviewer rejected its plan"),
+}
+_COUNCIL_STEPS = {"DECIDE": "Approve or reject the council's plan", "CONTINUE": "It is approved. Resume it", "FIX": "Open it to see why it failed"}
 _COUNCIL_READ = 100
 
 
@@ -368,16 +421,15 @@ def _council_items(state: _State) -> list[WorkItem]:
     rows = list_missions(state.principal.tenant_id, [state.project_id], limit=_COUNCIL_READ)
     state.cut |= len(rows) == _COUNCIL_READ
     for row in rows:
-        status, waiting = row["status"], row["status"] == "needs_approval"
+        status, decision = row["status"], state.decision(row.get("approval_id"))
+        paused = status == "needs_approval"
+        waiting = paused and decision == "pending"
         state.shown.add(row.get("approval_id"))
-        allowed = _cell("WAITING", "Waiting for a decision") if waiting else (
-            _yes("A person allowed it to continue") if row.get("consumed_approval_id") else _no("No decision has been given"))
-        needs: Optional[Need] = "DECIDE" if waiting else "FIX" if status == "failed" else None
-        step = {"DECIDE": "Approve or reject the council's plan", "FIX": "Open it to see why it failed"}.get(needs or "")
+        needs: Optional[Need] = "DECIDE" if waiting else "CONTINUE" if paused and decision == "approved" else "FIX" if status == "failed" else None
         found.append(WorkItem(kind="COUNCIL", ref=row["mission_id"], title=ideas.get(row["idea_id"], "Mission Council run"),
-                              asked=_yes("Started from an idea"), allowed=allowed,
+                              asked=_yes("Started from an idea"), allowed=_COUNCIL_ALLOWED[decision],
                               done=_COUNCIL_DONE.get(status, _cell("WAITING", f"At the {row['phase'].lower()} step")),
-                              checked=_cell("NOT_RECORDED", "The council does not run a separate check"), needs=needs, next=step,
+                              checked=_cell("NOT_RECORDED", "The council does not run a separate check"), needs=needs, next=_COUNCIL_STEPS.get(needs or ""),
                               section="approvals" if waiting else "council", at=str(row["updated_at"])))
     return found
 
@@ -503,15 +555,23 @@ def _repeats(event: dict, known: set[str]) -> bool:
     return str(event.get("subject_ref") or "").startswith("fabric-") and event["event_type"] in {"WORK_STARTED", "APPROVAL_REQUIRED"}
 
 
+def _event_text(event: dict) -> str:
+    payload = event["payload"]
+    kind = str(payload.get("kind") or "")
+    if kind.startswith("agency_framework."):  # the framework records its steps as comments; say which step it was
+        return f"Operating Framework: {kind.partition('.')[2].replace('_', ' ')}"
+    if event["event_type"] != "MESSAGE":
+        return _EVENT_TEXT.get(event["event_type"], event["event_type"])
+    return "Dry run finished. Nothing was posted" if payload.get("dry_run") else str(payload.get("body") or "Note added")[:200]
+
+
 def _event_entries(state: _State, events: list[dict]) -> list[HistoryEntry]:
     known = {a["approval_id"] for a in state.approvals}
     entries = []
     for event in events:
-        payload = event["payload"]
         if _repeats(event, known):
             continue
-        text = str(payload.get("body") or "Note added")[:200] if event["event_type"] == "MESSAGE" else _EVENT_TEXT.get(event["event_type"], event["event_type"])
-        entries.append(HistoryEntry(at=str(event["created_at"]), source="PROJECT", text=text, subject=_subject(state, event.get("subject_ref")),
+        entries.append(HistoryEntry(at=str(event["created_at"]), source="PROJECT", text=_event_text(event), subject=_subject(state, event.get("subject_ref")),
                                     actor=event["actor"]))
     return entries
 
@@ -551,7 +611,7 @@ def _all_items(state: _State, now: datetime) -> list[WorkItem]:
     from .briefs import SUBTYPE as BRIEF
 
     files = [_file_item(state, f) for f in state.files if f.subtype != BRIEF]  # a brief has its own line
-    covered = [*files, *(_task_item(state, t) for t in state.tasks), *_action_items(state), *_post_items(state, now),
+    covered = [*files, *(_task_item(state, t) for t in state.tasks), *_action_items(state, now), *_post_items(state, now),
                *_council_items(state), *_brief_items(state), *_launch_items(state)]
     return _ordered([*covered, *_decision_items(state)])  # last: only then is it known which decisions have a line
 

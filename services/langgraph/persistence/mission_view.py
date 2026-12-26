@@ -37,9 +37,16 @@ def recent_transitions(tenant_id: str, project_id: str, limit: int) -> list[dict
                  "WHERE r.tenant_id = ? AND r.project_id = ? ORDER BY t.entry_id DESC LIMIT ?", (tenant_id, project_id, limit))
 
 
+def dry_run_jobs(tenant_id: str, project_id: str) -> set[str]:
+    """Jobs whose newest delivery attempt was only a dry run. Its state still reads VERIFIED, so the mode has to be read too."""
+    rows = _rows(f"SELECT job_id, mode FROM {table('publication_attempts')} WHERE tenant_id = ? AND project_id = ? ORDER BY created_at",
+                 (tenant_id, project_id))
+    return {job for job, mode in {r["job_id"]: r["mode"] for r in rows}.items() if mode == "DRY_RUN"}
+
+
 def council_ideas(tenant_id: str, project_id: str) -> dict[str, str]:
     return {r["idea_id"]: r["title"] for r in _rows(
         f"SELECT idea_id, title FROM {table('council_ideas')} WHERE tenant_id = ? AND project_id = ?", (tenant_id, project_id))}
 
 
-__all__ = ["council_ideas", "recent_approvals", "recent_events", "recent_transitions", "verification_events"]
+__all__ = ["council_ideas", "dry_run_jobs", "recent_approvals", "recent_events", "recent_transitions", "verification_events"]
