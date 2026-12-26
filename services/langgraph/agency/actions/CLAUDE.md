@@ -14,6 +14,8 @@ _Guidance for this directory, moved verbatim from the root `CLAUDE.md` so it loa
 - **Approval.** One anchor run per action. Approvals are `approvals` rows with `subject_hash = binding_hash`, decided
   only via `/approvals/{id}/decide`. Spend and governance roles are server-written `approval_policy` in run
   metadata, checked by `assert_may_decide_approval`. Don't add another approval store.
+  A lapse reaches stored state late, so any read of waiting approvals adds `approvals.not_lapsed()`; `status = 'pending'`
+  alone isn't enough.
 - **State.** `persistence.actions.transition` is the only state writer: CAS on `version`, an allowlisted column
   set, and a hash-chained `action_transitions` row.
 - **Effects.** Adapters are sandbox fakes writing only `action_sandbox_effects`; completion needs an independent

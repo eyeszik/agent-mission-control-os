@@ -27,8 +27,11 @@ def verification_events(tenant_id: str, project_id: str, limit: int) -> list[dic
 
 def recent_approvals(tenant_id: str, project_id: str, limit: int) -> list[dict]:
     """Waiting decisions always come first, so a limit can never hide one behind history."""
-    return _rows(f"SELECT * FROM {table('approvals')} WHERE tenant_id = ? AND project_id = ? "
-                 "ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, created_at DESC, approval_id LIMIT ?", (tenant_id, project_id, limit))
+    from services.langgraph.persistence.approvals import not_lapsed
+
+    open_only, moment = not_lapsed()
+    return _rows(f"SELECT * FROM {table('approvals')} WHERE tenant_id = ? AND project_id = ? AND (status <> 'pending' OR {open_only}) "
+                 "ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, created_at DESC, approval_id LIMIT ?", (tenant_id, project_id, *moment, limit))
 
 
 def recent_transitions(tenant_id: str, project_id: str, limit: int) -> list[dict]:

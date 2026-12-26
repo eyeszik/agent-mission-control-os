@@ -512,3 +512,18 @@ that version or the intake runner checked it; other files say `NOT_RECORDED`.
 
 Not claimed: finished work is not linked back to its saved brief, and Mission Council runs have no separate check, so
 both say so. Nothing is started, decided or stored here. No table, migration, approval path or dependency was added.
+
+## Slice 27 — nobody is asked to approve what can no longer run
+
+**Gap found.** An action's permission has an end time, but its stored rows catch up only when somebody opens, runs or
+sweeps it. Until then the approvals inbox and the project counts still listed the request, the bell counted it twice, and
+approving it was recorded as a decision (v9.0-C U03, J17).
+
+| Requirement | Owner / path | Implementation | Evidence (`test_lapsed_approvals.py`) | Status |
+|---|---|---|---|---|
+| Lists agree | `persistence/approvals.py` `not_lapsed` | One condition used by the inbox, bell, metrics, mission view, project health, snapshot and recovery view | `…inbox_lists_only…`, `…every_count…agrees` | VERIFIED locally |
+| The bell counts nothing dead | `agency_os/service.py` `attention` | An action that already ran out is not "expiring soon" either | `…in_any_category` | VERIFIED locally |
+| A page left open is safe | `resolve_approval`, `/approvals/{id}/decide` | Refused with 409 in the same transaction that would record it. A decision made in time still replays | `…page_left_open`, `…still_replays…` | VERIFIED locally |
+| Looking changes nothing | `not_lapsed` | Read-only. Settle, dispatch and the sweep still own the move to `EXPIRED` | `…does_not_change…` | VERIFIED locally |
+
+Not claimed: nothing sweeps lapsed actions on a schedule. No table, migration or approval path was added.
