@@ -1117,7 +1117,7 @@
   },
   "regex": {
    "requires": [],
-   "version": "2026.1.15"
+   "version": "2026.9.29"
   },
   "requests": {
    "requires": [
