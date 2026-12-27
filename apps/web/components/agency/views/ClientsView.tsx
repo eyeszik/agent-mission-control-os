@@ -12,7 +12,7 @@ function Offboarding({ clientId }: { clientId: string }) {
   const r = report.data as { blockers: string[]; can_archive: boolean; artifacts_retained: number; retention: { policy: string; deletion: string } };
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <p>{r.artifacts_retained} artifact(s) retained. {r.retention.policy}.</p>
+      <p>{r.artifacts_retained} artifact(s) retained in the projects you can open. {r.retention.policy}.</p>
       <p className="text-fg">Deletion: {r.retention.deletion}</p>
       {r.blockers.length > 0 ? <ul className="list-disc pl-5 text-status-warning">{r.blockers.map((b) => <li key={b}>{b}</li>)}</ul>
         : <p className="text-status-success">Nothing is open.</p>}

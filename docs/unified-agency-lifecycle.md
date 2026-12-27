@@ -539,3 +539,17 @@ only some of its projects. Deciding one was already refused (v9.0-C tenant and p
 | No other list has the gap | every published GET without a path parameter | A sweep as a one-project reviewer finds nothing from the other project, and does find it for somebody with access | `…no_list_in_the_api…` | VERIFIED locally |
 
 Not claimed: the sweep does not cover addresses with an id in the path, which have their own route-security tests.
+
+## Slice 29 — a client is archived only when all its work is closed
+
+**Gap found.** The archive check counted only work in projects the person archiving could open, so an admin with access
+to one project could archive a client while another project still had open work. No route restores an archived client.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_client_archive_access.py`) | Status |
+|---|---|---|---|---|
+| Hidden open work blocks the archive | `agency_os/service.py` `offboarding_report`, `_open_work` | Open actions and waiting decisions are read for every project of the client | `…still_stops_the_archive`, `…counts_as_hidden_open_work` | VERIFIED locally |
+| Nothing hidden is revealed | same | The report says only that such work exists. It gives no name, id or number | `…without_naming…` | VERIFIED locally |
+| Closing the work is enough | same | The same admin can archive afterwards, without wider access | `…once_the_hidden_work_is_closed` | VERIFIED locally |
+| The retained count is honest | `ClientsView.tsx` | The count is labelled as covering the projects the reader can open | — | IMPLEMENTED, no test |
+
+Not claimed: restoring an archived client.
