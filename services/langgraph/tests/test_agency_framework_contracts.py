@@ -15,7 +15,7 @@ import os
 import re
 from pathlib import Path
 
-from services.langgraph.agency.operating_framework import bindings, contracts
+from services.langgraph.agency.operating_framework import bindings, contracts, recipes
 from services.langgraph.agency.operating_framework.assurance import KINDS
 from services.langgraph.agency.operating_framework.catalog import (
     DISCIPLINES,
@@ -38,6 +38,7 @@ from services.langgraph.tests.framework_support import (
     key,
     move,
     ok,
+    verify,
     version,
 )
 from services.langgraph.tests.test_unified_delivery import (  # noqa: F401 - fixture
@@ -71,6 +72,7 @@ def test_enums_match_their_python_vocabularies():
     assert _ts_enum("AfCapabilitySchema") == list(bindings.CAPABILITY)
     assert _ts_enum("AfExternalEffectSchema") == list(bindings.EXTERNAL_EFFECTS)
     assert _ts_enum("AfAssuranceKindSchema") == list(KINDS)
+    assert _ts_enum("AfRecipeProblemSchema") == list(recipes.PROBLEMS)
 
 
 def capture(monkeypatch) -> dict:
@@ -101,6 +103,11 @@ def capture(monkeypatch) -> dict:
     ok(move(plan_id, "AGM-11-004", "ACTIVE"))
     execution = ok(client.post(f"/agency-framework/plans/{plan_id}/tasks/AGM-11-004/execute", headers=key(), json={
         "expected_version": version(plan_id, "AGM-11-004"), "input_refs": [page]}))
+    ok(move(plan_id, "AGM-11-004", "IN_REVIEW"))
+    ok(verify(monkeypatch, plan_id, "AGM-11-004"))
+    recipe = ok(client.post(f"/agency-framework/plans/{plan_id}/tasks/AGM-11-004/recipe", headers=key(), json={
+        "expected_version": version(plan_id, "AGM-11-004"),
+        "notes": {"title": "Check a pricing page", "problem": "Missing descriptions went live (fictional)."}}), 201)
     tasks = ok(client.get(f"/agency-framework/plans/{plan_id}/tasks", params={"module_id": "AGM-01"}))
     # A review bound to a sealed delivery release candidate (a real enforce-mode run in this project).
     monkeypatch.setenv("AMC_CONTRACT_MODE", "enforce")
@@ -120,6 +127,8 @@ def capture(monkeypatch) -> dict:
         "task_list": {"items": tasks["items"][:3]},
         "task_detail": ok(client.get(f"/agency-framework/plans/{plan_id}/tasks/AGM-01-001")),
         "task_execution": execution,
+        "recipe": recipe,
+        "recipe_list": ok(client.get("/agency-framework/recipes", params={"project_id": project_id})),
         "applicability": applicability,
         "gates": ok(client.get(f"/agency-framework/plans/{plan_id}/gates")),
         "audit": {"events": ok(client.get(f"/agency-framework/plans/{plan_id}/audit"))["events"][:5]},
@@ -154,7 +163,7 @@ def test_recorded_fixture_matches_live_responses(afw, monkeypatch, provider_succ
 
 def test_every_framework_route_requires_authentication_wiring():
     paths = [p for p in app.openapi()["paths"] if p.startswith("/agency-framework")]
-    assert len(paths) == 25
+    assert len(paths) == 27
     for path, ops in app.openapi()["paths"].items():
         if not path.startswith("/agency-framework"):
             continue

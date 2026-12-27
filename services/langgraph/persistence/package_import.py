@@ -1,7 +1,8 @@
 """Bring a project package back in: say what it would do, then do exactly that (portable reconstruction).
 
-Every file becomes a new, unapproved artifact of the target project through the ordinary artifact owner. Nothing
-already in the project is changed, and nothing the package says about approval or rights is recorded as a fact here.
+Every file becomes a new, unapproved artifact of the target project through the ordinary artifact owner. No
+content already in the project is changed; a file brought in before may gain a warning. Nothing
+the package says about approval or rights is recorded as a fact here.
 """
 
 from __future__ import annotations
@@ -29,13 +30,15 @@ from services.langgraph.agency.project_os.package_import import (
     sender_notes,
     type_mismatch,
 )
-from services.langgraph.agency.project_os.projection import PACKAGE_NOTE, is_media
+from services.langgraph.agency.project_os.projection import PACKAGE_NOTE, import_notes, is_media
 from services.langgraph.agency.project_os.storage import StorageAdapter, StorageIntegrityError, StoredObject
 from services.langgraph.agency.project_os.vocabulary import ActivityType
 from services.langgraph.persistence.agency_kernel import ensure_artifact_dependency
+from services.langgraph.persistence.approvals import list_approvals_for_subject_refs, mark_approval_stale
 from services.langgraph.persistence.database import atomic_transaction, is_postgres
 from services.langgraph.persistence.projects import (
     ProjectConflictError,
+    add_package_warnings,
     append_project_event,
     create_project_artifact,
     project_artifact_id,
@@ -73,13 +76,22 @@ def _planned(package: OpenedPackage, file: ManifestFile, project_id: str, heads:
     notes = ["TYPE_MISMATCH"] if type_mismatch(file, data) else []
     if action == "CREATE":
         notes += sender_notes(file) + (["OTHER_VERSION_HERE"] if _other_version_here(file, source, target, heads) else [])
-    elif action == "ALREADY_HERE" and target != file.artifact_id:  # brought in before; the sender may know more by now
+    elif target != file.artifact_id:  # brought in before; the sender may know more by now
         notes += sender_notes(file)
     return ImportFile(
         path=file.path, artifact_type=file.artifact_type, version=file.version, content_hash=file.content_hash,
         mime_type=clean_mime(file), byte_size=len(data), action=action, target_artifact_id=target,
         claimed_approval=file.approval, claimed_licenses=[claim.license for claim in file.rights_claims],
-        missing_dependencies=sorted(set(file.dependency_refs) - packed), notes=notes)
+        missing_dependencies=sorted(set(file.dependency_refs) - packed), notes=notes,
+        new_warnings=_new_warnings(file, target, heads) if action != "CREATE" else [])
+
+
+def _new_warnings(file: ManifestFile, target: str, heads: dict[str, dict]) -> list[str]:
+    """What the sender holds against a file brought in before that it does not say here yet. Our own work takes none."""
+    if target == file.artifact_id:
+        return []
+    known = import_notes(heads[target])
+    return [note for note in sender_notes(file) if note not in known]
 
 
 def _note_changed_sources(package: OpenedPackage, files: list[ImportFile], heads: dict[str, dict]) -> None:
@@ -93,15 +105,26 @@ def _note_changed_sources(package: OpenedPackage, files: list[ImportFile], heads
             planned.notes.append("UPSTREAM_CHANGED_HERE")
 
 
+def _own_brands(project_id: str) -> dict[str, dict]:
+    """The project's own approved brands, which are packed as files but are not stored as one."""
+    from services.langgraph.agency.vnexus.portable import brand_files
+    from services.langgraph.persistence.projects import get_project_workspace
+
+    workspace = get_project_workspace(project_id)
+    brands = brand_files(project_id, workspace.tenant_id) if workspace else []
+    return {a.artifact_id: {"artifact_id": a.artifact_id, "content_hash": a.content_hash, "status": a.status} for a, _ in brands}
+
+
 def _inspect(package: OpenedPackage, project_id: str) -> PackageInspection:
-    heads = {head["artifact_id"]: head for head in _heads(project_id)}
+    heads = {**{head["artifact_id"]: head for head in _heads(project_id)}, **_own_brands(project_id)}
     packed = {file.artifact_id for file in package.manifest.files}
     files = [_planned(package, file, project_id, heads, packed) for file in package.manifest.files]
     _note_changed_sources(package, files, heads)
     return PackageInspection(
         package_sha256=package.sha256, plan_hash=plan_hash(package.sha256, project_id, files), importable=not package.problems,
         source_project_id=package.manifest.project_id, source_project=package.manifest.project, scope=package.manifest.scope,
-        problems=list(package.problems), files=files, left_out=left_out(package.manifest))
+        problems=list(package.problems), files=files, left_out=left_out(package.manifest),
+        profile=package.manifest.profile, context_files=[c.path for c in package.manifest.context_files])
 
 
 def inspect_package(project_id: str, data: bytes) -> PackageInspection:
@@ -154,18 +177,37 @@ def _create(workspace: ProjectWorkspaceV2, package: OpenedPackage, plan: Package
 
 def _link(package: OpenedPackage, plan: PackageInspection, created: list[str]) -> int:
     """The package's own dependency edges, between the artifacts its files became. Existing artifacts gain none."""
+    from services.langgraph.agency.vnexus.portable import BRAND_REF
+
     here = {file.artifact_id: planned.target_artifact_id for file, planned in zip(package.manifest.files, plan.files)}
     edges = [(here[file.artifact_id], here[ref]) for file in package.manifest.files for ref in sorted(set(file.dependency_refs))
-             if ref in here and here[file.artifact_id] in created]
+             if ref in here and here[file.artifact_id] in created and not here[ref].startswith(BRAND_REF)]
     for artifact_id, upstream in edges:
         ensure_artifact_dependency(artifact_id, upstream)
     return len(edges)
 
 
-def _record(workspace: ProjectWorkspaceV2, package: OpenedPackage, created: list[str], actor: str) -> None:
+def _warn(plan: PackageInspection, project_id: str) -> tuple[list[str], int]:
+    """Put each new warning on its file, and withdraw the requests that were opened without it."""
+    from services.langgraph.agency.vnexus.portable import reopen_reviews
+
+    warned = [f for f in plan.files if f.new_warnings]
+    for file in warned:
+        add_package_warnings(project_id, file.target_artifact_id, file.new_warnings)
+    waiting = [a for f in warned for a in list_approvals_for_subject_refs(project_id, [f.target_artifact_id]) if a["status"] == "pending"]
+    for approval in waiting:
+        mark_approval_stale(approval["approval_id"], "a package check found a new warning about this file; ask again")
+    ids = [f.target_artifact_id for f in warned]
+    return ids, len(waiting) + reopen_reviews(project_id, ids)
+
+
+def _record(workspace: ProjectWorkspaceV2, package: OpenedPackage, created: list[str], warned: list[str], actor: str) -> None:
+    body = f"Brought in {len(created)} files from a package. None of them is approved here."
+    if warned:
+        body += f" {len(warned)} files that were already here now carry a warning from the sender."
     append_project_event(
         tenant_id=workspace.tenant_id, project_id=workspace.project_id, event_type=ActivityType.MESSAGE, actor=actor,
-        payload={"body": f"Brought in {len(created)} files from a package. None of them is approved here.",
+        payload={"body": body, "warned": warned,
                  "package_sha256": package.sha256, "source_project_id": package.manifest.project_id, "file_count": len(created)})
 
 
@@ -181,8 +223,10 @@ def import_package(workspace: ProjectWorkspaceV2, data: bytes, adapter: StorageA
         plan = _confirmed(package, project_id, expected_plan)  # again under the lock: another import may have won
         created = _create(workspace, package, plan, stored, adapter, actor)
         linked = _link(package, plan, created)
-        if created:
-            _record(workspace, package, created, actor)
+        warned, withdrawn = _warn(plan, project_id)
+        if created or warned:
+            _record(workspace, package, created, warned, actor)
     counts = [f.action for f in plan.files]
     return PackageImportReport(package_sha256=package.sha256, created=created, already_here=counts.count("ALREADY_HERE"),
-                               kept_local=counts.count("KEEP_LOCAL"), dependencies_linked=linked)
+                               kept_local=counts.count("KEEP_LOCAL"), dependencies_linked=linked, warned=warned,
+                               requests_withdrawn=withdrawn)

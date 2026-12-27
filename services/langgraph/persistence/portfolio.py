@@ -25,11 +25,14 @@ def _count(db: Any, sql: str, params: tuple) -> int:
 
 
 def project_health(project_id: str, *, now: datetime) -> dict[str, Any]:
+    from services.langgraph.persistence.approvals import not_lapsed
+
+    open_only, moment = not_lapsed(now)
     soon = (now + timedelta(days=14)).isoformat()
     with transaction() as db:
         production = _count(db, f"SELECT COUNT(*) AS n FROM {table('content_items')} WHERE project_id = ? AND state IN ('IN_PRODUCTION','PLANNED')", (project_id,))
         review = _count(db, f"SELECT COUNT(*) AS n FROM {table('content_items')} WHERE project_id = ? AND state = 'REVIEW'", (project_id,))
-        run_approvals = _count(db, f"SELECT COUNT(*) AS n FROM {table('approvals')} WHERE project_id = ? AND status = 'pending'", (project_id,))
+        run_approvals = _count(db, f"SELECT COUNT(*) AS n FROM {table('approvals')} WHERE project_id = ? AND status = 'pending' AND {open_only}", (project_id, *moment))
         upcoming = _count(db, f"SELECT COUNT(*) AS n FROM {table('schedule_slots')} WHERE project_id = ? AND scheduled_for >= ? AND scheduled_for < ? AND state IN ('open','filled')", (project_id, now.isoformat(), soon))
         queue = db.execute(f"SELECT status, COUNT(*) AS n FROM {table('scheduled_jobs')} WHERE project_id = ? AND status IN ('PENDING','BLOCKED','ENQUEUED') GROUP BY status", (project_id,)).fetchall()
         stale = _count(db, f"SELECT COUNT(*) AS n FROM {table('agency_artifacts')} WHERE project_id = ? AND status IN ('invalidated','review_required')", (project_id,))

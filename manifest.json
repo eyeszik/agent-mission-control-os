@@ -40,7 +40,7 @@
     },
     {
       "path": "apps/web/app/mission-control/page.tsx",
-      "git_blob_sha": "06fff03c21129f3bcf52316bd86b8e08fa4348e1"
+      "git_blob_sha": "aacc372c95108f7e94333e36610cc99e263a164c"
     },
     {
       "path": "apps/web/components/mission-control/CommandInputPanel.tsx",
@@ -724,7 +724,7 @@
     },
     {
       "path": "services/langgraph/agency/operating_framework/contracts.py",
-      "git_blob_sha": "2c30035473423294f378959ac1886e7a875ee3af"
+      "git_blob_sha": "e20f844417de4ba3148902c38d4848b05596b2f2"
     },
     {
       "path": "services/langgraph/agency/operating_framework/data/catalog.seed-v1.json",
@@ -732,7 +732,7 @@
     },
     {
       "path": "services/langgraph/agency/operating_framework/execution.py",
-      "git_blob_sha": "a757de89db32396009621ff0747f5bff80daf444"
+      "git_blob_sha": "414af7fe1465009fac785ef83968d2050bed9c7f"
     },
     {
       "path": "services/langgraph/agency/operating_framework/refs.py",
@@ -740,7 +740,7 @@
     },
     {
       "path": "services/langgraph/agency/operating_framework/service.py",
-      "git_blob_sha": "15848a1a1acf5e9a8c8294344627138fac1eb83f"
+      "git_blob_sha": "e64bca452e7e1c1eb32c95e4cd223164739dd763"
     },
     {
       "path": "services/langgraph/agency/project_os/publishing.py",
@@ -928,7 +928,7 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/service.py",
-      "git_blob_sha": "1fde997098011c562f2f64ce789d97f0e6154b36"
+      "git_blob_sha": "47f1fa5a230a754ffc73c987af28f7d153523239"
     },
     {
       "path": "services/langgraph/agency/vnexus/timeline_render.py",
@@ -956,11 +956,11 @@
     },
     {
       "path": "services/langgraph/api/routes/agency_framework.py",
-      "git_blob_sha": "dc48c36056f1b80e5e2ba2d886178105a1e35f0c"
+      "git_blob_sha": "d3720f9eeac05129bac8bcbaa790b0287623aaca"
     },
     {
       "path": "services/langgraph/api/routes/agency_os.py",
-      "git_blob_sha": "5790d60e82df841e0d4294ef8fae37b7646c5c46"
+      "git_blob_sha": "45e8039443c70d4d05979397b5063ddbfaec987e"
     },
     {
       "path": "services/langgraph/api/routes/analytics.py",
@@ -968,7 +968,7 @@
     },
     {
       "path": "services/langgraph/api/routes/approvals.py",
-      "git_blob_sha": "b651e21c7d519aa5efd251cae4513eebc624a0b6"
+      "git_blob_sha": "16ddf9b69399fea8057190d374b64b02808c9945"
     },
     {
       "path": "services/langgraph/api/routes/artifacts.py",
@@ -1016,7 +1016,7 @@
     },
     {
       "path": "services/langgraph/api/routes/projects.py",
-      "git_blob_sha": "03bc591050900092d335360a1d06c539357129d5"
+      "git_blob_sha": "96a670005fa00ba02faf665039480feea305345a"
     },
     {
       "path": "services/langgraph/api/routes/rendering.py",
@@ -1032,7 +1032,7 @@
     },
     {
       "path": "services/langgraph/api/routes/vnexus.py",
-      "git_blob_sha": "ef2940de1b521f310e4b562b8af1f6d15902a3ca"
+      "git_blob_sha": "ab1391def4156de7f16380fb453af9abf0e6f57c"
     },
     {
       "path": "services/langgraph/app/config.py",
@@ -1156,15 +1156,15 @@
     },
     {
       "path": "services/langgraph/persistence/operating_framework.py",
-      "git_blob_sha": "a3808c4445c6ab15597bc0ec4244ca7f81f4b683"
+      "git_blob_sha": "a195ad16af8bbd4acdd1d9941642fafc8e6b40af"
     },
     {
       "path": "services/langgraph/persistence/operations.py",
-      "git_blob_sha": "1d82d43e037c950a3c5ba1a0d7adccedcf5be274"
+      "git_blob_sha": "82d448265c83df58bf3271fe653e790baa54360a"
     },
     {
       "path": "services/langgraph/persistence/portfolio.py",
-      "git_blob_sha": "e72521c35f260dd3a8bd260b7c7f9e1a17649559"
+      "git_blob_sha": "a6bb07f8a0e01924446b0f8f6593ee891de2c45f"
     },
     {
       "path": "services/langgraph/persistence/project_knowledge.py",
@@ -1172,7 +1172,7 @@
     },
     {
       "path": "services/langgraph/persistence/project_research.py",
-      "git_blob_sha": "ce1a2b465038fa8acf478d4218f85d8ab2dbefa0"
+      "git_blob_sha": "2b1bfce564db240eb93b47dc4e3bb0aade4b41d3"
     },
     {
       "path": "services/langgraph/persistence/project_media.py",
@@ -1196,7 +1196,7 @@
     },
     {
       "path": "services/langgraph/persistence/projects.py",
-      "git_blob_sha": "25384372458cc010786d96d0bdcfd102f9af8bd1"
+      "git_blob_sha": "ae1e059ea7039fd02050c02a4273a36a17edcd15"
     },
     {
       "path": "services/langgraph/persistence/runs.py",
@@ -1216,7 +1216,7 @@
     },
     {
       "path": "services/langgraph/persistence/vnexus.py",
-      "git_blob_sha": "be4a2a76f0d101291b30e1b9acf8be2b5036e3f1"
+      "git_blob_sha": "d2c4fdddb0b128de0da1d64992933e03b1a8e8b8"
     },
     {
       "path": "services/langgraph/pyproject.toml",
@@ -1651,6 +1651,10 @@
       "git_blob_sha": "e68550996232e06ac6ae78e39bfcc2d7f0328d43"
     },
     {
+      "path": "services/langgraph/agency/operating_framework/recipes.py",
+      "git_blob_sha": "f2aeebaf630aa6f2e671e4e6d9d788423f2e3b56"
+    },
+    {
       "path": "services/langgraph/agency/vnexus/master.py",
       "git_blob_sha": "1e224cd4bef41f61a024c00eba810aac83c9dc84"
     },
@@ -1659,12 +1663,16 @@
       "git_blob_sha": "c19c54ba234daf3173c9e28c0cf1bc7209bd789d"
     },
     {
+      "path": "services/langgraph/agency/vnexus/portable.py",
+      "git_blob_sha": "f771f5124a5d9185c041fc060191113a6f5874d8"
+    },
+    {
       "path": "services/langgraph/agency/project_os/projection.py",
-      "git_blob_sha": "68fcc2ec74016549f89cf891a16b3830576c9d13"
+      "git_blob_sha": "6b248fb401711e01cfae238606f6af0a5ad74ae6"
     },
     {
       "path": "services/langgraph/persistence/workspace_projection.py",
-      "git_blob_sha": "49498f6db7c17ccd6bcdf8b3f1d368ed5fe67910"
+      "git_blob_sha": "963f2ee8b9c8d5eee4da0e3febce99ed41ef3ec4"
     },
     {
       "path": "services/langgraph/agency/ucpo/application.py",
@@ -1684,7 +1692,7 @@
     },
     {
       "path": "services/langgraph/agency/agency_os/briefs.py",
-      "git_blob_sha": "ade21fd27470a6298cb012d3c0f78c566a48253f"
+      "git_blob_sha": "47508df2af07f4c197a256875719ae5e7333c2e2"
     },
     {
       "path": "Dockerfile",
@@ -1728,11 +1736,27 @@
     },
     {
       "path": "services/langgraph/agency/project_os/package_import.py",
-      "git_blob_sha": "7892d243d38955086b0c25d87331a3fb1a62ecfe"
+      "git_blob_sha": "06ac89d4ec8ab263ed41942ffdafda50cb51a814"
+    },
+    {
+      "path": "services/langgraph/agency/project_os/package_profiles.py",
+      "git_blob_sha": "f083b1417ba4cd353b1449b24fc8d8c26562a9e5"
+    },
+    {
+      "path": "services/langgraph/agency/project_os/context_files.py",
+      "git_blob_sha": "45947f3fc2508c62ecb4fa2ee349d57e60fd0a7f"
     },
     {
       "path": "services/langgraph/persistence/package_import.py",
-      "git_blob_sha": "13d881aca1221ca6dd0deed41386597de7eb0937"
+      "git_blob_sha": "267e0384827154f1598c1b279124a8ff19ebfc01"
+    },
+    {
+      "path": "services/langgraph/agency/agency_os/mission_view.py",
+      "git_blob_sha": "0dd30c0a7ff7b5253b12700a58d79b93f227b412"
+    },
+    {
+      "path": "services/langgraph/persistence/mission_view.py",
+      "git_blob_sha": "30f60471176c51f14aa2750c11d95026a0380360"
     }
   ]
 }

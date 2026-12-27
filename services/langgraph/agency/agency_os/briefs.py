@@ -106,7 +106,7 @@ def _require_handoff(principal: Principal, project_id: str, intent: CompiledInte
     from services.langgraph.agency.intake.resolver import resolve_project
 
     if intent.handoff is None:
-        raise ValueError("this brief does not ask for a website, a campaign or a brand strategy; preview it as a mission")
+        raise ValueError("this brief does not ask for a website, a campaign, a brand strategy, an automation or research; preview it as a mission")
     resolution = resolve_project(principal, intent, active_project_id=project_id)
     if resolution.status != "BOUND" or resolution.project_id != project_id:
         raise ValueError(f"PROJECT_{resolution.status}: the brief names another project")

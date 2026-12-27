@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel, ConfigDict, Field
 
 from services.langgraph.agency.agency_os import briefs, deliverables, missions, service
+from services.langgraph.agency.agency_os.mission_view import MissionView, mission_view
 from services.langgraph.agency.intake.handoff import BriefDetails
 from services.langgraph.api.routes.actions import action_errors
 from services.langgraph.persistence.idempotency import complete_idempotency, fail_idempotency, hash_payload, reserve_idempotency
@@ -180,6 +181,13 @@ def request_revision(project_id: str, body: Revision, principal: Principal = Dep
 @action_errors
 def lifecycle(project_id: str, principal: Principal = Depends(get_principal)) -> dict:
     return service.lifecycle(principal, project_id)
+
+
+@router.get("/projects/{project_id}/mission", response_model=MissionView)
+@action_errors
+def whole_mission(project_id: str, principal: Principal = Depends(get_principal)) -> MissionView:
+    """What was asked for, allowed, done and checked across every owner. Read-only."""
+    return mission_view(principal, project_id)
 
 
 @router.get("/projects/{project_id}/deliverables")

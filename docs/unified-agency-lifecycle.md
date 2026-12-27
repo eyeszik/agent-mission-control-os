@@ -13,25 +13,19 @@ Baseline: `master` @ `816266d` (2026-12-24). Moved onto `133404e` (#509) before 
 | Invariant | Owner | State | Still open |
 |---|---|---|---|
 | U01 identity | N1/N4 kernel, Project OS | PARTIAL | No organization entity above the project; a tenant stands in for it |
-| U02 context | M2/M4/M6 memory, `vnexus` projection | PARTIAL | No single task-context resolver, and no portable `BRAND_CONTEXT.md` family of files |
-| U03 state | Relational store, version checks | PARTIAL | Verified per owner; desired, authorized, observed and verified state are not shown side by side for a mission |
-| U04 lifecycle | Intake, Operating Framework | PARTIAL | No intake family for automation-only, research-only or server work |
+| U02 context | M2/M4/M6 memory, `vnexus` projection | PARTIAL | No single task-context resolver, portable context pages exist per package (slice 25), not as a live resolver |
+| U03 state | Relational store, version checks | VERIFIED locally | Asked for, allowed, done and checked are shown side by side per piece of work (slice 26) |
+| U04 lifecycle | Intake, Operating Framework | PARTIAL | No intake family for mobile apps or server work; automation and research are slice 23 |
 | U05 execution | Skill dispatcher, execution fabric | PARTIAL | Six framework tasks have a qualified local method (slices 6, 10) |
-| U06 intelligence | Research, decisions, genome, artifacts | PARTIAL | No implementation recipe record; lineage stops before measured outcomes |
+| U06 intelligence | Research, decisions, genome, artifacts | PARTIAL | Recipes (slice 24) exist only for the six tasks with a local check; lineage stops before measured outcomes |
 | U07 authority | `security/`, `/approvals/{id}/decide` | VERIFIED locally | Hosted verification has not been run |
 | U08 assurance | Framework verify, UCPO QA, CI | VERIFIED locally | — |
 | U09 continuity | Scheduler claims, durable runs | VERIFIED locally | No worker is deployed; no hosted restore rehearsal |
-| U10 portability | Slices 18 and 21 | PARTIAL | Package profiles are approved or working only; no brand pin or recipes in a package |
-| U11 experience | Mission Control, Agency shell | PARTIAL | Reachable per subsystem; no single mission timeline across them |
+| U10 portability | Slices 18, 21, 22, 24 and 25 | PARTIAL | No native source-tree package (PK04): sites are stored as separate files; packages are not signed |
+| U11 experience | Mission Control, Agency shell | PARTIAL | One mission view and history (slice 26). Files, usage rights and the calendar still open in Mission Control, a separate page |
 | U12 evolution | Improvement and promotion (slice 16) | VERIFIED locally | A promoted heuristic is applied by hand |
 
-Dependency-ordered next slices, smallest first:
-
-1. **Pinned brand reuse (AC32, J09).** Carry the approved genome version and its decisions in a package and bind the second project to that pinned version. Needs slice 21.
-2. **Intake for automation-only and research-only work (AC12, J02, U04).** Extend `agency/intake/handoff.py`; `automation_spec` already exists as an artifact type.
-3. **Qualified implementation recipes (section 15, AC33).** A recipe as a Project OS artifact that names the run which proved it, checked again on reuse. Needs 1.
-4. **Portable context files and package profiles (section 13, AC27).** Projections of 1 and 3, not new sources.
-5. **One mission view (U03, U11, J20).** Joins existing state; adds none.
+No planned local slice is left; slice 26 was the last on this list. The PARTIAL rows above say what is still open.
 
 Needs a person or an outside party: live research egress, any live publishing or analytics account, a deployed worker, hosted PostgreSQL migrations and restore, and hosted generation providers. All default to off and cost nothing.
 
@@ -382,13 +376,13 @@ J08, J09, AC30 to AC32).
 | Only the plan that was shown | `plan_hash` | Checked again under the project lock; a changed project or package is a 409. All files or none | `…only_the_plan_that_was_shown…`, `…failure_part_way…` | VERIFIED locally |
 | Nothing is trusted or overwritten | `_placement`, `imported_subtype` | Approval and licence are shown as the sender's claims. Files arrive unapproved, marked `imported.`, beside existing work | `…only_after_its_own_approval`, `…never_overwritten`, `…never_taken_for_one_the_app_made` | VERIFIED locally |
 | The plan says what counts against a file | `sender_notes`, `_note_changed_sources`, `left_out` | Rejected, outdated, archived or rights-expired at the sender; made from a file changed here; left out by the sender. The notes stay on the imported artifact as `package-note:` source references | `…sender_knew…`, `…really_rejected…`, `…made_from_one_that_changed_here…`, `…sender_left_out…` | VERIFIED locally |
-| A later warning is not hidden | `_planned` | Checking a newer package from the same sender says what the sender now holds against a file that was already brought in. The file here is not changed | `…rejected_after_it_was_brought_in…` | VERIFIED locally |
+| What the sender finds out later also counts | `_new_warnings`, `_warn`, `add_package_warnings` | Checking a newer package shows it. Adding it records the warning on the file without a new version, and withdraws waiting approval requests that did not show it. A decision already made here stands. Later edits and restores keep the warning | `…rejected_after_it_was_brought_in…`, `…found_out_later`, `…waiting_request_is_withdrawn…`, `…already_made_here_stands`, `…survives_restoring_or_clearing…`, `package-import-truth.test.tsx`, `e2e/package-import.spec.ts` | VERIFIED locally |
 | Whoever approves it is told | `import_notes`, `approval_reason`, `studio.request_approval` | The approval request, on every approval screen, and the file list both say what counted against the file when it was brought in, also after it is edited here | `…approver_is_told…`, `…passed_on_twice`, `…only_known_warnings…`, `…stays_in_the_file_list…`, `…same_words`, `import-warnings.test.tsx` | VERIFIED locally |
 | A package explains itself | `projection.package_manifest` (`amc-delivery-package/v2`) | Adds artifact key, subtype, licences and restore steps; v1 packages can still be read | `…carries_its_licences_and_restore_steps`, `…before_v2…` | VERIFIED locally |
 | The operator can use it | `PackageImport.tsx` | Check, read what will happen and why, then add | `package-import.test.tsx`, `e2e/package-import.spec.ts` | VERIFIED locally |
 
-Not claimed: who made a package. Hashes prove that its files match its own list, and packages are not signed. A pinned brand
-version and recipes do not travel yet, so AC32 stays PARTIAL. No table, migration, approval path or dependency was added.
+Not claimed: who made a package. Hashes prove that its files match its own list, and packages are not signed. Recipes
+do not travel yet, so AC32 stays PARTIAL; an approved brand does since slice 22. No table, migration, approval path or dependency was added.
 When a file is packed again, what an earlier project held against it goes along (`EARLIER_…`), as a claim like the rest of the package. A sender can remove it.
 A package made before this slice carries no subtype, so its files are placed by type alone.
 
@@ -402,3 +396,146 @@ fails if a write reads the history again.
 ## Completion levels (this slice)
 
 IMPLEMENTED: yes. VERIFIED: yes (local SQLite; fixture broker). INTEGRATED: research → evidence → decision, yes; decision → genome and onward, no. OPERATIONAL: no — live acquisition needs an egress path that admits IP-pinned CONNECT and an owner decision to set `AMC_OBSCURA_PUBLIC_ENABLED=1`.
+
+## Slice 22 — an approved brand can be reused, pinned to its version
+
+**Gap found.** A brand belonged to one project. Another project could only follow its live version, so an approval in the
+first project changed the second one's work unseen, and a project in another tenant could not use the brand at all
+(v9.0-C AC32, J09).
+
+| Requirement | Owner / path | Implementation | Evidence (`test_brand_reuse.py` unless named) | Status |
+|---|---|---|---|---|
+| The approved version travels | `vnexus/portable.py` `brand_files`, `workspace_projection.build_package` | Each brand the project owns is one file in the package: the values, rules and hash its reviewer approved, and what the cited decisions said then. Decisions already made are applied before packing | `…pinned_version_in_another_tenant`, `…version_that_was_just_approved` | VERIFIED locally |
+| It starts as a draft here | `POST /vnexus/brands/from-package`, `start_brand` | A brand owned by this project, origin `IMPORT`. Production refuses until someone here approves it through the existing genome approval | `…pinned_version_in_another_tenant`, `…starting_twice…`, `…rejected_start_can_be_tried_again` | VERIFIED locally |
+| It stays at that version | `local_brand_id`, `_draft` | A later version in the first project changes nothing here. Bringing in a newer package offers a new draft of the same brand; the approved one stays until that is approved | `…keeps_its_version_when_the_first_moves_on` | VERIFIED locally |
+| The logo is the same file | `_local_masters` | The genome names this project's copy, matched by hash. Without it the start is refused; no other logo is used | `…without_its_logo_file_is_not_started` | VERIFIED locally |
+| Nothing is claimed that was not checked here | `_claim`, `review_note` | Research and decisions of the first project become its statements, not evidence. The approver reads the source, the version, whether it was edited since, and package warnings | `…is_a_statement_here_and_not_evidence`, `…approver_is_told_where_it_came_from…` | VERIFIED locally |
+| Outdated research is passed on | `brand_files`, `reopen_reviews` | Such a brand leaves only in a working copy, marked out of date. A waiting review here is withdrawn so it is asked again with the warning | `…whose_research_changed_is_packed_as_out_of_date_only` | VERIFIED locally |
+| Altered files and other people are refused | `_brand_head`, `_read`, `_refuse_own` | Hash mismatch, unknown fields, a file edited here, a file of another project, a viewer, another tenant, a copy of the project's own brand | `…tampered_with_is_refused` (4 cases), `…changed_here…`, `…viewer_or_another_tenant…`, `…copy_of_its_own_brand`, `test_vnexus_security.py` | VERIFIED locally |
+| The operator can use it | `WorkspaceFiles.tsx` | "Start a brand from this file", then VNEXUS Studio opens on the draft | `workspace-files.test.tsx`, `e2e/package-import.spec.ts` | VERIFIED locally |
+
+Not claimed: that the first project really approved it. Packages are not signed, so that approval is a claim and only the
+one given here counts. Only the brand-wide genome travels, not project, page or asset layers. An approved package leaves
+out a logo that has no release approval and rights of its own, and says so; a working copy contains it. No table,
+migration, approval path or dependency was added.
+
+## Slice 23 — automation-only and research-only work has a way in
+
+**Gap found.** "Just automate this" and "Research our competitors" were not recognised: the brief ended in a question
+about which picture or page to make. A phrase such as "Automate our website's replies" was read as a website. Projects
+could hold research questions, sources and reviews, but no screen showed them (v9.0-C AC12, J02, U04).
+
+| Requirement | Owner / path | Implementation | Evidence (`test_intake_handoff.py` unless named) | Status |
+|---|---|---|---|---|
+| Recognised as work of its own | `intake/handoff.py` `_COMMANDS`, `HANDOFF_PATTERNS` | Two handoff families. "Automate" and "research" are verbs, so what follows is their object | `…work_of_their_own` (15 briefs) | VERIFIED locally |
+| Mentioning it is not asking for it | `_Sentence`, `_NOT_A_NAME` | "A website with booking automation", "our research institute", "a research poster" keep their earlier reading | `…does_not_ask_for_it` (13 briefs) and every earlier worded brief, unchanged | VERIFIED locally |
+| No forced brand or creative work | `HANDOFFS` | No brand is required and no brand or creative module is proposed | `…need_no_brand_and_no_creative_work` | VERIFIED locally |
+| Research can be done here | `ResearchCard.tsx` over the existing research and knowledge routes | Questions, sources a person supplies, review by an approver, findings as `research_brief` | `…once_its_source_is_reviewed`, `work-inputs.test.tsx`, `e2e/work-briefs.spec.ts` | VERIFIED locally |
+| An automation is written down, not run | `AutomationPlanCard.tsx`, `automation_spec` | Start, steps, approvals, contacts, failure. Unanswered parts are stored as "Not decided yet". A later save is a new version and is refused if someone else saved first | `…never_authorizes_or_schedules_anything`, `e2e/work-briefs.spec.ts` | VERIFIED locally |
+
+Not claimed: an automation runner. No plan is executed, scheduled or connected to an account. Nothing is looked up on the
+web. An approver can accept a source they supplied themselves, because the existing review route has no separation of
+duties; that is a follow-up. No table, migration, route, approval path or dependency was added.
+
+## Slice 24 — a verified way of working can be reused
+
+**Gap found.** Work that was run and verified left a report but no reusable record of how it was done, so a second
+project started again from nothing (v9.0-C section 15, AC32, AC33, J09). No screen could run a framework task's local
+check; only the API could.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_implementation_recipes.py` unless named) | Status |
+|---|---|---|---|---|
+| Only proven work qualifies | `operating_framework/recipes.py` `_require_proven`, `_proving_run` | The task must be verified by a second person and its report must come from a real run | `…names_its_proof`, `…nothing_unproven…`, `…no_run_is_not_a_recipe` | VERIFIED locally |
+| Checked again on reuse | `_problems`, `require_usable` | Proof, method, age, permission, file and sender's warnings; any fault refuses the run before it starts | `…proof_moves_on…`, `…changed_method_or_an_old_proof…`, `…edited_or_hand_written…`, `…own_task_version_and_project` | VERIFIED locally |
+| A second project reuses it | ordinary package, `execute` with `recipe_ref` | Brought in as a claim, run here, differences recorded, verified here, then saved as this project's own | `…second_project_reuses…` (same and another tenant), `…kept_to_its_project…` | VERIFIED locally |
+| It grants nothing | same | The task stays active after a run; viewers, other tenants and stale clicks are refused | `…viewers_other_tenants…` | VERIFIED locally |
+| The operator can use it | `TaskRun.tsx` | Choose pages, choose a recipe, run, read the result, save the recipe | `framework-recipes.test.tsx`, `e2e/framework.spec.ts` | VERIFIED locally |
+
+Also repaired: a page that changed without changing the check's findings left its report out of date for good, so the
+task could never be verified (`test_agency_framework_execution.py::…same_findings_over_a_revised_page…`).
+
+Not claimed: recipes for work without a local check. Written, designed and strategic tasks have no executed proof here, so
+they cannot be saved as recipes. The proof of a recipe from a package is its sender's claim. The committed browser test
+covers running a check; saving and reusing a recipe needs two people and was rehearsed once in a browser, not in CI. No
+table, migration, approval path or dependency was added.
+
+## Slice 25 — package types, and context pages an AI tool can use
+
+**Gap found.** A package held either everything approved or everything. A designer could not take only the design system,
+and someone opening a package with an AI tool had to work out the brand, its rules and what was not approved from raw
+files (v9.0-C sections 13 and 32, AC27, U02).
+
+| Contract profile | Package type | Holds |
+|---|---|---|
+| PK01 complete brand environment | `brand_environment` | Every file, with context pages |
+| PK02 style guide | `style_guide` | Brand guidelines and the logo files the brand is pinned to |
+| PK03 design system | `design_system` | Tokens, component specifications, icons, with context pages |
+| PK04 native workspace | — | **Not offered.** No source tree is stored, so there is nothing to keep in its original structure |
+| PK05 / PK06 delivery and working copy | `everything`, approved or working | As before, byte format unchanged (`v2`) |
+| PK07 brand reuse | `brand_reuse` | The approved brand, its logo files, saved recipes, with context pages |
+
+| Requirement | Owner / path | Implementation | Evidence (`test_package_profiles.py` unless named) | Status |
+|---|---|---|---|---|
+| Only applicable material | `project_os/package_profiles.py` `select` | A type narrows; approval, rights and storage checks are unchanged. A type with nothing to hold is refused | `…holds_only_its_own_kind…`, `…never_loosens_approval`, `…nothing_to_hold…` | VERIFIED locally |
+| Context is not a second source | `project_os/context_files.py` | Made only from the packed bytes. `context-manifest.json` names each source file, version and hash. Empty pages are not written | `…names_packed_files_at_their_exact_bytes`, `…something_to_say…`, `…same_package` | VERIFIED locally |
+| Brand text is data | `_quoted`, `_AGENT_RULES` | Values are quoted on one line; `AGENTS.md` and `CLAUDE.md` hold fixed wording only | `…can_not_become_an_instruction` | VERIFIED locally |
+| Nothing poses as approved | `is_own_brand` | A brand counts only under an id the server gives; an uploaded look-alike is not summarised, and a recipe is never called proved | `…can_not_pose_as_the_approved_brand…`, `…without_vouching_for_it` | VERIFIED locally |
+| It can be brought back in | `package_import.py`, `amc-delivery-package/v3` | Context is hash-checked, shown and left out. `v1` and `v2` still read | `…context_stays_out`, `…changed_removed_or_added…`, `…hidden_as_context` | VERIFIED locally |
+| The operator can use it | `WorkspaceFiles.tsx`, `PackageImport.tsx` | Choose a type, read what it holds, download, check it again | `package-import.test.tsx`, `e2e/workspace-files.spec.ts` | VERIFIED locally |
+
+`[ASSUMPTION A25-1]` Context pages go only in the types that name them, so existing delivery packages do not change.
+Reversal: set `with_context` for that type. `[ASSUMPTION A25-2]` The contract's numbered export folders are called
+logical there, so the project's own folders are kept.
+
+Not claimed: a native source-tree package, signed packages, or a context resolver inside the app. No table, migration,
+route, approval path or dependency was added.
+
+## Slice 26 — one view of a whole mission
+
+**Gap found.** Every owner showed its own state, so nobody could see in one place what had been asked for, what was
+allowed, what was done and what was checked, or what to do next (v9.0-C U03, U11, J17, J20).
+
+| Requirement | Owner / path | Implementation | Evidence (`test_mission_view.py` unless named) | Status |
+|---|---|---|---|---|
+| Four facts side by side | `agency_os/mission_view.py`, `GET /agency-os/projects/{id}/mission` | One line per file, required task, action, post, council run, saved brief, stopped launch and other waiting decision, read from its owner on each request | `…moves_from_waiting_to_allowed_in_every_column`, `…scheduled_post…` | VERIFIED locally |
+| Nothing assumed | `_file_checked`, `_file_asked` | A fact no owner recorded is `NOT_RECORDED`. A check or approval counts only for its exact version | `…not_dressed_up`, `…older_version_does_not_count…` | VERIFIED locally |
+| Owners that disagree are shown | `_outdated_file` | A checked task resting on a replaced or outdated file is a problem to fix | `…resting_on_a_replaced_file…` | VERIFIED locally |
+| Never says what isn't so | `_State.decision`, `_action_status`, `_post_item` | A decision is read from the approval, because owners apply it in a later step. A dry run is never called posted, and a lapsed action asks nobody to approve it | `test_mission_view_truth.py` (8) | VERIFIED locally |
+| One next step | `_next_step` | Unknown outcome, then waiting decision, then fault, then open step, then the first unfinished stage | `…unknown_outcome_comes_before…`, `…what_to_do_first…` | VERIFIED locally |
+| Nothing hidden silently | `items_total`, `items_complete`, `history_complete` | Unfinished actions and posts are read apart from old ones. Any cut is stated | `…age_never_hides…`, `…every_waiting_decision…`, `…says_when_it_is_cut` | VERIFIED locally |
+| Read-only and scoped | `broker.authorize_scope`, `persistence/mission_view.py` | Every query is held to one tenant and project | `…looking_changes_nothing`, `…another_project_or_tenant` | VERIFIED locally |
+| The operator can use it | `MissionStatusView.tsx`, `/mission-control?mode=projects&project=` | "Open" leads to where the work is done, in the same project | `mission-status.test.tsx`, `e2e/mission-status.spec.ts` | VERIFIED locally |
+
+`[ASSUMPTION A26-1]` Only tasks marked as required in the current framework plan are listed; undecided tasks stay in the
+Operating Framework. Reversal: the filter in `_load_tasks`. `[ASSUMPTION A26-2]` "Asked for" on a file means a task uses
+that version or the intake runner checked it; other files say `NOT_RECORDED`.
+
+Not claimed: finished work is not linked back to its saved brief, and Mission Council runs have no separate check, so
+both say so. Nothing is started, decided or stored here. No table, migration, approval path or dependency was added.
+
+## Slice 27 — nobody is asked to approve what can no longer run
+
+**Gap found.** An action's permission has an end time, but its stored rows catch up only when somebody opens, runs or
+sweeps it. Until then the approvals inbox and the project counts still listed the request, the bell counted it twice, and
+approving it was recorded as a decision (v9.0-C U03, J17).
+
+| Requirement | Owner / path | Implementation | Evidence (`test_lapsed_approvals.py`) | Status |
+|---|---|---|---|---|
+| Lists agree | `persistence/approvals.py` `not_lapsed` | One condition used by the inbox, bell, metrics, mission view, project health, snapshot and recovery view | `…inbox_lists_only…`, `…every_count…agrees` | VERIFIED locally |
+| The bell counts nothing dead | `agency_os/service.py` `attention` | An action that already ran out is not "expiring soon" either | `…in_any_category` | VERIFIED locally |
+| A page left open is safe | `resolve_approval`, `/approvals/{id}/decide` | Refused with 409 in the same transaction that would record it. A decision made in time still replays | `…page_left_open`, `…still_replays…` | VERIFIED locally |
+| Looking changes nothing | `not_lapsed` | Read-only. Settle, dispatch and the sweep still own the move to `EXPIRED` | `…does_not_change…` | VERIFIED locally |
+
+Not claimed: nothing sweeps lapsed actions on a schedule. No table, migration or approval path was added.
+
+## Slice 28 — the inbox respects project access
+
+**Gap found.** `GET /approvals` returned every waiting request in the tenant, with its title, to people who can open
+only some of its projects. Deciding one was already refused (v9.0-C tenant and project isolation).
+
+| Requirement | Owner / path | Implementation | Evidence (`test_project_visibility.py`) | Status |
+|---|---|---|---|---|
+| Only requests from projects the reader can open | `api/routes/approvals.py` | The same `can_access_project` check the bell uses | `…inbox_shows_only…` | VERIFIED locally |
+| No other list has the gap | every published GET without a path parameter | A sweep as a one-project reviewer finds nothing from the other project, and does find it for somebody with access | `…no_list_in_the_api…` | VERIFIED locally |
+
+Not claimed: the sweep does not cover addresses with an id in the path, which have their own route-security tests.

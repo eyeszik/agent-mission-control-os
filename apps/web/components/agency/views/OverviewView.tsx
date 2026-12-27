@@ -1,9 +1,10 @@
 "use client";
 
 import { getAttention, getFreezes, getLifecycle, getLive, getUncertainty, listActions } from '../../../lib/api/agencyOs';
-import { RISK_LABELS, labelOf, riskTone } from '../../../lib/agency/status';
+import { RISK_LABELS, riskTone } from '../../../lib/agency/status';
 import { useAgencyStore } from '../../../lib/stores/agencyStore';
 import { Badge, Button, Card, Empty, ErrorNote, Skeleton, useLoad } from '../ui';
+import { StageStrip } from './StageStrip';
 
 const CATEGORY_LABEL: Record<string, string> = {
   RECOVERY: 'Check an unknown outcome',
@@ -79,21 +80,12 @@ export function OverviewView() {
         </Card>
       </div>
 
-      <Card id="lifecycle" title="Project lifecycle" description="Each stage is complete only when its evidence exists.">
+      <Card id="lifecycle" title="Project lifecycle" description="Each stage is complete only when its evidence exists."
+        actions={projectId ? <Button onClick={() => setSection('mission')}>See the whole mission</Button> : undefined}>
         {!projectId && <Empty title="No project selected">Create or pick a project to see its lifecycle.</Empty>}
         {lifecycle.error && <ErrorNote error={lifecycle.error} />}
         {projectId && !lifecycle.data && !lifecycle.error && <Skeleton />}
-        {lifecycle.data && (
-          <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {lifecycle.data.stages.map((s) => (
-              <li key={s.stage} className="flex min-w-0 flex-col items-start gap-1 rounded-md border border-line p-3">
-                <span className="text-xs text-fg">{s.depends_on.length ? `after ${s.depends_on.map((d) => d.toLowerCase()).join(', ')}` : 'start'}</span>
-                <span className="text-sm font-medium text-fg-strong">{labelOf(s.stage)}</span>
-                <Badge status={s.status} wrap />
-              </li>
-            ))}
-          </ol>
-        )}
+        {lifecycle.data && <StageStrip stages={lifecycle.data.stages} />}
       </Card>
 
       <Card id="recent" title="Recent actions">

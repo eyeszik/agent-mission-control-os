@@ -28,6 +28,7 @@ import {
   WorkspaceViewSchema,
   type ActivityType,
   type ImprovementCandidate,
+  type PackageProfile,
   type PublishedPost,
   type ContentState,
 } from '@amc/shared';
@@ -67,8 +68,8 @@ export const getWorkspace = (projectId: string) => apiFetch(`${project(projectId
 export const materializeWorkspace = (projectId: string) =>
   apiFetch(`${project(projectId)}/workspace/materialize`, { method: 'POST' }, MaterializeReportSchema);
 
-export const downloadPackage = (projectId: string, scope: 'approved' | 'working') =>
-  apiFetchBlob(`${project(projectId)}/workspace/package`, { scope });
+export const downloadPackage = (projectId: string, scope: 'approved' | 'working', profile: PackageProfile = 'everything') =>
+  apiFetchBlob(`${project(projectId)}/workspace/package`, { scope, profile });
 
 const zipBody = (file: Blob) => ({ method: 'POST', body: file, headers: { 'Content-Type': 'application/zip' } });
 

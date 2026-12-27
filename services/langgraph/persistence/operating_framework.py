@@ -155,13 +155,13 @@ def update_task(plan_id: str, task_id: str, *, expected_version: int, actor: str
     return task
 
 
-def framework_events(project_id: str, plan_id: str, *, limit: int = 200) -> list[dict]:
-    """Audit trail of this plan, read from the existing project event stream."""
+def framework_events(project_id: str, plan_id: str, *, task_id: str | None = None, limit: int = 200) -> list[dict]:
+    """Audit trail of this plan, or of one of its tasks, read from the existing project event stream."""
     with transaction() as db:
         rows = db.execute(
             f"""SELECT * FROM {table('project_events')} WHERE project_id = ? AND (subject_ref LIKE ? OR subject_ref = ?)
                 ORDER BY sequence DESC LIMIT ?""",
-            (project_id, f"agency-task:{plan_id}:%", f"agency-plan:{plan_id}", max(1, min(limit, 1000))),
+            (project_id, f"agency-task:{plan_id}:{task_id + ':' if task_id else ''}%", "" if task_id else f"agency-plan:{plan_id}", max(1, min(limit, 1000))),
         ).fetchall()
     out = []
     for row in rows:

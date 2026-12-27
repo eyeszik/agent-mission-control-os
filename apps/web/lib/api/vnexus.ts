@@ -4,6 +4,7 @@ import {
   BranchComparisonSchema,
   BranchSchema,
   BrandSchema,
+  BrandStartSchema,
   CompareResponseSchema,
   GenomeVersionSchema,
   GraphNodeSchema,
@@ -84,6 +85,9 @@ export interface ProductionTarget extends ScopeTarget { project_id: string }
 export const listBrands = () => apiFetch('/vnexus/brands', { method: 'GET' }, field('brands', list(BrandSchema)));
 export const createBrand = (input: { brand_id: string; display_name: string; owner_project_id: string }) =>
   apiFetch('/vnexus/brands', post(input, true), field('brand', BrandSchema));
+/** A draft here, pinned to the version in the brought-in file. Repeating it returns the same draft. */
+export const startBrandFromPackage = (projectId: string, artifactId: string) =>
+  apiFetch('/vnexus/brands/from-package', post({ project_id: projectId, artifact_id: artifactId }, true), whole(BrandStartSchema));
 export const listVersions = (brandId: string) =>
   apiFetch(`/vnexus/brands/${enc(brandId)}/versions`, { method: 'GET' }, field('versions', list(GenomeVersionSchema)));
 export const createVersion = (brandId: string, input: ScopeTarget & { document: GenomeDocument; experimental?: boolean }) =>

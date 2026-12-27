@@ -17,7 +17,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Header, Query
 
-from services.langgraph.agency.operating_framework import assurance, execution, metrics, service
+from services.langgraph.agency.operating_framework import assurance, execution, metrics, recipes, service
 from services.langgraph.agency.operating_framework.contracts import (
     ApplicabilityRequest,
     DecisionRecordRequest,
@@ -26,6 +26,7 @@ from services.langgraph.agency.operating_framework.contracts import (
     InstantiatePlan,
     MeasurementRequest,
     RefsRequest,
+    SaveRecipeRequest,
     TransitionRequest,
     VersionedRequest,
 )
@@ -160,6 +161,19 @@ def execute(plan_id: str, task_id: str, body: ExecuteRequest,
     """Run the module's qualified local method over stored inputs; attach the stored report. Never verifies."""
     return _idempotent(principal, f"agency-framework.execute:{plan_id}:{task_id}", idempotency_key,
                        body.model_dump(mode="json"), lambda: execution.execute(principal, plan_id, task_id, body))
+
+
+@router.post("/plans/{plan_id}/tasks/{task_id}/recipe", status_code=201)
+def save_recipe(plan_id: str, task_id: str, body: SaveRecipeRequest,
+                idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=200),
+                principal: Principal = Depends(get_principal)):
+    return _idempotent(principal, f"agency-framework.recipe:{plan_id}:{task_id}", idempotency_key,
+                       body.model_dump(mode="json"), lambda: recipes.save(principal, plan_id, task_id, body))
+
+
+@router.get("/recipes")
+def project_recipes(project_id: str = Query(min_length=1, max_length=120), principal: Principal = Depends(get_principal)):
+    return {"items": _call(lambda: recipes.list_recipes(principal, project_id))}
 
 
 @router.post("/plans/{plan_id}/tasks/{task_id}/verify")

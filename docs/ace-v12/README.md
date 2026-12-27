@@ -37,7 +37,7 @@ The brief's statuses mean exactly this here:
 | Area | Path |
 |---|---|
 | Action plane | `services/langgraph/agency/actions/` |
-| Agency OS services (clients, missions, deliverables, lifecycle) | `services/langgraph/agency/agency_os/` |
+| Agency OS services (clients, missions, deliverables, lifecycle, the read-only mission view) | `services/langgraph/agency/agency_os/` |
 | Persistence (migration 16) | `services/langgraph/persistence/actions.py`, `supabase/migrations/20261012_amc_actions_v1.sql` |
 | API | `services/langgraph/api/routes/actions.py` (`/actions`), `services/langgraph/api/routes/agency_os.py` (`/agency-os`) |
 | Contracts (Zod twins) | `packages/shared/src/schemas/agencyOs.ts`, fixture `packages/shared/tests/fixtures/ace12.json` |

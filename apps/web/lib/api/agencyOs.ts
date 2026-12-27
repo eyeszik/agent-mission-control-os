@@ -15,6 +15,7 @@ import {
   DeliveryManifestSchema,
   EvidenceSchema,
   LifecycleSchema,
+  MissionViewSchema,
   LiveEnablementSchema,
   MissionPreviewSchema,
   MissionSummarySchema,
@@ -33,6 +34,7 @@ import {
   type Deliverable,
   type DeliveryManifest,
   type Lifecycle,
+  type MissionView,
   type MissionPreview,
   type MissionSummary,
   type RecoveryItem,
@@ -132,6 +134,8 @@ export const requestRevision = (projectId: string, artifactId: string, note: str
   apiFetch(`/agency-os/projects/${enc(projectId)}/revisions`, post({ artifact_id: artifactId, note }), wrap('revision', R));
 export const getLifecycle = (projectId: string): Promise<Lifecycle> =>
   apiFetch(`/agency-os/projects/${enc(projectId)}/lifecycle`, { method: 'GET' }, LifecycleSchema);
+export const getMissionView = (projectId: string): Promise<MissionView> =>
+  apiFetch(`/agency-os/projects/${enc(projectId)}/mission`, { method: 'GET' }, MissionViewSchema);
 export const getDeliverables = (projectId: string): Promise<Deliverable[]> =>
   apiFetch(`/agency-os/projects/${enc(projectId)}/deliverables`, { method: 'GET' }, wrap('deliverables', list(DeliverableSchema)));
 export const exportManifest = (projectId: string, artifactIds: string[]): Promise<DeliveryManifest> =>

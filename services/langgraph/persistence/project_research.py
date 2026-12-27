@@ -285,6 +285,16 @@ def decision_heads(*, tenant_id: str, project_id: str, refs: Iterable[str],
     return heads
 
 
+def approved_statements(*, tenant_id: str, project_id: str, refs: Iterable[str], as_of: str) -> dict[str, str]:
+    """What each cited ``strategy.decision:`` said when ``as_of`` it was relied on. Other refs are absent."""
+    found = {}
+    for ref in dict.fromkeys(refs):
+        if ref.startswith(DECISION_SUBJECT_PREFIX):
+            for decision in _approved_as_of(tenant_id, project_id, ref[len(DECISION_SUBJECT_PREFIX):], as_of):
+                found[ref] = str(decision.body.get("statement") or "")
+    return found
+
+
 def _decision_status(tenant_id: str, project_id: str, key: str) -> str:
     """APPROVED only for an active APPROVED_PROJECT_DECISION whose evidence still
     resolves; a proposal is PROPOSED; an approved decision whose evidence no

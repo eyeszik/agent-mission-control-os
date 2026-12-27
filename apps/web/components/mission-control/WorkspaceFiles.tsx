@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from 'react';
-import type { MaterializeReport, WorkspaceArtifact } from '@amc/shared';
+import { PackageProfileSchema, type BrandStart, type MaterializeReport, type PackageProfile, type WorkspaceArtifact } from '@amc/shared';
 import { NOTE_TEXT, PackageImport, SKIPPED_TEXT } from './PackageImport';
 import { requestFoundryApproval } from '../../lib/api/foundry';
 import { downloadPackage, fetchArtifactFile, materializeWorkspace, recordArtifactRights } from '../../lib/api/projects';
+import { startBrandFromPackage } from '../../lib/api/vnexus';
+import { useVnexusStore } from '../../lib/stores/vnexusStore';
+import { PACKAGE_PROFILES, PROFILE_IDS, packageFileName } from '../../lib/workspace/package-profiles';
 
 const MEDIA_FILTERS = ['', 'image', 'video', 'audio', 'text', 'application'] as const;
 const PREVIEW_TEXT_LIMIT = 20_000;
@@ -45,12 +48,17 @@ export function describeDelivery(file: WorkspaceArtifact): string {
   return `Not deliverable: ${file.blocked_by.map((code) => BLOCKED_TEXT[code] ?? code).join('; ')}`;
 }
 
-export const describeImportNotes = (notes: string[]): string => `When it was brought in: ${notes.map((code) => NOTE_TEXT[code] ?? code).join('; ')}`;
+export const describeImportNotes = (notes: string[]): string => `Package check: ${notes.map((code) => NOTE_TEXT[code] ?? code).join('; ')}`;
 
 const isStored = (file: WorkspaceArtifact): boolean => !file.blocked_by.includes('NOT_IN_PROJECT_STORAGE');
 
-export const canAskForApproval = (file: WorkspaceArtifact): boolean =>
-  file.approval === 'none' && isStored(file) && !['invalidated', 'review_required', 'archived'].includes(file.status);
+const isUsable = (file: WorkspaceArtifact): boolean => isStored(file) && !['invalidated', 'review_required', 'archived'].includes(file.status);
+
+/** A brand another project approved. It is reviewed as a brand, not released as a file. */
+const isBrandFile = (file: WorkspaceArtifact): boolean => file.subtype === 'imported.vnexus_genome';
+export const canStartBrand = (file: WorkspaceArtifact): boolean => isBrandFile(file) && isUsable(file);
+
+export const canAskForApproval = (file: WorkspaceArtifact): boolean => file.approval === 'none' && isUsable(file) && !isBrandFile(file);
 
 export function describeReport(report: MaterializeReport): string {
   return [
@@ -59,6 +67,16 @@ export function describeReport(report: MaterializeReport): string {
     ...report.skipped.map((s) => `${s.artifact_key} was left out: ${SKIPPED_TEXT[s.reason] ?? s.reason}.`),
   ].join(' ');
 }
+
+const START_NEXT: Partial<Record<BrandStart['version']['status'], string>> = {
+  DRAFT: 'It is a draft: check it in VNEXUS Studio and submit it there for approval.',
+  IN_REVIEW: 'It is waiting for a decision under Approvals.',
+  APPROVED: 'It is approved here and in use.',
+  SUPERSEDED: 'A later version has replaced it here.',
+};
+
+export const describeStart = ({ brand, created, source_project_id, source_version, version }: BrandStart): string =>
+  `${created ? 'Started' : 'Already started'} ${brand.display_name} from version ${source_version} of project ${source_project_id}. ${START_NEXT[version.status] ?? `Its status here is ${version.status}.`}`;
 
 const needsRights = (file: WorkspaceArtifact): boolean => file.blocked_by.some((code) => code.startsWith('RIGHTS_'));
 const baseName = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
@@ -91,22 +109,26 @@ interface RowActions {
   onDownload: (file: WorkspaceArtifact) => void;
   onApproval: (file: WorkspaceArtifact) => void;
   onRights: (file: WorkspaceArtifact, license: string) => void;
+  onStartBrand: (file: WorkspaceArtifact) => void;
 }
 
-function FileRow({ file, onPreview, onDownload, onApproval, onRights }: { file: WorkspaceArtifact } & RowActions) {
+function FileRow({ file, onPreview, onDownload, onApproval, onRights, onStartBrand }: { file: WorkspaceArtifact } & RowActions) {
   return (
     <li className="flex flex-col gap-1 text-xs py-2 border-b border-zinc-800/40 last:border-0">
       <div className="flex items-baseline justify-between gap-2">
         <span className="break-all text-zinc-200 font-mono" title={file.artifact_id}>{file.path}</span>
         <span className="shrink-0 text-zinc-500 font-mono">v{file.version}</span>
       </div>
-      <p className={file.deliverable ? 'text-emerald-300' : 'text-zinc-400'}>{describeDelivery(file)}</p>
+      {isBrandFile(file)
+        ? <p className="text-zinc-400">A brand from another project. Its approval there does not count here: start a brand from it, then have that approved.</p>
+        : <p className={file.deliverable ? 'text-emerald-300' : 'text-zinc-400'}>{describeDelivery(file)}</p>}
       {file.import_notes.length > 0 && <p className="text-amber-300">{describeImportNotes(file.import_notes)}</p>}
       {file.disk_state !== 'CURRENT' && <p className="text-zinc-500">Workspace: {describeDisk(file.disk_state)}</p>}
       <div className="flex flex-wrap gap-1.5">
         {isStored(file) && previewKind(file.mime_type) && <button type="button" className={BUTTON} aria-label={`Preview ${file.path}`} onClick={() => onPreview(file)}>Preview</button>}
         {isStored(file) && <button type="button" className={BUTTON} aria-label={`Download ${file.path}`} onClick={() => onDownload(file)}>Download</button>}
         {canAskForApproval(file) && <button type="button" className={BUTTON} aria-label={`Ask for approval of ${file.path}`} onClick={() => onApproval(file)}>Ask for approval</button>}
+        {canStartBrand(file) && <button type="button" className={BUTTON} aria-label={`Start a brand from ${file.path}`} onClick={() => onStartBrand(file)}>Start a brand from this file</button>}
       </div>
       {isStored(file) && needsRights(file) && <RightsForm file={file} onRights={onRights} />}
     </li>
@@ -145,11 +167,14 @@ export function WorkspaceFiles({ projectId, files, onChanged }: { projectId: str
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const openBrand = useVnexusStore((state) => state.setBrand);
   const shown = useMemo(() => files.filter((file) => !media || file.mime_type.startsWith(`${media}/`)), [files, media]);
   const ready = useMemo(() => files.filter((file) => file.deliverable).length, [files]);
 
   useEffect(() => { setPreview(null); setMessage(null); setError(null); }, [projectId]);
   useEffect(() => () => { if (preview?.url) URL.revokeObjectURL(preview.url); }, [preview]);
+
+  const [profile, setProfile] = useState<PackageProfile>('everything');
 
   const run = async (work: () => Promise<string | null>) => {
     setBusy(true);
@@ -165,7 +190,7 @@ export function WorkspaceFiles({ projectId, files, onChanged }: { projectId: str
   };
   const changing = (work: () => Promise<string>) => run(async () => { const done = await work(); await onChanged(); return done; });
   const save = (scope: 'approved' | 'working') => run(async () => {
-    saveBlob((await downloadPackage(projectId, scope)).blob, `project-${scope}.zip`);
+    saveBlob((await downloadPackage(projectId, scope, profile)).blob, packageFileName(scope, profile));
     return scope === 'approved' ? 'Package downloaded. Nothing was published or sent.' : 'Working copy downloaded. It is not a delivery.';
   });
   const actions: RowActions = {
@@ -177,6 +202,11 @@ export function WorkspaceFiles({ projectId, files, onChanged }: { projectId: str
       return `Approval requested for ${file.path}. Someone else has to decide it under Approvals.`;
     }),
     onRights: (file, license) => void changing(async () => { await recordArtifactRights(projectId, file.artifact_id, license); return `Rights recorded for ${file.path}.`; }),
+    onStartBrand: (file) => void run(async () => {
+      const started = await startBrandFromPackage(projectId, file.artifact_id);
+      openBrand(started.brand.brand_id);
+      return describeStart(started);
+    }),
   };
 
   return (
@@ -190,12 +220,20 @@ export function WorkspaceFiles({ projectId, files, onChanged }: { projectId: str
           </select>
         </label>
       </div>
-      <div className="flex flex-wrap gap-1.5 text-xs">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <label className="text-zinc-400 flex items-center gap-1">
+          Package type
+          <select value={profile} aria-describedby="package-type-holds" onChange={(event) => setProfile(PackageProfileSchema.parse(event.target.value))} className="min-h-6 bg-zinc-950 border border-zinc-800 rounded-sm px-1 text-zinc-200">
+            {PROFILE_IDS.map((id) => <option key={id} value={id}>{PACKAGE_PROFILES[id].label}</option>)}
+          </select>
+        </label>
         <button type="button" className={BUTTON} disabled={busy || files.length === 0} onClick={() => void changing(async () => describeReport(await materializeWorkspace(projectId)))}>Write files to workspace</button>
-        <button type="button" className={BUTTON} disabled={busy || ready === 0} onClick={() => void save('approved')}>Download approved package</button>
-        <button type="button" className={BUTTON} disabled={busy || files.length === 0} onClick={() => void save('working')}>Download working copy</button>
+        <button type="button" className={BUTTON} disabled={busy} onClick={() => void save('approved')}>Download approved package</button>
+        <button type="button" className={BUTTON} disabled={busy} onClick={() => void save('working')}>Download working copy</button>
       </div>
-      <PackageImport key={projectId} projectId={projectId} onImported={onChanged} />
+      <p id="package-type-holds" className="text-xs text-zinc-400">This type holds {PACKAGE_PROFILES[profile].holds}. The approved package leaves out anything not approved.</p>
+      {profile !== 'style_guide' && profile !== 'design_system' && <p className="text-xs text-zinc-500">This project’s approved brands go along. One whose research has changed goes only in the working copy.</p>}
+      <PackageImport key={projectId} projectId={projectId} onImported={async () => { setMessage(null); await onChanged(); }} />
       {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
       {message && <p role="status" className="text-xs text-zinc-300">{message}</p>}
       {preview && <PreviewPane preview={preview} onClose={() => setPreview(null)} />}

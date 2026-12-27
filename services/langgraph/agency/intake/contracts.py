@@ -98,6 +98,8 @@ class HandoffFamily(str, Enum):
     WEBSITE = "WEBSITE"
     CAMPAIGN = "CAMPAIGN"
     BRAND_STRATEGY = "BRAND_STRATEGY"
+    AUTOMATION = "AUTOMATION"
+    RESEARCH = "RESEARCH"
 
 
 class CompiledIntent(_Strict):

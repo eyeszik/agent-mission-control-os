@@ -18,7 +18,7 @@ Code:
 | Catalog, bindings, engine, refs, assurance, metrics | `services/langgraph/agency/operating_framework/` |
 | Vendored catalog and schema | `agency/operating_framework/data/catalog.seed-v1.json`, `catalog.schema.json` |
 | Persistence | `persistence/operating_framework.py` (SQLite migration 20; PostgreSQL `supabase/migrations/20261024_amc_agency_framework_v1.sql`) |
-| API | `api/routes/agency_framework.py` (`/agency-framework`, 24 paths) |
+| API | `api/routes/agency_framework.py` (`/agency-framework`, 27 paths) |
 | UI | `apps/web/components/framework/`, `/framework` (also the **Operating Framework** section of `/agency`) |
 | Zod twins | `packages/shared/src/schemas/agencyFramework.ts`, fixture `packages/shared/tests/fixtures/agency-framework.json` |
 
@@ -122,8 +122,18 @@ Every write is compare-and-set on `version`. A stale version is 409 `STALE_VERSI
   Any other task is refused: `NOT_LOCALLY_EXECUTABLE` when its module is not `LOCAL_AVAILABLE`, `NO_QUALIFIED_METHOD` otherwise. AGM-24-001 (jurisdiction) is not answered by an accessibility audit just because its module has one, and AGM-11-003 (search intent) is not answered by on-page checks: it needs demand data no installed provider supplies. Every method's report states what it did not verify (the `report_declares_limits` validator refuses one that does not).
 - **Authority.** The skill runs through `dispatch_skill` under the module's bound N3 role, so a role without the skill's capability is refused before the handler runs (`ROLE_LACKS_CAPABILITY`). A viewer cannot execute. Only an `ACTIVE` task runs, at its current `version`.
 - **Inputs.** One to twenty artifact refs of this project, each pinned to its current version and read back against its recorded SHA-256 (`INPUT_REJECTED` otherwise). Each is UTF-8 text, at most 512 KiB, and 2 MiB together. A page's path is its artifact key.
-- **Output.** A failed handler (`EXECUTION_FAILED`) or validator (`VALIDATION_FAILED`) stores nothing and changes no task. Otherwise the report is a `qa_report` written through `foundry.studio.store` with `depends_on` its inputs, read back, and attached to the task as an artifact ref. A synthetic input makes the report synthetic. The report name is stable per task, method and input set, so a re-run reuses an unchanged report and a re-run over a revised input revises the same report.
+- **Output.** A failed handler (`EXECUTION_FAILED`) or validator (`VALIDATION_FAILED`) stores nothing and changes no task. Otherwise the report is a `qa_report` written through `foundry.studio.store` with `depends_on` its inputs, read back, and attached to the task as an artifact ref. A synthetic input makes the report synthetic. The report name is stable per task, method and input set, so a re-run reuses an unchanged report and a re-run over a revised input revises the same report. When the findings are the same, the unchanged report becomes a new version, so it is current again and can be verified.
 - **Not verification.** The task stays `ACTIVE`. The author moves it to review, and a different approver's `/verify` re-checks the report like any other ref. A report whose own verdict is `passed: false` is still a real execution: the verdict is evidence for the verifier. Each execution appends an `agency_framework.executed` event with the method, role, scope, inputs, output ref, hash and validator verdicts.
+
+## Implementation recipes
+
+A recipe is a way of doing a task, kept with the run that proved it. Code: `agency/operating_framework/recipes.py`; screen: **Check and recipes** in the task inspector, which also runs the task's local check.
+
+- **Saving.** `POST …/tasks/{task_id}/recipe` accepts only a `VERIFIED` or `APPROVED` task whose attached report came from `execute` (`NOT_VERIFIED`, `NOT_EXECUTED`). The server writes the method, the kinds of input and the proof. A person writes the problem, when to use it, what it needs, what went wrong, and whether other projects may use it (`THIS_PROJECT` by default). It names no person, because it can leave the project.
+- **Storage.** A `knowledge_capsule` artifact (`implementation_recipe`) that `depends_on` the report. No table was added. A project package carries it like any other file.
+- **Checked on every read and use.** `GET /agency-framework/recipes?project_id=` lists each recipe with what counts against it: `UNREADABLE`, `FILE_CHANGED`, `OUT_OF_DATE`, `PROOF_CHANGED`, `METHOD_CHANGED`, `TOO_OLD` (365 days, the knowledge default), `NOT_SHARED`, `SENDER_WARNING`. Any of them stops its use. The method is fingerprinted with its source file, so an edit to that file retires recipes made with it until the check is run and verified again.
+- **Using.** `execute` takes an optional `recipe_ref`. The run is the ordinary one; its receipt adds the recipe, the project it came from and what differed. It verifies nothing.
+- **From another project.** A recipe in a package is that project's statement (`proven_here: false`). Packages are not signed. After a run here is verified, saving it gives this project a recipe of its own.
 
 ## Evidence references
 

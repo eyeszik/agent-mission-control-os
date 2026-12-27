@@ -22,6 +22,7 @@ from services.langgraph.agency.vnexus import (
     fabric_service,
     intelligence_service,
     media_fabric,
+    portable,
     production,
     service,
     twin,
@@ -40,7 +41,7 @@ from services.langgraph.agency.vnexus.video import VideoBrief
 from services.langgraph.agency.vnexus.genome import GenomeDocument, GenomeTransitionError, Scope
 from services.langgraph.agency.vnexus.graph import EdgeKind, GraphError, NodeKind
 from services.langgraph.agency.vnexus.multiverse import BranchTransitionError, ChangeSet
-from services.langgraph.api.routes._project_common import domain_errors
+from services.langgraph.api.routes._project_common import domain_errors, storage_adapter
 from services.langgraph.persistence.idempotency import complete_idempotency, fail_idempotency, hash_payload, reserve_idempotency
 from services.langgraph.persistence.vnexus import VnexusConflict, VnexusNotFound
 from services.langgraph.security.auth import Principal, get_principal
@@ -204,6 +205,13 @@ class BrandCreate(BaseModel):
     model_config = {"extra": "forbid"}
 
 
+class BrandFromPackage(BaseModel):
+    project_id: str = Field(min_length=1, max_length=120)
+    artifact_id: str = Field(min_length=1, max_length=400)
+
+    model_config = {"extra": "forbid"}
+
+
 class VersionCreate(BaseModel):
     scope: Scope
     scope_ref: str = Field(min_length=1, max_length=300)
@@ -233,6 +241,14 @@ def create_brand(req: BrandCreate, idempotency_key: str = Header(..., alias="Ide
                  principal: Principal = Depends(get_principal)) -> dict:
     return idempotent(principal, "brand.create", idempotency_key, req.model_dump(),
                       lambda: {"brand": service.create_brand(principal, **req.model_dump())})
+
+
+@router.post("/brands/from-package", status_code=201)
+@vnexus_errors
+def start_brand_from_package(req: BrandFromPackage, principal: Principal = Depends(get_principal)) -> dict:
+    """A draft brand in this project, pinned to the version in a brought-in file. Repeating it returns the same draft."""
+    found = portable.start_brand(principal, req.project_id, req.artifact_id, storage_adapter())
+    return {**found, "version": _public(found["version"])}
 
 
 @router.get("/brands")

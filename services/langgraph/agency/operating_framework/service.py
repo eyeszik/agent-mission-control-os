@@ -241,6 +241,8 @@ def task_detail(principal: Principal, plan_id: str, task_id: str) -> dict[str, A
     task = _task_for(plan, task_id)
     catalog = _catalog()
     definition = catalog.task(task_id)
+    from .execution import method_view
+
     checks = _checks(plan, task)
     downstream = sorted(m.module_id for m in catalog.modules if definition.module_id in m.depends_on_modules)
     upstream_state = {}
@@ -269,6 +271,7 @@ def task_detail(principal: Principal, plan_id: str, task_id: str) -> dict[str, A
         "upstream_modules": upstream_state,
         "downstream_modules": downstream,
         "approval": approval,
+        "local_method": method_view(task_id),
         "events": events,
     }
 

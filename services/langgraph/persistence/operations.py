@@ -69,6 +69,12 @@ def _recovery_rows(db, source: tuple, tenant_id: str, project_ids: frozenset[str
     if project_ids is not None:
         sql += f" AND project_id IN ({','.join('?' * len(project_ids))})"
         params += sorted(project_ids)
+    if tbl == "approvals":  # a request whose permission ran out isn't waiting for anyone
+        from services.langgraph.persistence.approvals import not_lapsed
+
+        open_only, moment = not_lapsed(now)
+        sql += f" AND {open_only}"
+        params += moment
     rows = [dict(row) for row in db.execute(sql + f" ORDER BY {time_col}, {id_col}", tuple(params)).fetchall()]
     if due_only:
         rows = [r for r in rows if (at := _as_datetime(r["at"])) is not None and at <= now]

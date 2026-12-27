@@ -39,3 +39,28 @@ describe('what the plan must not hide or overstate', () => {
     expect(html).toContain('foundry-note: it may contain a secret');
   });
 });
+
+describe('a warning that came later', () => {
+  const file = { ...good.files[0], action: 'ALREADY_HERE' as const, notes: ['SENDER_REJECTED'], new_warnings: ['SENDER_REJECTED'] };
+
+  it('can be added even when there is no file to add, and says what that does', () => {
+    const html = render({ ...good, files: [file] });
+    expect(html).toContain('already in this project; a reviewer rejected it in the sender’s project');
+    expect(html).toContain('Add new warnings to 1 file already here');
+    expect(html).toContain('Open approval requests for it are withdrawn');
+    expect(html).not.toContain('Everything in this package is already here');
+    expect(render({ ...good, files: [file, { ...good.files[0], target_artifact_id: 'b' }] })).toContain('Add 1 file, and new warnings to 1 file already here');
+  });
+
+  it('is not offered again once the file carries it', () => {
+    const html = render({ ...good, files: [{ ...file, new_warnings: [] }] });
+    expect(html).toContain('a reviewer rejected it in the sender’s project');
+    expect(html).not.toContain('<button type="button" class="px-2 py-1 rounded-md border border-zinc-700 text-zinc-200 hover:border-zinc-500 disabled:opacity-50">Add');
+  });
+
+  it('reports the withdrawn request and leaves earlier decisions to a person', () => {
+    const text = describeImport({ ...report, created: [], kept_local: 0, warned: ['a'], requests_withdrawn: 1 });
+    expect(text).toBe('No file was added. 1 file already here now carries a new warning. Decisions already made here stand, so look at it again. 1 approval request did not show it and was withdrawn: ask again.');
+    expect(describeImport({ ...report, warned: [], requests_withdrawn: 0 })).not.toContain('warning');
+  });
+});

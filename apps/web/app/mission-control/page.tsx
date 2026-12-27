@@ -34,7 +34,8 @@ export default function MissionControlPage() {
   const [mode, setMode] = useState<'operations' | 'projects' | 'design' | 'foundry' | 'vnexus' | 'innovation'>('operations');
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('mode') === 'innovation') setMode('innovation');
+    const asked = new URLSearchParams(window.location.search).get('mode');
+    if (asked === 'innovation' || asked === 'projects') setMode(asked);
   }, []);
 
   // Seed the active project before any panel reads it. Runs, activity and the launch
@@ -43,7 +44,9 @@ export default function MissionControlPage() {
   // preserves the single-project local/dev behaviour.
   const setActiveProject = useProjectStore((state) => state.setActiveProject);
   useEffect(() => {
-    setActiveProject(process.env.NEXT_PUBLIC_DEFAULT_PROJECT_ID || 'proj_1');
+    // A link from Agency OS names its project. The server still decides whether this person may open it.
+    const linked = new URLSearchParams(window.location.search).get('project');
+    setActiveProject(linked || process.env.NEXT_PUBLIC_DEFAULT_PROJECT_ID || 'proj_1');
   }, [setActiveProject]);
 
   useEffect(() => {

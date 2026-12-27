@@ -14,9 +14,9 @@ from __future__ import annotations
 
 import re
 from enum import Enum
-from typing import Any
+from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 SCHEMA_VERSION = "amc-agency-framework/v1"
 PIPELINE = "agency_framework"
@@ -157,11 +157,79 @@ class ExecuteRequest(_Strict):
 
     expected_version: int = Field(ge=0)
     input_refs: list[str] = Field(min_length=1, max_length=20)
+    recipe_ref: Optional[str] = None  # follow a saved recipe; it is checked again before the run
 
     @field_validator("input_refs")
     @classmethod
     def _inputs(cls, v: list[str]) -> list[str]:
         return _check(v, _ARTIFACT_REF, "artifact ref (artifact:<artifact_id>@v<version>)")
+
+    @field_validator("recipe_ref")
+    @classmethod
+    def _recipe(cls, v: Optional[str]) -> Optional[str]:
+        return v if v is None else _check([v], _ARTIFACT_REF, "recipe ref (artifact:<artifact_id>@v<version>)")[0]
+
+
+class RecipeNotes(_Strict):
+    """What a person adds to a recipe; the server cannot know it and never checks it."""
+
+    title: str = Field(min_length=3, max_length=120)
+    problem: str = Field(min_length=3, max_length=2000)
+    use_when: str = Field(default="", max_length=2000)
+    prerequisites: str = Field(default="", max_length=2000)
+    known_failures: str = Field(default="", max_length=2000)
+    reuse: Literal["THIS_PROJECT", "ANY_PROJECT"] = "THIS_PROJECT"
+
+
+class SaveRecipeRequest(_Strict):
+    expected_version: int = Field(ge=0)
+    notes: RecipeNotes
+
+
+class RecipeTask(_Strict):
+    task_id: str = Field(pattern=r"^AGM-\d{2}-\d{3}$")
+    module_id: str = Field(max_length=20)
+    title: str = Field(max_length=500)
+    acceptance: str = Field(max_length=2000)
+    catalog_version: str = Field(max_length=120)
+
+
+class RecipeMethod(_Strict):
+    skill: str = Field(max_length=120)
+    role: str = Field(max_length=120)
+    scope: str = Field(max_length=2000)
+    single_input: bool
+    validators: list[str] = Field(max_length=20)
+    fingerprint: str = Field(max_length=80)
+
+
+class RecipeInput(_Strict):
+    artifact_type: str = Field(max_length=80)
+    mime_type: Optional[str] = Field(default=None, max_length=200)
+
+
+class RecipeProof(_Strict):
+    """The verified run. It names no person: the recipe can leave the project."""
+
+    project_id: str = Field(max_length=200)
+    plan_id: str = Field(max_length=200)
+    proof_hash: str = Field(max_length=80)
+    report_ref: str = Field(max_length=300)
+    report_hash: str = Field(max_length=80)
+    verified_at: AwareDatetime
+
+
+class RecipeDocument(_Strict):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    schema_id: Literal["amc-implementation-recipe/v1"] = Field(default="amc-implementation-recipe/v1", alias="schema")
+    notes: RecipeNotes
+    task: RecipeTask
+    method: RecipeMethod
+    inputs: list[RecipeInput] = Field(min_length=1, max_length=20)
+    report_passed: bool
+    paid_services: Literal[False] = False
+    proof: RecipeProof
 
 
 class DecisionRecordRequest(_Strict):

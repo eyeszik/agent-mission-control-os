@@ -7,6 +7,7 @@ import {
   BranchComparisonSchema,
   BranchSchema,
   BrandSchema,
+  BrandStartSchema,
   CompareResponseSchema,
   GenomeDocumentSchema,
   GenomeVersionSchema,
@@ -30,6 +31,7 @@ const fixture = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'vnexus.json
 describe('VNEXUS Zod twins parse real backend responses', () => {
   const cases: [string, { parse: (v: unknown) => unknown }, unknown][] = [
     ['brand', BrandSchema, fixture.brand],
+    ['brand start', BrandStartSchema, fixture.brand_start],
     ['genome version', GenomeVersionSchema, fixture.version],
     ['readiness', ReadinessSchema, fixture.readiness],
     ['resolve', ResolveResponseSchema, fixture.resolve],

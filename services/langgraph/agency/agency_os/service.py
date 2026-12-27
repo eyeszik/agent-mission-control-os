@@ -219,7 +219,7 @@ def attention(principal: Principal, *, now: Optional[datetime] = None) -> list[d
     moment = _now(now)
     items: list[dict] = []
     order = {"RECOVERY": 0, "APPROVAL": 1, "EXPIRING": 2, "BLOCKED": 3}
-    for a in list_pending_approvals(principal.tenant_id):
+    for a in list_pending_approvals(principal.tenant_id, moment):
         if not principal.can_access_project(a["project_id"]):
             continue
         action = adb.get_request(a["subject_ref"]) if str(a.get("subject_type", "")).startswith("ACTION_") else None
@@ -233,6 +233,8 @@ def attention(principal: Principal, *, now: Optional[datetime] = None) -> list[d
                           "title": r["next_step"], "risk": None, "expires_at": None, "subject_ref": r["action_id"],
                           "created_at": r["updated_at"]})
     for e in views.expiring(principal, within_hours=24, now=moment):
+        if e["expired"]:
+            continue  # it already ran out: nobody can act on it
         items.append({"category": "EXPIRING", "kind": e["state"], "ref": e["action_id"], "project_id": e["project_id"],
                       "title": f"{e['capability_id']} expires", "risk": None, "expires_at": e["expires_at"],
                       "subject_ref": e["action_id"], "created_at": None})
@@ -261,7 +263,7 @@ def analytics(principal: Principal, *, project_id: Optional[str] = None) -> dict
     completed = by_state.get("COMPLETED", 0)
     metrics = [
         {"metric": "actions_by_state", "value": by_state, "source": "action_requests", "definition": "count of actions per state"},
-        {"metric": "approvals_pending", "value": len(pending), "source": "approvals", "definition": "approvals with status pending"},
+        {"metric": "approvals_pending", "value": len(pending), "source": "approvals", "definition": "requests that can still be decided"},
         {"metric": "actions_completed_and_checked", "value": completed, "source": "action_requests",
          "definition": "actions whose provider state was read back and matched (all SANDBOX here)"},
         {"metric": "audience_reach", "value": None, "status": "NOT_MEASURED", "source": None,

@@ -9,7 +9,10 @@ import {
   AfMetricsSchema,
   AfPlanListSchema,
   AfPlanViewSchema,
+  AfRecipeListSchema,
+  AfRecipeSchema,
   AfTaskDetailSchema,
+  AfTaskExecutionSchema,
   AfTaskListSchema,
   type AfApplicability,
   type AfApplicabilityResult,
@@ -22,7 +25,10 @@ import {
   type AfMetrics,
   type AfPlanRecord,
   type AfPlanView,
+  type AfRecipe,
+  type AfRecipeNotes,
   type AfTaskDetail,
+  type AfTaskExecution,
   type AfTaskRow,
   type AfTaskState,
 } from '@amc/shared';
@@ -73,6 +79,18 @@ export const requestTaskApproval = (planId: string, taskId: string, expectedVers
   taskWrite(planId, taskId, 'request-approval', { expected_version: expectedVersion });
 export const settleTask = (planId: string, taskId: string, expectedVersion: number) =>
   taskWrite(planId, taskId, 'settle', { expected_version: expectedVersion });
+
+// The task's own local check over stored files; it attaches a report and verifies nothing.
+export const executeTask = (planId: string, taskId: string, expectedVersion: number, inputRefs: string[], recipeRef: string | null): Promise<AfTaskExecution> =>
+  apiFetch(`${base}/plans/${enc(planId)}/tasks/${enc(taskId)}/execute`, {
+    method: 'POST', body: JSON.stringify({ expected_version: expectedVersion, input_refs: inputRefs, recipe_ref: recipeRef }), idempotencyKey: idem(),
+  }, AfTaskExecutionSchema);
+export const saveRecipe = (planId: string, taskId: string, expectedVersion: number, notes: AfRecipeNotes): Promise<AfRecipe> =>
+  apiFetch(`${base}/plans/${enc(planId)}/tasks/${enc(taskId)}/recipe`, {
+    method: 'POST', body: JSON.stringify({ expected_version: expectedVersion, notes }), idempotencyKey: idem(),
+  }, AfRecipeSchema);
+export const listRecipes = (projectId: string): Promise<AfRecipe[]> =>
+  apiFetch(`${base}/recipes?project_id=${enc(projectId)}`, { method: 'GET' }, AfRecipeListSchema).then((r) => r.items);
 
 export const revalidatePlan = (planId: string) =>
   apiFetch<{ invalidated: { task_id: string; reason: string }[]; staled_review_approvals: string[] }>(
