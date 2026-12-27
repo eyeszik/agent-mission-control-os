@@ -61,7 +61,7 @@ s(tenant_id='<tenant>', scope_kind='PROJECT', scope_ref='<project_id>', currency
    actions, missions and pending approvals.
 2. An owner or admin starts offboarding (`POST …/offboarding`). New work for the client's projects is blocked from now on.
 3. Close or cancel the open work, then an owner or admin archives (`POST …/archive`). Archiving refuses while
-   open work remains or before offboarding has started. Records are kept for audit; nothing is deleted.
+   open work remains in any of the client's projects, including ones you can't open, or before offboarding has started. Records are kept for audit; nothing is deleted.
 
 ## R6. Requests to "turn on" a provider or LIVE
 

@@ -84,21 +84,33 @@ def link_project(principal: Principal, client_id: str, project_id: str) -> dict:
     return adb.link_project(tenant_id=principal.tenant_id, client_id=client_id, project_id=project_id, actor=principal.user_id)
 
 
-def offboarding_report(principal: Principal, client_id: str) -> dict:
-    """What stands between this client and archival, and what retention means here."""
+def _open_work(tenant_id: str, project_ids: list[str]) -> tuple[list[dict], list[dict]]:
+    """Unfinished actions and waiting decisions in these projects."""
     from services.langgraph.persistence.approvals import list_pending_approvals
+
+    return (adb.list_requests(tenant_id, project_ids=project_ids, states=OPEN_ACTION_STATES),
+            [a for a in list_pending_approvals(tenant_id) if a["project_id"] in set(project_ids)])
+
+
+def offboarding_report(principal: Principal, client_id: str) -> dict:
+    """What stands between this client and archival, and what retention means here.
+
+    Archiving affects every project of the client, so work the reader can't see blocks it too. The report says only that
+    such work exists: it never names or counts it."""
     from services.langgraph.persistence.projects import list_project_artifacts
 
     client = get_client(principal, client_id)
     project_ids = [p["project_id"] for p in client_projects(principal, client_id)]
-    open_actions = [a for a in adb.list_requests(principal.tenant_id, project_ids=project_ids, states=OPEN_ACTION_STATES)]
-    pending = [a for a in list_pending_approvals(principal.tenant_id) if a["project_id"] in set(project_ids)]
+    open_actions, pending = _open_work(principal.tenant_id, project_ids)
+    hidden = [pid for pid in adb.projects_for_client(client_id) if pid not in project_ids]
     artifacts = sum(len(list_project_artifacts(pid, limit=1000)) for pid in project_ids)
     blockers = []
     if open_actions:
         blockers.append(f"{len(open_actions)} open action(s) must finish or be cancelled")
     if pending:
         blockers.append(f"{len(pending)} pending approval(s) must be decided")
+    if any(_open_work(principal.tenant_id, hidden)):
+        blockers.append("There is open work in projects you can't open. Ask someone with access to finish it")
     return {
         "client": client, "projects": project_ids, "open_actions": [a["action_id"] for a in open_actions],
         "pending_approvals": [a["approval_id"] for a in pending], "artifacts_retained": artifacts,
