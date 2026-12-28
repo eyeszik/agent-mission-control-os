@@ -58,14 +58,20 @@ s(tenant_id='<tenant>', scope_kind='PROJECT', scope_ref='<project_id>', currency
 ## R5. Client offboarding
 
 1. Clients → open the client → offboarding report (`GET /agency-os/clients/{id}/offboarding`). It lists open
-   actions, pending approvals and campaigns that are still running.
+   actions, pending approvals and unfinished campaigns, website builds, renders, Mission Council runs and media jobs.
 2. An owner or admin starts offboarding (`POST …/offboarding`). From now on these are refused for the client's
    projects: new campaigns, missions, briefs, actions, website compiles, renders, media jobs, Mission Council runs,
    Innovation Lab runs and experiments, page extractions and Foundry missions, and retries of failed Mission Council
    runs and media jobs. Work accepted earlier may finish.
 3. Close or cancel the open work, then an owner or admin archives (`POST …/archive`). Archiving refuses while
    open work remains in any of the client's projects, including ones you can't open, or before offboarding has started.
-   A campaign that crashed or was cancelled stops counting 15 minutes after its last update. Records are kept for audit; nothing is deleted.
+   How each kind of work clears:
+   - Renders, Mission Council runs and waiting media jobs: let them finish, or cancel them. A council run whose worker
+     died is recovered first (`POST /missions/{id}/recover`).
+   - Website builds: run the site's build (Website production → Build). A build can't be cancelled. Builds of older
+     revisions don't count, and one whose worker died stops counting when its lease ends (up to 15 minutes).
+   - Campaigns and media jobs that crashed while running stop counting 15 minutes after their last update.
+   Records are kept for audit; nothing is deleted.
 
 ## R6. Requests to "turn on" a provider or LIVE
 

@@ -95,6 +95,11 @@ ACTIVE_RUN_WINDOW_SECONDS = 15 * 60
 _ACTIVE_STATUSES = ("running", "delivering")
 
 
+def active_since() -> str:
+    """Work with no live job or lease that was last touched before this has crashed."""
+    return (datetime.now(timezone.utc) - timedelta(seconds=ACTIVE_RUN_WINDOW_SECONDS)).isoformat()
+
+
 def _limit(name: str, default: int) -> int:
     raw = (os.environ.get(name) or "").strip()
     if not raw:
@@ -123,10 +128,9 @@ def _enforce_run_limits(db, tenant_id: str) -> None:
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"amc-run-limits|{tenant_id}",))
     now = datetime.now(timezone.utc)
     if limits["active"]:
-        active_since = (now - timedelta(seconds=ACTIVE_RUN_WINDOW_SECONDS)).isoformat()
         row = db.execute(
             f"SELECT COUNT(*) AS n FROM {table('runs')} WHERE tenant_id = ? AND status IN (?, ?) AND updated_at >= ?",
-            (tenant_id, *_ACTIVE_STATUSES, active_since),
+            (tenant_id, *_ACTIVE_STATUSES, active_since()),
         ).fetchone()
         if int(row["n"]) >= limits["active"]:
             raise RunLimitExceeded("Too many runs are already in progress for this tenant", 30)
@@ -147,7 +151,6 @@ def unfinished_campaign_runs(tenant_id: str, project_ids: list[str]) -> list[str
     leaves a run ``running`` and a cancelled job leaves its run ``queued``, and nothing ever moves either again."""
     if not project_ids:
         return []
-    since = (datetime.now(timezone.utc) - timedelta(seconds=ACTIVE_RUN_WINDOW_SECONDS)).isoformat()
     marks = ", ".join("?" for _ in project_ids)
     with transaction() as db:
         rows = db.execute(
@@ -157,7 +160,7 @@ def unfinished_campaign_runs(tenant_id: str, project_ids: list[str]) -> list[str
                        OR EXISTS (SELECT 1 FROM {table('amc_jobs')} j
                                   WHERE j.run_id = r.run_id AND j.status IN ('queued', 'running')))
                 ORDER BY r.created_at, r.run_id""",
-            (tenant_id, CAMPAIGN_PIPELINE, *project_ids, since),
+            (tenant_id, CAMPAIGN_PIPELINE, *project_ids, active_since()),
         ).fetchall()
     return [str(row["run_id"]) for row in rows]
 

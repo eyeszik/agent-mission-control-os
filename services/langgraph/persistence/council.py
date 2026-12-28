@@ -204,6 +204,20 @@ def missions_for_idea(idea_id: str) -> list[dict]:
     return [normalize_record(r) for r in rows]
 
 
+def unfinished_missions(tenant_id: str, project_ids: list[str]) -> list[str]:
+    """Missions that have not ended, oldest first. Age doesn't matter: a crashed one can still be recovered or cancelled."""
+    if not project_ids:
+        return []
+    marks = ", ".join("?" for _ in project_ids)
+    with transaction() as db:
+        rows = db.execute(
+            f"""SELECT m.mission_id FROM {table('council_missions')} m JOIN {table('runs')} r ON r.run_id = m.mission_id
+                WHERE m.tenant_id = ? AND m.project_id IN ({marks})
+                  AND r.status IN ('queued', 'running', 'resuming', 'needs_approval')
+                ORDER BY m.created_at, m.mission_id""", (tenant_id, *project_ids)).fetchall()
+    return [str(row["mission_id"]) for row in rows]
+
+
 def stale_running_missions() -> list[dict]:
     """Missions whose worker stopped: running or resuming with an expired lease (restart recovery)."""
     now = _now()
@@ -369,5 +383,5 @@ __all__ = [
     "create_blueprint", "create_idea", "get_blueprint", "get_idea", "get_mission_row", "insert_mission",
     "latest_checkpoint_state", "lease_expired", "list_blueprints", "list_checkpoints", "list_ideas", "list_missions",
     "list_tool_audits", "missions_for_idea", "promote_blueprint", "record_tool_audit", "record_verification",
-    "release_lease", "set_idea_status", "stale_running_missions", "update_mission", "verify_checkpoint_chain",
+    "release_lease", "set_idea_status", "stale_running_missions", "unfinished_missions", "update_mission", "verify_checkpoint_chain",
 ]

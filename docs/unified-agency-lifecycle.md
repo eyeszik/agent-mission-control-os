@@ -586,4 +586,20 @@ also be restarted.
 | Accepted work and repeats still answer | same | A stored job is returned before the check | `…repeat_still_answers…`, `…may_finish` | VERIFIED locally |
 
 Not claimed: direct edits (project files, brand genomes, brand books, art direction, brand experiences, AVIC assets,
-content and calendars) do not check the client's status, and only unfinished campaigns, actions and pending approvals block the archive.
+content and calendars) do not check the client's status. What blocks the archive is covered in slice 32.
+
+## Slice 32 — nobody is archived with work still running
+
+**Gap found.** Only actions, approvals and campaigns blocked the archive. A client could be archived while a website build,
+render, Mission Council run or media job was still waiting or running, and that work could then carry on.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_client_work_gate.py`) | Status |
+|---|---|---|---|---|
+| All four kinds block the archive | `agency_os/service.py` `_open_work`, `_BLOCKERS` | Each kind is listed in the report with what to do about it. Hidden work blocks without being named | `…stops_the_archive`, `…hidden_work…` | VERIFIED locally |
+| Renders | `durable_runs.unfinished_jobs` | Waiting or taken by a worker | `…cancelling_the_work…`, `…ended_or_cannot_go_on…` | VERIFIED locally |
+| Website builds | `ucpo/service.py` `unfinished_builds` | Only the build that the site's current revision can run, and only while its lease is live once started | `…current_build…`, `…running_the_build…`, `…after_a_crash` | VERIFIED locally |
+| Council runs | `council.unfinished_missions` | Queued, running, resuming or paused at the gate, however old, because each can be cancelled or recovered | `…every_open_council_state…` | VERIFIED locally |
+| Media jobs | `vnexus.unfinished_media_jobs` | Waiting, or running and updated in the last 15 minutes. A crashed one can be neither cancelled nor retried | `…clearly_crashed`, `…ended_media_job…` | VERIFIED locally |
+
+Not claimed: Innovation Lab runs and engineering handoffs, which use the same queue, do not block the archive. Nor does a
+build, render or media job that failed or is blocked.
