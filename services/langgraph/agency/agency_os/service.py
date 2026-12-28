@@ -84,14 +84,37 @@ def link_project(principal: Principal, client_id: str, project_id: str) -> dict:
     return adb.link_project(tenant_id=principal.tenant_id, client_id=client_id, project_id=project_id, actor=principal.user_id)
 
 
-def _open_work(tenant_id: str, project_ids: list[str]) -> tuple[list[dict], list[dict], list[str]]:
-    """Unfinished actions, waiting decisions and unfinished campaigns in these projects."""
-    from services.langgraph.persistence.approvals import list_pending_approvals
-    from services.langgraph.persistence.runs import unfinished_campaign_runs
+# What a person must do about each kind of open work, by its name in the report.
+_BLOCKERS = {
+    "open_actions": "{n} open action(s) must finish or be cancelled",
+    "pending_approvals": "{n} pending approval(s) must be decided",
+    "unfinished_campaigns": "{n} campaign(s) still running must finish",
+    "unfinished_builds": "{n} website build(s) must be run to the end",
+    "unfinished_renders": "{n} render(s) must finish or be cancelled",
+    "unfinished_council_runs": "{n} Mission Council run(s) must finish or be cancelled",
+    "unfinished_media_jobs": "{n} media job(s) must finish or be cancelled",
+}
 
-    return (adb.list_requests(tenant_id, project_ids=project_ids, states=OPEN_ACTION_STATES),
-            [a for a in list_pending_approvals(tenant_id) if a["project_id"] in set(project_ids)],
-            unfinished_campaign_runs(tenant_id, project_ids))
+
+def _open_work(tenant_id: str, project_ids: list[str]) -> dict[str, list[str]]:
+    """The ids of everything unfinished or undecided in these projects, one entry for each kind in ``_BLOCKERS``."""
+    from services.langgraph.agency.rendering.service import KIND as RENDER
+    from services.langgraph.agency.ucpo.service import unfinished_builds
+    from services.langgraph.persistence.approvals import list_pending_approvals
+    from services.langgraph.persistence.council import unfinished_missions
+    from services.langgraph.persistence.durable_runs import unfinished_jobs
+    from services.langgraph.persistence.runs import active_since, unfinished_campaign_runs
+    from services.langgraph.persistence.vnexus import unfinished_media_jobs
+
+    return {
+        "open_actions": [a["action_id"] for a in adb.list_requests(tenant_id, project_ids=project_ids, states=OPEN_ACTION_STATES)],
+        "pending_approvals": [a["approval_id"] for a in list_pending_approvals(tenant_id) if a["project_id"] in set(project_ids)],
+        "unfinished_campaigns": unfinished_campaign_runs(tenant_id, project_ids),
+        "unfinished_builds": unfinished_builds(project_ids),
+        "unfinished_renders": [job["job_id"] for job in unfinished_jobs(project_ids, RENDER)],
+        "unfinished_council_runs": unfinished_missions(tenant_id, project_ids),
+        "unfinished_media_jobs": unfinished_media_jobs(tenant_id, project_ids, running_since=active_since()),
+    }
 
 
 def offboarding_report(principal: Principal, client_id: str) -> dict:
@@ -103,22 +126,14 @@ def offboarding_report(principal: Principal, client_id: str) -> dict:
 
     client = get_client(principal, client_id)
     project_ids = [p["project_id"] for p in client_projects(principal, client_id)]
-    open_actions, pending, campaigns = _open_work(principal.tenant_id, project_ids)
+    work = _open_work(principal.tenant_id, project_ids)
     hidden = [pid for pid in adb.projects_for_client(client_id) if pid not in project_ids]
     artifacts = sum(len(list_project_artifacts(pid, limit=1000)) for pid in project_ids)
-    blockers = []
-    if open_actions:
-        blockers.append(f"{len(open_actions)} open action(s) must finish or be cancelled")
-    if pending:
-        blockers.append(f"{len(pending)} pending approval(s) must be decided")
-    if campaigns:
-        blockers.append(f"{len(campaigns)} campaign(s) still running must finish")
-    if any(_open_work(principal.tenant_id, hidden)):
+    blockers = [message.format(n=len(work[kind])) for kind, message in _BLOCKERS.items() if work[kind]]
+    if any(_open_work(principal.tenant_id, hidden).values()):
         blockers.append("There is open work in projects you can't open. Ask someone with access to finish it")
     return {
-        "client": client, "projects": project_ids, "open_actions": [a["action_id"] for a in open_actions],
-        "pending_approvals": [a["approval_id"] for a in pending], "unfinished_campaigns": campaigns,
-        "artifacts_retained": artifacts,
+        "client": client, "projects": project_ids, **work, "artifacts_retained": artifacts,
         "can_archive": client["status"] == "OFFBOARDING" and not blockers, "blockers": blockers,
         "retention": {"policy": "artifacts, approvals and evidence are retained; archival only stops new work",
                       "deletion": "NOT_IMPLEMENTED: deleting client data is an R5 action and no deletion path exists"},

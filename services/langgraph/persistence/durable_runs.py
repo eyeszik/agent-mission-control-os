@@ -453,6 +453,12 @@ def jobs_for_project(project_id: str, states: Iterable[str] = ()) -> list[dict]:
         return [_job(r) for r in db.execute(query + " ORDER BY created_at", params).fetchall()]
 
 
+def unfinished_jobs(project_ids: Iterable[str], kind: str) -> list[dict]:
+    """Jobs of one kind that are waiting to run or were taken by a worker, oldest first in each project."""
+    live = sorted(state.value for state in CLAIMABLE | IN_FLIGHT)
+    return [job for project_id in project_ids for job in jobs_for_project(project_id, live) if job["kind"] == kind]
+
+
 __all__ = ["StaleFence", "claim_due_job", "commit_intent", "create_job", "get_intent", "get_job", "iso", "jobs_for_project",
            "list_intents", "operator_move", "list_project_ticks", "list_ticks", "list_transitions", "record_tick", "reserve_intent",
-           "transition", "mark_intent_unconfirmed", "settle_intent_failed", "reconcile_provider_intent", "renew_lease"]
+           "transition", "unfinished_jobs", "mark_intent_unconfirmed", "settle_intent_failed", "reconcile_provider_intent", "renew_lease"]

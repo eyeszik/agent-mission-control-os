@@ -856,7 +856,7 @@
     },
     {
       "path": "services/langgraph/agency/ucpo/service.py",
-      "git_blob_sha": "e943c47ea1eff9049ef72fc97a13a19fd743d664"
+      "git_blob_sha": "044dc3dbf9be142ba744956fc6a2d86585dd7be1"
     },
     {
       "path": "services/langgraph/agency/ucpo/source.py",
@@ -1128,7 +1128,7 @@
     },
     {
       "path": "services/langgraph/persistence/council.py",
-      "git_blob_sha": "6baf24de80cb205e6875ea06ce0a9d91b7737cda"
+      "git_blob_sha": "a2fe9f89759e18867f07ba393ae4a1dbadf1b083"
     },
     {
       "path": "services/langgraph/persistence/database.py",
@@ -1140,7 +1140,7 @@
     },
     {
       "path": "services/langgraph/persistence/durable_runs.py",
-      "git_blob_sha": "653aa0c784b14fb2dc842219bbeb49a5be0e388b"
+      "git_blob_sha": "1c1807e99a0d6ecf89e6d11038a36c67885520eb"
     },
     {
       "path": "services/langgraph/persistence/idempotency.py",
@@ -1200,7 +1200,7 @@
     },
     {
       "path": "services/langgraph/persistence/runs.py",
-      "git_blob_sha": "71204780c093f54b6834e21b331514811ca8fdea"
+      "git_blob_sha": "5f35a476b3a6766e246f4a259b23662d3cc94977"
     },
     {
       "path": "services/langgraph/persistence/sqlite_db.py",
@@ -1216,7 +1216,7 @@
     },
     {
       "path": "services/langgraph/persistence/vnexus.py",
-      "git_blob_sha": "2504e84f8cdc0a15d1cb48dc8ef9430c2685028f"
+      "git_blob_sha": "a162c1e63be2f331c27bb447eca1dcfedbace9d3"
     },
     {
       "path": "services/langgraph/pyproject.toml",

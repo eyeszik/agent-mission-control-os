@@ -514,6 +514,23 @@ def list_media_jobs(project_id: str, *, limit: int = 200) -> list[dict]:
             f"SELECT * FROM {table('vnexus_media_jobs')} WHERE project_id = ? ORDER BY created_at DESC LIMIT ?", (project_id, limit)).fetchall()]
 
 
+def unfinished_media_jobs(tenant_id: str, project_ids: list[str], *, running_since: str) -> list[str]:
+    """Media jobs that have not ended, oldest first.
+
+    A waiting job can always be cancelled, so it counts however old it is. A running one can't be, and a crash leaves it
+    running for good, so it counts only while it was touched after ``running_since``."""
+    if not project_ids:
+        return []
+    marks = ", ".join("?" for _ in project_ids)
+    with transaction() as db:
+        rows = db.execute(
+            f"""SELECT job_id FROM {table('vnexus_media_jobs')} WHERE tenant_id = ? AND project_id IN ({marks})
+                  AND (state IN ('PLANNED', 'VALIDATED', 'AUTHORIZED', 'QUEUED')
+                       OR (state IN ('RUNNING', 'ARTIFACT_RECEIVED') AND updated_at >= ?))
+                ORDER BY created_at, job_id""", (tenant_id, *project_ids, running_since)).fetchall()
+    return [str(row["job_id"]) for row in rows]
+
+
 def media_job_transitions(job_id: str) -> list[dict]:
     with transaction() as db:
         return [_rec(r, ()) for r in db.execute(

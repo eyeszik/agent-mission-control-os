@@ -488,6 +488,30 @@ def run_build_tick(job_id: str, *, worker_id: str = "ucpo-local-driver"):
 # ------------------------------------------------------------------------------ read models
 
 
+def _current_job_id(project_id: str, site_id: str) -> Optional[str]:
+    """The only job the build route can run for this site, from the artifact heads alone."""
+    from services.langgraph.persistence.agency_kernel import get_artifact
+    from services.langgraph.persistence.projects import project_artifact_id
+
+    source, handoff = (get_artifact(project_artifact_id(project_id, f"foundry-{_name(site_id, stage)}"))
+                       for stage in ("source", "binding"))
+    return site_job_id(project_id, site_id, source["content_hash"], (handoff or {}).get("content_hash")) if source else None
+
+
+def unfinished_builds(project_ids: list[str]) -> list[str]:
+    """Builds that can still be run, or that a worker holds now.
+
+    A build can't be cancelled, so one that nobody can finish doesn't count: a build of an older revision, or one whose
+    worker died."""
+    from services.langgraph.agency.durable.fsm import IN_FLIGHT
+    from services.langgraph.persistence.durable_runs import iso, unfinished_jobs
+
+    now, held = iso(_now()), {state.value for state in IN_FLIGHT}
+    return [job["job_id"] for job in unfinished_jobs(project_ids, KIND)
+            if job["job_id"] == _current_job_id(job["project_id"], job["spec"]["ucpo"]["site_id"])
+            and (job["state"] not in held or (job.get("lease_expires_at") or "") > now)]
+
+
 def load_stages(project_id: str, site_id: str, adapter: StorageAdapter) -> dict[str, Any]:
     """Current heads of a site's stages, parsed. Raises LookupError when the site was never compiled here."""
     from services.langgraph.persistence.projects import project_artifact_id
@@ -610,4 +634,4 @@ def list_sites(project_id: str) -> list[dict]:
 
 
 __all__ = ["APPROVAL_POLICY", "IMAGE_STAGE", "KIND", "RUN_PIPELINE", "STAGES", "SiteBuildHandler", "compile_site_line",
-           "export_digest", "inspect_site", "linker", "list_sites", "load_stages", "run_build_tick", "site_job_id"]
+           "export_digest", "inspect_site", "linker", "list_sites", "load_stages", "run_build_tick", "site_job_id", "unfinished_builds"]

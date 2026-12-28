@@ -1,9 +1,12 @@
-"""No kind of work starts for a client that is leaving or gone; work already accepted may finish. FICTIONAL client."""
+"""No kind of work starts for a client that is leaving or gone; accepted work may finish, and must before the archive.
+FICTIONAL client."""
 
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -13,7 +16,7 @@ from services.langgraph.agency.council import service as council
 from services.langgraph.persistence.database import table, transaction
 from services.langgraph.persistence.runs import update_run_status
 from services.langgraph.persistence.vnexus import transition_media_job
-from services.langgraph.tests._ace12_support import OWNER, act_as, make_world
+from services.langgraph.tests._ace12_support import FINANCE, OWNER, act_as, make_world
 
 ROOT = Path(__file__).resolve().parents[3]
 SITE = {"site_id": "halden", "brief": json.loads((ROOT / "sample_ucpo_website.json").read_text())}
@@ -151,3 +154,143 @@ def test_a_page_extraction_does_not_start(w, monkeypatch, status):
     refused = client.post(f"/browser/projects/{w['project']}/extractions", json={"html": "<h1>Fixture</h1>", "source_ref": "fixture:test"})
     assert refused.status_code == 403, f"extraction work started for an inactive client: {refused.status_code} {refused.text[:200]}"
     assert f"the client is {status}: no new work starts" in refused.text and _rows(w) == before
+
+
+# ------------------------------------------------------------------ accepted work must end before the client is archived
+
+REPORTED = {"website": ("unfinished_builds", "1 website build(s) must be run to the end"),
+            "render": ("unfinished_renders", "1 render(s) must finish or be cancelled"),
+            "council": ("unfinished_council_runs", "1 Mission Council run(s) must finish or be cancelled"),
+            "media": ("unfinished_media_jobs", "1 media job(s) must finish or be cancelled")}
+
+
+def _accepted(w: dict, kind: str) -> str:
+    made = _start(w, kind)
+    assert made.status_code in (201, 202), made.text
+    body = made.json()
+    return body["job"]["job_id"] if kind == "media" else body["mission_id" if kind == "council" else "job_id"]
+
+
+def _put(name: str, key: str, value: str, **fields: str) -> None:
+    """Leave a row in a state that only a crash, a live worker or another process would produce."""
+    with transaction(write=True) as db:
+        done = db.execute(f"UPDATE {table(name)} SET {', '.join(f'{f} = ?' for f in fields)} WHERE {key} = ?", (*fields.values(), value))
+        assert done.rowcount == 1
+
+
+def _ago(minutes: int) -> str:
+    return (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat()
+
+
+def _blocked(w: dict, kind: str, work_id: str) -> None:
+    refused = client.post(f"{w['url']}/archive")
+    assert refused.status_code == 409, f"archived with unfinished {kind} work"
+    report, (field, message) = client.get(f"{w['url']}/offboarding").json(), REPORTED[kind]
+    assert report[field] == [work_id] and report["can_archive"] is False
+    assert message in report["blockers"] and message in refused.text
+
+
+def _archives(w: dict) -> None:
+    done = client.post(f"{w['url']}/archive")
+    assert done.status_code == 200, done.text
+
+
+@pytest.mark.parametrize("kind", list(REPORTED))
+def test_unfinished_work_stops_the_archive(w, kind):
+    work_id = _accepted(w, kind)
+    _leave(w)
+    _blocked(w, kind, work_id)
+
+
+@pytest.mark.parametrize("kind", ["render", "council", "media"])
+def test_cancelling_the_work_lets_the_archive_through(w, kind):
+    work_id = _accepted(w, kind)
+    _leave(w)
+    _blocked(w, kind, work_id)
+    path = {"render": f"/foundry/projects/{w['project']}/renders/{work_id}", "council": f"/missions/{work_id}",
+            "media": f"/vnexus/media-jobs/{work_id}"}[kind]
+    assert client.post(f"{path}/cancel", headers=headers()).status_code == 200
+    _archives(w)
+
+
+@pytest.mark.parametrize("kind", list(REPORTED))
+def test_hidden_work_stops_it_without_being_named(w, kind):
+    work_id = _accepted(w, kind)
+    assert client.post(f"{w['url']}/projects", json={"project_id": w["other"]}).status_code == 201
+    _leave(w)
+    act_as(w, FINANCE, projects=w["other"])
+    assert client.post(f"{w['url']}/archive").status_code == 409, f"archived with unfinished {kind} work in a hidden project"
+    report = client.get(f"{w['url']}/offboarding")
+    assert work_id not in report.text and w["project"] not in report.text and report.json()[REPORTED[kind][0]] == []
+
+
+@pytest.mark.parametrize("state", ["DORMANT", "WAITING_APPROVAL", "STOPPED", "DEAD_LETTER", "BLOCKED_ENVIRONMENT"])
+@pytest.mark.parametrize("kind", ["website", "render"])
+def test_a_job_that_ended_or_cannot_go_on_does_not_count(w, kind, state):
+    _put("durable_jobs", "job_id", _accepted(w, kind), state=state)
+    _leave(w)
+    _archives(w)
+
+
+def test_running_the_build_lets_the_archive_through(w, monkeypatch):
+    """A build has no cancel, so running it must stay possible while the client is leaving, even if it can't succeed here."""
+    result = SimpleNamespace(status="BLOCKED_ISOLATION", isolation={"reasons": ["fixture"]})
+    monkeypatch.setattr("services.langgraph.agency.ucpo.service.build_mod.build_site", lambda *a, **k: (result, None))
+    job_id = _accepted(w, "website")
+    _leave(w)
+    _blocked(w, "website", job_id)
+    built = client.post(f"/ucpo/projects/{w['project']}/sites/{SITE['site_id']}/build")
+    assert built.status_code == 200 and built.json()["tick"]["state"] == "BLOCKED_ENVIRONMENT", built.text
+    _archives(w)
+
+
+def test_a_build_counts_while_a_worker_holds_it_but_not_after_a_crash(w):
+    """Nothing can cancel a build, so one whose worker died must not hold the client for good."""
+    job_id = _accepted(w, "website")
+    _put("durable_jobs", "job_id", job_id, state="RUNNING", lease_owner="worker", lease_expires_at=_ago(-10))
+    _leave(w)
+    _blocked(w, "website", job_id)
+    _put("durable_jobs", "job_id", job_id, lease_expires_at=_ago(1))
+    _archives(w)
+
+
+def test_only_the_current_build_of_a_site_counts(w):
+    """Only a site's current revision can be built, so an older one could never be finished."""
+    old = _accepted(w, "website")
+    brief = json.loads(json.dumps(SITE["brief"]).replace(SITE["brief"]["organization"], "Halden Revised (fictional)"))
+    revised = client.post(f"/ucpo/projects/{w['project']}/sites", json={**SITE, "brief": brief}, headers=headers())
+    assert revised.status_code == 201 and revised.json()["job_id"] != old, revised.text
+    _leave(w)
+    _blocked(w, "website", revised.json()["job_id"])
+
+
+@pytest.mark.parametrize("status", ["queued", "running", "resuming", "needs_approval"])
+def test_every_open_council_state_counts_however_old(w, status):
+    mission_id = _accepted(w, "council")
+    _put("runs", "run_id", mission_id, status=status, updated_at=_ago(600))
+    _leave(w)
+    _blocked(w, "council", mission_id)
+
+
+@pytest.mark.parametrize("status", ["completed", "rejected", "failed", "cancelled"])
+def test_an_ended_council_run_is_not_reported(w, status):
+    _put("runs", "run_id", _accepted(w, "council"), status=status)
+    assert client.get(f"{w['url']}/offboarding").json()["unfinished_council_runs"] == []
+
+
+@pytest.mark.parametrize("state", ["RUNNING", "ARTIFACT_RECEIVED"])
+def test_a_running_media_job_counts_until_it_has_clearly_crashed(w, state):
+    """A crash leaves the job in this state, where it can be neither cancelled nor retried."""
+    job_id = _accepted(w, "media")
+    _put("vnexus_media_jobs", "job_id", job_id, state=state)
+    _leave(w)
+    _blocked(w, "media", job_id)
+    _put("vnexus_media_jobs", "job_id", job_id, updated_at=_ago(60))
+    _archives(w)
+
+
+@pytest.mark.parametrize("state", ["QC_PASSED", "FAILED", "CANCELED"])
+def test_an_ended_media_job_does_not_count(w, state):
+    _put("vnexus_media_jobs", "job_id", _accepted(w, "media"), state=state)
+    _leave(w)
+    _archives(w)
