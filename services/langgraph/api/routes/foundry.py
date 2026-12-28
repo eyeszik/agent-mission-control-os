@@ -25,6 +25,7 @@ from services.langgraph.agency.foundry.studio import Mission, create_variant, ob
 from services.langgraph.api.routes._project_common import authorize_project_access, domain_errors, storage_adapter
 from services.langgraph.persistence.idempotency import complete_idempotency, fail_idempotency, hash_payload, reserve_idempotency
 from services.langgraph.persistence.projects import list_project_artifacts
+from services.langgraph.persistence.tenancy import require_active_client
 from services.langgraph.security.auth import Principal, get_principal
 
 router = APIRouter()
@@ -73,6 +74,7 @@ def run_mission(project_id: str, req: MissionRequest, idempotency_key: str = Hea
     if reservation["state"] in {"in_progress", "conflict"}:
         raise HTTPException(status_code=409, detail="Idempotency-Key is in use or was reused with different input")
     try:
+        require_active_client(project_id)
         with tempfile.TemporaryDirectory(prefix="amc-foundry-") as work:
             mission = Mission(principal, project_id, req.brief, adapter=storage_adapter(), work_dir=Path(work), copy=req.copy_text)
             doc = mission.run(counterfactual=req.counterfactual)
@@ -96,6 +98,7 @@ def run_mission(project_id: str, req: MissionRequest, idempotency_key: str = Hea
 @domain_errors
 def variant(project_id: str, req: VariantRequest, principal: Principal = Depends(get_principal)) -> dict:
     authorize_project_access(principal, project_id)
+    require_active_client(project_id)
     with tempfile.TemporaryDirectory(prefix="amc-foundry-") as work:
         return create_variant(principal, project_id, adapter=storage_adapter(), work_dir=Path(work),
                               dimensions=tuple(req.dimensions), seed=req.seed, edits=req.edits or None)

@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Header
 from pydantic import BaseModel
+from services.langgraph.persistence.tenancy import ClientNotActive
 from services.langgraph.security.auth import Principal, get_principal
 from services.langgraph.api.routes._project_common import authorize_project_access, storage_adapter
 from services.langgraph.agency.execution_fabric.adapters.obscura import available, Input as ExtractionInput
@@ -93,6 +94,10 @@ def extract(project_id: str, req: ExtractionInput, principal: Principal = Depend
         if scope and not complete_idempotency(scope, idempotency_key, result):
             raise HTTPException(409, 'Extraction request reservation changed; reconcile before retrying')
         return result
+    except ClientNotActive as exc:
+        if scope:
+            fail_idempotency(scope, idempotency_key, 'CLIENT_NOT_ACTIVE')
+        raise HTTPException(403, str(exc)) from exc
     except Exception:
         if scope:
             fail_idempotency(scope, idempotency_key, 'EXTRACTION_FAILED')
