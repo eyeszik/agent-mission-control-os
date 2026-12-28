@@ -241,7 +241,7 @@ _R, _C = "REQUIRED", "CONDITIONAL"
 HANDOFFS: dict[HandoffFamily, HandoffSpec] = {
     HandoffFamily.WEBSITE: HandoffSpec(
         "Website", "websites", None, "Website Production",
-        "Compile the site from the approved brand, or from a site brief you supply.", True, ("ucpo.brief",),
+        "Compile the site from the approved brand, or from a site brief you supply.", True, ("ucpo.source",),
         {"AGM-10": (_R, "The brief asks for a website."),
          "AGM-03": (_C, "Applies if the site's audience is not already researched."),
          "AGM-07": (_C, "Applies if the site needs new wording beyond the approved brand."),

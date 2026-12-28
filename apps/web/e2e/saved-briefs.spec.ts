@@ -149,3 +149,28 @@ test('What is typed is not listed as missing, and a refused web address says why
   await builder.getByRole('button', { name: 'Save to project' }).click();
   await expect(builder.getByRole('alert')).toContainText('must be a plain http(s) address');
 });
+
+test('Finished work is linked to its brief, and a newer version asks for another look', async ({ page, request }) => {
+  const post = (path: string, data: object) => request.post(`${API}${path}`, { headers: { 'Idempotency-Key': `briefs-e2e-work-${Date.now()}-${Math.random()}` }, data });
+  const text = `Write our brand strategy for the link check ${Date.now()} (fictional).`;
+  const key = `link-check-${Date.now()}`;
+  const made = await post(`/projects/${PROJECT}/artifacts`, { artifact_key: key, artifact_type: 'positioning_statement', content_text: 'For first homes (fictional).' });
+  expect(made.status()).toBe(201);
+  const file = (await made.json()).artifact.artifact_id as string;
+  expect((await post(`/agency-os/projects/${PROJECT}/briefs`, { brief: text })).ok()).toBe(true);
+
+  await openBuilder(page);
+  const row = page.getByRole('region', { name: 'Saved briefs' }).getByRole('listitem').filter({ hasText: text }).first();
+  await row.getByRole('button', { name: `Link to this brief (${key})` }).click();
+  await expect(row.getByText(`Linked ${key} version 1`)).toBeVisible({ timeout: 15_000 });
+  await expect(row.getByRole('button', { name: `Unlink ${key}` })).toBeVisible();
+
+  const revised = await request.post(`${API}/projects/${PROJECT}/artifacts/${file}/revisions`, { headers: { 'Idempotency-Key': `briefs-e2e-rev-${Date.now()}` }, data: { expected_version: 1, content_text: 'Changed (fictional).' } });
+  expect(revised.ok()).toBe(true);
+  await openBuilder(page);
+  await expect(row.getByText('A newer version exists. Check it still answers this brief.')).toBeVisible({ timeout: 15_000 });
+  const { violations } = await new AxeBuilder({ page }).include('[aria-labelledby="saved-briefs-title"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);
+  await row.getByRole('button', { name: `Link version 2 of ${key}` }).click();
+  await expect(row.getByText('A newer version exists')).toHaveCount(0, { timeout: 15_000 });
+});

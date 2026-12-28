@@ -329,7 +329,7 @@ function ProjectMissions({ projectId }: { projectId: string }) {
     <div className="grid gap-6 2xl:grid-cols-2">
       <div className="flex flex-col gap-6">
         <MissionBuilder projectId={projectId} editing={editing} onSaved={briefs.reload} />
-        <SavedBriefs briefs={briefs.data} error={briefs.error} onReload={briefs.reload} onEdit={(b) => setEditing({ ...b })} />
+        <SavedBriefs projectId={projectId} briefs={briefs.data} error={briefs.error} onReload={briefs.reload} onEdit={(b) => setEditing({ ...b })} />
         <MissionTimeline projectId={projectId} />
       </div>
       <div className="flex flex-col gap-6">

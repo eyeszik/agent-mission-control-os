@@ -12,7 +12,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel, ConfigDict, Field
 
-from services.langgraph.agency.agency_os import briefs, deliverables, missions, service
+from services.langgraph.agency.agency_os import brief_work, briefs, deliverables, missions, service
 from services.langgraph.agency.agency_os.mission_view import MissionView, mission_view
 from services.langgraph.agency.intake.handoff import BriefDetails
 from services.langgraph.api.routes.actions import action_errors
@@ -48,6 +48,13 @@ class BriefSave(_Body):
     brief: str = Field(min_length=3, max_length=4000)
     details: BriefDetails = Field(default_factory=BriefDetails)
     expected_version: int = Field(default=0, ge=0)
+
+
+class BriefWork(_Body):
+    artifact_id: str = Field(min_length=1, max_length=200)
+    version: int = Field(ge=1)
+    brief_version: int = Field(ge=1)
+    linked: bool = True
 
 
 class Revision(_Body):
@@ -166,6 +173,15 @@ def save_brief(project_id: str, body: BriefSave, idempotency_key: str = Header(.
 @action_errors
 def list_briefs(project_id: str, principal: Principal = Depends(get_principal)) -> dict:
     return {"briefs": briefs.list_briefs(principal, project_id)}
+
+
+@router.post("/projects/{project_id}/briefs/{brief_ref}/work")
+@action_errors
+def link_brief_work(project_id: str, brief_ref: str, body: BriefWork, idempotency_key: str = Header(..., alias="Idempotency-Key"),
+                    principal: Principal = Depends(get_principal)) -> dict:
+    """Say that one stored file answers this brief, or take that back. It approves nothing."""
+    return _idempotent(principal, "brief.work", idempotency_key, {**body.model_dump(), "project_id": project_id, "brief_ref": brief_ref},
+                       lambda: {"brief": brief_work.set_link(principal, project_id, brief_ref, **body.model_dump())})
 
 
 @router.post("/projects/{project_id}/revisions", status_code=201)

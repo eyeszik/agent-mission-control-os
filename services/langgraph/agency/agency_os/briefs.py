@@ -25,6 +25,8 @@ from services.langgraph.agency.intake.handoff import HANDOFFS, BriefDetails, Han
 from services.langgraph.agency.intake.research import intake_research_questions, open_research_questions
 from services.langgraph.security.auth import Principal
 
+from .brief_work import is_output, linked_work, work_name
+
 SCHEMA = "amc-intake-brief/v1"
 ARTIFACT_TYPE, SUBTYPE = "knowledge_capsule", "intake_brief"
 _SOURCE_TYPES = frozenset({"brand_core", "brand_platform", "positioning_statement", "identity_guidelines", "brand_guidelines_doc"})
@@ -137,7 +139,7 @@ def _read(meta: Any, state: "_ProjectState") -> dict[str, Any]:
     stored = _stored(meta.artifact_id)
     if stored is None:
         return {"brief_id": None, "artifact_id": meta.artifact_id, "version": meta.version, "status": "UNREADABLE",
-                "request": None, "also_requested": [], "framework_plan_id": state.plan_id, "handoff": None}
+                "request": None, "also_requested": [], "framework_plan_id": state.plan_id, "handoff": None, "work": state.work_for(meta.artifact_id, meta.version)}
     document, version = stored
     return _record(document, meta.artifact_id, version, state)
 
@@ -145,7 +147,8 @@ def _read(meta: Any, state: "_ProjectState") -> dict[str, Any]:
 def _record(document: dict[str, Any], artifact_id: str, version: int, state: "_ProjectState") -> dict[str, Any]:
     return {"brief_id": _brief_id(document), "artifact_id": artifact_id, "version": version, "status": "SAVED",
             "request": document["request"], "also_requested": document["also_requested"],
-            "framework_plan_id": state.plan_id, "handoff": _view(document, state)}
+            "framework_plan_id": state.plan_id, "handoff": _view(document, state),
+            "work": state.work_for(artifact_id, version)}
 
 
 # --------------------------------------------------------------------------- the project's current state
@@ -158,10 +161,12 @@ class _ProjectState:
         from services.langgraph.agency.operating_framework.catalog import load_catalog
         from services.langgraph.agency.operating_framework.service import plans_for
         from services.langgraph.agency.vnexus import service as vnexus
+        from services.langgraph.persistence.brief_links import current_links
         from services.langgraph.persistence.operating_framework import list_tasks
         from services.langgraph.persistence.project_knowledge import list_knowledge
         from services.langgraph.persistence.project_research import research_status
         from services.langgraph.persistence.projects import list_project_artifacts
+        from services.langgraph.persistence.workspace_projection import described_files
 
         scope = {"tenant_id": principal.tenant_id, "project_id": project_id}
         self.artifacts = list_project_artifacts(project_id, limit=1000)
@@ -171,6 +176,11 @@ class _ProjectState:
         self.catalog = load_catalog()
         self.plan_id = _current_plan(plans_for(principal, project_id), self.catalog.catalog_version)
         self.tasks = list_tasks(self.plan_id) if self.plan_id else []
+        self.links = current_links(**scope)
+        self.files = {item.artifact_id: item for _, item in described_files(project_id)} if any(self.links.values()) else {}
+
+    def work_for(self, brief_ref: str, brief_version: int) -> list[dict[str, Any]]:
+        return linked_work(self.links.get(brief_ref, {}), self.files, brief_version)
 
 
 def _current_plan(plans: list[dict], catalog_version: str) -> Optional[str]:
@@ -227,9 +237,9 @@ def _sources(state: _ProjectState) -> list[dict[str, str]]:
 
 def _existing_work(spec: HandoffSpec, state: _ProjectState) -> list[dict[str, Any]]:
     """The owner's outputs already in the project. They may predate this brief."""
-    return [{"artifact_id": a.artifact_id, "artifact_type": a.artifact_type, "label": a.artifact_key.removeprefix("foundry-"), "version": a.version,
+    return [{"artifact_id": a.artifact_id, "artifact_type": a.artifact_type, "label": work_name(a.artifact_key), "version": a.version,
              "status": a.status} for a in state.artifacts
-            if a.artifact_type in spec.output_types or (a.subtype or "").startswith(spec.output_types)][:_MAX_REFS]
+            if is_output(spec.output_types, a)][:_MAX_REFS]
 
 
 def _unresolved(document: dict[str, Any]) -> list[str]:

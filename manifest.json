@@ -960,7 +960,7 @@
     },
     {
       "path": "services/langgraph/api/routes/agency_os.py",
-      "git_blob_sha": "45e8039443c70d4d05979397b5063ddbfaec987e"
+      "git_blob_sha": "5a610716ec771d387bf7a42770a9ed2b8eccbe78"
     },
     {
       "path": "services/langgraph/api/routes/analytics.py",
@@ -1692,7 +1692,7 @@
     },
     {
       "path": "services/langgraph/agency/agency_os/briefs.py",
-      "git_blob_sha": "47508df2af07f4c197a256875719ae5e7333c2e2"
+      "git_blob_sha": "33e697fa35c6d0031c25106ebbf46ba294a7cb76"
     },
     {
       "path": "Dockerfile",
@@ -1752,11 +1752,19 @@
     },
     {
       "path": "services/langgraph/agency/agency_os/mission_view.py",
-      "git_blob_sha": "0dd30c0a7ff7b5253b12700a58d79b93f227b412"
+      "git_blob_sha": "69a5bbd7d0696f87b908d36aa28ce1051bc6b2da"
     },
     {
       "path": "services/langgraph/persistence/mission_view.py",
       "git_blob_sha": "30f60471176c51f14aa2750c11d95026a0380360"
+    },
+    {
+      "path": "services/langgraph/agency/agency_os/brief_work.py",
+      "git_blob_sha": "b49145dd6251a8926ffda2eb8ff8880f8a9e7016"
+    },
+    {
+      "path": "services/langgraph/persistence/brief_links.py",
+      "git_blob_sha": "e2071e4fc61a122aae70932db7252c27d509845c"
     }
   ]
 }
