@@ -351,6 +351,19 @@ export const HandoffSchema = z.object({
   unresolved: z.array(z.string()),
 }).strict();
 
+/** One file a person linked to a brief, beside what that file is now. A link approves nothing. */
+export const LinkedWorkSchema = z.object({
+  artifact_id: z.string(),
+  label: z.string(),
+  version: z.number().int(),
+  current_version: z.number().int().nullable(),
+  state: z.enum(['CURRENT', 'NEWER_VERSION', 'BRIEF_CHANGED', 'OUT_OF_DATE', 'MISSING']),
+  approval: z.enum(['none', 'pending', 'approved', 'rejected']),
+  deliverable: z.boolean(),
+  linked_by: z.string(),
+  linked_at: z.string(),
+}).strict();
+
 export const SavedBriefSchema = z.object({
   brief_id: nullableString,
   artifact_id: z.string(),
@@ -360,6 +373,7 @@ export const SavedBriefSchema = z.object({
   also_requested: z.array(z.string()),
   framework_plan_id: nullableString,
   handoff: HandoffSchema.nullable(),
+  work: z.array(LinkedWorkSchema),
 }).strict();
 
 export const MissionPreviewSchema = z.object({
@@ -458,6 +472,7 @@ export type MissionNeed = z.infer<typeof MissionNeedSchema>;
 export type Lifecycle = z.infer<typeof LifecycleSchema>;
 export type AttentionItem = z.infer<typeof AttentionItemSchema>;
 export type Handoff = z.infer<typeof HandoffSchema>;
+export type LinkedWork = z.infer<typeof LinkedWorkSchema>;
 export type SavedBrief = z.infer<typeof SavedBriefSchema>;
 export type MissionPreview = z.infer<typeof MissionPreviewSchema>;
 export type MissionSummary = z.infer<typeof MissionSummarySchema>;

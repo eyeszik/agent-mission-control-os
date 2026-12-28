@@ -3,13 +3,15 @@ import { join } from 'node:path';
 import { MissionPreviewSchema, SavedBriefSchema } from '@amc/shared';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FrameworkProposal, HandoffSummary } from '../components/agency/views/BriefHandoff';
+import { BriefWork, FrameworkProposal, HandoffSummary } from '../components/agency/views/BriefHandoff';
 import { detailsFrom, draftFrom, formFrom, savedFor, sameWork } from '../lib/agency/brief';
-import { saveBrief } from '../lib/api/agencyOs';
+import { linkBriefWork, saveBrief } from '../lib/api/agencyOs';
 
 const recorded = JSON.parse(readFileSync(join(__dirname, '../../../packages/shared/tests/fixtures/ace12.json'), 'utf-8'));
 const preview = MissionPreviewSchema.parse(recorded.brief_preview);
 const saved = SavedBriefSchema.parse(recorded.saved_brief);
+
+const linked = SavedBriefSchema.parse(recorded.linked_brief);
 
 const detailsFormEmpty = { business_name: '', url: '', description: '', objectives: '', constraints: '' };
 
@@ -51,6 +53,39 @@ describe('a brief handed to the part of the agency that produces it', () => {
     expect(draftFrom(null)).toBeNull();
     expect(sameWork(draft, { text: draft.text, form: { ...draft.form } })).toBe(true);
     expect(sameWork(draft, { ...draft, form: { ...draft.form, url: 'https://example.com/' } })).toBe(false);
+  });
+
+  const work = (change: object) => renderToStaticMarkup(
+    <BriefWork projectId="p1" saved={{ ...linked, work: linked.work.map((w) => ({ ...w, ...change })) }} onChanged={() => undefined} />);
+
+  it('shows linked work with its own approval, and never calls it approved because it is linked', () => {
+    expect(work({})).toContain('not approved');
+    expect(work({})).not.toContain('Link version');
+    expect(work({ approval: 'approved', deliverable: true })).toContain('approved and ready to deliver');
+    expect(work({ label: '<img src=x>' })).not.toContain('<img');
+  });
+
+  it('asks for another look when the file or the brief changed, and offers only a version that exists', () => {
+    const newer = work({ state: 'NEWER_VERSION', current_version: 2 });
+    expect(newer).toContain('version 2 is not approved');
+    expect(newer).toContain('Link version 2');
+    expect(work({ state: 'BRIEF_CHANGED' })).toContain('The brief changed after this was linked');
+    for (const state of ['OUT_OF_DATE', 'MISSING']) expect(work({ state, current_version: null })).not.toContain('Link version');
+  });
+
+  it('offers unlinked work of the same kind, and links exactly the versions on screen', async () => {
+    const html = renderToStaticMarkup(<BriefWork projectId="p1" saved={{ ...linked, work: [] }} onChanged={() => undefined} />);
+    expect(html).toContain('Nothing is linked yet.');
+    expect(html).toContain('Link to this brief');
+    let sent: { url: string; body: unknown } | undefined;
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      sent = { url: String(url), body: JSON.parse(String(init.body)) };
+      return new Response(JSON.stringify({ brief: recorded.linked_brief }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    });
+    const link = { artifact_id: 'a1', version: 3, brief_version: 2, linked: true };
+    await linkBriefWork('p1', 'b1', link, 'key-2');
+    expect(sent?.url).toMatch(/\/agency-os\/projects\/p1\/briefs\/b1\/work$/);
+    expect(sent?.body).toEqual(link);
   });
 
   it('saves to the project route with the caller\'s key, so a repeated click is safe', async () => {

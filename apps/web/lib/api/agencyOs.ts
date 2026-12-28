@@ -124,6 +124,10 @@ export const saveBrief = (projectId: string, brief: string, details: BriefDetail
   apiFetch(`/agency-os/projects/${enc(projectId)}/briefs`, post({ brief, details, expected_version: expectedVersion }, idempotencyKey), wrap('brief', SavedBriefSchema));
 export const listBriefs = (projectId: string): Promise<SavedBrief[]> =>
   apiFetch(`/agency-os/projects/${enc(projectId)}/briefs`, { method: 'GET' }, wrap('briefs', list(SavedBriefSchema)));
+export interface WorkLink { artifact_id: string; version: number; brief_version: number; linked: boolean }
+/** Says that one file answers a brief, at exactly these versions, or takes that back. It approves nothing. */
+export const linkBriefWork = (projectId: string, briefRef: string, link: WorkLink, idempotencyKey: string): Promise<SavedBrief> =>
+  apiFetch(`/agency-os/projects/${enc(projectId)}/briefs/${enc(briefRef)}/work`, post(link, idempotencyKey), wrap('brief', SavedBriefSchema));
 export const previewMission = (brief: string, projectId: string, details: BriefDetails = {}): Promise<MissionPreview> =>
   apiFetch('/agency-os/missions/preview', post({ brief, project_id: projectId, details }), MissionPreviewSchema);
 export const launchMission = (brief: string, projectId: string, idempotencyKey: string): Promise<MissionSummary> =>
