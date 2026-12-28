@@ -80,8 +80,8 @@ platformdirs==4.14.5
 pluggy==1.7.0
 portalocker==2.7.0
 protobuf==5.29.6
-psycopg==3.3.10
-psycopg-binary==3.3.10
+psycopg==3.3.11
+psycopg-binary==3.3.11
 psycopg-pool==3.3.4
 pyarrow==26.0.1
 pycparser==3.12
