@@ -183,23 +183,31 @@ def mark_approval_stale(approval_id: str, reason: str) -> Optional[dict]:
     return get_approval(approval_id)
 
 
+def _refuse_undecidable(db, approval_id: str, *, needs_acknowledgement: bool) -> None:
+    """Raise when a waiting request can't be decided as asked. Says nothing about one that is missing or already decided.
+
+    Everything is read in one statement. PostgreSQL shows each statement what others have committed by then, so with two
+    reads another reviewer's decision landing in between would look like a lapse."""
+    open_only, moment = not_lapsed()
+    row = db.execute(f"SELECT framing_level, CASE WHEN {open_only} THEN 1 ELSE 0 END AS can_run FROM {table('approvals')} "
+                     "WHERE approval_id = ? AND status = 'pending'", (*moment, approval_id)).fetchone()
+    if row is None:
+        return
+    if not row["can_run"]:
+        raise ApprovalLapsed("The permission this asked for ran out, so it can no longer be decided. Ask for it again")
+    if needs_acknowledgement and row["framing_level"] == HIGH:
+        raise FramingAcknowledgementRequired(
+            "this summary has high persuasive framing; the reviewer must acknowledge it before approving")
+
+
 def resolve_approval(approval_id: str, reviewer: str, decision: str, *,
                       framing_acknowledged: bool = False) -> Optional[dict]:
+    """The decided request, or None when it is missing or somebody else decided it first."""
     if decision not in ("approve", "reject"):
         raise ValueError("decision must be 'approve' or 'reject'")
     decided_at = _now()
-    open_only, moment = not_lapsed()
     with transaction(write=True) as db:
-        waiting = f"SELECT 1 AS n FROM {table('approvals')} WHERE approval_id = ? AND status = 'pending'"
-        if (db.execute(waiting, (approval_id,)).fetchone() is not None
-                and db.execute(f"{waiting} AND {open_only}", (approval_id, *moment)).fetchone() is None):
-            raise ApprovalLapsed("The permission this asked for ran out, so it can no longer be decided. Ask for it again")
-        if decision == "approve" and not framing_acknowledged:
-            row = db.execute(f"SELECT framing_level FROM {table('approvals')} WHERE approval_id = ?",
-                             (approval_id,)).fetchone()
-            if row is not None and row["framing_level"] == HIGH:
-                raise FramingAcknowledgementRequired(
-                    "this summary has high persuasive framing; the reviewer must acknowledge it before approving")
+        _refuse_undecidable(db, approval_id, needs_acknowledgement=decision == "approve" and not framing_acknowledged)
         cursor = db.execute(
             f"UPDATE {table('approvals')} SET status = 'resolved', reviewer = ?, decision = ?, decided_at = ? WHERE approval_id = ? AND status = 'pending'",
             (reviewer, decision, decided_at, approval_id),

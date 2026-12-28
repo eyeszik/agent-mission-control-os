@@ -524,6 +524,7 @@ approving it was recorded as a decision (v9.0-C U03, J17).
 | Lists agree | `persistence/approvals.py` `not_lapsed` | One condition used by the inbox, bell, metrics, mission view, project health, snapshot and recovery view | `…inbox_lists_only…`, `…every_count…agrees` | VERIFIED locally |
 | The bell counts nothing dead | `agency_os/service.py` `attention` | An action that already ran out is not "expiring soon" either | `…in_any_category` | VERIFIED locally |
 | A page left open is safe | `resolve_approval`, `/approvals/{id}/decide` | Refused with 409 in the same transaction that would record it. A decision made in time still replays | `…page_left_open`, `…still_replays…` | VERIFIED locally |
+| Losing to another reviewer isn't called a lapse | `_refuse_undecidable` | One read decides whether a request is waiting, lapsed or needs an acknowledgement. The slower reviewer is told it already has a decision | `…another_reviewer…`, `…decided_request…` | VERIFIED locally |
 | Looking changes nothing | `not_lapsed` | Read-only. Settle, dispatch and the sweep still own the move to `EXPIRED` | `…does_not_change…` | VERIFIED locally |
 
 Not claimed: nothing sweeps lapsed actions on a schedule. No table, migration or approval path was added.
