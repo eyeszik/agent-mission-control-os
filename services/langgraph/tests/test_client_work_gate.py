@@ -118,3 +118,36 @@ def test_a_media_job_accepted_before_offboarding_may_finish(w):
     job = _start(w, "media").json()["job"]
     _leave(w)
     assert client.post(f"/vnexus/media-jobs/{job['job_id']}/authorize").status_code == 200
+
+
+def test_a_local_experiment_does_not_start_but_a_finished_one_still_answers(w):
+    def experiment(run: str):
+        return client.post(f"{base}/{run}/local-experiment", json={"expected_version": 2})
+
+    base, runs = f"/innovation/projects/{w['project']}/runs", []
+    for objective in ("Improve quiet library discovery", "Improve quiet museum discovery"):
+        made = client.post(base, json={**INNOVATION, "objective": objective}, headers=headers())
+        runs.append(made.json()["run"]["run_id"])
+        assert client.post(f"{base}/{runs[-1]}/tick", json={"expected_version": 1}).status_code == 200
+    done = experiment(runs[0])
+    assert done.status_code == 200 and done.json()["status"] == "COMPLETED", done.text
+    _leave(w)
+    before = _rows(w)
+    again = experiment(runs[0])
+    assert again.status_code == 200 and again.json()["fabric_run_id"] == done.json()["fabric_run_id"], again.text
+    refused = experiment(runs[1])
+    assert refused.status_code == 403, f"experiment work started for an inactive client: {refused.status_code} {refused.text[:200]}"
+    assert "no new work starts" in refused.text and _rows(w) == before
+
+
+@pytest.mark.parametrize("status", ["OFFBOARDING", "ARCHIVED"])
+def test_a_page_extraction_does_not_start(w, monkeypatch, status):
+    monkeypatch.setenv("AMC_ENV", "local")
+    monkeypatch.setenv("AMC_OBSCURA_ENABLED", "1")
+    monkeypatch.setenv("AMC_OBSCURA_RUNTIME_IMAGE", "sha256:" + "a" * 64)
+    monkeypatch.setattr("services.langgraph.api.routes.browser.available", lambda: True)
+    _leave(w, status)
+    before = _rows(w)
+    refused = client.post(f"/browser/projects/{w['project']}/extractions", json={"html": "<h1>Fixture</h1>", "source_ref": "fixture:test"})
+    assert refused.status_code == 403, f"extraction work started for an inactive client: {refused.status_code} {refused.text[:200]}"
+    assert f"the client is {status}: no new work starts" in refused.text and _rows(w) == before

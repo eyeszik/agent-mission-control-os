@@ -196,7 +196,8 @@ def _ensure_run(run_id: str, context: ExecutionContext, schedule: MissionSchedul
         return
     create_run_record(run_id, context.tenant_id, context.project_id, RUN_PIPELINE, "executing",
                       {"fabric_version": FABRIC_VERSION, "mission_id": schedule.mission_id,
-                       "plan_hash": schedule.plan_hash, "mode": context.mode, "source": schedule.source})
+                       "plan_hash": schedule.plan_hash, "mode": context.mode, "source": schedule.source},
+                      require_active_client=True)
 
 
 def _split_ref(artifact_ref: str) -> tuple[str, int] | None:

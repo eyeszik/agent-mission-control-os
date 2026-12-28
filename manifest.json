@@ -552,7 +552,7 @@
     },
     {
       "path": "services/langgraph/agency/execution_fabric/consumer.py",
-      "git_blob_sha": "0737a5d0aa4e009989b17501326c962f01781c7c"
+      "git_blob_sha": "4d6f64f4c92ad62de8547360cdc7e4b4a4807109"
     },
     {
       "path": "services/langgraph/agency/execution_fabric/contracts.py",
@@ -1488,7 +1488,7 @@
     },
     {
       "path": "services/langgraph/api/routes/browser.py",
-      "git_blob_sha": "f58269f6d32b36018d8feb738ea0071100f9e6c0"
+      "git_blob_sha": "51d606e1f309d6c6d3338c509fe33ad5917c62da"
     },
     {
       "path": "packages/shared/src/schemas/browser.ts",
