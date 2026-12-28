@@ -59,8 +59,9 @@ s(tenant_id='<tenant>', scope_kind='PROJECT', scope_ref='<project_id>', currency
 
 1. Clients → open the client → offboarding report (`GET /agency-os/clients/{id}/offboarding`). It lists open
    actions, pending approvals and campaigns that are still running.
-2. An owner or admin starts offboarding (`POST …/offboarding`). New campaigns, missions, briefs and actions for the client's projects are
-   refused from now on.
+2. An owner or admin starts offboarding (`POST …/offboarding`). From now on these are refused for the client's
+   projects: new campaigns, missions, briefs, actions, website compiles, renders, media jobs, Innovation Lab runs and
+   Foundry missions, and retries of failed Mission Council runs and media jobs. Work accepted earlier may finish.
 3. Close or cancel the open work, then an owner or admin archives (`POST …/archive`). Archiving refuses while
    open work remains in any of the client's projects, including ones you can't open, or before offboarding has started.
    A campaign that crashed or was cancelled stops counting 15 minutes after its last update. Records are kept for audit; nothing is deleted.

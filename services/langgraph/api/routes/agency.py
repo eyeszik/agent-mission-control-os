@@ -96,13 +96,13 @@ from services.langgraph.persistence.proofs import (
 )
 from services.langgraph.persistence.runs import (
     CAMPAIGN_PIPELINE,
-    ClientNotActive,
     RunLimitExceeded,
     compare_and_set_run_status,
     create_run_record,
     get_run_record,
     update_run_status,
 )
+from services.langgraph.persistence.tenancy import ClientNotActive
 from services.langgraph.security.auth import Principal, authorize_project, authorize_resource, get_principal
 from services.langgraph.security.pii import quarantine_payload
 from services.langgraph.security.preprocess import sanitize_deep

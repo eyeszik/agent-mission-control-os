@@ -448,7 +448,7 @@
     },
     {
       "path": "services/langgraph/agency/council/service.py",
-      "git_blob_sha": "59de838604bb08b5a11ae3a65b1898197fd48a8a"
+      "git_blob_sha": "fb6e4c2b991bd1fbfefccb0e4945d4fef033107a"
     },
     {
       "path": "services/langgraph/agency/creative/capabilities.py",
@@ -912,7 +912,7 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/fabric_service.py",
-      "git_blob_sha": "ab718e686613858f866228020737a0bc83337a23"
+      "git_blob_sha": "20c210e404099a161a39df96413901232376e1f9"
     },
     {
       "path": "services/langgraph/agency/vnexus/intelligence_service.py",
@@ -952,7 +952,7 @@
     },
     {
       "path": "services/langgraph/api/routes/agency.py",
-      "git_blob_sha": "5918ed09ef8b969041de911e7b9268fe7cb66dff"
+      "git_blob_sha": "2cd4f6d6bca03bcdf931e566e357bf6f0d1706fd"
     },
     {
       "path": "services/langgraph/api/routes/agency_framework.py",
@@ -992,7 +992,7 @@
     },
     {
       "path": "services/langgraph/api/routes/foundry.py",
-      "git_blob_sha": "5bb9d787f2b994531de922728bf639ae5cc6eaf6"
+      "git_blob_sha": "ac5cb7ce3540ea12e0beffaaca6045bb727c42cb"
     },
     {
       "path": "services/langgraph/api/routes/innovation.py",
@@ -1140,7 +1140,7 @@
     },
     {
       "path": "services/langgraph/persistence/durable_runs.py",
-      "git_blob_sha": "c6f40ca61c6effc88dfb28a1816f1db4d30b9761"
+      "git_blob_sha": "653aa0c784b14fb2dc842219bbeb49a5be0e388b"
     },
     {
       "path": "services/langgraph/persistence/idempotency.py",
@@ -1200,7 +1200,7 @@
     },
     {
       "path": "services/langgraph/persistence/runs.py",
-      "git_blob_sha": "1d7ba3c0cb622d00fcc12890cee0a9994ce816ca"
+      "git_blob_sha": "71204780c093f54b6834e21b331514811ca8fdea"
     },
     {
       "path": "services/langgraph/persistence/sqlite_db.py",
@@ -1208,7 +1208,7 @@
     },
     {
       "path": "services/langgraph/persistence/tenancy.py",
-      "git_blob_sha": "0ea71e7fb830a7f5b81c0542fdcec6f6e5f6c728"
+      "git_blob_sha": "3cf820e948a155d53a99bda3792044aad91b010f"
     },
     {
       "path": "services/langgraph/persistence/trust_kernel.py",
@@ -1216,7 +1216,7 @@
     },
     {
       "path": "services/langgraph/persistence/vnexus.py",
-      "git_blob_sha": "d2c4fdddb0b128de0da1d64992933e03b1a8e8b8"
+      "git_blob_sha": "2504e84f8cdc0a15d1cb48dc8ef9430c2685028f"
     },
     {
       "path": "services/langgraph/pyproject.toml",

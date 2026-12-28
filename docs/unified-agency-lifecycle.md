@@ -567,4 +567,21 @@ archived while a campaign was still queued or running.
 | A dead run traps nobody | same | Crashed runs and runs of cancelled jobs stop counting | `…never_finish…` | VERIFIED locally |
 
 Not claimed: an approved campaign that nobody has delivered does not block the archive, because no route can close one
-whose delivery is refused. Website builds, media renders and Mission Council runs do not check the client's status.
+whose delivery is refused. Other kinds of work are covered in slice 31.
+
+## Slice 31 — every kind of run respects offboarding
+
+**Gap found.** Website compiles, renders, Mission Council runs, VNEXUS media jobs, Innovation Lab runs and Foundry
+missions still started for a client that was being offboarded or was archived. Failed council runs and media jobs could
+also be restarted.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_client_work_gate.py`) | Status |
+|---|---|---|---|---|
+| One rule | `persistence/tenancy.py` `assert_client_active` | Shared by campaigns, missions, briefs and everything below | all | VERIFIED locally |
+| No new queued work | `durable_runs.create_job`, `vnexus.create_media_job`, council `dispatch` | Checked in the transaction that records the job or run. Refused with 403, leaving nothing behind | `…nothing_new_starts…` | VERIFIED locally |
+| No new Foundry mission or variant | `api/routes/foundry.py` | Checked before the work, which runs inside the request | `…nothing_new_starts…` | VERIFIED locally |
+| Failed work is not restarted | council `retry`, `fabric_service.retry` | Same check | `…not_restarted` | VERIFIED locally |
+| Accepted work and repeats still answer | same | A stored job is returned before the check | `…repeat_still_answers…`, `…may_finish` | VERIFIED locally |
+
+Not claimed: direct edits (project files, brand genomes, brand books, AVIC assets, content and calendars) do not check
+the client's status, and only unfinished campaigns, actions and pending approvals block the archive.
