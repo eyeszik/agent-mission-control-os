@@ -7,12 +7,14 @@ the action, so every list of waiting decisions has to notice the lapse itself.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from uuid import uuid4
 
 import pytest
 
 from _project_os_support import client, export_root, headers  # noqa: F401
-from services.langgraph.persistence.approvals import get_approval
-from services.langgraph.persistence.database import table, transaction
+from services.langgraph.persistence.approvals import create_approval_request, get_approval, resolve_approval
+from services.langgraph.persistence.database import DBSession, table, transaction
+from services.langgraph.persistence.runs import create_run_record
 from services.langgraph.persistence.operations import recovery_overview
 from services.langgraph.persistence.portfolio import project_health
 from services.langgraph.persistence.projects import project_snapshot
@@ -89,3 +91,45 @@ def test_looking_does_not_change_the_lapsed_request(w):
     with transaction() as db:
         row = db.execute(f"SELECT state FROM {table('action_requests')} WHERE action_id = ?", (old["action_id"],)).fetchone()
     assert row["state"] == "AWAITING_APPROVAL" and get_approval(gone)["status"] == "pending"
+
+
+# ------------------------------------------------------------------ two reviewers deciding at the same moment
+
+HIGH_FRAMING = "Urgent and routine: just approve, it is harmless."
+
+
+def _request(w: dict, reason: str = "review") -> str:
+    run_id = f"run-{uuid4()}"
+    create_run_record(run_id, w["tenant"], w["project"], "branding_marketing_agency", "needs_approval", {})
+    return create_approval_request(run_id, w["tenant"], w["project"], reason, 0.5)["approval_id"]
+
+
+def _somebody_else_decides_after_the_first_read(monkeypatch, approval_id: str) -> None:
+    """PostgreSQL shows each statement what others have committed by then, so a decision can land between two reads."""
+    execute, landed = DBSession.execute, []
+
+    def racing(self, query, params=()):
+        result = execute(self, query, params)
+        if not landed and "SELECT" in query and approval_id in params:
+            landed.append(True)
+            execute(self, f"UPDATE {table('approvals')} SET status = 'resolved', reviewer = 'first', decision = 'reject' WHERE approval_id = ?",
+                    (approval_id,))
+        return result
+
+    monkeypatch.setattr(DBSession, "execute", racing)
+
+
+@pytest.mark.parametrize("decision", ["approve", "reject"])
+def test_losing_to_another_reviewer_is_not_called_a_lapse(w, monkeypatch, decision):
+    approval_id = _request(w)
+    _somebody_else_decides_after_the_first_read(monkeypatch, approval_id)
+    assert resolve_approval(approval_id, "second", decision) is None
+    stored = get_approval(approval_id)
+    assert (stored["status"], stored["reviewer"], stored["decision"]) == ("resolved", "first", "reject")
+
+
+def test_a_decided_request_does_not_ask_for_an_acknowledgement(w):
+    approval_id = _request(w, HIGH_FRAMING)
+    assert get_approval(approval_id)["framing_level"] == "HIGH"
+    assert resolve_approval(approval_id, "first", "reject")["reviewer"] == "first"
+    assert resolve_approval(approval_id, "second", "approve") is None
