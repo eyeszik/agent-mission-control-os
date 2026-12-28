@@ -20,7 +20,7 @@ from uuid import uuid4
 
 from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.persistence.database import decode_json, is_postgres, json_param, normalize_record, table, transaction
-from services.langgraph.persistence.tenancy import ensure_tenant_project
+from services.langgraph.persistence.tenancy import assert_client_active, ensure_tenant_project
 
 
 class VnexusNotFound(LookupError):
@@ -475,6 +475,7 @@ def create_media_job(*, tenant_id: str, project_id: str, provider_id: str, capab
             if existing["request_hash"] != request_hash or existing["project_id"] != project_id or existing["provider_id"] != provider_id:
                 raise VnexusConflict("idempotency key was already used for a different media request")
             return existing, False
+        assert_client_active(db, project_id)
         job_id = f"mjob-{uuid4().hex}"
         db.execute(
             f"""INSERT INTO {table('vnexus_media_jobs')} (job_id, tenant_id, project_id, provider_id, capability, request, request_hash,

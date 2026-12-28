@@ -9,7 +9,7 @@ from services.langgraph.persistence.invalidation import (
     AGENCY_PIPELINE_DEMANDED_EVENT_CLASSES,
     record_run_invalidation_bindings,
 )
-from services.langgraph.persistence.tenancy import ensure_tenant_project
+from services.langgraph.persistence.tenancy import assert_client_active, ensure_tenant_project
 from services.langgraph.persistence.database import (
     decode_json,
     is_postgres,
@@ -78,10 +78,6 @@ def _sync_protected_run_artifact(run_id: str, tenant_id: str, project_id: str, r
 CAMPAIGN_PIPELINE = "branding_marketing_agency"
 
 
-class ClientNotActive(PermissionError):
-    """The project's client is being offboarded or is archived."""
-
-
 class RunLimitExceeded(RuntimeError):
     """A tenant has hit its run-creation rate or concurrency limit."""
 
@@ -144,19 +140,6 @@ def _enforce_run_limits(db, tenant_id: str) -> None:
             raise RunLimitExceeded("Hourly run limit reached for this tenant", 300)
 
 
-def _require_active_client(db, project_id: str) -> None:
-    """Refuse work for a client that is leaving. The row stays locked until the run is written, so offboarding
-    can't start between this check and the insert (SQLite's BEGIN IMMEDIATE already serializes)."""
-    lock = " FOR SHARE OF c" if is_postgres() else ""
-    row = db.execute(
-        f"SELECT c.status FROM {table('agency_client_projects')} p JOIN {table('agency_clients')} c "
-        f"ON c.client_id = p.client_id WHERE p.project_id = ?{lock}",
-        (project_id,),
-    ).fetchone()
-    if row and row["status"] != "ACTIVE":
-        raise ClientNotActive(f"the client is {row['status']}: no new work starts")
-
-
 def unfinished_campaign_runs(tenant_id: str, project_ids: list[str]) -> list[str]:
     """Campaign runs still being worked on, oldest first.
 
@@ -194,7 +177,7 @@ def create_run_record(
     with transaction(write=True) as db:
         ensure_tenant_project(db, tenant_id, project_id)
         if require_active_client:
-            _require_active_client(db, project_id)
+            assert_client_active(db, project_id)
         if enforce_limits:
             _enforce_run_limits(db, tenant_id)
         db.execute(
