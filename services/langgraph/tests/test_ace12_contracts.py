@@ -52,6 +52,14 @@ def test_t57_enums_match_their_python_vocabularies():
         assert ", ".join(f"'{v}'" for v in get_args(name)) in block
 
 
+def _linked_brief(project: str) -> dict:
+    briefs = f"/agency-os/projects/{project}/briefs"
+    brief = client.post(briefs, json={"brief": "Write our brand strategy"}, headers=headers()).json()["brief"]
+    work = brief["handoff"]["existing_work"][0]
+    body = {"artifact_id": work["artifact_id"], "version": work["version"], "brief_version": brief["version"]}
+    return client.post(f"{briefs}/{brief['artifact_id']}/work", json=body, headers=headers()).json()["brief"]
+
+
 def capture(monkeypatch, tmp_path) -> dict[str, Any]:
     w = make_world(monkeypatch, tmp_path)
     act_as(w, REQUESTER)
@@ -91,6 +99,7 @@ def capture(monkeypatch, tmp_path) -> dict[str, Any]:
     site = {"brief": "Build a website with our logo and a poster, then publish it.", "details": {"business_name": "Contract (fictional)"}}
     brief_preview = client.post("/agency-os/missions/preview", json={**site, "project_id": w["project"]}).json()
     saved_brief = client.post(f"/agency-os/projects/{w['project']}/briefs", json=site, headers=headers()).json()["brief"]
+    linked_brief = _linked_brief(w["project"])
     act_as(w, REVIEWER)
     client.post(f"/approvals/{mission['approval']['approval_id']}/decide", json={"decision": "approve"}, headers=headers())
     act_as(w, REQUESTER)
@@ -104,7 +113,7 @@ def capture(monkeypatch, tmp_path) -> dict[str, Any]:
         "lifecycle": client.get(f"/agency-os/projects/{w['project']}/lifecycle").json(),
         "mission_view": client.get(f"/agency-os/projects/{w['project']}/mission").json(),
         "attention_item": next(i for i in client.get("/agency-os/attention").json()["items"] if i["ref"] or stale),
-        "mission_preview": mission_preview, "mission": mission, "brief_preview": brief_preview, "saved_brief": saved_brief,
+        "mission_preview": mission_preview, "mission": mission, "brief_preview": brief_preview, "saved_brief": saved_brief, "linked_brief": linked_brief,
         "deliverable": next(d for d in deliverables if d["artifact_id"] == mission["verification"]["artifact_id"]),
         "manifest": manifest, "analytics": client.get("/agency-os/analytics").json(), "uncertainty": uncertainty,
     }

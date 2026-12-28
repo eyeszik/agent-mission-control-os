@@ -38,6 +38,7 @@ describe('ACE v12 Zod twins parse real backend responses', () => {
     ['mission preview', MissionPreviewSchema, fixture.mission_preview],
     ['brief preview', MissionPreviewSchema, fixture.brief_preview],
     ['saved brief', SavedBriefSchema, fixture.saved_brief],
+    ['brief with linked work', SavedBriefSchema, fixture.linked_brief],
     ['mission', MissionSummarySchema, fixture.mission],
     ['deliverable', DeliverableSchema, fixture.deliverable],
     ['manifest', DeliveryManifestSchema, fixture.manifest],

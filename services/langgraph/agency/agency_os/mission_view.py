@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict
 
 from services.langgraph.agency.actions import broker
 from services.langgraph.agency.actions.vocabulary import STATUS_LABELS
+from services.langgraph.persistence.brief_links import LINKED, UNLINKED
 from services.langgraph.security.auth import Principal
 
 CellState = Literal["YES", "NO", "WAITING", "PROBLEM", "NOT_NEEDED", "NOT_RECORDED"]
@@ -114,6 +115,7 @@ class _State:
     tasks: list[dict] = field(default_factory=list)
     task_titles: dict[str, str] = field(default_factory=dict)
     used_by: dict[str, list[dict]] = field(default_factory=lambda: defaultdict(list))  # version_ref -> tasks resting on it
+    briefs: list[dict] = field(default_factory=list)
 
     cut: bool = False  # an owner held more than was read, so the list can't be called complete
     shown: set[Optional[str]] = field(default_factory=set)  # approvals that already have a line
@@ -134,6 +136,8 @@ def _load(principal: Principal, project_id: str) -> _State:
     from services.langgraph.persistence import mission_view as reads
     from services.langgraph.persistence.workspace_projection import described_files
 
+    from .briefs import list_briefs
+
     state = _State(principal, project_id)
     for head, item in described_files(project_id):
         state.files.append(item)
@@ -141,6 +145,7 @@ def _load(principal: Principal, project_id: str) -> _State:
     state.approvals = reads.recent_approvals(principal.tenant_id, project_id, _READ)
     for event in reads.verification_events(principal.tenant_id, project_id, _READ):
         state.checks.setdefault(str(event["subject_ref"]), event)
+    state.briefs = list_briefs(principal, project_id)
     _load_tasks(state)
     return state
 
@@ -188,6 +193,9 @@ def _file_checked(state: _State, item: Any) -> Cell:
 
 
 def _file_asked(state: _State, item: Any) -> Cell:
+    for brief in state.briefs:
+        if any(w["artifact_id"] == item.artifact_id and w["version"] == item.version for w in brief["work"]):
+            return _yes(f"Linked to the brief: {str(brief['request'] or 'a saved brief')[:120]}")
     tasks = state.used_by.get(item.version_ref)
     if tasks:
         return _yes(f"Used by {tasks[0]['task_id']}")
@@ -434,20 +442,40 @@ def _council_items(state: _State) -> list[WorkItem]:
     return found
 
 
-def _brief_items(state: _State) -> list[WorkItem]:
-    """Saved briefs. Finished work isn't linked back to its brief anywhere, so this doesn't guess."""
-    from .briefs import list_briefs
+_LINK_CHANGED: dict[str, tuple[CellState, Need, str]] = {  # the most serious first
+    "MISSING": ("PROBLEM", "FIX", "is no longer in the project"), "OUT_OF_DATE": ("PROBLEM", "FIX", "is out of date"),
+    "NEWER_VERSION": ("WAITING", "CONTINUE", "has a newer version than the one that was linked"),
+    "BRIEF_CHANGED": ("WAITING", "CONTINUE", "was linked before the brief was changed"),
+}
+_LINK_STEPS: dict[Need, str] = {"FIX": "Make a current version of the linked work, then link it",
+                                "CONTINUE": "Check that the linked work still answers this brief, then link it again"}
 
+
+def _brief_done(work: list[dict]) -> tuple[Cell, Optional[Need]]:
+    """What answers the brief. Only a person links work, so an unlinked brief is unknown, not unfinished."""
+    for link_state, (cell, need, why) in _LINK_CHANGED.items():
+        found = next((w for w in work if w["state"] == link_state), None)
+        if found:
+            return _cell(cell, f"{found['label']} {why}"), need
+    if not work:
+        return _cell("NOT_RECORDED", "No finished work is linked to this brief"), None
+    names = ", ".join(f"{w['label']} version {w['version']}" for w in work)
+    return _yes(f"Linked work: {names}"[:300]), None
+
+
+def _brief_items(state: _State) -> list[WorkItem]:
     found = []
-    for brief in list_briefs(state.principal, state.project_id):
-        handoff = brief["handoff"]
-        readable = handoff is not None
+    for brief in state.briefs:
+        readable = brief["handoff"] is not None
+        done, need = _brief_done(brief["work"])
+        needs: Optional[Need] = need if readable else "FIX"
+        step = (_LINK_STEPS[needs] if readable else "Save the brief again") if needs else None
         found.append(WorkItem(
             kind="BRIEF", ref=brief["artifact_id"], title=f"Brief: {brief['request'][:120]}" if readable else "A saved brief",
             asked=_yes("Saved to the project") if readable else _cell("PROBLEM", "The stored brief is missing or changed"),
             allowed=_cell("NOT_NEEDED", "Saving a brief needs no approval"),
-            done=_cell("NOT_RECORDED", "Finished work is not linked back to a brief"), checked=_cell("NOT_NEEDED", "A brief is a request, not a result"),
-            needs=None if readable else "FIX", next=None if readable else "Save the brief again", section="missions",
+            done=done, checked=_cell("NOT_NEEDED", "A brief is a request, not a result"),
+            needs=needs, next=step, section="missions",
             at=state.file_times.get(brief["artifact_id"], "")))
     return found
 
@@ -555,11 +583,22 @@ def _repeats(event: dict, known: set[str]) -> bool:
     return str(event.get("subject_ref") or "").startswith("fabric-") and event["event_type"] in {"WORK_STARTED", "APPROVAL_REQUIRED"}
 
 
+_LINK_TEXT = {LINKED: "Linked to a brief", UNLINKED: "No longer linked to a brief"}
+
+
+def _event_subject(event: dict) -> Optional[str]:
+    """A link is about the work, not about the brief's stored file."""
+    payload = event["payload"]
+    return f"{payload['artifact_id']}:v{payload['version']}" if payload.get("kind") in _LINK_TEXT else event.get("subject_ref")
+
+
 def _event_text(event: dict) -> str:
     payload = event["payload"]
     kind = str(payload.get("kind") or "")
     if kind.startswith("agency_framework."):  # the framework records its steps as comments; say which step it was
         return f"Operating Framework: {kind.partition('.')[2].replace('_', ' ')}"
+    if kind in _LINK_TEXT:
+        return _LINK_TEXT[kind]
     if event["event_type"] != "MESSAGE":
         return _EVENT_TEXT.get(event["event_type"], event["event_type"])
     return "Dry run finished. Nothing was posted" if payload.get("dry_run") else str(payload.get("body") or "Note added")[:200]
@@ -571,7 +610,7 @@ def _event_entries(state: _State, events: list[dict]) -> list[HistoryEntry]:
     for event in events:
         if _repeats(event, known):
             continue
-        entries.append(HistoryEntry(at=str(event["created_at"]), source="PROJECT", text=_event_text(event), subject=_subject(state, event.get("subject_ref")),
+        entries.append(HistoryEntry(at=str(event["created_at"]), source="PROJECT", text=_event_text(event), subject=_subject(state, _event_subject(event)),
                                     actor=event["actor"]))
     return entries
 

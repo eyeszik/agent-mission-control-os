@@ -1,7 +1,8 @@
 "use client";
 
-import type { Handoff, SavedBrief } from '@amc/shared';
+import type { Handoff, LinkedWork, SavedBrief } from '@amc/shared';
 import { decideApplicability, listTasks } from '../../../lib/api/agencyFramework';
+import { linkBriefWork, newKey } from '../../../lib/api/agencyOs';
 import type { BriefForm } from '../../../lib/agency/brief';
 import { useAgencyStore } from '../../../lib/stores/agencyStore';
 import { Badge, Button, Card, Empty, ErrorNote, Field, RunnerOutput, Skeleton, inputClass, useRunner } from '../ui';
@@ -116,7 +117,66 @@ export function FrameworkProposal({ planId, rows, onDecided }: { planId: string 
   );
 }
 
-function SavedBriefRow({ saved, onEdit, onDecided }: { saved: SavedBrief; onEdit: (saved: SavedBrief) => void; onDecided: () => void }) {
+const LINK_NOTE: Record<LinkedWork['state'], string> = {
+  CURRENT: '', NEWER_VERSION: 'A newer version exists. Check it still answers this brief.',
+  BRIEF_CHANGED: 'The brief changed after this was linked. Check it still fits.',
+  OUT_OF_DATE: 'Something it was made from has changed. Make a new version, then link that.', MISSING: 'This file is no longer in the project.',
+};
+const APPROVAL_NOTE: Record<LinkedWork['approval'], string> = {
+  none: 'not approved', pending: 'waiting for an approver', approved: 'approved', rejected: 'rejected by a reviewer',
+};
+
+const standing = (w: LinkedWork): string => (w.deliverable ? 'approved and ready to deliver' : APPROVAL_NOTE[w.approval]);
+
+function LinkedRow({ work, busy, onSet }: { work: LinkedWork; busy: boolean; onSet: (version: number, linked: boolean) => void }) {
+  const again = work.state === 'NEWER_VERSION' || work.state === 'BRIEF_CHANGED' ? work.current_version : null;
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-2 text-sm text-fg">
+      <span className="min-w-0 break-words">
+        <span className="font-medium text-fg-strong">{work.label}</span> version {work.version}
+        {work.current_version !== null && <> · {work.state === 'NEWER_VERSION' ? `version ${work.current_version} is ` : ''}{standing(work)}</>}
+        {LINK_NOTE[work.state] && <span className="block text-status-warning">{LINK_NOTE[work.state]}</span>}
+      </span>
+      <span className="flex flex-wrap gap-2">
+        {again !== null && <Button disabled={busy} onClick={() => onSet(again, true)}>Link version {again}<span className="sr-only"> of {work.label}</span></Button>}
+        <Button variant="ghost" disabled={busy} onClick={() => onSet(work.version, false)}>Unlink<span className="sr-only"> {work.label}</span></Button>
+      </span>
+    </li>
+  );
+}
+
+/** Which stored files answer this brief. A person says so; nothing is matched for them, and linking approves nothing. */
+export function BriefWork({ projectId, saved, onChanged }: { projectId: string; saved: SavedBrief; onChanged: () => void }) {
+  const runner = useRunner();
+  const linked = new Set(saved.work.map((w) => w.artifact_id));
+  const others = (saved.handoff?.existing_work ?? []).filter((w) => !linked.has(w.artifact_id));
+  const set = (artifactId: string, label: string, version: number, link: boolean) => runner.run(link ? 'Link work' : 'Unlink work', async () => {
+    await linkBriefWork(projectId, saved.artifact_id, { artifact_id: artifactId, version, brief_version: saved.version, linked: link }, newKey());
+    onChanged();
+    return link ? `Linked ${label} version ${version}` : `Unlinked ${label}`;
+  });
+  return (
+    <div className="flex flex-col gap-2">
+      <h4 className="text-sm font-semibold text-fg-strong">Finished work for this brief</h4>
+      {saved.work.length === 0 && <p className="text-sm text-fg">Nothing is linked yet.{others.length === 0 && ' Work of this kind appears here once it is stored in the project.'}</p>}
+      <ul className="flex flex-col gap-2">
+        {saved.work.map((w) => <LinkedRow key={w.artifact_id} work={w} busy={runner.busy} onSet={(version, link) => set(w.artifact_id, w.label, version, link)} />)}
+      </ul>
+      {others.length > 0 && <p className="text-xs text-fg">Also in this project. Link a file only if it answers this brief; linking does not approve it.</p>}
+      <ul className="flex flex-col gap-2">
+        {others.map((w) => (
+          <li key={w.artifact_id} className="flex flex-wrap items-center justify-between gap-2 text-sm text-fg">
+            <span className="min-w-0 break-words">{w.label} version {w.version}</span>
+            <Button disabled={runner.busy} onClick={() => set(w.artifact_id, w.label, w.version, true)}>Link to this brief<span className="sr-only"> ({w.label})</span></Button>
+          </li>
+        ))}
+      </ul>
+      <RunnerOutput message={runner.message} error={runner.error} />
+    </div>
+  );
+}
+
+function SavedBriefRow({ projectId, saved, onEdit, onDecided }: { projectId: string; saved: SavedBrief; onEdit: (saved: SavedBrief) => void; onDecided: () => void }) {
   if (!saved.handoff) {
     return <li className="flex flex-wrap items-center gap-2 py-3 text-sm text-fg"><Badge status={saved.status} />Save the brief again to replace it.</li>;
   }
@@ -126,7 +186,8 @@ function SavedBriefRow({ saved, onEdit, onDecided }: { saved: SavedBrief; onEdit
         <p className="min-w-0 break-words text-sm font-medium text-fg-strong">{saved.request}</p>
         <span className="text-xs text-fg">Version {saved.version}</span>
       </div>
-      <HandoffSummary handoff={saved.handoff} />
+      <HandoffSummary handoff={{ ...saved.handoff, existing_work: [] }} />
+      <BriefWork projectId={projectId} saved={saved} onChanged={onDecided} />
       <div className="flex flex-wrap items-center gap-3">
         <OpenOwner owner={saved.handoff.owner} />
         <Button variant="ghost" onClick={() => onEdit(saved)}>Edit details</Button>
@@ -136,8 +197,8 @@ function SavedBriefRow({ saved, onEdit, onDecided }: { saved: SavedBrief; onEdit
   );
 }
 
-export function SavedBriefs({ briefs, error, onReload, onEdit }: {
-  briefs: SavedBrief[] | null; error: string | null; onReload: () => void; onEdit: (saved: SavedBrief) => void;
+export function SavedBriefs({ projectId, briefs, error, onReload, onEdit }: {
+  projectId: string; briefs: SavedBrief[] | null; error: string | null; onReload: () => void; onEdit: (saved: SavedBrief) => void;
 }) {
   return (
     <Card id="saved-briefs" title="Saved briefs" description="Websites, campaigns, brand strategy, automations and research. Each shows where the project stands now.">
@@ -145,7 +206,7 @@ export function SavedBriefs({ briefs, error, onReload, onEdit }: {
       {!briefs && !error && <Skeleton />}
       {briefs && briefs.length === 0 && <Empty title="No saved briefs yet">Preview a brief for a website, campaign, brand strategy, automation or research, then save it.</Empty>}
       <ul className="flex flex-col divide-y divide-line">
-        {(briefs ?? []).map((b) => <SavedBriefRow key={b.artifact_id} saved={b} onEdit={onEdit} onDecided={onReload} />)}
+        {(briefs ?? []).map((b) => <SavedBriefRow key={b.artifact_id} projectId={projectId} saved={b} onEdit={onEdit} onDecided={onReload} />)}
       </ul>
     </Card>
   );

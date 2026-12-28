@@ -510,7 +510,7 @@ allowed, what was done and what was checked, or what to do next (v9.0-C U03, U11
 Operating Framework. Reversal: the filter in `_load_tasks`. `[ASSUMPTION A26-2]` "Asked for" on a file means a task uses
 that version or the intake runner checked it; other files say `NOT_RECORDED`.
 
-Not claimed: finished work is not linked back to its saved brief, and Mission Council runs have no separate check, so
+Not claimed: finished work is not linked back to its saved brief (added in slice 30), and Mission Council runs have no separate check, so
 both say so. Nothing is started, decided or stored here. No table, migration, approval path or dependency was added.
 
 ## Slice 27 — nobody is asked to approve what can no longer run
@@ -587,3 +587,21 @@ also be restarted.
 
 Not claimed: direct edits (project files, brand genomes, brand books, art direction, brand experiences, AVIC assets,
 content and calendars) do not check the client's status, and only unfinished campaigns, actions and pending approvals block the archive.
+
+## Slice 30 — finished work is linked back to its brief
+
+**Gap found.** Websites, campaigns, brand strategy, automations and research are made on other screens, and nothing
+recorded which file answered which brief. Website briefs also listed the site's own brief as earlier work, not the site.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_brief_work.py`) | Status |
+|---|---|---|---|---|
+| A person links the work; nothing is guessed | `agency_os/brief_work.py`, `POST …/briefs/{brief_ref}/work` | Only this project's current files of the kind the brief asks for | `…until_a_person_says_so`, `…of_the_right_kind…` | VERIFIED locally |
+| One record, never overwritten | `persistence/brief_links.py` | Linked and unlinked are events in the project's log. No new table | `…both_steps_stay_in_the_history`, `…records_one_link`, `…cannot_pass_for_a_link` | VERIFIED locally |
+| A link holds for exact versions | `linked_work` | A newer file, a changed brief, an out-of-date or missing file is shown, not assumed to fit | `…newer_file…`, `…changed_brief…`, `…source_changed…` | VERIFIED locally |
+| Linking grants nothing | same | Approval and delivery are read from their owners, beside the link | `…approves_and_releases_nothing` | VERIFIED locally |
+| Visible from both ends | `mission_view.py`, `BriefHandoff.tsx` | The brief names its work, the file names its brief, the history names who linked it | `…from_the_brief_from_the_file…`, `e2e/saved-briefs.spec.ts` | VERIFIED locally |
+| A finished site can be linked | `intake/handoff.py` | Website work is the stored site source | `…offers_the_site…` | VERIFIED locally |
+
+[ASSUMPTION A30-1] A person links work by hand. Rationale: a project can hold older work of the same kind. Reversal:
+the owning screen can record the same event when it is opened from a brief.
+Not claimed: whether an approved file was handed to the client. At most 20 unlinked files are offered for each brief.
