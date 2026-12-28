@@ -26,6 +26,7 @@ from services.langgraph.persistence.jobs import (
     request_job_cancellation,
 )
 from services.langgraph.persistence.runs import (
+    CAMPAIGN_PIPELINE,
     compare_and_set_run_status,
     create_run_record,
     get_run_record,
@@ -44,7 +45,7 @@ from services.langgraph.runtime.execution import (
 )
 
 WORKER_ID = f"worker:{socket.gethostname()}:{os.getpid()}"
-AGENCY_PIPELINE_NAME = "branding_marketing_agency"
+AGENCY_PIPELINE_NAME = CAMPAIGN_PIPELINE
 
 
 def _record_run_failure(job: dict, phase: str, exc: Exception, idempotent: bool = True) -> None:

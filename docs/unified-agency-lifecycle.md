@@ -553,3 +553,18 @@ to one project could archive a client while another project still had open work.
 | The retained count is honest | `ClientsView.tsx` | The count is labelled as covering the projects the reader can open | — | IMPLEMENTED, no test |
 
 Not claimed: restoring an archived client.
+
+## Slice 30 — campaigns respect offboarding
+
+**Gap found.** A campaign could start for a client that was being offboarded or was archived, and a client could be
+archived while a campaign was still queued or running.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_client_campaign_gate.py`) | Status |
+|---|---|---|---|---|
+| No new campaign for an inactive client | `persistence/runs.py` `create_run_record`, `POST /agency/runs` | Checked in the transaction that writes the run, with the client row locked. Refused with 403 | `…leaving_or_gone`, `…in_flight…` | VERIFIED locally |
+| A repeated request still answers | `POST /agency/runs` | The stored reply is returned before the check | `…repeat_still_answers…` | VERIFIED locally |
+| Unfinished campaigns block the archive | `unfinished_campaign_runs`, `offboarding_report` | Live background job, or queued, running or delivering and updated in the last 15 minutes. Hidden ones are not named | `…stops_the_archive`, `…hidden_campaign…`, `…live_background_job…` | VERIFIED locally |
+| A dead run traps nobody | same | Crashed runs and runs of cancelled jobs stop counting | `…never_finish…` | VERIFIED locally |
+
+Not claimed: an approved campaign that nobody has delivered does not block the archive, because no route can close one
+whose delivery is refused. Website builds, media renders and Mission Council runs do not check the client's status.

@@ -95,6 +95,8 @@ from services.langgraph.persistence.proofs import (
     put_observation_receipt,
 )
 from services.langgraph.persistence.runs import (
+    CAMPAIGN_PIPELINE,
+    ClientNotActive,
     RunLimitExceeded,
     compare_and_set_run_status,
     create_run_record,
@@ -107,7 +109,7 @@ from services.langgraph.security.preprocess import sanitize_deep
 
 router = APIRouter()
 
-PIPELINE_NAME = "branding_marketing_agency"
+PIPELINE_NAME = CAMPAIGN_PIPELINE
 IDEMPOTENCY_TTL_SECONDS = 24 * 60 * 60
 
 
@@ -840,8 +842,13 @@ def create_agency_run(
     )
     try:
         create_run_record(
-            run_id, principal.tenant_id, req.project_id, PIPELINE_NAME, run_status, metadata, enforce_limits=True
+            run_id, principal.tenant_id, req.project_id, PIPELINE_NAME, run_status, metadata,
+            enforce_limits=True, require_active_client=True,
         )
+    except ClientNotActive as exc:
+        fail_idempotency(scope, idempotency_key, "client_not_active")
+        trust.complete_idempotency(idempotency_key=idempotency_key, result_ref=None, status=IdempotencyStatus.FAILED)
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     except RunLimitExceeded as exc:
         fail_idempotency(scope, idempotency_key, "run_limit_exceeded")
         trust.complete_idempotency(idempotency_key=idempotency_key, result_ref=None, status=IdempotencyStatus.FAILED)
