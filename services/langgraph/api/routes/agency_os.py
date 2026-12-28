@@ -12,7 +12,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel, ConfigDict, Field
 
-from services.langgraph.agency.agency_os import brief_work, briefs, deliverables, missions, service
+from services.langgraph.agency.agency_os import brief_work, briefs, deliverables, handover, missions, service
 from services.langgraph.agency.agency_os.mission_view import MissionView, mission_view
 from services.langgraph.agency.intake.handoff import BriefDetails
 from services.langgraph.api.routes.actions import action_errors
@@ -60,6 +60,12 @@ class BriefWork(_Body):
 class Revision(_Body):
     artifact_id: str = Field(min_length=1, max_length=200)
     note: str = Field(min_length=1, max_length=2000)
+
+
+class HandoverRecord(_Body):
+    version: int = Field(ge=1)
+    recipient: str = Field(min_length=1, max_length=200)
+    note: str = Field(default="", max_length=500)
 
 
 class ExportRequest(_Body):
@@ -216,6 +222,21 @@ def vault(project_id: str, principal: Principal = Depends(get_principal)) -> dic
 @action_errors
 def export(project_id: str, body: ExportRequest, principal: Principal = Depends(get_principal)) -> dict:
     return {"manifest": deliverables.export_manifest(principal, project_id, body.artifact_ids)}
+
+
+@router.post("/projects/{project_id}/deliverables/{artifact_id}/handovers", status_code=201)
+@action_errors
+def record_handover(project_id: str, artifact_id: str, body: HandoverRecord, idempotency_key: str = Header(..., alias="Idempotency-Key"),
+                    principal: Principal = Depends(get_principal)) -> dict:
+    """Record that a person handed over exactly this version. It sends nothing."""
+    return _idempotent(principal, "handover.record", idempotency_key, {**body.model_dump(), "project_id": project_id, "artifact_id": artifact_id},
+                       lambda: {"handover": handover.record(principal, project_id, artifact_id, **body.model_dump())})
+
+
+@router.post("/projects/{project_id}/handovers/{handover_id}/take-back")
+@action_errors
+def take_back_handover(project_id: str, handover_id: str, principal: Principal = Depends(get_principal)) -> dict:
+    return {"handover": handover.take_back(principal, project_id, handover_id)}
 
 
 @router.post("/deliverables/verify-manifest")

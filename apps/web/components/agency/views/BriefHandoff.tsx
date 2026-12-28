@@ -135,6 +135,7 @@ function LinkedRow({ work, busy, onSet }: { work: LinkedWork; busy: boolean; onS
       <span className="min-w-0 break-words">
         <span className="font-medium text-fg-strong">{work.label}</span> version {work.version}
         {work.current_version !== null && <> · {work.state === 'NEWER_VERSION' ? `version ${work.current_version} is ` : ''}{standing(work)}</>}
+        {work.handed_over_to && <> · handed over to {work.handed_over_to}</>}
         {LINK_NOTE[work.state] && <span className="block text-status-warning">{LINK_NOTE[work.state]}</span>}
       </span>
       <span className="flex flex-wrap gap-2">

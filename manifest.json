@@ -960,7 +960,7 @@
     },
     {
       "path": "services/langgraph/api/routes/agency_os.py",
-      "git_blob_sha": "5a610716ec771d387bf7a42770a9ed2b8eccbe78"
+      "git_blob_sha": "12ab71b23f6a57d88a4aa0862b299331afa32b7d"
     },
     {
       "path": "services/langgraph/api/routes/analytics.py",
@@ -1672,7 +1672,7 @@
     },
     {
       "path": "services/langgraph/persistence/workspace_projection.py",
-      "git_blob_sha": "963f2ee8b9c8d5eee4da0e3febce99ed41ef3ec4"
+      "git_blob_sha": "ad8ffe334815049a57d838276a9bf9aa9108abfb"
     },
     {
       "path": "services/langgraph/agency/ucpo/application.py",
@@ -1692,7 +1692,7 @@
     },
     {
       "path": "services/langgraph/agency/agency_os/briefs.py",
-      "git_blob_sha": "33e697fa35c6d0031c25106ebbf46ba294a7cb76"
+      "git_blob_sha": "be663c8c7596705c6b7e265a592d5aac2faca7d8"
     },
     {
       "path": "Dockerfile",
@@ -1752,7 +1752,7 @@
     },
     {
       "path": "services/langgraph/agency/agency_os/mission_view.py",
-      "git_blob_sha": "69a5bbd7d0696f87b908d36aa28ce1051bc6b2da"
+      "git_blob_sha": "90173f7215179c8dd6c2d0d43b455cd5206ed40c"
     },
     {
       "path": "services/langgraph/persistence/mission_view.py",
@@ -1760,11 +1760,19 @@
     },
     {
       "path": "services/langgraph/agency/agency_os/brief_work.py",
-      "git_blob_sha": "b49145dd6251a8926ffda2eb8ff8880f8a9e7016"
+      "git_blob_sha": "c3be23b671d8df1137becd08ee1e39f7f1232f33"
     },
     {
       "path": "services/langgraph/persistence/brief_links.py",
       "git_blob_sha": "e2071e4fc61a122aae70932db7252c27d509845c"
+    },
+    {
+      "path": "services/langgraph/agency/agency_os/handover.py",
+      "git_blob_sha": "ca0883c3fe8cfa6ea436099bd4990e20e1a8abd3"
+    },
+    {
+      "path": "services/langgraph/persistence/handovers.py",
+      "git_blob_sha": "84048747e480339ed9cad73b2afaa546cc8db40a"
     }
   ]
 }

@@ -185,6 +185,7 @@ def lifecycle(principal: Principal, project_id: str) -> dict:
     NOT_STARTED / IN_PROGRESS. Distribution and measurement say plainly when
     they are gated or unmeasured."""
     from services.langgraph.persistence.approvals import list_approvals_for_subject_refs
+    from services.langgraph.persistence.handovers import current_handovers
     from services.langgraph.persistence.projects import list_project_artifacts, list_project_events
 
     broker.authorize_scope(principal, project_id, write=False)
@@ -216,8 +217,9 @@ def lifecycle(principal: Principal, project_id: str) -> dict:
     waiting = [a["approval_id"] for a in approvals if a.get("status") == "pending"]
     evidence["REVIEW"] = ("DONE" if decided else ("IN_PROGRESS" if waiting else "NOT_STARTED"), decided or waiting)
     manifests = [e for e in events if e.event_type.value == "VERIFIED" and (e.payload or {}).get("delivery_manifest_hash")]
-    evidence["DELIVERY"] = ("DONE" if manifests else "NOT_STARTED",
-                            [f"manifest:{(e.payload or {})['delivery_manifest_hash'][:16]}" for e in manifests])
+    handed = [f"handover:{r['handover_id']}" for rows in current_handovers(principal.tenant_id, project_id).values() for r in rows]
+    evidence["DELIVERY"] = ("DONE" if manifests or handed else "NOT_STARTED",
+                            [*(f"manifest:{(e.payload or {})['delivery_manifest_hash'][:16]}" for e in manifests), *handed[:20]])
     sim = [a["action_id"] for a in actions if a["effective_class"] in {"R2", "R3"} and a["state"] == "COMPLETED"]
     evidence["DISTRIBUTION"] = ("LIVE_GATED", [f"sandbox:{a}" for a in sim] or ["live distribution is disabled"])
     evidence["MEASUREMENT"] = ("NOT_MEASURED", ["no measured results are recorded for this project"])

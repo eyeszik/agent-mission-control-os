@@ -162,6 +162,7 @@ class _ProjectState:
         from services.langgraph.agency.operating_framework.service import plans_for
         from services.langgraph.agency.vnexus import service as vnexus
         from services.langgraph.persistence.brief_links import current_links
+        from services.langgraph.persistence.handovers import current_handovers
         from services.langgraph.persistence.operating_framework import list_tasks
         from services.langgraph.persistence.project_knowledge import list_knowledge
         from services.langgraph.persistence.project_research import research_status
@@ -177,10 +178,12 @@ class _ProjectState:
         self.plan_id = _current_plan(plans_for(principal, project_id), self.catalog.catalog_version)
         self.tasks = list_tasks(self.plan_id) if self.plan_id else []
         self.links = current_links(**scope)
-        self.files = {item.artifact_id: item for _, item in described_files(project_id)} if any(self.links.values()) else {}
+        linked = any(self.links.values())
+        self.files = {item.artifact_id: item for _, item in described_files(project_id)} if linked else {}
+        self.handed = current_handovers(**scope) if linked else {}
 
     def work_for(self, brief_ref: str, brief_version: int) -> list[dict[str, Any]]:
-        return linked_work(self.links.get(brief_ref, {}), self.files, brief_version)
+        return linked_work(self.links.get(brief_ref, {}), self.files, brief_version, self.handed)
 
 
 def _current_plan(plans: list[dict], catalog_version: str) -> Optional[str]:

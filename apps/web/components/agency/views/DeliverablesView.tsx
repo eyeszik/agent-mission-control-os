@@ -6,6 +6,7 @@ import { isTextDeliverable, previewFailure, type PreviewState } from '../../../l
 import { exportManifest, getDeliverables, requestRevision } from '../../../lib/api/agencyOs';
 import { previewArtifactChange, reviseArtifact } from '../../../lib/api/projects';
 import { ChangePreviewPanel } from '../ChangePreviewPanel';
+import { HandoverPanel, HandoverSummary } from './HandoverPanel';
 import { useAgencyStore } from '../../../lib/stores/agencyStore';
 import { Badge, Button, Card, Empty, ErrorNote, Field, Hash, KeyValue, RunnerOutput, Skeleton, inputClass, useLoad, useRunner } from '../ui';
 
@@ -72,9 +73,11 @@ export function DeliverablesView() {
   const [revising, setRevising] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [proposing, setProposing] = useState<Deliverable | null>(null);
+  const [handing, setHanding] = useState<string | null>(null);
   const runner = useRunner();
-  useEffect(() => { setSelected(new Set()); setManifest(null); setProposing(null); }, [projectId]);
+  useEffect(() => { setSelected(new Set()); setManifest(null); setProposing(null); setHanding(null); }, [projectId]);
   if (!projectId) return <Empty title="No project selected" />;
+  const handed = vault.data?.find((d) => d.artifact_id === handing);
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   return (
@@ -99,6 +102,7 @@ export function DeliverablesView() {
                   <th scope="col" className="py-2 pr-3">Hash</th>
                   <th scope="col" className="py-2 pr-3">Release</th>
                   <th scope="col" className="py-2 pr-3">Rights</th>
+                  <th scope="col" className="py-2 pr-3">Handed over</th>
                   <th scope="col" className="py-2"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
@@ -114,10 +118,16 @@ export function DeliverablesView() {
                       {!d.release.allowed && <div className="mt-1 text-xs text-fg">{d.release.reasons.join(', ')}</div>}
                     </td>
                     <td className="py-2 pr-3"><Badge status={d.rights.status} label={d.rights.status === 'RECORDED' ? 'Recorded' : 'Not recorded'} /></td>
+                    <td className="py-2 pr-3"><HandoverSummary deliverable={d} /></td>
                     <td className="py-2">
                       <div className="flex flex-wrap gap-1">
-                        {isTextDeliverable(d.mime_type) && <Button variant="ghost" onClick={() => { setProposing(d); setRevising(null); runner.clear(); }}>Propose change</Button>}
-                        <Button variant="ghost" onClick={() => { setRevising(d.artifact_id); setProposing(null); setNote(''); }}>Request revision</Button>
+                        {isTextDeliverable(d.mime_type) && <Button variant="ghost" onClick={() => { setProposing(d); setRevising(null); setHanding(null); runner.clear(); }}>Propose change</Button>}
+                        <Button variant="ghost" onClick={() => { setRevising(d.artifact_id); setProposing(null); setHanding(null); setNote(''); }}>Request revision</Button>
+                        {(d.handover.ready || d.handover.records.length > 0) && (
+                          <Button variant="ghost" onClick={() => { setHanding(d.artifact_id); setProposing(null); setRevising(null); runner.clear(); }}>
+                            {d.handover.ready ? 'Record handover' : 'See handovers'}<span className="sr-only"> of {d.artifact_key}</span>
+                          </Button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -135,6 +145,7 @@ export function DeliverablesView() {
             <div className="flex gap-2"><Button type="submit" variant="primary" disabled={!note.trim() || runner.busy}>Send request</Button><Button variant="ghost" onClick={() => setRevising(null)}>Cancel</Button></div>
           </form>
         )}
+        {handed && <HandoverPanel key={handed.artifact_id} projectId={projectId} deliverable={handed} onChanged={vault.reload} onClose={() => setHanding(null)} />}
         {proposing && vault.data && (
           <ProposeChange key={proposing.artifact_id} projectId={projectId} deliverable={proposing}
             labels={Object.fromEntries(vault.data.map((d) => [d.artifact_id, d.artifact_key]))}
