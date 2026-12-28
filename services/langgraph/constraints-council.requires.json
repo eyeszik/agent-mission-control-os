@@ -5,7 +5,7 @@
   "os_name": "posix",
   "platform_machine": "x86_64",
   "platform_python_implementation": "CPython",
-  "platform_release": "6.18.44-fc-v5705",
+  "platform_release": "6.18.44-fc-v5796",
   "platform_system": "Linux",
   "platform_version": "#1 SMP PREEMPT_DYNAMIC @0",
   "python_full_version": "3.11.18",
@@ -417,7 +417,7 @@
   },
   "jsonpointer": {
    "requires": [],
-   "version": "3.12"
+   "version": "3.13"
   },
   "jsonref": {
    "requires": [],
@@ -978,8 +978,8 @@
     "mypy>=2.1.0; implementation_name != \"pypy\" and extra == \"test\"",
     "pproxy>=2.7; extra == \"test\"",
     "pre-commit>=4.0.1; extra == \"dev\"",
-    "psycopg-binary==3.3.10; implementation_name != \"pypy\" and extra == \"binary\"",
-    "psycopg-c==3.3.10; implementation_name != \"pypy\" and extra == \"c\"",
+    "psycopg-binary==3.3.11; implementation_name != \"pypy\" and extra == \"binary\"",
+    "psycopg-c==3.3.11; implementation_name != \"pypy\" and extra == \"c\"",
     "psycopg-pool; extra == \"pool\"",
     "pytest-cov>=3.0; extra == \"test\"",
     "pytest-randomly>=3.5; extra == \"test\"",
@@ -991,11 +991,11 @@
     "tzdata; sys_platform == \"win32\"",
     "wheel>=0.37; extra == \"dev\""
    ],
-   "version": "3.3.10"
+   "version": "3.3.11"
   },
   "psycopg-binary": {
    "requires": [],
-   "version": "3.3.10"
+   "version": "3.3.11"
   },
   "psycopg-pool": {
    "requires": [
@@ -1053,7 +1053,7 @@
    "requires": [
     "colorama>=0.4.6; extra == 'windows-terminal'"
    ],
-   "version": "2.21.0"
+   "version": "2.21.1"
   },
   "pyjwt": {
    "requires": [
