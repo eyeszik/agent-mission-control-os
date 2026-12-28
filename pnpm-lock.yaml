@@ -33,8 +33,8 @@ importers:
         specifier: ^15.0.3
         version: 15.0.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       lucide-react:
-        specifier: ^1.94.0
-        version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
+        specifier: ^1.96.0
+        version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
       next:
         specifier: 16.5.3
         version: 16.5.3(@playwright/test@1.65.2)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -159,11 +159,11 @@ importers:
         specifier: 9.8.2
         version: 9.8.2(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)
       '@remotion/player':
-        specifier: 4.0.550
-        version: 4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 4.0.551
+        version: 4.0.551(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@svgdotjs/svg.js':
-        specifier: 3.2.11
-        version: 3.2.11
+        specifier: 3.2.12
+        version: 3.2.12
       p5:
         specifier: 2.4.0
         version: 2.4.0
@@ -180,8 +180,8 @@ importers:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
       remotion:
-        specifier: 4.0.550
-        version: 4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 4.0.551
+        version: 4.0.551(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       roughjs:
         specifier: ^4.6.6
         version: 4.6.6
@@ -1033,8 +1033,8 @@ packages:
       react-native:
         optional: true
 
-  '@remotion/player@4.0.550':
-    resolution: {integrity: sha512-CaBblPG295nPRdDuCOTLSTJCDYHwcA1gRyX00m2HsQDgoKy5Edgkn2EwGDwXo6sfzVLGFWYf4B1P4PSZEVfkzA==}
+  '@remotion/player@4.0.551':
+    resolution: {integrity: sha512-R6MUTUmDEjlKtq4iijSzfwmfyTh+j4hVx28ujASEjsnjo4Fh1qYpMHlLimRR/eHjpHkuQcjtGWOmcXH8m0v1ZA==}
     peerDependencies:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
@@ -1137,8 +1137,8 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@svgdotjs/svg.js@3.2.11':
-    resolution: {integrity: sha512-hr4VyN+q6/IoIY39f01L0LGyvlezDsdGLjll6xOT3t6GGCG5+9Hwadbno/rtnnZPKHFTzKKUGXVm2qkpe0kvsg==}
+  '@svgdotjs/svg.js@3.2.12':
+    resolution: {integrity: sha512-wrI8oUs6i/T5B0jc4KHEGTuxrDyTRXL00me2FjDLk9x/iLqZNQ5uT0/vipt2hhLjnuu9XQo8jTxsImFZQSsbQg==}
 
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
@@ -1681,8 +1681,8 @@ packages:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
 
-  lucide-react@1.94.0:
-    resolution: {integrity: sha512-24k8ZpNKUwjFWDVjNwywaE6Do7tWZNidqAk2oRWxvRd8u6xVOnmrcqUHpnwAJey76Kv3HHGZb0F/doLvuunJSQ==}
+  lucide-react@1.96.0:
+    resolution: {integrity: sha512-ctA7nWIg+xWPGZZDZbvoQuwelmaE0jFLu4NDujKRCLvIH49gV7K/IC0ed+B45YeKo3Gxkd7cEnbups/9k07hhw==}
     peerDependencies:
       '@types/react': '*'
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -1813,8 +1813,8 @@ packages:
     resolution: {integrity: sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==}
     engines: {node: '>=0.10.0'}
 
-  remotion@4.0.550:
-    resolution: {integrity: sha512-deDNDfUVpCmhvgG+lB6xSC6cXtrHCno09wZprw149F80P4evbjbIEfeKXaYjyRB8FgXM7Ml6tFpfrJOl84UtIA==}
+  remotion@4.0.551:
+    resolution: {integrity: sha512-iuyZJnqrjDy658eBsAAUHOEGVRj8PhYHWco5bucBwaQRwcdXluZAJKXRs1WwKNyBzh1uJH+V+TfmM13dKGeKzw==}
     peerDependencies:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
@@ -2454,11 +2454,11 @@ snapshots:
       - '@types/react'
       - immer
 
-  '@remotion/player@4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@remotion/player@4.0.551(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      remotion: 4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      remotion: 4.0.551(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
   '@rolldown/binding-android-arm64@1.1.8':
     optional: true
@@ -2511,7 +2511,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@svgdotjs/svg.js@3.2.11': {}
+  '@svgdotjs/svg.js@3.2.12': {}
 
   '@swc/helpers@0.5.24': {}
 
@@ -2913,7 +2913,7 @@ snapshots:
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
 
-  lucide-react@1.94.0(@types/react@19.3.4)(react@19.3.1):
+  lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:
@@ -3055,7 +3055,7 @@ snapshots:
 
   react@19.3.1: {}
 
-  remotion@4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  remotion@4.0.551(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)

@@ -21,6 +21,7 @@ from services.langgraph.agency.actions import broker
 from services.langgraph.agency.actions.catalog import UnknownAction, catalog
 from services.langgraph.agency.actions.vocabulary import STATUS_LABELS
 from services.langgraph.agency.intake.handoff import BriefDetails, also_requested
+from services.langgraph.persistence.tenancy import require_active_client
 from services.langgraph.security.auth import Principal
 
 # The brief's external effects and the catalogue entries that would carry them.
@@ -144,21 +145,6 @@ def launch(principal: Principal, *, brief: str, project_id: str, now: Optional[d
     require_active_client(project_id)
     outcome = run_mission(principal, brief, export_root=resolve_export_root(), active_project_id=project_id, now=now)
     return summarize(outcome)
-
-
-def require_active_client(project_id: str) -> None:
-    from services.langgraph.persistence.actions import get_client
-
-    client_id = _client(project_id)
-    client = get_client(client_id) if client_id else None
-    if client and client["status"] != "ACTIVE":
-        raise broker.ActionForbidden(f"the client is {client['status']}: no new work starts")
-
-
-def _client(project_id: str) -> Optional[str]:
-    from services.langgraph.persistence.actions import client_for_project
-
-    return client_for_project(project_id)
 
 
 def summarize(outcome: Any) -> dict[str, Any]:

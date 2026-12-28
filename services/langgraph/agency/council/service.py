@@ -37,6 +37,7 @@ from services.langgraph.persistence.runs import (
     create_run_record,
     get_run_record,
 )
+from services.langgraph.persistence.tenancy import ClientNotActive, require_active_client
 from services.langgraph.security.auth import (
     Principal,
     authorize_project,
@@ -172,7 +173,9 @@ def dispatch(principal: Principal, req: DispatchRequest) -> dict:
         metadata["model_profile"] = pin
     try:
         create_run_record(mission_id, idea["tenant_id"], idea["project_id"], PIPELINE, "queued", metadata,
-                          enforce_limits=True)
+                          enforce_limits=True, require_active_client=True)
+    except ClientNotActive as exc:
+        raise MissionError("CLIENT_NOT_ACTIVE", str(exc), 403) from exc
     except RunLimitExceeded as exc:
         raise MissionError("RUN_LIMIT_EXCEEDED", exc.reason, 429, {"retry_after_seconds": exc.retry_after_seconds}) from exc
     row = store.insert_mission(mission_id=mission_id, idea_id=idea["idea_id"], tenant_id=idea["tenant_id"],
@@ -387,6 +390,10 @@ def retry(principal: Principal, mission_id: str) -> dict:
     row, run = _mission_or_404(principal, mission_id)
     if run["status"] != "failed":
         raise MissionError("MISSION_NOT_FAILED", f"Only failed missions can be retried (status={run['status']})")
+    try:
+        require_active_client(row["project_id"])
+    except ClientNotActive as exc:
+        raise MissionError("CLIENT_NOT_ACTIVE", str(exc), 403) from exc
     if not compare_and_set_run_status(mission_id, "failed", "running"):
         raise MissionError("MISSION_STATE_RACE", "Mission state changed while retrying", 409)
     store.update_mission(mission_id, row["version"], last_error=None)

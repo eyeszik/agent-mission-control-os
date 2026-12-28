@@ -18,7 +18,7 @@ from uuid import uuid4
 
 from services.langgraph.agency.durable.fsm import CLAIMABLE, IN_FLIGHT, RunState, assert_transition
 from services.langgraph.persistence.database import decode_json, json_param, normalize_record, table, transaction
-from services.langgraph.persistence.tenancy import ensure_tenant_project
+from services.langgraph.persistence.tenancy import assert_client_active, ensure_tenant_project
 
 
 def _record_metric_safely(name: str) -> None:
@@ -64,6 +64,7 @@ def create_job(*, tenant_id: str, project_id: str, kind: str, spec: dict, spec_h
             if found["spec_hash"] != spec_hash or found["tenant_id"] != tenant_id or found["project_id"] != project_id:
                 raise ValueError(f"job {job_id} already exists with a different spec or scope")
             return found
+        assert_client_active(db, project_id)
         db.execute(
             f"""INSERT INTO {table('durable_jobs')}
             (job_id, tenant_id, project_id, kind, spec, spec_hash, requested_by, state, logical_tick, version,
