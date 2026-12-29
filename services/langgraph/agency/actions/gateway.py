@@ -30,6 +30,8 @@ so a side effect there would repeat; ``test_ace12_*`` enforces the separation.
 
 from __future__ import annotations
 
+import contextlib
+import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
@@ -68,6 +70,8 @@ from .vocabulary import (
 )
 
 GATEWAY_OWNER = "actions.gateway"
+logger = logging.getLogger(__name__)
+
 MAX_TTL_SECONDS = 7 * 24 * 3600
 DEFAULT_TTL_SECONDS = 24 * 3600
 LEASE_SLACK_SECONDS = 60
@@ -434,24 +438,50 @@ def cancel(principal: Principal, action_id: str, *, reason: str, now: Optional[d
     return row
 
 
+_NOT_STARTED = (ActionState.PREPARED.value, ActionState.AWAITING_APPROVAL.value, ActionState.AUTHORIZED.value, ActionState.RESERVED.value)
+
+
+def _expire(row: dict, moment: datetime) -> bool:
+    """Close one action whose time ran out; True when it ended as expired. A rejection made in time stays a rejection.
+
+    The state moves first: if a dispatch took the action meanwhile, this raises and its budget is left alone."""
+    if row["state"] == ActionState.AWAITING_APPROVAL.value:
+        return settle(row["action_id"], now=moment)["state"] == ActionState.EXPIRED.value
+    row = _move(row, ActionState.EXPIRED, actor="system:gateway", reason="expired before dispatch", now=moment)
+    broker.stale_open_approvals(row, "action expired")
+    with contextlib.suppress(db.ActionConflict):  # a new reservation already expired this one
+        _release_budget(row, "EXPIRED", "action expired")
+    return True
+
+
 def expire_due(tenant_id: str, *, principal: Optional[Principal] = None, now: Optional[datetime] = None) -> list[str]:
     if principal is not None and tenant_id != principal.tenant_id:
         raise broker.ActionForbidden("tenant scope mismatch")
     moment = _now(now)
-    pre = (ActionState.PREPARED.value, ActionState.AWAITING_APPROVAL.value, ActionState.AUTHORIZED.value, ActionState.RESERVED.value)
     out = []
-    for row in db.expiring_before(tenant_id, moment, pre):
+    for row in db.expiring_before(tenant_id, moment, _NOT_STARTED):
         if principal is not None:
             if not principal.can_access_project(row["project_id"]):
                 continue
             broker.authorize_scope(principal, row["project_id"], write=True)
+        with contextlib.suppress(db.ActionConflict):
+            if _expire(row, moment):
+                out.append(row["action_id"])
+    return out
+
+
+def sweep_lapsed(*, now: Optional[datetime] = None, limit: int = 200) -> list[str]:
+    """The worker's pass over every tenant. It only closes what can no longer run: it approves, starts and sends nothing."""
+    moment = _now(now)
+    out = []
+    for row in db.expiring_before(None, moment, _NOT_STARTED, limit=limit):
         try:
-            _release_budget(row, "EXPIRED", "action expired")
-            row = _move(row, ActionState.EXPIRED, actor="system:gateway", reason="expired before dispatch", now=moment)
-            broker.stale_open_approvals(row, "action expired")
-            out.append(row["action_id"])
+            if _expire(row, moment):
+                out.append(row["action_id"])
         except db.ActionConflict:
             continue
+        except Exception:  # noqa: BLE001 - one bad record must not stop the others or the worker; it is logged and tried again
+            logger.exception("action %s ran out but could not be closed", row["action_id"])
     return out
 
 
@@ -871,5 +901,6 @@ def view(row: dict, *, now: Optional[datetime] = None) -> dict:
 
 __all__ = [
     "Frozen", "GatewayError", "InvalidRequest", "LiveGated", "NotDispatchable", "budget_headroom", "cancel", "compensate",
-    "dispatch", "expire_due", "preflight", "preview", "propose", "reconcile", "recover_stale", "retry", "settle", "view",
+    "dispatch", "expire_due", "preflight", "preview", "propose", "reconcile", "recover_stale", "retry", "settle", "sweep_lapsed",
+    "view",
 ]

@@ -344,7 +344,7 @@
     },
     {
       "path": "services/langgraph/agency/actions/gateway.py",
-      "git_blob_sha": "ca87a175824032e9fafcc97426cfbafceab7554f"
+      "git_blob_sha": "e8020be6173d8848810cd3056d3db02ee6a3a59c"
     },
     {
       "path": "services/langgraph/agency/actions/governance.py",
@@ -1108,7 +1108,7 @@
     },
     {
       "path": "services/langgraph/persistence/actions.py",
-      "git_blob_sha": "7ced76f20f76c88e83a50e344ee451b1bf01ce19"
+      "git_blob_sha": "14c0e84e6042631d3a8d2cf3a3d99d09abece4cc"
     },
     {
       "path": "services/langgraph/persistence/agency_kernel.py",
@@ -1240,7 +1240,7 @@
     },
     {
       "path": "services/langgraph/runtime/worker.py",
-      "git_blob_sha": "d57b0da644d7b5f51702ab184d6d8301b75a54a2"
+      "git_blob_sha": "3dfc4cd24000c54906f736ae2f332f375ad9d2e1"
     },
     {
       "path": "services/langgraph/security/approval_authority.py",

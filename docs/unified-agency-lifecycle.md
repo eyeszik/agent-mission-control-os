@@ -527,7 +527,7 @@ approving it was recorded as a decision (v9.0-C U03, J17).
 | Losing to another reviewer isn't called a lapse | `_refuse_undecidable` | One read decides whether a request is waiting, lapsed or needs an acknowledgement. The slower reviewer is told it already has a decision | `…another_reviewer…`, `…decided_request…` | VERIFIED locally |
 | Looking changes nothing | `not_lapsed` | Read-only. Settle, dispatch and the sweep still own the move to `EXPIRED` | `…does_not_change…` | VERIFIED locally |
 
-Not claimed: nothing sweeps lapsed actions on a schedule. No table, migration or approval path was added.
+The worker sweeps lapsed actions on a schedule since slice 37. No table, migration or approval path was added.
 
 ## Slice 28 — the inbox respects project access
 
@@ -678,3 +678,19 @@ that was leaving or archived, new posts could be scheduled, and the archive igno
 [ASSUMPTION A35-1] Work that missed its time is not sent on restore. Rationale: a late post can be wrong or embarrassing.
 Reversal: drop `DUE_BEFORE_CLIENT_RESTORED` from `hold_reasons`.
 Not claimed: real publishing, which stays off. The live path was tested with a stand-in provider.
+
+## Slice 37 — lapsed actions are closed on a schedule
+
+**Gap found.** An action nobody can approve any more left the inbox (slice 27), but its stored state stayed open until
+somebody opened it or ran the recovery sweep. It still counted as open work, so a client could not be archived.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_lapsed_sweep.py`) | Status |
+|---|---|---|---|---|
+| Lapsed actions close by themselves | `runtime/worker.py`, `gateway.sweep_lapsed` | Each scheduler pass closes up to 200, in every tenant, longest ago first | `…stops_blocking_the_archive`, `…every_tenant…`, `…running_worker…` | VERIFIED locally |
+| It starts nothing | `gateway._expire` | An approved action that ran out is closed, never sent. One with time left is untouched | `…approved_action…`, `…time_left…` | VERIFIED locally |
+| A rejection stays a rejection | `gateway._expire` | Waiting actions close through `settle`, which reads the decision first | `…rejected_action…` | VERIFIED locally |
+| Running work keeps its budget | `gateway._expire` | The state moves before the budget is released. If a dispatch took the action first, nothing changes | `…keeps_its_budget`, `…releases_its_budget` | VERIFIED locally |
+| One bad record stops nothing | `gateway.sweep_lapsed` | Logged, skipped and tried again on the next pass | `…bad_record…` | VERIFIED locally |
+
+Not claimed: without a worker running with `--scheduler`, nothing is swept; the manual sweep still works. Under
+`AMC_DB_RLS_MODE=scoped` with a non-owner role the sweep sees no tenant's rows, like the scheduler.

@@ -47,12 +47,13 @@ python -m services.langgraph.runtime.worker --poll-interval 2
 (Add `--once` to drain and exit; use a supervisor/restart policy. Workers
 recover correctness after abrupt termination via lease expiry — see §5.)
 
-**Worker with the project scheduler (calendar, refresh and journey jobs):**
+**Worker with the project scheduler (calendar, refresh and journey jobs, and closing lapsed actions):**
 ```bash
 infra/run/amc-worker.sh                      # agency jobs + scheduler pass every 30 s
 infra/run/amc-worker.sh --once               # one drain and one scheduler pass, then exit
 ```
 The scheduler is off unless `--scheduler` is given (the script gives it); `--scheduler-interval` sets the pace.
+Each pass also closes actions whose permission ran out, in every tenant, and prints `expired_actions` when it closed any.
 Each worker handles one job at a time: run more processes for more throughput. SIGTERM stops it after the work
 in hand. After a crash, start it again: abandoned jobs are taken over once `AMC_JOB_LEASE_SECONDS` has passed.
 `FAILED` jobs with `RETRIES_EXHAUSTED:EFFECT_UNCERTAIN` or `:COMMITTED_WITHOUT_RECEIPT` need a person to check the
