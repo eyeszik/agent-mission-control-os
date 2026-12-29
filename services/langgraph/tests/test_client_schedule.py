@@ -4,6 +4,9 @@ Real routes and the real scheduler tick. "Live" is a stand-in provider inside th
 
 from __future__ import annotations
 
+import contextlib
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as StillWaiting
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -157,6 +160,36 @@ def test_nothing_new_is_scheduled_for_a_client_that_is_leaving(monkeypatch, pid,
     with transaction() as db:
         assert db.execute(f"SELECT COUNT(*) AS n FROM {table('scheduled_jobs')} WHERE project_id = ?", (pid,)).fetchone()["n"] == 0
     assert client.get(f"/projects/{pid}/content/items").json()["items"][0]["state"] == "READY"
+
+
+def test_scheduling_and_offboarding_at_the_same_moment_do_not_deadlock(monkeypatch, pid, url):
+    """Both write the project's history and lock the client, so both must do it in that order. PostgreSQL stops one if not."""
+    item_id, append = _item(pid, _atom(pid)["atom_id"])["content_item_id"], project_ops._append_event
+    _approve(monkeypatch, pid, item_id)
+    with ThreadPoolExecutor(1) as pool:
+        leaving = []
+
+        def leave_then_append(*args, **event):
+            leaving.append(pool.submit(adb.set_client_status, url.rsplit("/", 1)[1], "OFFBOARDING", expected="ACTIVE"))
+            with contextlib.suppress(StillWaiting):
+                leaving[0].result(timeout=0.5)
+            return append(*args, **event)
+
+        monkeypatch.setattr(project_ops, "_append_event", leave_then_append)
+        asked = client.post(f"/projects/{pid}/content/items/{item_id}/schedule", json={"scheduled_for": (_now() + SOON).isoformat()})
+        assert leaving[0].result(timeout=10)["status"] == "OFFBOARDING"
+    assert asked.status_code in (201, 403), asked.text
+
+
+def test_scheduling_writes_history_before_it_locks_the_client(monkeypatch, pid, url):
+    """The same rule, provable on SQLite."""
+    item_id, order = _item(pid, _atom(pid)["atom_id"])["content_item_id"], []
+    _approve(monkeypatch, pid, item_id)
+    for name in ("_append_event", "assert_client_active"):
+        real = getattr(project_ops, name)
+        monkeypatch.setattr(project_ops, name, lambda *a, _n=name, _r=real, **k: (order.append(_n), _r(*a, **k))[1])
+    assert client.post(f"/projects/{pid}/content/items/{item_id}/schedule", json={"scheduled_for": (_now() + SOON).isoformat()}).status_code == 201
+    assert order == ["_append_event", "assert_client_active"], "the client was locked before the history"
 
 
 def test_scheduled_work_stops_the_archive_until_it_is_cancelled(monkeypatch, pid, url):

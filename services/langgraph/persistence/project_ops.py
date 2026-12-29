@@ -791,7 +791,6 @@ def schedule_content_item(*, project_id: str, item_id: str, actor: str, schedule
                               release_blockers=body.get("release_blockers") or ())
     due_at = utc_iso(scheduled_for)
     with transaction(write=True) as db:
-        assert_client_active(db, project_id)
         cursor = db.execute(
             f"UPDATE {table('content_items')} SET state = 'SCHEDULED', updated_at = ? WHERE content_item_id = ? AND state = ? AND version = ?",
             (_now(), item_id, item.state.value, item.version),
@@ -803,6 +802,7 @@ def schedule_content_item(*, project_id: str, item_id: str, actor: str, schedule
         job_id = _place_publish_job(db, item=item, due_at=due_at, slot_id=slot_id)
         _append_event(db, tenant_id=item.tenant_id, project_id=project_id, event_type=ActivityType.SCHEDULED, actor=actor,
                       subject_ref=f"content:{item_id}:v{item.version}", payload={"job_id": job_id, "scheduled_for": due_at})
+        assert_client_active(db, project_id)  # after the history, the order an offboarding locks them in
         row = db.execute(f"SELECT * FROM {table('scheduled_jobs')} WHERE job_id = ?", (job_id,)).fetchone()
     return _job(row)
 
@@ -1466,8 +1466,8 @@ def _reserve_place(db: Any, d: _Delivery) -> dict[str, Any]:
     """Take one of the account's daily places, or defer. Workers queue on the account, so each counts the one before.
     A client that started leaving since the gates were read defers it too, in a dry run as well.
 
-    Lock order: the job row (``hold_claim``), then the client, then the account, then project events. The lock ends with this
-    transaction, before the provider is called.
+    Lock order: the job row (``hold_claim``), then the client, then the account. No project history is written
+    here: that lock comes before the client's. The locks end with this transaction, before the provider is called.
     """
     from services.langgraph.agency.reliability.outbox import DeliveryDeferred
 

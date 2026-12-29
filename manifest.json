@@ -1184,7 +1184,7 @@
     },
     {
       "path": "services/langgraph/persistence/project_ops.py",
-      "git_blob_sha": "1ab5583cc0fff78c072b32705dcd2031ebe62490"
+      "git_blob_sha": "a7fb77ac3dc64c9c607138bd41003dbc2b833141"
     },
     {
       "path": "services/langgraph/persistence/project_calendar.py",
