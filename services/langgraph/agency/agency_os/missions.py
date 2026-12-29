@@ -21,7 +21,7 @@ from services.langgraph.agency.actions import broker
 from services.langgraph.agency.actions.catalog import UnknownAction, catalog
 from services.langgraph.agency.actions.vocabulary import STATUS_LABELS
 from services.langgraph.agency.intake.handoff import BriefDetails, also_requested
-from services.langgraph.persistence.tenancy import require_active_client
+from services.langgraph.persistence.runs import request_work
 from services.langgraph.security.auth import Principal
 
 # The brief's external effects and the catalogue entries that would carry them.
@@ -142,8 +142,8 @@ def launch(principal: Principal, *, brief: str, project_id: str, now: Optional[d
     from services.langgraph.agency.intake.runner import run_mission
 
     broker.authorize_scope(principal, project_id, write=True)
-    require_active_client(project_id)
-    outcome = run_mission(principal, brief, export_root=resolve_export_root(), active_project_id=project_id, now=now)
+    with request_work(tenant_id=principal.tenant_id, project_id=project_id, actor=principal.user_id, kind="agency_mission"):
+        outcome = run_mission(principal, brief, export_root=resolve_export_root(), active_project_id=project_id, now=now)
     return summarize(outcome)
 
 
@@ -215,4 +215,4 @@ def request_revision(principal: Principal, *, project_id: str, artifact_id: str,
             "version": head["version"], "note": note.strip()[:2000]}
 
 
-__all__ = ["DELIVERABLE_CHECKS", "EFFECT_ACTIONS", "launch", "list_missions", "preview", "request_revision", "require_active_client", "summarize"]
+__all__ = ["DELIVERABLE_CHECKS", "EFFECT_ACTIONS", "launch", "list_missions", "preview", "request_revision", "summarize"]

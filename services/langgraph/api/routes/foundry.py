@@ -10,7 +10,9 @@ through the existing ``/approvals/{id}/decide`` route.
 from __future__ import annotations
 
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Iterator
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from fastapi.responses import Response
@@ -25,7 +27,7 @@ from services.langgraph.agency.foundry.studio import Mission, create_variant, ob
 from services.langgraph.api.routes._project_common import authorize_project_access, domain_errors, storage_adapter
 from services.langgraph.persistence.idempotency import complete_idempotency, fail_idempotency, hash_payload, reserve_idempotency
 from services.langgraph.persistence.projects import list_project_artifacts
-from services.langgraph.persistence.tenancy import require_active_client
+from services.langgraph.persistence.runs import request_work
 from services.langgraph.security.auth import Principal, get_principal
 
 router = APIRouter()
@@ -54,6 +56,14 @@ class ApprovalRequest(BaseModel):
     model_config = {"extra": "forbid"}
 
 
+@contextmanager
+def _working(principal: Principal, project_id: str, kind: str) -> Iterator[Path]:
+    """A scratch folder for one run, recorded so the client can't be archived while it runs."""
+    with (request_work(tenant_id=principal.tenant_id, project_id=project_id, actor=principal.user_id, kind=kind),
+          tempfile.TemporaryDirectory(prefix="amc-foundry-") as work):
+        yield Path(work)
+
+
 @router.get("/capabilities")
 def capabilities(principal: Principal = Depends(get_principal)) -> dict:
     return {"capabilities": [c.model_dump(mode="json") for c in discover()], "discovery_adapters": discovery.inventory(),
@@ -74,9 +84,8 @@ def run_mission(project_id: str, req: MissionRequest, idempotency_key: str = Hea
     if reservation["state"] in {"in_progress", "conflict"}:
         raise HTTPException(status_code=409, detail="Idempotency-Key is in use or was reused with different input")
     try:
-        require_active_client(project_id)
-        with tempfile.TemporaryDirectory(prefix="amc-foundry-") as work:
-            mission = Mission(principal, project_id, req.brief, adapter=storage_adapter(), work_dir=Path(work), copy=req.copy_text)
+        with _working(principal, project_id, "foundry_mission") as work:
+            mission = Mission(principal, project_id, req.brief, adapter=storage_adapter(), work_dir=work, copy=req.copy_text)
             doc = mission.run(counterfactual=req.counterfactual)
     except Exception as exc:
         fail_idempotency(scope, idempotency_key, type(exc).__name__)
@@ -98,9 +107,8 @@ def run_mission(project_id: str, req: MissionRequest, idempotency_key: str = Hea
 @domain_errors
 def variant(project_id: str, req: VariantRequest, principal: Principal = Depends(get_principal)) -> dict:
     authorize_project_access(principal, project_id)
-    require_active_client(project_id)
-    with tempfile.TemporaryDirectory(prefix="amc-foundry-") as work:
-        return create_variant(principal, project_id, adapter=storage_adapter(), work_dir=Path(work),
+    with _working(principal, project_id, "foundry_variant") as work:
+        return create_variant(principal, project_id, adapter=storage_adapter(), work_dir=work,
                               dimensions=tuple(req.dimensions), seed=req.seed, edits=req.edits or None)
 
 

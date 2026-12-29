@@ -52,9 +52,9 @@ def linked_work(links: dict[str, dict[str, Any]], files: dict[str, Any], brief_v
 def set_link(principal: Principal, project_id: str, brief_ref: str, *, artifact_id: str, version: int, brief_version: int, linked: bool) -> dict[str, Any]:
     """Link or unlink one file. The versions are the ones the person saw; a change since then is refused."""
     from services.langgraph.persistence.brief_links import current_links, record_link
+    from services.langgraph.persistence.tenancy import require_active_client
 
     from .briefs import list_briefs
-    from .missions import require_active_client
 
     broker.authorize_scope(principal, project_id, write=True)
     require_active_client(project_id)
