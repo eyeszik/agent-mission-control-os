@@ -11,16 +11,18 @@ from uuid import uuid4
 import pytest
 
 from _project_os_support import client, export_root, headers  # noqa: F401
-from services.langgraph.agency.agency_os import briefs
+from services.langgraph.agency.agency_os import missions
 from services.langgraph.agency.foundry import studio
 from services.langgraph.agency.intake import runner
 from services.langgraph.api.routes import foundry
 from services.langgraph.persistence import runs
 from services.langgraph.persistence.database import table, transaction
+from services.langgraph.persistence.tenancy import ClientNotActive
+from services.langgraph.security.auth import Principal
 from services.langgraph.tests._ace12_support import FINANCE, OWNER, act_as, make_world
 from services.langgraph.tests.test_client_work_gate import FOUNDRY
 
-KINDS = {"mission": (runner, "run_mission"), "brief": (briefs, "_save"), "foundry": (studio.Mission, "run"), "variant": (foundry, "create_variant")}
+KINDS = {"mission": (runner, "run_mission"), "brief": (studio, "store"), "foundry": (studio.Mission, "run"), "variant": (foundry, "create_variant")}
 BLOCKER = "1 mission(s) or brief(s) still being worked on must finish"
 
 
@@ -97,6 +99,14 @@ def test_work_in_progress_stops_the_archive_until_it_ends(w, kind):
     assert refused.status_code == 409, f"archived while a {kind} was still running"
     assert BLOCKER in refused.text and BLOCKER in report["blockers"] and len(report["unfinished_missions"]) == 1
     assert client.post(f"{w['url']}/archive").status_code == 200
+
+
+def test_a_mission_or_brief_for_a_client_that_is_leaving_is_refused_and_not_recorded(w):
+    _leave(w)
+    owner = Principal(user_id=OWNER, tenant_id=w["tenant"], role="owner", allowed_project_ids=frozenset({"*"}))
+    with pytest.raises(ClientNotActive):
+        missions.launch(owner, brief="Create an SVG logo mark.", project_id=w["project"])
+    assert [_start(w, kind).status_code for kind in ("mission", "brief")] == [403, 403] and _records(w) == []
 
 
 @pytest.mark.parametrize("kind", list(KINDS))
