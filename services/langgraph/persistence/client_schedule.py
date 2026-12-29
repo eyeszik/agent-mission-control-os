@@ -1,7 +1,7 @@
 """What a client's status means for work that is already in the calendar.
 
 Scheduled work is accepted long before it runs, so refusing new work is not enough: the status is asked again when the
-work is due, and once more, with the client row locked, in the transaction before a post is sent.
+work is due, and once more in full, with the client row locked, in the transaction before a post is sent.
 """
 
 from __future__ import annotations
@@ -32,10 +32,7 @@ def _missed(job: ScheduledJob, client: dict[str, Any]) -> bool:
     return restored > max(created, linked) and max(parse_ts(job.due_at), parse_ts(job.created_at)) <= restored
 
 
-def hold_reasons(job: ScheduledJob) -> list[str]:
-    """Why this job may not run for its client. A post that missed its time waits for a person to choose a new one."""
-    with transaction() as db:
-        client = _client(db, job.project_id)
+def _reasons(job: ScheduledJob, client: Optional[dict[str, Any]]) -> list[str]:
     if client is None:
         return []
     if client["status"] != "ACTIVE":
@@ -43,13 +40,19 @@ def hold_reasons(job: ScheduledJob) -> list[str]:
     return [MISSED] if job.job_kind.value != "REFRESH" and _missed(job, client) else []
 
 
-def defer_unless_active(db: Any, project_id: str) -> None:
-    """The last look before a post is sent. The client can't start leaving until this transaction has committed."""
+def hold_reasons(job: ScheduledJob) -> list[str]:
+    """Why this job may not run for its client. A post that missed its time waits for a person to choose a new one."""
+    with transaction() as db:
+        return _reasons(job, _client(db, job.project_id))
+
+
+def defer_if_held(db: Any, job: ScheduledJob) -> None:
+    """The same question, last asked before a post is sent. The client can't change until this transaction has committed."""
     from services.langgraph.agency.reliability.outbox import DeliveryDeferred
 
-    client = _client(db, project_id, lock=True)
-    if client and client["status"] != "ACTIVE":
-        raise DeliveryDeferred(f"{NOT_ACTIVE}:{client['status']}")
+    reasons = _reasons(job, _client(db, job.project_id, lock=True))
+    if reasons:
+        raise DeliveryDeferred(reasons[0])
 
 
 def scheduled_work(tenant_id: str, project_ids: Iterable[str]) -> list[str]:
@@ -66,4 +69,4 @@ def scheduled_work(tenant_id: str, project_ids: Iterable[str]) -> list[str]:
     return [normalize_record(row)["job_id"] for row in rows]
 
 
-__all__ = ["MISSED", "NOT_ACTIVE", "defer_unless_active", "hold_reasons", "scheduled_work"]
+__all__ = ["MISSED", "NOT_ACTIVE", "defer_if_held", "hold_reasons", "scheduled_work"]

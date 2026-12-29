@@ -1464,14 +1464,14 @@ def _permit(d: _Delivery, attempt: PublicationAttempt, *, worker_id: str) -> Dis
 
 def _reserve_place(db: Any, d: _Delivery) -> dict[str, Any]:
     """Take one of the account's daily places, or defer. Workers queue on the account, so each counts the one before.
-    A client that started leaving since the gates were read defers it too, in a dry run as well.
+    A client that left since the gates were read, even if it is back, defers it too, in a dry run as well.
 
     Lock order: the job row (``hold_claim``), then the client, then the account. No project history is written
     here: that lock comes before the client's. The locks end with this transaction, before the provider is called.
     """
     from services.langgraph.agency.reliability.outbox import DeliveryDeferred
 
-    client_schedule.defer_unless_active(db, d.item.project_id)
+    client_schedule.defer_if_held(db, d.job)
     if d.provider.mode is not ProviderMode.LIVE:
         return {}
     profile = live_profile(d.request.channel)
