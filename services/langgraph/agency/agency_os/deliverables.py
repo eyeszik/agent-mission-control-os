@@ -5,7 +5,8 @@ The vault lists a project's artifacts with what can be proven about each one:
 * approval state (from the approvals table);
 * the release verdict (``intake.release.artifact_release_verdict``: approved,
   not stale, not self-approved, hash-matched);
-* rights evidence.
+* rights evidence;
+* what was handed over before, and whether this version can be (``handover``).
 
 ``export_manifest`` re-verifies every requested artifact from its stored bytes
 (``intake.runner.verify_artifact``). Only artifacts that pass and are
@@ -57,20 +58,28 @@ def _verdict(meta: Any, approvals: list[dict], project_id: str, tenant_id: str) 
 
 
 def vault(principal: Principal, project_id: str) -> list[dict]:
+    from services.langgraph.persistence.handovers import current_handovers
     from services.langgraph.persistence.projects import list_project_artifacts
+    from services.langgraph.persistence.workspace_projection import described_files
+
+    from .handover import vault_facts
 
     broker.authorize_scope(principal, project_id, write=False)
     metas = list_project_artifacts(project_id, limit=1000)
     approvals = _approvals_by_artifact(project_id, [m.artifact_id for m in metas])
+    files = {item.artifact_id: item for _, item in described_files(project_id)}
+    handed = current_handovers(principal.tenant_id, project_id)
     out = []
     for m in metas:
         mine = approvals.get(m.artifact_id, [])
+        release = _verdict(m, mine, project_id, principal.tenant_id)
         out.append({
             "artifact_id": m.artifact_id, "artifact_key": m.artifact_key, "artifact_type": m.artifact_type, "version": m.version,
             "content_hash": m.content_hash, "mime_type": m.mime_type, "status": m.status, "preview_uri": m.preview_uri,
             "approvals": [{k: a.get(k) for k in ("approval_id", "status", "decision", "reviewer", "decided_at", "subject_hash")}
                           for a in mine],
-            "release": _verdict(m, mine, project_id, principal.tenant_id),
+            "release": release,
+            "handover": vault_facts(files.get(m.artifact_id), release["allowed"], handed.get(m.artifact_id, [])),
             "rights": {"rights_ref": m.rights_ref, "status": "RECORDED" if m.rights_ref else "NOT_RECORDED"},
             "provenance_ref": m.provenance_ref, "source_refs": list(m.source_refs),
         })

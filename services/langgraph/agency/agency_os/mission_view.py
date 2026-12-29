@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict
 from services.langgraph.agency.actions import broker
 from services.langgraph.agency.actions.vocabulary import STATUS_LABELS
 from services.langgraph.persistence.brief_links import LINKED, UNLINKED
+from services.langgraph.persistence.handovers import HANDED_OVER, TAKEN_BACK
 from services.langgraph.security.auth import Principal
 
 CellState = Literal["YES", "NO", "WAITING", "PROBLEM", "NOT_NEEDED", "NOT_RECORDED"]
@@ -116,6 +117,7 @@ class _State:
     task_titles: dict[str, str] = field(default_factory=dict)
     used_by: dict[str, list[dict]] = field(default_factory=lambda: defaultdict(list))  # version_ref -> tasks resting on it
     briefs: list[dict] = field(default_factory=list)
+    handed: dict[str, list[dict]] = field(default_factory=dict)  # artifact id -> handover records, newest first
 
     cut: bool = False  # an owner held more than was read, so the list can't be called complete
     shown: set[Optional[str]] = field(default_factory=set)  # approvals that already have a line
@@ -134,6 +136,7 @@ class _State:
 
 def _load(principal: Principal, project_id: str) -> _State:
     from services.langgraph.persistence import mission_view as reads
+    from services.langgraph.persistence.handovers import current_handovers
     from services.langgraph.persistence.workspace_projection import described_files
 
     from .briefs import list_briefs
@@ -146,6 +149,7 @@ def _load(principal: Principal, project_id: str) -> _State:
     for event in reads.verification_events(principal.tenant_id, project_id, _READ):
         state.checks.setdefault(str(event["subject_ref"]), event)
     state.briefs = list_briefs(principal, project_id)
+    state.handed = current_handovers(principal.tenant_id, project_id)
     _load_tasks(state)
     return state
 
@@ -221,14 +225,25 @@ def _file_need(item: Any, checked: Cell) -> tuple[Optional[Need], Optional[str],
     return None, None, "deliverables"
 
 
+def _file_done(item: Any, handed: Optional[dict]) -> Cell:
+    """What is stored now, and what the receiver holds according to the newest handover record."""
+    held = f". {handed['recipient']} received version {handed['version']}" if handed else ""
+    if _CHANGED & set(item.blocked_by):
+        return _cell("PROBLEM", f"Version {item.version} is out of date{held}")
+    if handed and handed["version"] == item.version:
+        return _yes(f"Version {item.version} was handed over to {handed['recipient']}")
+    return _yes(f"Version {item.version} is stored{held}")
+
+
 def _file_item(state: _State, item: Any) -> WorkItem:
     checked = _file_checked(state, item)
     state.shown.add(item.approval_id)
     needs, step, section = _file_need(item, checked)
-    changed = bool(_CHANGED & set(item.blocked_by))
-    done = _cell("PROBLEM", f"Version {item.version} is out of date") if changed else _yes(f"Version {item.version} is stored")
+    handed = next(iter(state.handed.get(item.artifact_id, [])), None)
+    if needs is None and item.deliverable and handed and handed["version"] != item.version:
+        needs, step = "CONTINUE", f"Hand over version {item.version}. {handed['recipient']} still has version {handed['version']}"
     return WorkItem(kind="FILE", ref=item.artifact_id, title=_name(item.artifact_key), asked=_file_asked(state, item),
-                    allowed=_APPROVAL_CELLS[item.approval], done=done, checked=checked, needs=needs, next=step, section=section,
+                    allowed=_APPROVAL_CELLS[item.approval], done=_file_done(item, handed), checked=checked, needs=needs, next=step, section=section,
                     at=state.file_times[item.artifact_id])
 
 
@@ -459,7 +474,8 @@ def _brief_done(work: list[dict]) -> tuple[Cell, Optional[Need]]:
             return _cell(cell, f"{found['label']} {why}"), need
     if not work:
         return _cell("NOT_RECORDED", "No finished work is linked to this brief"), None
-    names = ", ".join(f"{w['label']} version {w['version']}" for w in work)
+    names = ", ".join(f"{w['label']} version {w['version']}" + (f", handed over to {w['handed_over_to']}" if w["handed_over_to"] else "")
+                      for w in work)
     return _yes(f"Linked work: {names}"[:300]), None
 
 
@@ -586,10 +602,13 @@ def _repeats(event: dict, known: set[str]) -> bool:
 _LINK_TEXT = {LINKED: "Linked to a brief", UNLINKED: "No longer linked to a brief"}
 
 
+_HANDOVER_TEXT = {HANDED_OVER: "Handed over to {}", TAKEN_BACK: "Handover record taken back: {}"}
+
+
 def _event_subject(event: dict) -> Optional[str]:
-    """A link is about the work, not about the brief's stored file."""
+    """A link is about the work, not about the brief's stored file. A handover is about one exact version."""
     payload = event["payload"]
-    return f"{payload['artifact_id']}:v{payload['version']}" if payload.get("kind") in _LINK_TEXT else event.get("subject_ref")
+    return f"{payload['artifact_id']}:v{payload['version']}" if payload.get("kind") in {*_LINK_TEXT, *_HANDOVER_TEXT} else event.get("subject_ref")
 
 
 def _event_text(event: dict) -> str:
@@ -599,6 +618,8 @@ def _event_text(event: dict) -> str:
         return f"Operating Framework: {kind.partition('.')[2].replace('_', ' ')}"
     if kind in _LINK_TEXT:
         return _LINK_TEXT[kind]
+    if kind in _HANDOVER_TEXT:
+        return _HANDOVER_TEXT[kind].format(payload["recipient"])
     if event["event_type"] != "MESSAGE":
         return _EVENT_TEXT.get(event["event_type"], event["event_type"])
     return "Dry run finished. Nothing was posted" if payload.get("dry_run") else str(payload.get("body") or "Note added")[:200]

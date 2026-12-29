@@ -360,6 +360,7 @@ export const LinkedWorkSchema = z.object({
   state: z.enum(['CURRENT', 'NEWER_VERSION', 'BRIEF_CHANGED', 'OUT_OF_DATE', 'MISSING']),
   approval: z.enum(['none', 'pending', 'approved', 'rejected']),
   deliverable: z.boolean(),
+  handed_over_to: nullableString,
   linked_by: z.string(),
   linked_at: z.string(),
 }).strict();
@@ -413,6 +414,16 @@ export const MissionSummarySchema = z.object({
   live_execution: z.literal('DISABLED'),
 }).strict();
 
+/** One exact version a person says they handed over. The system sent nothing. */
+export const HandoverSchema = z.object({
+  handover_id: z.string(),
+  version: z.number().int(),
+  recipient: z.string(),
+  note: z.string(),
+  recorded_by: z.string(),
+  recorded_at: z.string(),
+}).strict();
+
 export const DeliverableSchema = z.object({
   artifact_id: z.string(),
   artifact_key: z.string(),
@@ -424,6 +435,7 @@ export const DeliverableSchema = z.object({
   preview_uri: nullableString,
   approvals: z.array(record),
   release: z.object({ allowed: z.boolean(), reasons: z.array(z.string()), approval_id: nullableString, note: z.string() }).strict(),
+  handover: z.object({ ready: z.boolean(), blocked_by: z.array(z.string()), records: z.array(HandoverSchema) }).strict(),
   rights: z.object({ rights_ref: nullableString, status: z.enum(['RECORDED', 'NOT_RECORDED']) }).strict(),
   provenance_ref: nullableString,
   source_refs: z.array(z.string()),
@@ -476,6 +488,7 @@ export type LinkedWork = z.infer<typeof LinkedWorkSchema>;
 export type SavedBrief = z.infer<typeof SavedBriefSchema>;
 export type MissionPreview = z.infer<typeof MissionPreviewSchema>;
 export type MissionSummary = z.infer<typeof MissionSummarySchema>;
+export type Handover = z.infer<typeof HandoverSchema>;
 export type Deliverable = z.infer<typeof DeliverableSchema>;
 export type DeliveryManifest = z.infer<typeof DeliveryManifestSchema>;
 export type AgencyAnalytics = z.infer<typeof AnalyticsSchema>;

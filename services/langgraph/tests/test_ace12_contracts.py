@@ -60,6 +60,14 @@ def _linked_brief(project: str) -> dict:
     return client.post(f"{briefs}/{brief['artifact_id']}/work", json=body, headers=headers()).json()["brief"]
 
 
+def _hand_over(project: str, artifact_id: str) -> None:
+    rights = client.post(f"/projects/{project}/artifacts/{artifact_id}/rights", json={"license": "made in-house (fictional)"}, headers=headers())
+    assert rights.status_code == 201, rights.text
+    done = client.post(f"/agency-os/projects/{project}/deliverables/{artifact_id}/handovers", headers=headers(),
+                       json={"version": 1, "recipient": "The client (fictional)", "note": "In person"})
+    assert done.status_code == 201, done.text
+
+
 def capture(monkeypatch, tmp_path) -> dict[str, Any]:
     w = make_world(monkeypatch, tmp_path)
     act_as(w, REQUESTER)
@@ -103,6 +111,7 @@ def capture(monkeypatch, tmp_path) -> dict[str, Any]:
     act_as(w, REVIEWER)
     client.post(f"/approvals/{mission['approval']['approval_id']}/decide", json={"decision": "approve"}, headers=headers())
     act_as(w, REQUESTER)
+    _hand_over(w["project"], mission["verification"]["artifact_id"])
     deliverables = client.get(f"/agency-os/projects/{w['project']}/deliverables").json()["deliverables"]
     manifest = client.post(f"/agency-os/projects/{w['project']}/deliverables/export",
                            json={"artifact_ids": [mission["verification"]["artifact_id"]]}).json()["manifest"]
