@@ -22,7 +22,7 @@ function Offboarding({ clientId }: { clientId: string }) {
 }
 
 const RESTORE: Record<'OFFBOARDING' | 'ARCHIVED', { button: string; done: string }> = {
-  OFFBOARDING: { button: 'Cancel offboarding', done: 'Offboarding cancelled: new work can start again. Nothing was started' },
+  OFFBOARDING: { button: 'Cancel offboarding', done: 'Offboarding cancelled: new work can start again. Nothing was started. A scheduled post whose time has passed needs a new time' },
   ARCHIVED: { button: 'Restore client', done: 'Client restored: new work can start again. Nothing was started' },
 };
 
@@ -30,7 +30,7 @@ const RESTORE: Record<'OFFBOARDING' | 'ARCHIVED', { button: string; done: string
 export function ClientSteps({ client, busy, onRun }: { client: AgencyClient; busy: boolean; onRun: (label: string, step: () => Promise<unknown>, done: string) => void }) {
   const { client_id: id, status, display_name: name } = client;
   if (status === 'ACTIVE') {
-    return <Button variant="danger" disabled={busy} onClick={() => onRun('Start offboarding', () => startOffboarding(id), 'Offboarding started: no new work can start for this client')}>Start offboarding</Button>;
+    return <Button variant="danger" disabled={busy} onClick={() => onRun('Start offboarding', () => startOffboarding(id), 'Offboarding started: no new work can start for this client, and its scheduled posts are held')}>Start offboarding</Button>;
   }
   const back = RESTORE[status];
   return (

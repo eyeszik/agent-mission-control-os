@@ -5,10 +5,17 @@ import type { CalendarEntry } from '../../lib/api/projects';
 
 const EDITABLE: ReadonlyArray<CalendarEntry['status']> = ['PENDING', 'BLOCKED'];
 
+/** Reasons a person can act on, in words. Any other code is shown as it is. */
+const REASONS: Record<string, string> = {
+  'CLIENT_NOT_ACTIVE:OFFBOARDING': 'the client is being offboarded',
+  'CLIENT_NOT_ACTIVE:ARCHIVED': 'the client is archived',
+  DUE_BEFORE_CLIENT_RESTORED: 'its time passed before the client was active again, so choose a new time',
+};
+
 /** What the scheduler would do with this entry, never worded as published: only the publication state says that. */
 export function describeReadiness(entry: CalendarEntry): string {
   if (entry.readiness === 'CLOSED') return entry.status;
-  if (entry.readiness === 'BLOCKED') return `Blocked: ${entry.readiness_reasons.join(', ')}`;
+  if (entry.readiness === 'BLOCKED') return `Blocked: ${entry.readiness_reasons.map((code) => REASONS[code] ?? code).join(', ')}`;
   return entry.publication_mode === 'LIVE' ? 'Ready' : 'Ready (dry run, nothing is published)';
 }
 
