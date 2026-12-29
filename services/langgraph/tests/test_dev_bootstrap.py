@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -289,3 +290,36 @@ def test_cloud_mode_exits_zero_even_when_stdout_closes(tmp_path):
     assert "Traceback" not in proc.stderr
     status = json.loads((tmp_path / ".amc-bootstrap/status.json").read_text())
     assert status["bootstrap_status"] == "BLOCKED"
+
+
+GSTACK_HEADING = "### Optional: gstack skills"
+
+
+def _documented_cloud_script() -> str:
+    """The guide's Setup script with its optional gstack block pasted where the guide says to."""
+    guide = (ROOT / "docs/dev-environment.md").read_text()
+    assert GSTACK_HEADING in guide, "the setup guide does not say how to keep gstack"
+    setup = re.search(r"\*\*Setup script\.\*\*.*?```bash\n(.*?)```", guide, re.S).group(1)
+    block = re.search(re.escape(GSTACK_HEADING) + r".*?```bash\n(.*?)```", guide, re.S).group(1)
+    anchor = "set -uo pipefail\n"
+    assert setup.count(anchor) == 1
+    return setup.replace(anchor, anchor + block)
+
+
+@pytest.mark.parametrize("clone_exit", [0, 1], ids=["gstack-installs", "gstack-unreachable"])
+def test_documented_cloud_script_installs_gstack_and_still_bootstraps(tmp_path, clone_exit):
+    """Runs the documented text with stand-ins for git, gstack and the bootstrap: no network, no installs."""
+    script = _documented_cloud_script()
+    env = {**make_repo(tmp_path), "HOME": str(tmp_path / "home")}
+    env["PATH"] += os.pathsep + os.environ["PATH"]
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts/dev_bootstrap.py").write_text("import sys\nprint('BOOTSTRAP', *sys.argv[1:])\n")
+    # `git clone … <dir>`: the last argument is the target; the stand-in setup echoes its arguments.
+    (tmp_path / "fakebin/git").write_text(
+        f"#!/bin/bash\n[ {clone_exit} = 0 ] || exit 1\nmkdir -p \"${{@: -1}}\"\n"
+        "printf '#!/bin/bash\\necho GSTACK \"$@\"\\n' > \"${@: -1}/setup\"\nchmod +x \"${@: -1}/setup\"\n")
+    proc = subprocess.run(["bash", "-c", script], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60)
+    assert proc.returncode == 0, proc.stderr
+    first, last = proc.stdout.splitlines()[0], proc.stdout.splitlines()[-1]
+    assert first == ("GSTACK --yes --pack design,browser" if clone_exit == 0 else "[PARTIAL] gstack install failed.")
+    assert last == "BOOTSTRAP --cloud --with-browser --doctor"
