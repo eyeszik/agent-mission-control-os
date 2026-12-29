@@ -1,7 +1,7 @@
 """A client leaving at the same moment work starts: either the work is recorded first, or it is refused. FICTIONAL client.
 
 Each ``between`` test lets the client leave after the first check and before the write, the gap a second request can fall
-into on PostgreSQL. The last two hold real transactions open against each other."""
+into on PostgreSQL. The ``waits`` tests hold real transactions open against each other."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from services.langgraph.agency.agency_os import service
 from services.langgraph.agency.council import service as council
 from services.langgraph.agency.vnexus import fabric_service
 from services.langgraph.persistence import actions as adb
-from services.langgraph.persistence import approvals
+from services.langgraph.persistence import approvals, projects
 from services.langgraph.persistence.database import table, transaction
 from services.langgraph.persistence.runs import create_run_record, get_run_record, update_run_status
 from services.langgraph.persistence.tenancy import ClientNotActive, assert_client_active
@@ -137,3 +137,30 @@ def test_work_waits_for_an_offboarding_in_progress_and_is_then_refused(w):
                 work.result(timeout=0.5)
         with pytest.raises(ClientNotActive, match="OFFBOARDING"):
             work.result(timeout=10)
+
+
+def test_offboarding_waits_for_work_that_wrote_history_before_it_checks_the_client(w):
+    """Creating a website or an Innovation run does this. Taking the two locks in the other order deadlocks PostgreSQL."""
+    with ThreadPoolExecutor(1) as pool:
+        with transaction(write=True) as db:
+            projects._append_event(db, tenant_id=w["tenant"], project_id=w["project"], event_type="COMMENT", actor=OWNER)
+            leaving = pool.submit(_gone(w, "OFFBOARDING"))
+            with pytest.raises(StillWaiting):
+                leaving.result(timeout=0.5)
+            assert_client_active(db, w["project"])
+        leaving.result(timeout=10)
+    assert _status(w) == "OFFBOARDING"
+
+
+def test_a_status_change_locks_the_history_before_the_client(w, monkeypatch):
+    """The same rule, provable on SQLite: the client's row is still untouched when the history is written."""
+    seen, append = [], projects._append_event
+
+    def look_then_append(db, **event):
+        seen.append(db.execute(f"SELECT status FROM {table('agency_clients')} WHERE client_id = ?",
+                               (w["url"].rsplit("/", 1)[1],)).fetchone()["status"])
+        return append(db, **event)
+
+    monkeypatch.setattr(projects, "_append_event", look_then_append)
+    _gone(w, "OFFBOARDING")()
+    assert seen == ["ACTIVE"], "the client was locked before the history"
