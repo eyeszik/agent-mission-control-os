@@ -551,11 +551,12 @@ CLIENT_STATUS_CHANGED = "client.status_changed"
 def set_client_status(client_id: str, status: str, *, expected: str, actor: str = "system") -> dict:
     """Move a client from ``expected`` and say so, with who did it, in the history of each of its projects. All or nothing."""
     with transaction(write=True) as db:
+        # History first: work that starts locks a project's history before its client, so the other order deadlocks.
+        _record_client_status(db, client_id, {"kind": CLIENT_STATUS_CHANGED, "client_id": client_id, "from": expected, "to": status}, actor)
         cursor = db.execute(f"UPDATE {table('agency_clients')} SET status = ?, updated_at = ? WHERE client_id = ? AND status = ?",
                             (status, now_iso(), client_id, expected))
         if cursor.rowcount != 1:
             raise ActionConflict(f"client {client_id} is not {expected}")
-        _record_client_status(db, client_id, {"kind": CLIENT_STATUS_CHANGED, "client_id": client_id, "from": expected, "to": status}, actor)
         return normalize_record(db.execute(f"SELECT * FROM {table('agency_clients')} WHERE client_id = ?", (client_id,)).fetchone())
 
 
