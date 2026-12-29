@@ -1,14 +1,17 @@
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Iterator, Optional
+from uuid import uuid4
 
 from services.langgraph.persistence.idempotency import hash_payload
 from services.langgraph.persistence.invalidation import (
     AGENCY_PIPELINE_DEMANDED_EVENT_CLASSES,
     record_run_invalidation_bindings,
 )
+from services.langgraph.persistence.jobs import LeaseHeartbeat
 from services.langgraph.persistence.tenancy import assert_client_active, ensure_tenant_project
 from services.langgraph.persistence.database import (
     decode_json,
@@ -76,6 +79,9 @@ def _sync_protected_run_artifact(run_id: str, tenant_id: str, project_id: str, r
 
 
 CAMPAIGN_PIPELINE = "branding_marketing_agency"
+# Work done inside one request (``request_work``). It isn't rate limited, so it doesn't use up the run limits.
+REQUEST_WORK_PIPELINE = "request_work"
+_WORKING = "executing"
 
 
 class RunLimitExceeded(RuntimeError):
@@ -137,8 +143,8 @@ def _enforce_run_limits(db, tenant_id: str) -> None:
     if limits["per_hour"]:
         hour_ago = (now - timedelta(hours=1)).isoformat()
         row = db.execute(
-            f"SELECT COUNT(*) AS n FROM {table('runs')} WHERE tenant_id = ? AND created_at >= ?",
-            (tenant_id, hour_ago),
+            f"SELECT COUNT(*) AS n FROM {table('runs')} WHERE tenant_id = ? AND created_at >= ? AND pipeline <> ?",
+            (tenant_id, hour_ago, REQUEST_WORK_PIPELINE),
         ).fetchone()
         if int(row["n"]) >= limits["per_hour"]:
             raise RunLimitExceeded("Hourly run limit reached for this tenant", 300)
@@ -161,6 +167,39 @@ def unfinished_campaign_runs(tenant_id: str, project_ids: list[str]) -> list[str
                                   WHERE j.run_id = r.run_id AND j.status IN ('queued', 'running')))
                 ORDER BY r.created_at, r.run_id""",
             (tenant_id, CAMPAIGN_PIPELINE, *project_ids, active_since()),
+        ).fetchall()
+    return [str(row["run_id"]) for row in rows]
+
+
+@contextmanager
+def request_work(*, tenant_id: str, project_id: str, actor: str, kind: str) -> Iterator[None]:
+    """Record work that runs inside one request, so its client can't be archived until it ends.
+
+    Refused (ClientNotActive) once the client is leaving, in the transaction that records it. A heartbeat keeps long
+    work counted. If the process dies, it stops counting after ``ACTIVE_RUN_WINDOW_SECONDS``."""
+    run_id = f"work-{uuid4().hex}"
+    create_run_record(run_id, tenant_id, project_id, REQUEST_WORK_PIPELINE, _WORKING, {"kind": kind, "initiated_by": actor},
+                      require_active_client=True)
+    beat = LeaseHeartbeat(lambda: compare_and_set_run_status(run_id, _WORKING, _WORKING), ACTIVE_RUN_WINDOW_SECONDS / 3)
+    ended = "failed"
+    try:
+        yield
+        ended = "completed"
+    finally:
+        beat.stop()
+        update_run_status(run_id, ended)
+
+
+def unfinished_request_work(tenant_id: str, project_ids: list[str]) -> list[str]:
+    """Missions and briefs a request is still working on, oldest first."""
+    if not project_ids:
+        return []
+    marks = ", ".join("?" for _ in project_ids)
+    with transaction() as db:
+        rows = db.execute(
+            f"SELECT run_id FROM {table('runs')} WHERE tenant_id = ? AND pipeline = ? AND status = ? AND updated_at >= ? "
+            f"AND project_id IN ({marks}) ORDER BY created_at, run_id",
+            (tenant_id, REQUEST_WORK_PIPELINE, _WORKING, active_since(), *project_ids),
         ).fetchall()
     return [str(row["run_id"]) for row in rows]
 

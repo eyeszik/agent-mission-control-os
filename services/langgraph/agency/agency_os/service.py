@@ -93,6 +93,7 @@ _BLOCKERS = {
     "unfinished_renders": "{n} render(s) must finish or be cancelled",
     "unfinished_council_runs": "{n} Mission Council run(s) must finish or be cancelled",
     "unfinished_media_jobs": "{n} media job(s) must finish or be cancelled",
+    "unfinished_missions": "{n} mission(s) or brief(s) still being worked on must finish",
     "scheduled_work": "{n} scheduled calendar item(s) must be cancelled",
 }
 
@@ -105,7 +106,7 @@ def _open_work(tenant_id: str, project_ids: list[str]) -> dict[str, list[str]]:
     from services.langgraph.persistence.client_schedule import scheduled_work
     from services.langgraph.persistence.council import unfinished_missions
     from services.langgraph.persistence.durable_runs import unfinished_jobs
-    from services.langgraph.persistence.runs import active_since, unfinished_campaign_runs
+    from services.langgraph.persistence.runs import active_since, unfinished_campaign_runs, unfinished_request_work
     from services.langgraph.persistence.vnexus import unfinished_media_jobs
 
     return {
@@ -115,6 +116,7 @@ def _open_work(tenant_id: str, project_ids: list[str]) -> dict[str, list[str]]:
         "unfinished_renders": [job["job_id"] for job in unfinished_jobs(project_ids, RENDER)],
         "unfinished_council_runs": unfinished_missions(tenant_id, project_ids),
         "unfinished_media_jobs": unfinished_media_jobs(tenant_id, project_ids, running_since=active_since()),
+        "unfinished_missions": unfinished_request_work(tenant_id, project_ids),
         "scheduled_work": scheduled_work(tenant_id, project_ids),
         # Read last: work asks for its approval before it stops running, so work that ends during these reads still shows up.
         "pending_approvals": [a["approval_id"] for a in list_pending_approvals(tenant_id) if a["project_id"] in set(project_ids)],
