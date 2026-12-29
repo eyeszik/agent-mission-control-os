@@ -669,7 +669,7 @@ that was leaving or archived, new posts could be scheduled, and the archive igno
 | Requirement | Owner / path | Implementation | Evidence (`test_client_schedule.py`) | Status |
 |---|---|---|---|---|
 | Nothing goes out | `persistence/client_schedule.py`, `project_ops._delivery_reasons` | Posts, journey steps and refresh reminders are held. The calendar shows the same reason | `…held_while_its_client_is_leaving`, `…refresh_reminder…` | VERIFIED locally |
-| Leaving at the moment of sending | `project_ops._reserve_place` | Checked again, with the client locked, in the transaction before the send | `…just_before_the_send…` | VERIFIED locally |
+| Leaving at the moment of sending | `project_ops._reserve_place` | Both rules (client status and missed time) are checked again, with the client locked, in the transaction before the send | `…just_before_the_send…` | VERIFIED locally |
 | A missed post does not go out late | `client_schedule.hold_reasons` | Work due before the client was active again waits for a person to choose a new time | `…missed_its_time…`, `…never_left…` | VERIFIED locally |
 | Nothing new is scheduled | `schedule_content_item`, `schedule_refresh`, `schedule_journey` | Refused with 403 in the transaction that writes | `…nothing_new_is_scheduled…` | VERIFIED locally |
 | Nothing is left behind | `agency_os/service.py` `_open_work` | Scheduled work blocks the archive until it is cancelled. Hidden work is not named | `…stops_the_archive…`, `…hidden_scheduled…` | VERIFIED locally |

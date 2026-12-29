@@ -141,6 +141,23 @@ def test_a_client_that_leaves_just_before_the_send_stops_it(monkeypatch, pid, ur
     assert (result["status"], result["reasons"]) == ("BLOCKED", ["CLIENT_NOT_ACTIVE:OFFBOARDING"])
 
 
+def test_a_client_that_leaves_and_returns_just_before_the_send_still_holds_a_late_post(monkeypatch, pid, url):
+    """The client is active again at the last look, but the post is now one that missed its time."""
+    provider, send, client_id = _FakeLive(), project_ops._send, url.rsplit("/", 1)[1]
+    _scheduled(monkeypatch, pid, when=_now() - timedelta(minutes=1))
+    _live(monkeypatch, provider)
+
+    def leave_return_then_send(*args):
+        adb.set_client_status(client_id, "OFFBOARDING", expected="ACTIVE")
+        adb.set_client_status(client_id, "ACTIVE", expected="OFFBOARDING")
+        return send(*args)
+
+    monkeypatch.setattr(project_ops, "_send", leave_return_then_send)
+    result = _tick(pid)
+    assert provider.publish_calls == 0, "a late post went out after the restore"
+    assert (result["status"], result["reasons"]) == ("BLOCKED", ["DUE_BEFORE_CLIENT_RESTORED"])
+
+
 def test_a_refresh_reminder_is_held_and_then_runs(monkeypatch, pid, url):
     _verified_refresh(monkeypatch, pid)
     _leave(url)
