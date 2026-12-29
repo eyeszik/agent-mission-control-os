@@ -625,7 +625,7 @@ render, Mission Council run or media job was still waiting or running, and that 
 Not claimed: a Foundry mission or variant, or an agency mission or brief, is checked only when it starts. One already
 running inside a request can still finish, and store its files or ask for approval, after the client is archived.
 Innovation Lab runs and engineering handoffs, which use the same queue, do not block the archive. Nor does a
-build, render or media job that failed or is blocked.
+build, render or media job that failed or is blocked. Scheduled posts neither block it nor stop (found in slice 34).
 
 ## Slice 33 — a handover to the client is recorded
 
@@ -645,3 +645,18 @@ version they hold. The path from brief to delivery ended one step early.
 Reversal: a delivery channel with a receipt can record the same event.
 Not claimed: that the client opened or accepted the file. A version replaced before it was recorded can't be recorded later.
 An exported manifest still completes the delivery stage by itself, as before.
+
+## Slice 34 — an archived client can be restored
+
+**Gap found.** Archiving a client, or starting to offboard one, could not be undone, and nothing recorded who did it.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_client_restore.py`) | Status |
+|---|---|---|---|---|
+| An owner or admin restores | `service.restore_client`, `POST /agency-os/clients/{id}/restore` | From the archive, or by cancelling an offboarding. Then new work may start again | `…new_work_can_start_again`, `…owner_or_an_admin`, `e2e/client-restore.spec.ts` | VERIFIED locally |
+| Restoring starts nothing | same | No work is held back while a client is inactive, so none is released | `…starts_nothing` | VERIFIED locally |
+| It undoes only what the person saw | `set_client_status` | The seen status is part of the update. A later change is refused with 409 | `…someone_else_changed` | VERIFIED locally |
+| Who did it is kept | `persistence/actions.py`, `mission_view.py` | Every status change is written to the history of each linked project, in the same transaction | `…every_step…`, `…both_or_neither` | VERIFIED locally |
+
+Not claimed: a client with no linked project has no history, and changes made before this slice were not recorded.
+Scheduled posts do not check the client's status: they neither block the archive nor stop because of it.
+Hosted CI signs in as an operator, so there the browser test only proves the refusal. The on-screen restore was run locally as an owner.

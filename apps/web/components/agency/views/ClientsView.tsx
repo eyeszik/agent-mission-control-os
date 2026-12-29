@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from 'react';
-import { archiveClient, createClient, getOffboarding, linkProject, listClients, startOffboarding } from '../../../lib/api/agencyOs';
+import type { AgencyClient } from '@amc/shared';
+import { archiveClient, createClient, getOffboarding, linkProject, listClients, restoreClient, startOffboarding } from '../../../lib/api/agencyOs';
 import { useAgencyStore } from '../../../lib/stores/agencyStore';
 import { Badge, Button, Card, Empty, ErrorNote, Field, RunnerOutput, Skeleton, inputClass, useLoad, useRunner } from '../ui';
 
@@ -17,6 +18,26 @@ function Offboarding({ clientId }: { clientId: string }) {
       {r.blockers.length > 0 ? <ul className="list-disc pl-5 text-status-warning">{r.blockers.map((b) => <li key={b}>{b}</li>)}</ul>
         : <p className="text-status-success">Nothing is open.</p>}
     </div>
+  );
+}
+
+const RESTORE: Record<'OFFBOARDING' | 'ARCHIVED', { button: string; done: string }> = {
+  OFFBOARDING: { button: 'Cancel offboarding', done: 'Offboarding cancelled: new work can start again. Nothing was started' },
+  ARCHIVED: { button: 'Restore client', done: 'Client restored: new work can start again. Nothing was started' },
+};
+
+/** Every step that changes whether new work may start for this client. An owner or admin takes them; the server checks. */
+export function ClientSteps({ client, busy, onRun }: { client: AgencyClient; busy: boolean; onRun: (label: string, step: () => Promise<unknown>, done: string) => void }) {
+  const { client_id: id, status, display_name: name } = client;
+  if (status === 'ACTIVE') {
+    return <Button variant="danger" disabled={busy} onClick={() => onRun('Start offboarding', () => startOffboarding(id), 'Offboarding started: no new work can start for this client')}>Start offboarding</Button>;
+  }
+  const back = RESTORE[status];
+  return (
+    <>
+      {status === 'OFFBOARDING' && <Button variant="danger" disabled={busy} onClick={() => onRun('Archive', () => archiveClient(id), 'Client archived')}>Archive</Button>}
+      <Button disabled={busy} onClick={() => onRun(back.button, () => restoreClient(id, status), back.done)}>{back.button}<span className="sr-only"> ({name})</span></Button>
+    </>
   );
 }
 
@@ -72,8 +93,8 @@ export function ClientsView() {
                   <div className="mt-3 flex flex-col gap-3 rounded-md border border-line p-3">
                     <Offboarding clientId={c.client_id} />
                     <div className="flex flex-wrap gap-2">
-                      {c.status === 'ACTIVE' && <Button variant="danger" disabled={runner.busy} onClick={() => runner.run('Start offboarding', async () => { await startOffboarding(c.client_id); clients.reload(); return 'Offboarding started: no new work can start for this client'; })}>Start offboarding</Button>}
-                      {c.status === 'OFFBOARDING' && <Button variant="danger" disabled={runner.busy} onClick={() => runner.run('Archive', async () => { await archiveClient(c.client_id); clients.reload(); return 'Client archived'; })}>Archive</Button>}
+                      <ClientSteps client={c} busy={runner.busy}
+                        onRun={(label, step, done) => runner.run(label, async () => { await step(); clients.reload(); refresh(); return done; })} />
                     </div>
                   </div>
                 )}
