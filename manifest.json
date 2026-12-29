@@ -344,7 +344,7 @@
     },
     {
       "path": "services/langgraph/agency/actions/gateway.py",
-      "git_blob_sha": "e8020be6173d8848810cd3056d3db02ee6a3a59c"
+      "git_blob_sha": "87c0715989d0ee19f2083e12094941b9d4ce02e6"
     },
     {
       "path": "services/langgraph/agency/actions/governance.py",
