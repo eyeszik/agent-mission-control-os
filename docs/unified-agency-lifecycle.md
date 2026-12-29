@@ -619,8 +619,12 @@ render, Mission Council run or media job was still waiting or running, and that 
 | Website builds | `ucpo/service.py` `unfinished_builds` | Only the build that the site's current revision can run, and only while its lease is live once started | `…current_build…`, `…running_the_build…`, `…after_a_crash` | VERIFIED locally |
 | Council runs | `council.unfinished_missions` | Queued, running, resuming or paused at the gate, however old, because each can be cancelled or recovered | `…every_open_council_state…` | VERIFIED locally |
 | Media jobs | `vnexus.unfinished_media_jobs` | Waiting, or running and updated in the last 15 minutes. A crashed one can be neither cancelled nor retried | `…clearly_crashed`, `…ended_media_job…` | VERIFIED locally |
+| Leaving at the moment work starts | `actions.insert_request`, `actions.link_project`, council and media `retry` | The client is checked, and its row locked, in the transaction that writes. Offboarding waits for it, or the work is refused | `test_client_archive_race.py` | VERIFIED locally on PostgreSQL |
+| Work that ends during the archive check | `_open_work` | Waiting decisions are read last, so a campaign that stops to ask for review is still seen | `…during_the_archive_check…` | VERIFIED locally |
 
-Not claimed: Innovation Lab runs and engineering handoffs, which use the same queue, do not block the archive. Nor does a
+Not claimed: a Foundry mission or variant, or an agency mission or brief, is checked only when it starts. One already
+running inside a request can still finish, and store its files or ask for approval, after the client is archived.
+Innovation Lab runs and engineering handoffs, which use the same queue, do not block the archive. Nor does a
 build, render or media job that failed or is blocked.
 
 ## Slice 33 — a handover to the client is recorded

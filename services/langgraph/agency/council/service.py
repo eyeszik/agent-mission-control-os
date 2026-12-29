@@ -37,7 +37,7 @@ from services.langgraph.persistence.runs import (
     create_run_record,
     get_run_record,
 )
-from services.langgraph.persistence.tenancy import ClientNotActive, require_active_client
+from services.langgraph.persistence.tenancy import ClientNotActive
 from services.langgraph.security.auth import (
     Principal,
     authorize_project,
@@ -391,10 +391,10 @@ def retry(principal: Principal, mission_id: str) -> dict:
     if run["status"] != "failed":
         raise MissionError("MISSION_NOT_FAILED", f"Only failed missions can be retried (status={run['status']})")
     try:
-        require_active_client(row["project_id"])
+        restarted = compare_and_set_run_status(mission_id, "failed", "running", require_active_client=True)
     except ClientNotActive as exc:
         raise MissionError("CLIENT_NOT_ACTIVE", str(exc), 403) from exc
-    if not compare_and_set_run_status(mission_id, "failed", "running"):
+    if not restarted:
         raise MissionError("MISSION_STATE_RACE", "Mission state changed while retrying", 409)
     store.update_mission(mission_id, row["version"], last_error=None)
     emit(row, "MISSION_RETRYING", None, {"attempt": int(row["attempts"]) + 1, "by": principal.user_id})

@@ -242,11 +242,17 @@ def update_run_status(run_id: str, status: str, result: Optional[dict] = None) -
     return record
 
 
-def compare_and_set_run_status(run_id: str, expected_status: str, new_status: str, result: Optional[dict] = None) -> bool:
+def compare_and_set_run_status(run_id: str, expected_status: str, new_status: str, result: Optional[dict] = None, *,
+                               require_active_client: bool = False) -> bool:
+    """``require_active_client``: the change starts work again, so refuse it (ClientNotActive) once the client is leaving."""
     now = _now()
     tenant_id: Optional[str] = None
     project_id: Optional[str] = None
     with transaction(write=True) as db:
+        if require_active_client:
+            run = db.execute(f"SELECT project_id FROM {table('runs')} WHERE run_id = ?", (run_id,)).fetchone()
+            if run:
+                assert_client_active(db, run["project_id"])
         if result is None:
             cursor = db.execute(
                 f"UPDATE {table('runs')} SET status = ?, updated_at = ? WHERE run_id = ? AND status = ?",
