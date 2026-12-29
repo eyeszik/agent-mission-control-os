@@ -74,6 +74,30 @@ echo "[BLOCKED] scripts/dev_bootstrap.py not found: no AMCOS checkout here, or t
 exit 0
 ```
 
+### Optional: gstack skills
+
+[gstack](https://github.com/garrytan/gstack) is a set of third-party Claude Code skills. It lives in `~/.claude`, not in this repository, so only the Setup script brings it into a new container. Replacing a Setup script that installs gstack with the one above removes it from later sessions.
+
+To have both, paste this directly after `set -uo pipefail`. Don't add it at the end: the loop hands over with `exec`, so nothing after it runs once the checkout is found.
+
+```bash
+# gstack skills for Claude Code (core, design, browser). Never blocks the session.
+timeout --kill-after=10s 180s bash -c '
+    set -euo pipefail
+    export PATH="$HOME/.bun/bin:$PATH" GSTACK_UPDATE_CHANNEL=stable
+    C=/opt/pw-browsers/chromium; if [ -x "$C" ]; then export GSTACK_CHROMIUM_PATH="$C"; fi
+    G="$HOME/.claude/skills/gstack"
+    [ -d "$G" ] || git clone -q --branch stable --single-branch --depth 1 https://github.com/garrytan/gstack.git "$G"
+    cd "$G" && ./setup --yes --pack design,browser </dev/null 2>&1 | tail -n 5
+' || echo "[PARTIAL] gstack install failed."
+```
+
+- **Browser:** gstack may want a newer Chromium than the image ships. Also save `GSTACK_CHROMIUM_PATH=/opt/pw-browsers/chromium` as an environment variable, because the script's own `export` does not reach the session.
+- **Version:** this follows gstack's `stable` branch, unpinned, and runs as root when a container is built.
+- **Hooks:** it adds two to `~/.claude/settings.json`. One checks every shell command: it asks before destructive ones and refuses a force-push to the default branch.
+
+### Variables and secrets
+
 **Environment variables** (non-secret; each is read by the code and listed in `.env.example`):
 
 ```dotenv
@@ -110,6 +134,8 @@ The router (`agency/model_router.py`) sends `x-goog-api-key: <credential>` to `g
 The platform documents that its proxy replaces the placeholder header value. This repository has not verified that end to end. Treat live Gemini as `UNVERIFIED` until one authorized, cost-bounded call returns a real response, and never infer it from transport tests.
 
 ## Starting a session on a bootstrapped environment
+
+This applies when the Setup script runs `scripts/dev_bootstrap.py`, as the one above does. A script that installs dependencies itself writes no `.amc-bootstrap/`; there, run `python3 scripts/dev_bootstrap.py --with-browser --doctor` first.
 
 Paste this as the first message of a new session:
 
