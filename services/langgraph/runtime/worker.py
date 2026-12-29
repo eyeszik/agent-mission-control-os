@@ -329,9 +329,19 @@ def run_scheduler_once() -> dict:
     return tick
 
 
+def sweep_lapsed_once() -> list[str]:
+    """Close actions whose permission ran out, so they stop counting as open work. Prints one JSON line when it closed any."""
+    from services.langgraph.agency.actions.gateway import sweep_lapsed
+
+    closed = sweep_lapsed()
+    if closed:
+        print(json.dumps({"expired_actions": closed, "worker": WORKER_ID}, sort_keys=True), flush=True)
+    return closed
+
+
 def run_worker_loop(poll_interval: float = 2.0, max_jobs: Optional[int] = None, *, scheduler_interval: Optional[float] = None,
                     stop: Optional[threading.Event] = None) -> None:
-    """Long-running worker loop. ``scheduler_interval`` also runs the project scheduler that often.
+    """Long-running worker loop. ``scheduler_interval`` also runs the project scheduler, and closes lapsed actions, that often.
 
     Setting ``stop`` ends the loop after the work in hand; after abrupt
     termination, lease expiry recovery guarantees correctness."""
@@ -341,6 +351,7 @@ def run_worker_loop(poll_interval: float = 2.0, max_jobs: Optional[int] = None, 
     while not stop.is_set() and (max_jobs is None or processed < max_jobs):
         if scheduler_interval is not None and time.monotonic() >= next_tick:
             run_scheduler_once()
+            sweep_lapsed_once()
             next_tick = time.monotonic() + scheduler_interval
         if stop.is_set():
             break
@@ -386,7 +397,8 @@ def _main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-jobs", type=int, default=None)
     parser.add_argument("--poll-interval", type=float, default=2.0)
     parser.add_argument("--scheduler", action="store_true",
-                        help="also run the project scheduler (scheduled_jobs): recover abandoned jobs and deliver due ones")
+                        help="also run the project scheduler (scheduled_jobs): recover abandoned jobs and deliver due ones; "
+                             "and close actions whose permission ran out")
     parser.add_argument("--scheduler-interval", type=float, default=30.0, help="seconds between scheduler passes")
     parser.add_argument("--cancel", metavar="JOB_ID", help="cancel one queued or running job, print the outcome and exit")
     args = parser.parse_args(argv)
@@ -398,6 +410,7 @@ def _main(argv: list[str] | None = None) -> int:
         print(f"drained {poll_once()} jobs")
         if args.scheduler:
             print(f"scheduler processed {run_scheduler_once()['processed']} jobs")
+            print(f"closed {len(sweep_lapsed_once())} lapsed actions")
     else:
         run_worker_loop(poll_interval=args.poll_interval, max_jobs=args.max_jobs, stop=_stop_on_signal(),
                         scheduler_interval=args.scheduler_interval if args.scheduler else None)

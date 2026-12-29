@@ -245,13 +245,20 @@ def leased_past(now: datetime, states: Iterable[str], *, tenant_id: Optional[str
     return [_request(r) for r in rows]
 
 
-def expiring_before(tenant_id: str, moment: datetime, states: Iterable[str]) -> list[dict]:
+def expiring_before(tenant_id: Optional[str], moment: datetime, states: Iterable[str], *, limit: Optional[int] = None) -> list[dict]:
+    """Actions whose time ran out, longest ago first. No tenant means every tenant: only the worker's sweep asks that."""
     states = list(states)
+    query = f"SELECT * FROM {table('action_requests')} WHERE state IN ({', '.join('?' for _ in states)}) AND expires_at < ?"
+    params: list[Any] = [*states, iso(moment)]
+    if tenant_id is not None:
+        query += " AND tenant_id = ?"
+        params.append(tenant_id)
+    query += " ORDER BY expires_at, action_id"
+    if limit is not None:
+        query += " LIMIT ?"
+        params.append(limit)
     with transaction() as db:
-        rows = db.execute(
-            f"SELECT * FROM {table('action_requests')} WHERE tenant_id = ? AND state IN ({', '.join('?' for _ in states)}) "
-            f"AND expires_at < ? ORDER BY expires_at", [tenant_id, *states, iso(moment)]).fetchall()
-    return [_request(r) for r in rows]
+        return [_request(r) for r in db.execute(query, params).fetchall()]
 
 
 # --------------------------------------------------------------------------- budget
