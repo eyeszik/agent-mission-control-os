@@ -1124,7 +1124,7 @@
     },
     {
       "path": "services/langgraph/persistence/checkpoints.py",
-      "git_blob_sha": "722f870b8b432d6011f18ef1f6a88e1a22dd4602"
+      "git_blob_sha": "da89a2e2d48adde4bce180d1b304e80c3f3ac89e"
     },
     {
       "path": "services/langgraph/persistence/council.py",

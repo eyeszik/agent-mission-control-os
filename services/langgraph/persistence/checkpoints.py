@@ -3,6 +3,7 @@ from __future__ import annotations
 import atexit
 import sqlite3
 import threading
+import time
 from typing import Any, Optional
 
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
@@ -12,9 +13,37 @@ from services.langgraph.persistence.database import is_postgres, require_databas
 from services.langgraph.persistence.sqlite_db import DB_PATH
 
 _SERDE = JsonPlusSerializer(allowed_msgpack_modules=[("services.langgraph.graph.models", "AgentRun")])
+_WAL_WAIT_SECONDS = 5.0
+_WAL_RETRY_SECONDS = 0.02
 _LOCK = threading.Lock()
 _CONNECTION: Optional[Any] = None
 _CHECKPOINTER: Optional[Any] = None
+
+
+def _switch_to_wal(conn: sqlite3.Connection) -> None:
+    """SQLite can refuse this switch at once, whatever the busy timeout, while another process opens or writes the file.
+
+    Only the first switch can collide: the mode is stored in the file."""
+    deadline = time.monotonic() + _WAL_WAIT_SECONDS
+    while True:
+        try:
+            conn.execute("PRAGMA journal_mode = WAL")
+            return
+        except sqlite3.OperationalError as exc:
+            if "locked" not in str(exc) or time.monotonic() >= deadline:
+                raise
+        time.sleep(_WAL_RETRY_SECONDS)
+
+
+def _open_sqlite() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    try:
+        conn.execute("PRAGMA busy_timeout = 5000")
+        _switch_to_wal(conn)
+    except sqlite3.Error:
+        conn.close()
+        raise
+    return conn
 
 
 def get_checkpointer():
@@ -40,9 +69,7 @@ def get_checkpointer():
             _CHECKPOINTER = saver
             return saver
 
-        conn = sqlite3.connect(DB_PATH, check_same_thread=False)
-        conn.execute("PRAGMA journal_mode = WAL")
-        conn.execute("PRAGMA busy_timeout = 5000")
+        conn = _open_sqlite()
         _CONNECTION = conn
         _CHECKPOINTER = SqliteSaver(conn, serde=_SERDE)
         return _CHECKPOINTER
