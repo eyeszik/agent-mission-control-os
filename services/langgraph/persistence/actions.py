@@ -543,13 +543,27 @@ def list_clients(tenant_id: str) -> list[dict]:
             f"SELECT * FROM {table('agency_clients')} WHERE tenant_id = ? ORDER BY display_name", (tenant_id,)).fetchall()]
 
 
-def set_client_status(client_id: str, status: str, *, expected: str) -> dict:
+CLIENT_STATUS_CHANGED = "client.status_changed"
+
+
+def set_client_status(client_id: str, status: str, *, expected: str, actor: str = "system") -> dict:
+    """Move a client from ``expected`` and say so, with who did it, in the history of each of its projects. All or nothing."""
     with transaction(write=True) as db:
         cursor = db.execute(f"UPDATE {table('agency_clients')} SET status = ?, updated_at = ? WHERE client_id = ? AND status = ?",
                             (status, now_iso(), client_id, expected))
         if cursor.rowcount != 1:
             raise ActionConflict(f"client {client_id} is not {expected}")
+        _record_client_status(db, client_id, {"kind": CLIENT_STATUS_CHANGED, "client_id": client_id, "from": expected, "to": status}, actor)
         return normalize_record(db.execute(f"SELECT * FROM {table('agency_clients')} WHERE client_id = ?", (client_id,)).fetchone())
+
+
+def _record_client_status(db: Any, client_id: str, change: dict[str, str], actor: str) -> None:
+    from services.langgraph.persistence.projects import _append_event
+
+    linked = db.execute(f"SELECT project_id, tenant_id FROM {table('agency_client_projects')} WHERE client_id = ? ORDER BY project_id",
+                        (client_id,)).fetchall()
+    for row in map(normalize_record, linked):
+        _append_event(db, tenant_id=row["tenant_id"], project_id=row["project_id"], event_type="COMMENT", actor=actor, payload=change)
 
 
 def link_project(*, tenant_id: str, client_id: str, project_id: str, actor: str) -> dict:
@@ -580,7 +594,7 @@ def projects_for_client(client_id: str) -> list[str]:
 
 
 __all__ = [
-    "ActionConflict", "ActionNotFound", "annotate", "BUDGET_SCOPES", "BudgetExceeded", "active_freezes", "client_for_project",
+    "ActionConflict", "ActionNotFound", "annotate", "BUDGET_SCOPES", "BudgetExceeded", "CLIENT_STATUS_CHANGED", "active_freezes", "client_for_project",
     "create_client", "create_freeze", "expiring_before", "find_by_key", "get_autonomy", "get_client", "get_freeze",
     "get_request", "get_reservation", "insert_request", "iso", "leased_past", "lift_freeze", "link_project",
     "list_budget_policies", "list_clients", "list_requests", "list_reservations", "list_transitions", "now_iso",

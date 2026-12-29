@@ -7,7 +7,7 @@ Every route needs a principal; bodies forbid extra fields.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel, ConfigDict, Field
@@ -60,6 +60,10 @@ class BriefWork(_Body):
 class Revision(_Body):
     artifact_id: str = Field(min_length=1, max_length=200)
     note: str = Field(min_length=1, max_length=2000)
+
+
+class ClientRestore(_Body):
+    from_status: Literal["OFFBOARDING", "ARCHIVED"]
 
 
 class HandoverRecord(_Body):
@@ -141,6 +145,12 @@ def start_offboarding(client_id: str, principal: Principal = Depends(get_princip
 @action_errors
 def archive(client_id: str, principal: Principal = Depends(get_principal)) -> dict:
     return {"client": service.archive_client(principal, client_id)}
+
+
+@router.post("/clients/{client_id}/restore")
+@action_errors
+def restore(client_id: str, body: ClientRestore, principal: Principal = Depends(get_principal)) -> dict:
+    return {"client": service.restore_client(principal, client_id, from_status=body.from_status)}
 
 
 # --------------------------------------------------------------------------- missions

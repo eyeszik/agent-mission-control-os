@@ -143,7 +143,7 @@ def offboarding_report(principal: Principal, client_id: str) -> dict:
 def start_offboarding(principal: Principal, client_id: str) -> dict:
     broker.require_role(principal, CLIENT_ADMIN_ROLES, "offboarding a client")
     get_client(principal, client_id)
-    return adb.set_client_status(client_id, "OFFBOARDING", expected="ACTIVE")
+    return adb.set_client_status(client_id, "OFFBOARDING", expected="ACTIVE", actor=principal.user_id)
 
 
 def archive_client(principal: Principal, client_id: str) -> dict:
@@ -151,7 +151,16 @@ def archive_client(principal: Principal, client_id: str) -> dict:
     report = offboarding_report(principal, client_id)
     if not report["can_archive"]:
         raise adb.ActionConflict("cannot archive yet: " + ("; ".join(report["blockers"]) or "start offboarding first"))
-    return adb.set_client_status(client_id, "ARCHIVED", expected="OFFBOARDING")
+    return adb.set_client_status(client_id, "ARCHIVED", expected="OFFBOARDING", actor=principal.user_id)
+
+
+def restore_client(principal: Principal, client_id: str, *, from_status: str) -> dict:
+    """Make a client active again after its archive, or stop an offboarding. It starts nothing: new work may start again.
+
+    ``from_status`` is what the person saw, so a restore never undoes a later offboarding they don't know about."""
+    broker.require_role(principal, CLIENT_ADMIN_ROLES, "restoring a client")
+    get_client(principal, client_id)
+    return adb.set_client_status(client_id, "ACTIVE", expected=from_status, actor=principal.user_id)
 
 
 # --------------------------------------------------------------------------- lifecycle DAG

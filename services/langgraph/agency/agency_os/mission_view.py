@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict
 
 from services.langgraph.agency.actions import broker
 from services.langgraph.agency.actions.vocabulary import STATUS_LABELS
+from services.langgraph.persistence.actions import CLIENT_STATUS_CHANGED
 from services.langgraph.persistence.brief_links import LINKED, UNLINKED
 from services.langgraph.persistence.handovers import HANDED_OVER, TAKEN_BACK
 from services.langgraph.security.auth import Principal
@@ -602,6 +603,8 @@ def _repeats(event: dict, known: set[str]) -> bool:
 _LINK_TEXT = {LINKED: "Linked to a brief", UNLINKED: "No longer linked to a brief"}
 
 
+_CLIENT_TEXT = {("ACTIVE", "OFFBOARDING"): "Client offboarding started", ("OFFBOARDING", "ARCHIVED"): "Client archived",
+                ("OFFBOARDING", "ACTIVE"): "Client offboarding cancelled", ("ARCHIVED", "ACTIVE"): "Client restored"}
 _HANDOVER_TEXT = {HANDED_OVER: "Handed over to {}", TAKEN_BACK: "Handover record taken back: {}"}
 
 
@@ -618,6 +621,8 @@ def _event_text(event: dict) -> str:
         return f"Operating Framework: {kind.partition('.')[2].replace('_', ' ')}"
     if kind in _LINK_TEXT:
         return _LINK_TEXT[kind]
+    if kind == CLIENT_STATUS_CHANGED:
+        return _CLIENT_TEXT[(payload["from"], payload["to"])]
     if kind in _HANDOVER_TEXT:
         return _HANDOVER_TEXT[kind].format(payload["recipient"])
     if event["event_type"] != "MESSAGE":
