@@ -22,7 +22,7 @@ from uuid import uuid4
 
 from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.persistence.database import decode_json, is_postgres, json_param, normalize_record, table, transaction
-from services.langgraph.persistence.tenancy import ensure_tenant_project
+from services.langgraph.persistence.tenancy import ClientNotActive, assert_client_active, ensure_tenant_project
 
 
 class ActionNotFound(LookupError):
@@ -109,7 +109,8 @@ def find_by_key(tenant_id: str, idempotency_key: str) -> Optional[dict]:
 def insert_request(row: dict, *, actor: str, reason: str, evidence: Optional[dict] = None) -> tuple[dict, bool]:
     """Insert a PROPOSED action. Returns (row, created). A second insert with the
     same (tenant, idempotency key) returns the existing row when the request is
-    identical and raises ActionConflict when it differs (E01)."""
+    identical and raises ActionConflict when it differs (E01). A new one for a
+    client that is leaving raises ClientNotActive."""
     with transaction(write=True) as db:
         ensure_tenant_project(db, row["tenant_id"], row["project_id"])
         _lock(db, f"action-key:{row['tenant_id']}:{row['idempotency_key']}")
@@ -119,6 +120,7 @@ def insert_request(row: dict, *, actor: str, reason: str, evidence: Optional[dic
             if existing["request_hash"] != row["request_hash"]:
                 raise ActionConflict("IDEMPOTENCY_KEY_REUSED: the key was used for a different request")
             return existing, False
+        assert_client_active(db, row["project_id"])
         values = [json_param(row[c]) if c in _JSON_COLUMNS else row[c] for c in _INSERT_COLUMNS]
         db.execute(f"INSERT INTO {table('action_requests')} ({', '.join(_INSERT_COLUMNS)}) VALUES ({', '.join('?' for _ in _INSERT_COLUMNS)})",
                    values)
@@ -577,6 +579,10 @@ def link_project(*, tenant_id: str, client_id: str, project_id: str, actor: str)
             raise ActionConflict("project is already linked to another client")
         db.execute(f"""INSERT INTO {table('agency_client_projects')} (project_id, client_id, tenant_id, linked_by, linked_at)
             VALUES (?, ?, ?, ?, ?)""", (project_id, client_id, tenant_id, actor, now_iso()))
+        try:
+            assert_client_active(db, project_id)  # after the insert: it finds the client through the link, and undoes it
+        except ClientNotActive as exc:
+            raise ActionConflict(f"{exc}; new projects cannot be linked") from exc
         return normalize_record(db.execute(f"SELECT * FROM {table('agency_client_projects')} WHERE project_id = ?",
                                            (project_id,)).fetchone())
 

@@ -489,7 +489,8 @@ def create_media_job(*, tenant_id: str, project_id: str, provider_id: str, capab
 
 
 def transition_media_job(job_id: str, *, expected_version: int, from_state: str, to_state: str, actor: str, reason: str,
-                         **fields: Any) -> dict:
+                         require_active_client: bool = False, **fields: Any) -> dict:
+    """``require_active_client``: the move starts work again, so refuse it (ClientNotActive) once the client is leaving."""
     bad = set(fields) - _JOB_FIELDS
     if bad:
         raise ValueError(f"cannot set {sorted(bad)} on a media job")
@@ -498,6 +499,10 @@ def transition_media_job(job_id: str, *, expected_version: int, from_state: str,
     params: list[Any] = [to_state, stamp] + [json_param(fields[k]) if k in _JOB_JSON_FIELDS else fields[k] for k in sorted(fields)]
     params += [job_id, expected_version, from_state]
     with transaction(write=True) as db:
+        if require_active_client:
+            job = db.execute(f"SELECT project_id FROM {table('vnexus_media_jobs')} WHERE job_id = ?", (job_id,)).fetchone()
+            if job:
+                assert_client_active(db, job["project_id"])
         cur = db.execute(f"UPDATE {table('vnexus_media_jobs')} SET {', '.join(sets)} WHERE job_id = ? AND version = ? AND state = ?",
                          params)
         if cur.rowcount != 1:

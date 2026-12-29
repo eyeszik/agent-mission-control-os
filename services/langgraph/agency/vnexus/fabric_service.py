@@ -30,7 +30,6 @@ from typing import Any
 
 from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.persistence import vnexus as db
-from services.langgraph.persistence.tenancy import require_active_client
 from services.langgraph.security.auth import Principal
 
 from . import service
@@ -221,9 +220,8 @@ def retry(principal: Principal, job_id: str) -> dict:
     service.authorize(principal, row["project_id"], write=True)
     if row["state"] != "FAILED" or not (row.get("error") or "").startswith("TRANSIENT") or row["attempts"] >= row["max_attempts"]:
         raise db.VnexusConflict("only a transiently failed job with attempts left can be retried")
-    require_active_client(row["project_id"])
     db.transition_media_job(job_id, expected_version=row["version"], from_state="FAILED", to_state="QUEUED",
-                            actor=principal.user_id, reason="manual retry")
+                            actor=principal.user_id, reason="manual retry", require_active_client=True)
     return run(principal, job_id)
 
 

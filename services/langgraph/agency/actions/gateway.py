@@ -35,6 +35,7 @@ from typing import Any, Optional
 
 from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.persistence import actions as db
+from services.langgraph.persistence.tenancy import ClientNotActive
 from services.langgraph.security.auth import Principal
 
 from . import broker
@@ -328,6 +329,8 @@ def propose(principal: Principal, *, capability_id: str, project_id: str, enviro
                                          evidence={"binding_hash": p["binding_hash"], "risk": risk.effective.value})
     except db.ActionConflict as exc:
         raise GatewayError("IDEMPOTENCY_KEY_REUSED", str(exc)) from exc
+    except ClientNotActive as exc:  # the client started leaving after _plan looked
+        raise GatewayError("CLIENT_NOT_ACTIVE", str(exc)) from exc
     if not created:
         return row, False
     actor = principal.user_id
