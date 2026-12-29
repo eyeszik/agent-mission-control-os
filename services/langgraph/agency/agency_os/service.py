@@ -93,6 +93,7 @@ _BLOCKERS = {
     "unfinished_renders": "{n} render(s) must finish or be cancelled",
     "unfinished_council_runs": "{n} Mission Council run(s) must finish or be cancelled",
     "unfinished_media_jobs": "{n} media job(s) must finish or be cancelled",
+    "scheduled_work": "{n} scheduled calendar item(s) must be cancelled",
 }
 
 
@@ -101,6 +102,7 @@ def _open_work(tenant_id: str, project_ids: list[str]) -> dict[str, list[str]]:
     from services.langgraph.agency.rendering.service import KIND as RENDER
     from services.langgraph.agency.ucpo.service import unfinished_builds
     from services.langgraph.persistence.approvals import list_pending_approvals
+    from services.langgraph.persistence.client_schedule import scheduled_work
     from services.langgraph.persistence.council import unfinished_missions
     from services.langgraph.persistence.durable_runs import unfinished_jobs
     from services.langgraph.persistence.runs import active_since, unfinished_campaign_runs
@@ -113,6 +115,7 @@ def _open_work(tenant_id: str, project_ids: list[str]) -> dict[str, list[str]]:
         "unfinished_renders": [job["job_id"] for job in unfinished_jobs(project_ids, RENDER)],
         "unfinished_council_runs": unfinished_missions(tenant_id, project_ids),
         "unfinished_media_jobs": unfinished_media_jobs(tenant_id, project_ids, running_since=active_since()),
+        "scheduled_work": scheduled_work(tenant_id, project_ids),
         # Read last: work asks for its approval before it stops running, so work that ends during these reads still shows up.
         "pending_approvals": [a["approval_id"] for a in list_pending_approvals(tenant_id) if a["project_id"] in set(project_ids)],
     }
@@ -157,6 +160,7 @@ def archive_client(principal: Principal, client_id: str) -> dict:
 
 def restore_client(principal: Principal, client_id: str, *, from_status: str) -> dict:
     """Make a client active again after its archive, or stop an offboarding. It starts nothing: new work may start again.
+    A post whose time passed meanwhile stays held until someone chooses a new time (``client_schedule``).
 
     ``from_status`` is what the person saw, so a restore never undoes a later offboarding they don't know about."""
     broker.require_role(principal, CLIENT_ADMIN_ROLES, "restoring a client")

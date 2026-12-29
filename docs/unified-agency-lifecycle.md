@@ -625,7 +625,7 @@ render, Mission Council run or media job was still waiting or running, and that 
 Not claimed: a Foundry mission or variant, or an agency mission or brief, is checked only when it starts. One already
 running inside a request can still finish, and store its files or ask for approval, after the client is archived.
 Innovation Lab runs and engineering handoffs, which use the same queue, do not block the archive. Nor does a
-build, render or media job that failed or is blocked. Scheduled posts neither block it nor stop (found in slice 34).
+build, render or media job that failed or is blocked. Scheduled posts are covered in slice 35.
 
 ## Slice 33 — a handover to the client is recorded
 
@@ -653,10 +653,28 @@ An exported manifest still completes the delivery stage by itself, as before.
 | Requirement | Owner / path | Implementation | Evidence (`test_client_restore.py`) | Status |
 |---|---|---|---|---|
 | An owner or admin restores | `service.restore_client`, `POST /agency-os/clients/{id}/restore` | From the archive, or by cancelling an offboarding. Then new work may start again | `…new_work_can_start_again`, `…owner_or_an_admin`, `e2e/client-restore.spec.ts` | VERIFIED locally |
-| Restoring starts nothing | same | No work is held back while a client is inactive, so none is released | `…starts_nothing` | VERIFIED locally |
+| Restoring starts nothing | same | Only calendar work is held back, and a post that missed its time stays held (slice 35) | `…starts_nothing` | VERIFIED locally |
 | It undoes only what the person saw | `set_client_status` | The seen status is part of the update. A later change is refused with 409 | `…someone_else_changed` | VERIFIED locally |
 | Who did it is kept | `persistence/actions.py`, `mission_view.py` | Every status change is written to the history of each linked project, in the same transaction | `…every_step…`, `…both_or_neither` | VERIFIED locally |
 
 Not claimed: a client with no linked project has no history, and changes made before this slice were not recorded.
-Scheduled posts do not check the client's status: they neither block the archive nor stop because of it.
+Scheduled posts are covered in slice 35.
 Hosted CI signs in as an operator, so there the browser test only proves the refusal. The on-screen restore was run locally as an owner.
+
+## Slice 35 — scheduled work respects offboarding
+
+**Gap found.** The scheduler never looked at the client's status. A post scheduled earlier would still go out for a client
+that was leaving or archived, new posts could be scheduled, and the archive ignored both.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_client_schedule.py`) | Status |
+|---|---|---|---|---|
+| Nothing goes out | `persistence/client_schedule.py`, `project_ops._delivery_reasons` | Posts, journey steps and refresh reminders are held. The calendar shows the same reason | `…held_while_its_client_is_leaving`, `…refresh_reminder…` | VERIFIED locally |
+| Leaving at the moment of sending | `project_ops._reserve_place` | Checked again, with the client locked, in the transaction before the send | `…just_before_the_send…` | VERIFIED locally |
+| A missed post does not go out late | `client_schedule.hold_reasons` | Work due before the client was active again waits for a person to choose a new time | `…missed_its_time…`, `…never_left…` | VERIFIED locally |
+| Nothing new is scheduled | `schedule_content_item`, `schedule_refresh`, `schedule_journey` | Refused with 403 in the transaction that writes | `…nothing_new_is_scheduled…` | VERIFIED locally |
+| Nothing is left behind | `agency_os/service.py` `_open_work` | Scheduled work blocks the archive until it is cancelled. Hidden work is not named | `…stops_the_archive…`, `…hidden_scheduled…` | VERIFIED locally |
+| A post can still be taken down | `publication_withdrawal.py` | Not held, and does not block the archive | `…taken_down…` | VERIFIED locally |
+
+[ASSUMPTION A35-1] Work that missed its time is not sent on restore. Rationale: a late post can be wrong or embarrassing.
+Reversal: drop `DUE_BEFORE_CLIENT_RESTORED` from `hold_reasons`.
+Not claimed: real publishing, which stays off. The live path was tested with a stand-in provider.

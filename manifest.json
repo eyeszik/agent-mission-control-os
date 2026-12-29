@@ -1184,11 +1184,11 @@
     },
     {
       "path": "services/langgraph/persistence/project_ops.py",
-      "git_blob_sha": "708d9ec32096c15dcb33eea43c679299883dd015"
+      "git_blob_sha": "a7fb77ac3dc64c9c607138bd41003dbc2b833141"
     },
     {
       "path": "services/langgraph/persistence/project_calendar.py",
-      "git_blob_sha": "9e84a3699adc2906e6de50b71f3cecdbe815e4f6"
+      "git_blob_sha": "795361d3dbd01b8ccd43811dec69140bb81dce40"
     },
     {
       "path": "services/langgraph/persistence/scheduled_claims.py",
@@ -1773,6 +1773,10 @@
     {
       "path": "services/langgraph/persistence/handovers.py",
       "git_blob_sha": "84048747e480339ed9cad73b2afaa546cc8db40a"
+    },
+    {
+      "path": "services/langgraph/persistence/client_schedule.py",
+      "git_blob_sha": "c9d2f9920c9cd04c06c71733e821699e59ca9304"
     }
   ]
 }

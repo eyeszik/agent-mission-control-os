@@ -70,13 +70,14 @@ Each due job is processed in this order:
 2. **Evidence and freshness check:** `evidence_fresh_until` has not passed and there are no release blockers.
 3. **Rights check:** required for image, video and audio, or for any item with a rights reference. Expired or missing rights block.
 4. **Exact approval check:** the approval is bound to the current version.
-5. **Incident freeze:** a system, tenant or project freeze (`/actions/freezes`, `AMC_ACTIONS_FREEZE`) blocks every job. Reading back work that was already sent continues.
-6. **Channel limits:** text over its channel's limit blocks with `CHANNEL_LIMIT:<channel>:<field>:<size>><limit>`. Unverified channels and house advice appear in the entry's `warnings` and do not block a dry run ([rules](publishing-providers.md#channel-text-rules)).
-7. **Provider availability:** `AMC_PUBLICATION_MODE` must not be `disabled`. A live channel must also meet every live requirement and its daily limit ([`publishing-providers.md`](publishing-providers.md)).
-8. **Compare-and-set claim:** `PENDING|BLOCKED → ENQUEUED`, only if the due time is still the one the tick read. Overlapping ticks cannot both claim a job, and a job moved meanwhile is not delivered early.
-9. **Trust-kernel outbox enqueue,** then the `OutboxDispatcher`.
-10. **Adapter:** see [`publishing-providers.md`](publishing-providers.md).
-11. **Read-back, reconciliation and receipts.**
+5. **Client status:** work is held with `CLIENT_NOT_ACTIVE:<status>` while the project's client is being offboarded or is archived. This is checked again, with the client locked, in the transaction before a post is sent. When the client is active again, later posts go out as planned. One whose time has passed stays held with `DUE_BEFORE_CLIENT_RESTORED` until someone moves it. Taking a post down is always allowed.
+6. **Incident freeze:** a system, tenant or project freeze (`/actions/freezes`, `AMC_ACTIONS_FREEZE`) blocks every job. Reading back work that was already sent continues.
+7. **Channel limits:** text over its channel's limit blocks with `CHANNEL_LIMIT:<channel>:<field>:<size>><limit>`. Unverified channels and house advice appear in the entry's `warnings` and do not block a dry run ([rules](publishing-providers.md#channel-text-rules)).
+8. **Provider availability:** `AMC_PUBLICATION_MODE` must not be `disabled`. A live channel must also meet every live requirement and its daily limit ([`publishing-providers.md`](publishing-providers.md)).
+9. **Compare-and-set claim:** `PENDING|BLOCKED → ENQUEUED`, only if the due time is still the one the tick read. Overlapping ticks cannot both claim a job, and a job moved meanwhile is not delivered early.
+10. **Trust-kernel outbox enqueue,** then the `OutboxDispatcher`.
+11. **Adapter:** see [`publishing-providers.md`](publishing-providers.md).
+12. **Read-back, reconciliation and receipts.**
 
 A failing gate leaves the job `BLOCKED` with its reasons and records a `QA_BLOCKED` event. The next tick re-evaluates it, so granting the missing approval unblocks the job without rescheduling.
 

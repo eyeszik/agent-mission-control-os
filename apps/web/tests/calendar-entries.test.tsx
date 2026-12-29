@@ -27,6 +27,14 @@ describe('scheduled work', () => {
     expect(html).toContain('2026-09-30 20:00 America/New_York');
   });
 
+  it('says in words when the client is the reason, and what to do about a missed time', () => {
+    const because = (code: string) => describeReadiness({ ...blocked, readiness_reasons: [code] });
+    expect(because('CLIENT_NOT_ACTIVE:OFFBOARDING')).toBe('Blocked: the client is being offboarded');
+    expect(because('CLIENT_NOT_ACTIVE:ARCHIVED')).toBe('Blocked: the client is archived');
+    expect(because('DUE_BEFORE_CLIENT_RESTORED')).toContain('choose a new time');
+    expect(because('RIGHTS_EXPIRED')).toBe('Blocked: RIGHTS_EXPIRED');
+  });
+
   it('never presents a dry run as a publication', () => {
     expect(describeReadiness(ready)).toContain('nothing is published');
     expect(describeReadiness({ ...ready, publication_mode: 'LIVE' })).toBe('Ready');

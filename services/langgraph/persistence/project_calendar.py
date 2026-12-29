@@ -17,6 +17,7 @@ from services.langgraph.agency.project_os.models import CalendarDependency, Cale
 from services.langgraph.agency.project_os.publishing import publication_mode
 from services.langgraph.agency.project_os.vocabulary import ActivityType, ProviderMode
 from services.langgraph.persistence.agency_kernel import get_artifact
+from services.langgraph.persistence.client_schedule import hold_reasons
 from services.langgraph.persistence.database import json_param, normalize_record, table, transaction
 from services.langgraph.persistence.project_ops import (
     _delivery_reasons,
@@ -168,7 +169,7 @@ def _readiness(job: ScheduledJob, item: Optional[ContentItem], *, now: datetime)
         return "CLOSED", list(job.block_reasons)
     if job.job_kind.value == "REFRESH":
         current = item is not None and item.version == job.payload.get("version") and item.state.value in {"VERIFIED", "MEASURED"}
-        reasons = [] if current else ["ITEM_NOT_REFRESHABLE"]
+        reasons = hold_reasons(job) if current else ["ITEM_NOT_REFRESHABLE"]
     elif item is None or _is_stale_delivery(job, item):
         reasons = ["ITEM_CHANGED_SINCE_SCHEDULING"]
     else:

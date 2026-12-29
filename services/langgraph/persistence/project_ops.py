@@ -67,6 +67,7 @@ from services.langgraph.agency.project_os.vocabulary import (
     PublicationState,
 )
 from services.langgraph.agency.project_os.workspace import canonical_json, sha256_bytes
+from services.langgraph.persistence import client_schedule
 from services.langgraph.persistence import scheduled_claims as claims
 from services.langgraph.persistence.agency_kernel import StaleArtifactVersionError, get_artifact
 from services.langgraph.persistence.database import decode_json, is_postgres, json_param, normalize_record, rls_mode, table, transaction
@@ -82,6 +83,7 @@ from services.langgraph.persistence.projects import (
     revise_project_artifact,
     rights_status,
 )
+from services.langgraph.persistence.tenancy import assert_client_active
 
 if TYPE_CHECKING:
     from services.langgraph.agency.reliability.outbox import OutboxDeliveryResult
@@ -800,6 +802,7 @@ def schedule_content_item(*, project_id: str, item_id: str, actor: str, schedule
         job_id = _place_publish_job(db, item=item, due_at=due_at, slot_id=slot_id)
         _append_event(db, tenant_id=item.tenant_id, project_id=project_id, event_type=ActivityType.SCHEDULED, actor=actor,
                       subject_ref=f"content:{item_id}:v{item.version}", payload={"job_id": job_id, "scheduled_for": due_at})
+        assert_client_active(db, project_id)  # after the history, the order an offboarding locks them in
         row = db.execute(f"SELECT * FROM {table('scheduled_jobs')} WHERE job_id = ?", (job_id,)).fetchone()
     return _job(row)
 
@@ -808,6 +811,7 @@ def schedule_refresh(*, project_id: str, item_id: str, due_at: str) -> Scheduled
     """EvergreenRefreshEngine: one refresh job per item version."""
     item = _scoped_item(item_id, project_id)
     with transaction(write=True) as db:
+        assert_client_active(db, project_id)
         job_id = _insert_job(db, tenant_id=item.tenant_id, project_id=project_id, kind="REFRESH", due_at=utc_iso(due_at),
                              idempotency_key=f"refresh:{item_id}:v{item.version}", content_item_id=item_id, slot_id=None,
                              payload={"version": item.version})
@@ -821,6 +825,7 @@ def schedule_journey(*, tenant_id: str, project_id: str, journey: str, start: da
     require_project_workspace(project_id)
     jobs: list[ScheduledJob] = []
     with transaction(write=True) as db:
+        assert_client_active(db, project_id)
         for index, step in enumerate(steps):
             item_id = str(step["content_item_id"])
             item_row = db.execute(f"SELECT * FROM {table('content_items')} WHERE content_item_id = ?", (item_id,)).fetchone()
@@ -904,7 +909,8 @@ def version_withdrawn(item: ContentItem) -> bool:
 
 def _delivery_reasons(job: ScheduledJob, item: ContentItem, *, now: datetime) -> list[str]:
     """Every reason this job may not run at ``now``. The tick and the calendar view share it, so they cannot disagree."""
-    reasons = _gate_for(item, now=now)
+    held = client_schedule.hold_reasons(job)
+    reasons = [*held, *_gate_for(item, now=now)]
     if reasons:
         return reasons
     if version_withdrawn(item):
@@ -1084,11 +1090,14 @@ def _recover(job: ScheduledJob, *, now: datetime, worker_id: str) -> dict[str, A
 
 
 def _run_refresh(job: ScheduledJob) -> dict[str, Any]:
-    item = get_content_item(job.content_item_id or "")
+    item, held = get_content_item(job.content_item_id or ""), client_schedule.hold_reasons(job)
     with transaction(write=True) as db:
         if item is None or item.version != job.payload.get("version") or item.state.value not in {"VERIFIED", "MEASURED"}:
             _set_job(db, job.job_id, status="CANCELLED", from_statuses=("PENDING", "BLOCKED"), reasons=["ITEM_NOT_REFRESHABLE"])
             return {"job_id": job.job_id, "status": "CANCELLED"}
+        if held:
+            _set_job(db, job.job_id, status="BLOCKED", from_statuses=("PENDING", "BLOCKED"), reasons=held)
+            return {"job_id": job.job_id, "status": "BLOCKED", "reasons": held}
         if not _set_job(db, job.job_id, status="DELIVERED", from_statuses=("PENDING", "BLOCKED"), attempt_delta=1):
             return {"job_id": job.job_id, "status": "ALREADY_CLAIMED"}
         _move_item(db, item, "REFRESH_DUE")
@@ -1455,12 +1464,14 @@ def _permit(d: _Delivery, attempt: PublicationAttempt, *, worker_id: str) -> Dis
 
 def _reserve_place(db: Any, d: _Delivery) -> dict[str, Any]:
     """Take one of the account's daily places, or defer. Workers queue on the account, so each counts the one before.
+    A client that started leaving since the gates were read defers it too, in a dry run as well.
 
-    Lock order: the job row (``hold_claim``), then the account, then project events. The lock ends with this
-    transaction, before the provider is called.
+    Lock order: the job row (``hold_claim``), then the client, then the account. No project history is written
+    here: that lock comes before the client's. The locks end with this transaction, before the provider is called.
     """
     from services.langgraph.agency.reliability.outbox import DeliveryDeferred
 
+    client_schedule.defer_unless_active(db, d.item.project_id)
     if d.provider.mode is not ProviderMode.LIVE:
         return {}
     profile = live_profile(d.request.channel)
