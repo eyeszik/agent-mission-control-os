@@ -622,9 +622,8 @@ render, Mission Council run or media job was still waiting or running, and that 
 | Leaving at the moment work starts | `actions.insert_request`, `actions.link_project`, council and media `retry` | The client is checked, and its row locked, in the transaction that writes. Offboarding waits for it, or the work is refused | `test_client_archive_race.py` | VERIFIED locally on PostgreSQL |
 | Work that ends during the archive check | `_open_work` | Waiting decisions are read last, so a campaign that stops to ask for review is still seen | `…during_the_archive_check…` | VERIFIED locally |
 
-Not claimed: a Foundry mission or variant, or an agency mission or brief, is checked only when it starts. One already
-running inside a request can still finish, and store its files or ask for approval, after the client is archived.
-Innovation Lab runs and engineering handoffs, which use the same queue, do not block the archive. Nor does a
+Foundry missions and variants, agency missions and briefs are covered in slice 36.
+Not claimed: Innovation Lab runs and engineering handoffs, which use the same queue, do not block the archive. Nor does a
 build, render or media job that failed or is blocked. Scheduled posts are covered in slice 35.
 
 ## Slice 33 — a handover to the client is recorded
@@ -678,6 +677,23 @@ that was leaving or archived, new posts could be scheduled, and the archive igno
 [ASSUMPTION A35-1] Work that missed its time is not sent on restore. Rationale: a late post can be wrong or embarrassing.
 Reversal: drop `DUE_BEFORE_CLIENT_RESTORED` from `hold_reasons`.
 Not claimed: real publishing, which stays off. The live path was tested with a stand-in provider.
+
+## Slice 36 — missions and briefs hold the archive while they run
+
+**Gap found.** A Foundry mission or variant, an agency mission or a brief runs inside one request and was checked only when
+it started. A client could be archived in the middle, and the work then stored its files or asked for approval.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_client_mission_gate.py`) | Status |
+|---|---|---|---|---|
+| Work in progress blocks the archive | `persistence/runs.py` `request_work`, `agency_os/service.py` `_open_work` | A run record exists while the work runs. No new table | `…until_it_ends` | VERIFIED locally |
+| Nothing slips in between | `create_run_record` | The client is checked, and its row locked, in the transaction that records the work. Refused with 403 | `test_client_work_gate.py` `…nothing_new_starts…` | VERIFIED locally |
+| It is released when the work ends | `request_work` | Whether it succeeded or failed | `…that_fails…` | VERIFIED locally |
+| Long work still counts, dead work does not | same | A heartbeat renews the record. Without one it stops counting after 15 minutes | `…long_work…`, `…process_died…` | VERIFIED locally |
+| Hidden work is not named | `offboarding_report` | It blocks, and the report says only that such work exists | `…hidden_work…` | VERIFIED locally |
+| Run limits are unchanged | `_enforce_run_limits` | These records do not use up a tenant's hourly or active runs | `…run_limits` | VERIFIED locally |
+
+Not claimed: this work has no cancel, so a person waits for it to end. Linking a file to a brief is one short write and is
+checked only when it starts. Direct edits still do not check the client's status (slice 31).
 
 ## Slice 37 — lapsed actions are closed on a schedule
 

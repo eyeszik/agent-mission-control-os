@@ -992,7 +992,7 @@
     },
     {
       "path": "services/langgraph/api/routes/foundry.py",
-      "git_blob_sha": "ac5cb7ce3540ea12e0beffaaca6045bb727c42cb"
+      "git_blob_sha": "d5e405a225aff5e37b39d5bed9e0f1ed741af26d"
     },
     {
       "path": "services/langgraph/api/routes/innovation.py",
@@ -1200,7 +1200,7 @@
     },
     {
       "path": "services/langgraph/persistence/runs.py",
-      "git_blob_sha": "5e6d0ed3045c27d471fe9f4357e9ca2fec6f14d2"
+      "git_blob_sha": "3e34d1e70db66721790feb8b0b7a907218eac7a1"
     },
     {
       "path": "services/langgraph/persistence/sqlite_db.py",
@@ -1692,7 +1692,7 @@
     },
     {
       "path": "services/langgraph/agency/agency_os/briefs.py",
-      "git_blob_sha": "be663c8c7596705c6b7e265a592d5aac2faca7d8"
+      "git_blob_sha": "b97b0cec3c2ce0e3ba96617ba90eb8413ed77d99"
     },
     {
       "path": "Dockerfile",
@@ -1760,7 +1760,7 @@
     },
     {
       "path": "services/langgraph/agency/agency_os/brief_work.py",
-      "git_blob_sha": "c3be23b671d8df1137becd08ee1e39f7f1232f33"
+      "git_blob_sha": "9b0325258c2a6b0135ebeab5a14a3f72011cd7ce"
     },
     {
       "path": "services/langgraph/persistence/brief_links.py",

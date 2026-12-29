@@ -43,16 +43,20 @@ def preview(principal: Principal, project_id: str, intent: CompiledIntent, detai
 
 def save(principal: Principal, project_id: str, *, brief: str, details: BriefDetails, expected_version: int = 0) -> dict[str, Any]:
     """Store the brief. ``expected_version`` is the saved version the details were based on (0: none was seen)."""
+    from services.langgraph.persistence.runs import request_work
+
+    broker.authorize_scope(principal, project_id, write=True)
+    with request_work(tenant_id=principal.tenant_id, project_id=project_id, actor=principal.user_id, kind="agency_brief"):
+        return _save(principal, project_id, brief=brief, details=details, expected_version=expected_version)
+
+
+def _save(principal: Principal, project_id: str, *, brief: str, details: BriefDetails, expected_version: int) -> dict[str, Any]:
     from services.langgraph.agency.foundry.studio import store
     from services.langgraph.agency.intake.intent import compile_intent
     from services.langgraph.persistence.actions import ActionConflict
     from services.langgraph.persistence.agency_kernel import StaleArtifactVersionError
     from services.langgraph.api.routes._project_common import storage_adapter
 
-    from .missions import require_active_client
-
-    broker.authorize_scope(principal, project_id, write=True)
-    require_active_client(project_id)
     intent = compile_intent(brief)
     _require_handoff(principal, project_id, intent)
     document = _document(intent, details)
