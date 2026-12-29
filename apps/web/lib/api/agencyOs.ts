@@ -13,6 +13,7 @@ import {
   ClientSchema,
   DeliverableSchema,
   DeliveryManifestSchema,
+  HandoverSchema,
   EvidenceSchema,
   LifecycleSchema,
   MissionViewSchema,
@@ -33,6 +34,7 @@ import {
   type CatalogSnapshot,
   type Deliverable,
   type DeliveryManifest,
+  type Handover,
   type Lifecycle,
   type MissionView,
   type MissionPreview,
@@ -144,6 +146,12 @@ export const getDeliverables = (projectId: string): Promise<Deliverable[]> =>
   apiFetch(`/agency-os/projects/${enc(projectId)}/deliverables`, { method: 'GET' }, wrap('deliverables', list(DeliverableSchema)));
 export const exportManifest = (projectId: string, artifactIds: string[]): Promise<DeliveryManifest> =>
   apiFetch(`/agency-os/projects/${enc(projectId)}/deliverables/export`, post({ artifact_ids: artifactIds }), wrap('manifest', DeliveryManifestSchema));
+export interface HandoverInput { version: number; recipient: string; note: string }
+/** Records that a person handed over exactly this version. It sends nothing. */
+export const recordHandover = (projectId: string, artifactId: string, handover: HandoverInput, idempotencyKey: string): Promise<Handover> =>
+  apiFetch(`/agency-os/projects/${enc(projectId)}/deliverables/${enc(artifactId)}/handovers`, post(handover, idempotencyKey), wrap('handover', HandoverSchema));
+export const takeBackHandover = (projectId: string, handoverId: string): Promise<Handover> =>
+  apiFetch(`/agency-os/projects/${enc(projectId)}/handovers/${enc(handoverId)}/take-back`, post({}), wrap('handover', HandoverSchema));
 export const getAttention = (): Promise<AttentionItem[]> => apiFetch('/agency-os/attention', { method: 'GET' }, wrap('items', list(AttentionItemSchema)));
 export const getAnalytics = (projectId?: string): Promise<AgencyAnalytics> =>
   apiFetch(`/agency-os/analytics${projectId ? `?project_id=${enc(projectId)}` : ''}`, { method: 'GET' }, AnalyticsSchema);

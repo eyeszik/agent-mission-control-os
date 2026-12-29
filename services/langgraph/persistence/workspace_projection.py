@@ -206,6 +206,18 @@ def _exportable(head: dict, item: WorkspaceArtifact, adapter: StorageAdapter) ->
     return (None, "SECRET_SUSPECTED") if suspected_secret(data, item.mime_type) else (data, "")
 
 
+def delivery_check(project_id: str, artifact_id: str, adapter: StorageAdapter) -> tuple[Optional[WorkspaceArtifact], list[str]]:
+    """One file as it is now, and everything that stops its delivery, its stored bytes included. The caller must have authorized the project."""
+    found = next(((head, item) for head, item in _described(project_id) if item.artifact_id == artifact_id), None)
+    if found is None:
+        return None, []
+    head, item = found
+    if item.blocked_by:
+        return item, list(item.blocked_by)
+    _, reason = _exportable(head, item, adapter)
+    return item, [reason] if reason else []
+
+
 # --------------------------------------------------------------------------- materialize
 
 

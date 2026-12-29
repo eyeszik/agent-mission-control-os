@@ -30,7 +30,12 @@ def _state(link: dict[str, Any], item: Optional[Any], brief_version: int) -> Lin
     return "CURRENT" if link["brief_version"] == brief_version else "BRIEF_CHANGED"
 
 
-def linked_work(links: dict[str, dict[str, Any]], files: dict[str, Any], brief_version: int) -> list[dict[str, Any]]:
+def _handed_over_to(records: list[dict[str, Any]], version: int) -> Optional[str]:
+    return next((r["recipient"] for r in records if r["version"] == version), None)
+
+
+def linked_work(links: dict[str, dict[str, Any]], files: dict[str, Any], brief_version: int,
+                handed: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
     """Each linked file beside what it is now. ``approval`` and ``deliverable`` are about its current version."""
     rows = []
     for artifact_id, link in links.items():
@@ -39,6 +44,7 @@ def linked_work(links: dict[str, dict[str, Any]], files: dict[str, Any], brief_v
             "artifact_id": artifact_id, "label": work_name(item.artifact_key) if item else artifact_id, "version": link["version"],
             "current_version": item.version if item else None, "state": _state(link, item, brief_version),
             "approval": item.approval if item else "none", "deliverable": bool(item and item.deliverable),
+            "handed_over_to": _handed_over_to(handed.get(artifact_id, []), link["version"]),
             "linked_by": link["actor"], "linked_at": link["at"]})
     return rows
 

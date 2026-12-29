@@ -1,17 +1,17 @@
 {
   "action": {
-    "action_id": "act-ea81e27743ecdbf4b2550e9018524917",
+    "action_id": "act-ca0451816534aa683f8c1458bce7c559",
     "actor_ref": "alice",
     "approvals": {
       "approvals": [
         {
-          "approval_id": "d5b33fd7-f003-477f-b06c-97b88dc912e1",
-          "decided_at": "2026-12-28T22:44:00.041113+00:00",
+          "approval_id": "97cbdb33-0e10-44cc-abdb-89bb4cd6b02a",
+          "decided_at": "2026-12-28T23:50:07.275950+00:00",
           "decision": "approve",
           "reviewer": "bob",
           "status": "resolved",
           "subject": "ACTION_EXECUTION",
-          "subject_hash": "840f258d0571a35373385dcb79f8d2189573da1efec7e318242a7e9e40248723"
+          "subject_hash": "afa3407a3711d77a7130539dca29ae0edb84781db4da67a97c92dc5ed1f10847"
         }
       ],
       "expired": false,
@@ -40,27 +40,27 @@
       "descriptor_hash": "9bbec9028e7becee16c6a6c608d913dfd39551b3ec819cb0b186778def121283",
       "effective_class": "R3",
       "environment": "SANDBOX",
-      "expires_at": "2026-12-29T22:43:59.893146Z",
+      "expires_at": "2026-12-29T23:50:07.128753Z",
       "payload_hash": "7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db",
       "policy_version": "amc-action-risk/v1",
-      "project_id": "prj-ace-5e378a62",
+      "project_id": "prj-ace-b8f88352",
       "target_ref": "sandbox-cms://acme-site/launch/spring",
-      "tenant_id": "tenant-ace-8a288fa1"
+      "tenant_id": "tenant-ace-ad32247f"
     },
     "binding_diff": [],
-    "binding_hash": "840f258d0571a35373385dcb79f8d2189573da1efec7e318242a7e9e40248723",
+    "binding_hash": "afa3407a3711d77a7130539dca29ae0edb84781db4da67a97c92dc5ed1f10847",
     "budget_reservation_id": null,
     "capability_id": "sandbox.cms.publish_page",
     "capability_version": "v1",
     "client_id": null,
-    "context_hash": "727b7fb1f49d9006f0c718b66be8e27367307246e7b7c417ecb6b2c60eb6d046",
-    "correlation_id": "act-ea81e27743ecdbf4b2550e9018524917",
-    "created_at": "2026-12-28T22:43:59.893146Z",
+    "context_hash": "49f202b4b2423a89e0772153c102631b94c53854c0d372322b8394ffec81a926",
+    "correlation_id": "act-ca0451816534aa683f8c1458bce7c559",
+    "created_at": "2026-12-28T23:50:07.128753Z",
     "dependency_hashes": [],
     "effective_class": "R3",
     "environment": "SANDBOX",
-    "expires_at": "2026-12-29T22:43:59.893146Z",
-    "idempotency_key": "k-3ac82154039c4e519881e906a48123c6",
+    "expires_at": "2026-12-29T23:50:07.128753Z",
+    "idempotency_key": "k-db4a1a625fa743b68612bf2247005afa",
     "injection_flags": [],
     "live_execution": "DISABLED",
     "outcome": {
@@ -71,12 +71,12 @@
       "observed_cost_minor": 0,
       "observed_payload_hash": "7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db",
       "observed_state": "PUBLISHED",
-      "provider_ref": "sbx-1df46ebdd0ee4855a411311eac9822a0",
+      "provider_ref": "sbx-cc30ee11367f42be9ca22fc67f7e4019",
       "simulated": true
     },
     "payload_hash": "7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db",
     "policy_version": "amc-action-risk/v1",
-    "project_id": "prj-ace-5e378a62",
+    "project_id": "prj-ace-b8f88352",
     "reasons": [],
     "retry_eligible": false,
     "risk": {
@@ -135,12 +135,12 @@
       "requires_privileged_review": false,
       "requires_step_up": false
     },
-    "run_id": "action-2b169a5539c1a16f3f989887",
+    "run_id": "action-8d7a36a7b8510c03bc3d2a39",
     "state": "COMPLETED",
     "status_label": "Done and checked",
     "target_ref": "sandbox-cms://acme-site/launch/spring",
-    "tenant_id": "tenant-ace-8a288fa1",
-    "updated_at": "2026-12-28T22:44:00.081495Z",
+    "tenant_id": "tenant-ace-ad32247f",
+    "updated_at": "2026-12-28T23:50:07.315283Z",
     "version": 9
   },
   "action_preview": {
@@ -148,7 +148,7 @@
       "ACTION_EXECUTION"
     ],
     "autonomy": "REQUEST_APPROVAL",
-    "binding_hash": "90c65d9bf322c4b710b87edaf1f96e6c9366c510669a0b6fa1e054f61f035a4d",
+    "binding_hash": "5bd7f01452ebc28c302c5a5e3e0276debdc8e0f93562caf6b804896df6c9b79e",
     "blockers": [],
     "budget": null,
     "capability": {
@@ -172,7 +172,7 @@
     "dependencies": [],
     "effect": "PUBLISH",
     "environment": "SANDBOX",
-    "expires_at": "2026-12-29T22:43:59.868334Z",
+    "expires_at": "2026-12-29T23:50:07.104647Z",
     "frozen": [],
     "injection_flags": [],
     "label": "PREVIEW: nothing was persisted or dispatched",
@@ -230,7 +230,7 @@
     "target_ref": "sandbox-cms://acme-site/launch/spring"
   },
   "analytics": {
-    "as_of": "2026-12-28T22:44:03.850854Z",
+    "as_of": "2026-12-28T23:50:11.222499Z",
     "metrics": [
       {
         "definition": "count of actions per state",
@@ -267,13 +267,13 @@
   },
   "attention_item": {
     "category": "RECOVERY",
-    "created_at": "2026-12-28T22:44:01.485139Z",
+    "created_at": "2026-12-28T23:50:08.619651Z",
     "expires_at": null,
     "kind": "UNKNOWN",
-    "project_id": "prj-ace-5e378a62",
-    "ref": "act-ea077ad832be2954c94eccabbe6aefec",
+    "project_id": "prj-ace-b8f88352",
+    "ref": "act-c33631a8659a2919044304ef39844271",
     "risk": null,
-    "subject_ref": "act-ea077ad832be2954c94eccabbe6aefec",
+    "subject_ref": "act-c33631a8659a2919044304ef39844271",
     "title": "reconcile by read-back (never re-sent)"
   },
   "brief_preview": {
@@ -443,17 +443,17 @@
         {
           "kind": "ARTIFACT",
           "label": "brand_core v1",
-          "ref": "art-prj-ace-5e378a62-brand-core"
+          "ref": "art-prj-ace-b8f88352-brand-core"
         },
         {
           "kind": "ARTIFACT",
           "label": "brand_platform v1",
-          "ref": "art-prj-ace-5e378a62-brand-platform"
+          "ref": "art-prj-ace-b8f88352-brand-platform"
         },
         {
           "kind": "ARTIFACT",
           "label": "positioning_statement v1",
-          "ref": "art-prj-ace-5e378a62-positioning-statement"
+          "ref": "art-prj-ace-b8f88352-positioning-statement"
         }
       ],
       "title": "Website",
@@ -508,7 +508,7 @@
     "outcome": "READY_TO_SAVE",
     "preview": true,
     "project": {
-      "project_id": "prj-ace-5e378a62",
+      "project_id": "prj-ace-b8f88352",
       "reasons": [
         "BOUND_BY_ACTIVE_CONTEXT"
       ],
@@ -874,50 +874,64 @@
     ]
   },
   "client": {
-    "client_id": "cli-5e89ccd4a4d14032a4d8",
-    "created_at": "2026-12-28T22:44:01.616301Z",
+    "client_id": "cli-06c5966adc1148da8bb5",
+    "created_at": "2026-12-28T23:50:08.877600Z",
     "created_by": "alice",
     "display_name": "Contract Client (fictional)",
     "notes": "",
     "projects": [
       {
-        "display_name": "ACE prj-ace-5e378a62",
+        "display_name": "ACE prj-ace-b8f88352",
         "lifecycle_state": "ACTIVE",
-        "project_id": "prj-ace-5e378a62"
+        "project_id": "prj-ace-b8f88352"
       }
     ],
     "slug": "contract-client-fictional",
     "status": "ACTIVE",
-    "tenant_id": "tenant-ace-8a288fa1",
-    "updated_at": "2026-12-28T22:44:01.616301Z"
+    "tenant_id": "tenant-ace-ad32247f",
+    "updated_at": "2026-12-28T23:50:08.877600Z"
   },
   "deliverable": {
     "approvals": [
       {
-        "approval_id": "bfbd25c4-76a0-472e-a8c1-dc0b81a3bc35",
-        "decided_at": "2026-12-28T22:44:03.227383+00:00",
+        "approval_id": "708b087a-8964-4ab4-9b06-86c8d9e91d6c",
+        "decided_at": "2026-12-28T23:50:10.486001+00:00",
         "decision": "approve",
         "reviewer": "bob",
         "status": "resolved",
         "subject_hash": "a3daa6aa9cb39fd39cb2b2f6921847f8ed5acd09ac3cd4f7756089815d7fc888"
       }
     ],
-    "artifact_id": "art-prj-ace-5e378a62-mission-15886e8fec1b16f2d1a7-work-media-asset",
-    "artifact_key": "mission-15886e8fec1b16f2d1a7/work:media_asset",
+    "artifact_id": "art-prj-ace-b8f88352-mission-4833d1c7ad7f89d4c58c-work-media-asset",
+    "artifact_key": "mission-4833d1c7ad7f89d4c58c/work:media_asset",
     "artifact_type": "media_asset",
     "content_hash": "a3daa6aa9cb39fd39cb2b2f6921847f8ed5acd09ac3cd4f7756089815d7fc888",
+    "handover": {
+      "blocked_by": [],
+      "ready": true,
+      "records": [
+        {
+          "handover_id": "pev-302dfb5cfca64f2581fa74cb45e85887",
+          "note": "In person",
+          "recipient": "The client (fictional)",
+          "recorded_at": "2026-12-28T23:50:10.607933+00:00",
+          "recorded_by": "alice",
+          "version": 1
+        }
+      ]
+    },
     "mime_type": "image/svg+xml",
     "preview_uri": null,
-    "provenance_ref": "execution:442ffe15804e1942a5603d667d801958f9299c36a8a4eb41859e2b6b94bdedd9",
+    "provenance_ref": "execution:e113c61f57e43b61b8ac65d44690f6f8466e3b81c3067df67530519f1b6a9729",
     "release": {
       "allowed": true,
-      "approval_id": "bfbd25c4-76a0-472e-a8c1-dc0b81a3bc35",
+      "approval_id": "708b087a-8964-4ab4-9b06-86c8d9e91d6c",
       "note": "assumes verification passes; export re-verifies the stored bytes",
       "reasons": []
     },
     "rights": {
-      "rights_ref": null,
-      "status": "NOT_RECORDED"
+      "rights_ref": "rights-b4fef903da8c4e0ea8291ea0bd328a83",
+      "status": "RECORDED"
     },
     "source_refs": [
       "ref:brand_core",
@@ -928,24 +942,24 @@
     "version": 1
   },
   "evidence": {
-    "action_id": "act-ea81e27743ecdbf4b2550e9018524917",
+    "action_id": "act-ca0451816534aa683f8c1458bce7c559",
     "approvals": [
       {
-        "approval_id": "d5b33fd7-f003-477f-b06c-97b88dc912e1",
-        "decided_at": "2026-12-28T22:44:00.041113+00:00",
+        "approval_id": "97cbdb33-0e10-44cc-abdb-89bb4cd6b02a",
+        "decided_at": "2026-12-28T23:50:07.275950+00:00",
         "decision": "approve",
         "reviewer": "bob",
         "stale_reason": null,
         "status": "resolved",
-        "subject_hash": "840f258d0571a35373385dcb79f8d2189573da1efec7e318242a7e9e40248723",
+        "subject_hash": "afa3407a3711d77a7130539dca29ae0edb84781db4da67a97c92dc5ed1f10847",
         "subject_type": "ACTION_EXECUTION"
       }
     ],
-    "binding_hash": "840f258d0571a35373385dcb79f8d2189573da1efec7e318242a7e9e40248723",
+    "binding_hash": "afa3407a3711d77a7130539dca29ae0edb84781db4da67a97c92dc5ed1f10847",
     "budget_reservation": null,
     "chain": {
       "entries": 9,
-      "head": "31968af077766d02f427fd2125c95b57fc19307714a5a40152efff12b97381a3",
+      "head": "b6d8a587226d177d93981cb1d66e71c9c01ae35725e1b14233ea6288e8dfbac3",
       "intact": true
     },
     "claims": [
@@ -953,7 +967,7 @@
         "claim": "the effect exists at the provider with the bound payload hash",
         "label": "SIMULATED",
         "proof": [
-          "observation:act-ea81e27743ecdbf4b2550e9018524917:observe-a1"
+          "observation:act-ca0451816534aa683f8c1458bce7c559:observe-a1"
         ]
       }
     ],
@@ -962,27 +976,27 @@
         "actor_role_id": "actions.gateway",
         "args_hash": "7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db",
         "attempt": 1,
-        "ended_at": "2026-12-28T22:44:00.152351Z",
-        "idempotency_key": "6f890a892539f894b7ab5634a41cea6debe2c8d91dd0880f46a0973ba91c0c7e",
-        "operation_id": "act-ea81e27743ecdbf4b2550e9018524917:a1",
-        "payload": "{\"operation_id\": \"act-ea81e27743ecdbf4b2550e9018524917:a1\", \"work_order_id\": \"act-ea81e27743ecdbf4b2550e9018524917\", \"actor_role_id\": \"actions.gateway\", \"tool\": \"sandbox.cms.publish_page\", \"tool_contract_ref\": \"sandbox.cms.publish_page@v1\", \"args_hash\": \"7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db\", \"target\": \"sandbox-cms://acme-site/launch/spring\", \"idempotency_key\": \"6f890a892539f894b7ab5634a41cea6debe2c8d91dd0880f46a0973ba91c0c7e\", \"attempt\": 1, \"started_at\": \"2026-12-28T22:44:00.147593Z\", \"ended_at\": \"2026-12-28T22:44:00.152351Z\", \"returned_state\": \"PUBLISHED\", \"result_ref\": \"sbx-1df46ebdd0ee4855a411311eac9822a0\"}",
-        "project_id": "prj-ace-5e378a62",
-        "result_ref": "sbx-1df46ebdd0ee4855a411311eac9822a0",
+        "ended_at": "2026-12-28T23:50:07.379952Z",
+        "idempotency_key": "5c2c9cab05aa116c3fc24735a4666d087a063999fa2f03d60f38a6c07a7917c2",
+        "operation_id": "act-ca0451816534aa683f8c1458bce7c559:a1",
+        "payload": "{\"operation_id\": \"act-ca0451816534aa683f8c1458bce7c559:a1\", \"work_order_id\": \"act-ca0451816534aa683f8c1458bce7c559\", \"actor_role_id\": \"actions.gateway\", \"tool\": \"sandbox.cms.publish_page\", \"tool_contract_ref\": \"sandbox.cms.publish_page@v1\", \"args_hash\": \"7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db\", \"target\": \"sandbox-cms://acme-site/launch/spring\", \"idempotency_key\": \"5c2c9cab05aa116c3fc24735a4666d087a063999fa2f03d60f38a6c07a7917c2\", \"attempt\": 1, \"started_at\": \"2026-12-28T23:50:07.375507Z\", \"ended_at\": \"2026-12-28T23:50:07.379952Z\", \"returned_state\": \"PUBLISHED\", \"result_ref\": \"sbx-cc30ee11367f42be9ca22fc67f7e4019\"}",
+        "project_id": "prj-ace-b8f88352",
+        "result_ref": "sbx-cc30ee11367f42be9ca22fc67f7e4019",
         "returned_state": "PUBLISHED",
-        "run_id": "action-2b169a5539c1a16f3f989887",
-        "started_at": "2026-12-28T22:44:00.147593Z",
+        "run_id": "action-8d7a36a7b8510c03bc3d2a39",
+        "started_at": "2026-12-28T23:50:07.375507Z",
         "target": "sandbox-cms://acme-site/launch/spring",
-        "tenant_id": "tenant-ace-8a288fa1",
+        "tenant_id": "tenant-ace-ad32247f",
         "tool": "sandbox.cms.publish_page",
         "tool_contract_ref": "sandbox.cms.publish_page@v1",
-        "work_order_id": "act-ea81e27743ecdbf4b2550e9018524917"
+        "work_order_id": "act-ca0451816534aa683f8c1458bce7c559"
       }
     ],
     "live_execution": "DISABLED",
     "observation_receipts": [
       {
         "evidence_refs": [
-          "sbx-1df46ebdd0ee4855a411311eac9822a0"
+          "sbx-cc30ee11367f42be9ca22fc67f7e4019"
         ],
         "expected_postcondition": {
           "payload_hash": "7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db",
@@ -990,25 +1004,25 @@
         },
         "matches": true,
         "observation_method": "sandbox read-back by effect key",
-        "observed_at": "2026-12-28T22:44:00.165662Z",
+        "observed_at": "2026-12-28T23:50:07.392157Z",
         "observed_postcondition": {
           "cost_minor": 0,
           "found": true,
           "payload_hash": "7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db",
           "state": "PUBLISHED"
         },
-        "operation_id": "act-ea81e27743ecdbf4b2550e9018524917:observe-a1",
-        "payload": "{\"operation_id\": \"act-ea81e27743ecdbf4b2550e9018524917:observe-a1\", \"target\": \"sandbox-cms://acme-site/launch/spring\", \"expected_postcondition\": {\"state\": \"PUBLISHED\", \"payload_hash\": \"7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db\"}, \"observed_postcondition\": {\"found\": true, \"state\": \"PUBLISHED\", \"payload_hash\": \"7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db\", \"cost_minor\": 0}, \"observation_method\": \"sandbox read-back by effect key\", \"evidence_refs\": [\"sbx-1df46ebdd0ee4855a411311eac9822a0\"], \"observed_at\": \"2026-12-28T22:44:00.165662Z\", \"matches\": true}",
-        "project_id": "prj-ace-5e378a62",
-        "run_id": "action-2b169a5539c1a16f3f989887",
+        "operation_id": "act-ca0451816534aa683f8c1458bce7c559:observe-a1",
+        "payload": "{\"operation_id\": \"act-ca0451816534aa683f8c1458bce7c559:observe-a1\", \"target\": \"sandbox-cms://acme-site/launch/spring\", \"expected_postcondition\": {\"state\": \"PUBLISHED\", \"payload_hash\": \"7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db\"}, \"observed_postcondition\": {\"found\": true, \"state\": \"PUBLISHED\", \"payload_hash\": \"7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db\", \"cost_minor\": 0}, \"observation_method\": \"sandbox read-back by effect key\", \"evidence_refs\": [\"sbx-cc30ee11367f42be9ca22fc67f7e4019\"], \"observed_at\": \"2026-12-28T23:50:07.392157Z\", \"matches\": true}",
+        "project_id": "prj-ace-b8f88352",
+        "run_id": "action-8d7a36a7b8510c03bc3d2a39",
         "target": "sandbox-cms://acme-site/launch/spring",
-        "tenant_id": "tenant-ace-8a288fa1"
+        "tenant_id": "tenant-ace-ad32247f"
       }
     ],
     "permits": [
       {
         "approval_refs": [
-          "d5b33fd7-f003-477f-b06c-97b88dc912e1"
+          "97cbdb33-0e10-44cc-abdb-89bb4cd6b02a"
         ],
         "authority_refs": [
           "principal:alice"
@@ -1016,117 +1030,117 @@
         "causal_epoch": 1,
         "dependency_version_refs": [],
         "eligibility_policy_version": "amc-action-risk/v1",
-        "issued_at": "2026-12-28T22:44:00.081495Z",
-        "payload": "{\"permit_id\": \"permit-act-ea81e27743ecdbf4b2550e9018524917-a1\", \"work_order_id\": \"act-ea81e27743ecdbf4b2550e9018524917\", \"project_snapshot_hash\": \"840f258d0571a35373385dcb79f8d2189573da1efec7e318242a7e9e40248723\", \"causal_epoch\": 1, \"dependency_version_refs\": [], \"authority_refs\": [\"principal:alice\"], \"approval_refs\": [\"d5b33fd7-f003-477f-b06c-97b88dc912e1\"], \"tool_contract_refs\": [\"sandbox.cms.publish_page@v1\"], \"eligibility_policy_version\": \"amc-action-risk/v1\", \"issued_at\": \"2026-12-28T22:44:00.081495Z\"}",
-        "permit_id": "permit-act-ea81e27743ecdbf4b2550e9018524917-a1",
-        "project_id": "prj-ace-5e378a62",
-        "project_snapshot_hash": "840f258d0571a35373385dcb79f8d2189573da1efec7e318242a7e9e40248723",
-        "run_id": "action-2b169a5539c1a16f3f989887",
-        "tenant_id": "tenant-ace-8a288fa1",
+        "issued_at": "2026-12-28T23:50:07.315283Z",
+        "payload": "{\"permit_id\": \"permit-act-ca0451816534aa683f8c1458bce7c559-a1\", \"work_order_id\": \"act-ca0451816534aa683f8c1458bce7c559\", \"project_snapshot_hash\": \"afa3407a3711d77a7130539dca29ae0edb84781db4da67a97c92dc5ed1f10847\", \"causal_epoch\": 1, \"dependency_version_refs\": [], \"authority_refs\": [\"principal:alice\"], \"approval_refs\": [\"97cbdb33-0e10-44cc-abdb-89bb4cd6b02a\"], \"tool_contract_refs\": [\"sandbox.cms.publish_page@v1\"], \"eligibility_policy_version\": \"amc-action-risk/v1\", \"issued_at\": \"2026-12-28T23:50:07.315283Z\"}",
+        "permit_id": "permit-act-ca0451816534aa683f8c1458bce7c559-a1",
+        "project_id": "prj-ace-b8f88352",
+        "project_snapshot_hash": "afa3407a3711d77a7130539dca29ae0edb84781db4da67a97c92dc5ed1f10847",
+        "run_id": "action-8d7a36a7b8510c03bc3d2a39",
+        "tenant_id": "tenant-ace-ad32247f",
         "tool_contract_refs": [
           "sandbox.cms.publish_page@v1"
         ],
-        "work_order_id": "act-ea81e27743ecdbf4b2550e9018524917"
+        "work_order_id": "act-ca0451816534aa683f8c1458bce7c559"
       }
     ],
     "policy_decisions": [
       {
         "action": "action.propose",
-        "decided_at": "2026-12-28T22:43:59.968455Z",
-        "decision_hash": "7d44dba2907f8e6aac38c046db07538ce0db1eebd5ad0084fc88aa1731bb7ad7",
-        "decision_id": "action-act-ea81e27743ecdbf4b2550e9018524917-propose-v4",
+        "decided_at": "2026-12-28T23:50:07.204388Z",
+        "decision_hash": "8028f9f8ef6e648b6e4044b9df4daa92531089b9f871d8fc5ef19a5632adce13",
+        "decision_id": "action-act-ca0451816534aa683f8c1458bce7c559-propose-v4",
         "effect": "REQUIRE_APPROVAL",
         "evidence_refs": [],
-        "input_hash": "d2919d3a07f555be32257d7f2843bfbf0a12c8a06f1ca47e984e780d198df29d",
+        "input_hash": "c4e5ab5660a67dc7ac2d8d304118802d680209b1d009e59e73ecfeac0a65c1d3",
         "policy_version": "amc-action-risk/v1",
-        "project_id": "prj-ace-5e378a62",
+        "project_id": "prj-ace-b8f88352",
         "required_authority_refs": [
-          "d5b33fd7-f003-477f-b06c-97b88dc912e1"
+          "97cbdb33-0e10-44cc-abdb-89bb4cd6b02a"
         ],
-        "subject_ref": "act-ea81e27743ecdbf4b2550e9018524917",
+        "subject_ref": "act-ca0451816534aa683f8c1458bce7c559",
         "target": "sandbox-cms://acme-site/launch/spring",
-        "tenant_id": "tenant-ace-8a288fa1"
+        "tenant_id": "tenant-ace-ad32247f"
       },
       {
         "action": "action.dispatch",
-        "decided_at": "2026-12-28T22:44:00.137418Z",
-        "decision_hash": "6adb1dcd26afccea2ec40a4a09ec6eb4a43039690c94041bd434473311863bf5",
-        "decision_id": "action-act-ea81e27743ecdbf4b2550e9018524917-dispatch-v6",
+        "decided_at": "2026-12-28T23:50:07.366481Z",
+        "decision_hash": "3cea7c2957090ad263f517ba5ea0301c0b4d0b42c58bc7a02b7ad96b9d87dd62",
+        "decision_id": "action-act-ca0451816534aa683f8c1458bce7c559-dispatch-v6",
         "effect": "ALLOW",
         "evidence_refs": [
           "lease:api:alice"
         ],
-        "input_hash": "ab8b17a525655a29249d69d7aacf6b55e52583184c4e85be4d178cb05c553c79",
+        "input_hash": "75e42e2f9da49d029a3cf1faaadd76b2b437407d6875c3e30bdc01dd1226d55a",
         "policy_version": "amc-action-risk/v1",
-        "project_id": "prj-ace-5e378a62",
+        "project_id": "prj-ace-b8f88352",
         "required_authority_refs": [],
-        "subject_ref": "act-ea81e27743ecdbf4b2550e9018524917",
+        "subject_ref": "act-ca0451816534aa683f8c1458bce7c559",
         "target": "sandbox-cms://acme-site/launch/spring",
-        "tenant_id": "tenant-ace-8a288fa1"
+        "tenant_id": "tenant-ace-ad32247f"
       }
     ],
     "recovery_cases": [],
     "sandbox_record": {
       "body": {
-        "action_id": "act-ea81e27743ecdbf4b2550e9018524917",
+        "action_id": "act-ca0451816534aa683f8c1458bce7c559",
         "body_sha256": "11191eed73f69bd2b327962b01b15e69976d73ba8210a13ea36a54080130a1f1",
         "label": "SIMULATED",
         "title": "Spring launch"
       },
       "cost_minor": 0,
-      "created_at": "2026-12-28T22:44:00.147635Z",
+      "created_at": "2026-12-28T23:50:07.375547Z",
       "currency": null,
-      "effect_id": "sbx-1df46ebdd0ee4855a411311eac9822a0",
-      "idempotency_key": "6f890a892539f894b7ab5634a41cea6debe2c8d91dd0880f46a0973ba91c0c7e",
+      "effect_id": "sbx-cc30ee11367f42be9ca22fc67f7e4019",
+      "idempotency_key": "5c2c9cab05aa116c3fc24735a4666d087a063999fa2f03d60f38a6c07a7917c2",
       "operation": "PUBLISH",
       "payload_hash": "7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db",
       "provider": "sandbox.cms_publish",
       "state": "PUBLISHED",
       "target_ref": "sandbox-cms://acme-site/launch/spring",
-      "tenant_id": "tenant-ace-8a288fa1",
-      "updated_at": "2026-12-28T22:44:00.147635Z"
+      "tenant_id": "tenant-ace-ad32247f",
+      "updated_at": "2026-12-28T23:50:07.375547Z"
     },
     "state": "COMPLETED",
     "status_label": "Done and checked",
     "transitions": [
       {
-        "action_id": "act-ea81e27743ecdbf4b2550e9018524917",
+        "action_id": "act-ca0451816534aa683f8c1458bce7c559",
         "actor": "alice",
-        "created_at": "2026-12-28T22:43:59.893146Z",
-        "entry_hash": "c7deb273fee8e38fae93dc477a85d492b2498590bd9eb054c97392a363e343da",
-        "entry_id": 1867,
+        "created_at": "2026-12-28T23:50:07.128753Z",
+        "entry_hash": "0d0bc9e4e39e3e1119d6e1461b1748f3cac9fa3844df895beae0617ad1e335b6",
+        "entry_id": 1988,
         "evidence": {
-          "binding_hash": "840f258d0571a35373385dcb79f8d2189573da1efec7e318242a7e9e40248723",
+          "binding_hash": "afa3407a3711d77a7130539dca29ae0edb84781db4da67a97c92dc5ed1f10847",
           "risk": "R3"
         },
         "from_state": null,
         "prev_hash": null,
         "reason": "proposed",
-        "tenant_id": "tenant-ace-8a288fa1",
+        "tenant_id": "tenant-ace-ad32247f",
         "to_state": "PROPOSED"
       },
       {
-        "action_id": "act-ea81e27743ecdbf4b2550e9018524917",
+        "action_id": "act-ca0451816534aa683f8c1458bce7c559",
         "actor": "alice",
-        "created_at": "2026-12-28T22:43:59.893146Z",
-        "entry_hash": "e6e15650954a7dca3840df2daf5610810ffec9784facb41eaaf784877b3c52d7",
-        "entry_id": 1868,
+        "created_at": "2026-12-28T23:50:07.128753Z",
+        "entry_hash": "4c8bc577817aaf1e933b68d94f29b5cfccc35f76380546105566821b9fedc2ee",
+        "entry_id": 1989,
         "evidence": {
           "dependencies": [],
           "injection_flags": []
         },
         "from_state": "PROPOSED",
-        "prev_hash": "c7deb273fee8e38fae93dc477a85d492b2498590bd9eb054c97392a363e343da",
+        "prev_hash": "0d0bc9e4e39e3e1119d6e1461b1748f3cac9fa3844df895beae0617ad1e335b6",
         "reason": "args, scope, secrets and dependencies validated",
-        "tenant_id": "tenant-ace-8a288fa1",
+        "tenant_id": "tenant-ace-ad32247f",
         "to_state": "VALIDATED"
       },
       {
-        "action_id": "act-ea81e27743ecdbf4b2550e9018524917",
+        "action_id": "act-ca0451816534aa683f8c1458bce7c559",
         "actor": "alice",
-        "created_at": "2026-12-28T22:43:59.893146Z",
-        "entry_hash": "3e5f7bf29b413c8a4e6973c1b0550f24017bd2260e0987ad69b7e905f8302bff",
-        "entry_id": 1869,
+        "created_at": "2026-12-28T23:50:07.128753Z",
+        "entry_hash": "88bf03fe42aa9e16ff70d541393ca7803a0f98cfdc4d5ed756c8e329dedd5097",
+        "entry_id": 1990,
         "evidence": {
           "expected": {
             "payload_hash": "7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db",
@@ -1135,96 +1149,96 @@
           "plan": "sandbox.cms.publish_page: PUBLISHED at sandbox-cms://acme-site/launch/spring (SIMULATED)"
         },
         "from_state": "VALIDATED",
-        "prev_hash": "e6e15650954a7dca3840df2daf5610810ffec9784facb41eaaf784877b3c52d7",
+        "prev_hash": "4c8bc577817aaf1e933b68d94f29b5cfccc35f76380546105566821b9fedc2ee",
         "reason": "effect plan prepared",
-        "tenant_id": "tenant-ace-8a288fa1",
+        "tenant_id": "tenant-ace-ad32247f",
         "to_state": "PREPARED"
       },
       {
-        "action_id": "act-ea81e27743ecdbf4b2550e9018524917",
+        "action_id": "act-ca0451816534aa683f8c1458bce7c559",
         "actor": "alice",
-        "created_at": "2026-12-28T22:43:59.893146Z",
-        "entry_hash": "9eb34fd00c6416bef8dbbbf6f7193709cefaf54a9d54957f383320cf9812264c",
-        "entry_id": 1870,
+        "created_at": "2026-12-28T23:50:07.128753Z",
+        "entry_hash": "108bcf3160aed6e79456f2f93a95822994d4c3187eb6712ee2d794d4778c0cef",
+        "entry_id": 1991,
         "evidence": {
           "approvals": {
-            "ACTION_EXECUTION": "d5b33fd7-f003-477f-b06c-97b88dc912e1"
+            "ACTION_EXECUTION": "97cbdb33-0e10-44cc-abdb-89bb4cd6b02a"
           }
         },
         "from_state": "PREPARED",
-        "prev_hash": "3e5f7bf29b413c8a4e6973c1b0550f24017bd2260e0987ad69b7e905f8302bff",
+        "prev_hash": "88bf03fe42aa9e16ff70d541393ca7803a0f98cfdc4d5ed756c8e329dedd5097",
         "reason": "human approval required",
-        "tenant_id": "tenant-ace-8a288fa1",
+        "tenant_id": "tenant-ace-ad32247f",
         "to_state": "AWAITING_APPROVAL"
       },
       {
-        "action_id": "act-ea81e27743ecdbf4b2550e9018524917",
+        "action_id": "act-ca0451816534aa683f8c1458bce7c559",
         "actor": "system:gateway",
-        "created_at": "2026-12-28T22:44:00.081495Z",
-        "entry_hash": "64207129d0391006f972e7544870096aa01760f930f52a528d7d12269c8959e7",
-        "entry_id": 1871,
+        "created_at": "2026-12-28T23:50:07.315283Z",
+        "entry_hash": "95a443ff7ecd4adeab3507784149e4e731ad9225e19e4b19713f3f51062b2111",
+        "entry_id": 1992,
         "evidence": {
           "approvals": [
             {
-              "approval_id": "d5b33fd7-f003-477f-b06c-97b88dc912e1",
-              "decided_at": "2026-12-28T22:44:00.041113+00:00",
+              "approval_id": "97cbdb33-0e10-44cc-abdb-89bb4cd6b02a",
+              "decided_at": "2026-12-28T23:50:07.275950+00:00",
               "decision": "approve",
               "reviewer": "bob",
               "status": "resolved",
               "subject": "ACTION_EXECUTION",
-              "subject_hash": "840f258d0571a35373385dcb79f8d2189573da1efec7e318242a7e9e40248723"
+              "subject_hash": "afa3407a3711d77a7130539dca29ae0edb84781db4da67a97c92dc5ed1f10847"
             }
           ]
         },
         "from_state": "AWAITING_APPROVAL",
-        "prev_hash": "9eb34fd00c6416bef8dbbbf6f7193709cefaf54a9d54957f383320cf9812264c",
+        "prev_hash": "108bcf3160aed6e79456f2f93a95822994d4c3187eb6712ee2d794d4778c0cef",
         "reason": "every required approval matches the exact binding",
-        "tenant_id": "tenant-ace-8a288fa1",
+        "tenant_id": "tenant-ace-ad32247f",
         "to_state": "AUTHORIZED"
       },
       {
-        "action_id": "act-ea81e27743ecdbf4b2550e9018524917",
+        "action_id": "act-ca0451816534aa683f8c1458bce7c559",
         "actor": "alice",
-        "created_at": "2026-12-28T22:44:00.081495Z",
-        "entry_hash": "3030f8a3220dce0b1b938b055ddb91224967042db76dc0daf363e7d2be596d20",
-        "entry_id": 1872,
+        "created_at": "2026-12-28T23:50:07.315283Z",
+        "entry_hash": "eb42db9cfe0c9a92ef46323067e157f7b2c75af56eb3e6bfd840cc30a4cf53a4",
+        "entry_id": 1993,
         "evidence": {
-          "effect_key": "6f890a892539f894b7ab5634a41cea6debe2c8d91dd0880f46a0973ba91c0c7e",
+          "effect_key": "5c2c9cab05aa116c3fc24735a4666d087a063999fa2f03d60f38a6c07a7917c2",
           "worker": "api:alice"
         },
         "from_state": "AUTHORIZED",
-        "prev_hash": "64207129d0391006f972e7544870096aa01760f930f52a528d7d12269c8959e7",
+        "prev_hash": "95a443ff7ecd4adeab3507784149e4e731ad9225e19e4b19713f3f51062b2111",
         "reason": "lease taken; intent persisted before the effect",
-        "tenant_id": "tenant-ace-8a288fa1",
+        "tenant_id": "tenant-ace-ad32247f",
         "to_state": "DISPATCHING"
       },
       {
-        "action_id": "act-ea81e27743ecdbf4b2550e9018524917",
+        "action_id": "act-ca0451816534aa683f8c1458bce7c559",
         "actor": "alice",
-        "created_at": "2026-12-28T22:44:00.081495Z",
-        "entry_hash": "2f4597f9b9fa9b93135e06d5fd807ef84bdaaac252198972bfa2098267bc774e",
-        "entry_id": 1873,
+        "created_at": "2026-12-28T23:50:07.315283Z",
+        "entry_hash": "32c2531f534963b0eff68f665b80b11600dee5e62c160469a546c1ca9f24d277",
+        "entry_id": 1994,
         "evidence": {
           "receipt": {
-            "at": "2026-12-28T22:44:00.152316+00:00",
+            "at": "2026-12-28T23:50:07.379926+00:00",
             "deduplicated": false,
-            "provider_ref": "sbx-1df46ebdd0ee4855a411311eac9822a0",
+            "provider_ref": "sbx-cc30ee11367f42be9ca22fc67f7e4019",
             "returned_state": "PUBLISHED",
             "simulated": true
           }
         },
         "from_state": "DISPATCHING",
-        "prev_hash": "3030f8a3220dce0b1b938b055ddb91224967042db76dc0daf363e7d2be596d20",
+        "prev_hash": "eb42db9cfe0c9a92ef46323067e157f7b2c75af56eb3e6bfd840cc30a4cf53a4",
         "reason": "receipt persisted; reading back the provider state",
-        "tenant_id": "tenant-ace-8a288fa1",
+        "tenant_id": "tenant-ace-ad32247f",
         "to_state": "OBSERVING"
       },
       {
-        "action_id": "act-ea81e27743ecdbf4b2550e9018524917",
+        "action_id": "act-ca0451816534aa683f8c1458bce7c559",
         "actor": "alice",
-        "created_at": "2026-12-28T22:44:00.081495Z",
-        "entry_hash": "5a95bfd258e1a134983795e6c3e19f39bc85cfe75f88c29fa4ce3c86812642cf",
-        "entry_id": 1874,
+        "created_at": "2026-12-28T23:50:07.315283Z",
+        "entry_hash": "f4715b2e22514cf862e42acfa2d2c0a27dbeeb57ab257789ec6168094ced7f57",
+        "entry_id": 1995,
         "evidence": {
           "observation": {
             "cost_minor": 0,
@@ -1235,34 +1249,34 @@
             "found": true,
             "method": "sandbox read-back by effect key",
             "payload_hash": "7d299b0bb8e1a64c8e2ec22102a9d0228d245eb115fd41fb23060540672bf5db",
-            "provider_ref": "sbx-1df46ebdd0ee4855a411311eac9822a0",
+            "provider_ref": "sbx-cc30ee11367f42be9ca22fc67f7e4019",
             "simulated": true,
             "state": "PUBLISHED"
           }
         },
         "from_state": "OBSERVING",
-        "prev_hash": "2f4597f9b9fa9b93135e06d5fd807ef84bdaaac252198972bfa2098267bc774e",
+        "prev_hash": "32c2531f534963b0eff68f665b80b11600dee5e62c160469a546c1ca9f24d277",
         "reason": "independent read-back matches the expected effect",
-        "tenant_id": "tenant-ace-8a288fa1",
+        "tenant_id": "tenant-ace-ad32247f",
         "to_state": "VERIFIED"
       },
       {
-        "action_id": "act-ea81e27743ecdbf4b2550e9018524917",
+        "action_id": "act-ca0451816534aa683f8c1458bce7c559",
         "actor": "alice",
-        "created_at": "2026-12-28T22:44:00.081495Z",
-        "entry_hash": "31968af077766d02f427fd2125c95b57fc19307714a5a40152efff12b97381a3",
-        "entry_id": 1875,
+        "created_at": "2026-12-28T23:50:07.315283Z",
+        "entry_hash": "b6d8a587226d177d93981cb1d66e71c9c01ae35725e1b14233ea6288e8dfbac3",
+        "entry_id": 1996,
         "evidence": {},
         "from_state": "VERIFIED",
-        "prev_hash": "5a95bfd258e1a134983795e6c3e19f39bc85cfe75f88c29fa4ce3c86812642cf",
+        "prev_hash": "f4715b2e22514cf862e42acfa2d2c0a27dbeeb57ab257789ec6168094ced7f57",
         "reason": "completed and independently checked",
-        "tenant_id": "tenant-ace-8a288fa1",
+        "tenant_id": "tenant-ace-ad32247f",
         "to_state": "COMPLETED"
       }
     ]
   },
   "lifecycle": {
-    "computed_at": "2026-12-28T22:44:03.600353Z",
+    "computed_at": "2026-12-28T23:50:10.973656Z",
     "edges": [
       {
         "from": "INTAKE",
@@ -1301,12 +1315,12 @@
         "to": "MAINTENANCE"
       }
     ],
-    "project_id": "prj-ace-5e378a62",
+    "project_id": "prj-ace-b8f88352",
     "stages": [
       {
         "depends_on": [],
         "evidence": [
-          "client:cli-5e89ccd4a4d14032a4d8"
+          "client:cli-06c5966adc1148da8bb5"
         ],
         "stage": "INTAKE",
         "status": "DONE",
@@ -1351,7 +1365,7 @@
           "IDENTITY"
         ],
         "evidence": [
-          "art-prj-ace-5e378a62-mission-15886e8fec1b16f2d1a7-work-media-asset"
+          "art-prj-ace-b8f88352-mission-4833d1c7ad7f89d4c58c-work-media-asset"
         ],
         "stage": "PRODUCTION",
         "status": "DONE",
@@ -1362,7 +1376,7 @@
           "PRODUCTION"
         ],
         "evidence": [
-          "bfbd25c4-76a0-472e-a8c1-dc0b81a3bc35"
+          "708b087a-8964-4ab4-9b06-86c8d9e91d6c"
         ],
         "stage": "REVIEW",
         "status": "DONE",
@@ -1373,7 +1387,8 @@
           "REVIEW"
         ],
         "evidence": [
-          "manifest:4875909097c4c1d1"
+          "manifest:909008c930a10476",
+          "handover:pev-302dfb5cfca64f2581fa74cb45e85887"
         ],
         "stage": "DELIVERY",
         "status": "DONE",
@@ -1384,7 +1399,7 @@
           "DELIVERY"
         ],
         "evidence": [
-          "sandbox:act-ea81e27743ecdbf4b2550e9018524917"
+          "sandbox:act-ca0451816534aa683f8c1458bce7c559"
         ],
         "stage": "DISTRIBUTION",
         "status": "LIVE_GATED",
@@ -1408,7 +1423,7 @@
           "DELIVERY"
         ],
         "evidence": [
-          "act-ea077ad832be2954c94eccabbe6aefec"
+          "act-c33631a8659a2919044304ef39844271"
         ],
         "stage": "MAINTENANCE",
         "status": "ATTENTION",
@@ -1419,7 +1434,7 @@
   },
   "linked_brief": {
     "also_requested": [],
-    "artifact_id": "art-prj-ace-5e378a62-foundry-intake-brief-12c399a2fe7af3f78f7d2c73-json",
+    "artifact_id": "art-prj-ace-b8f88352-foundry-intake-brief-12c399a2fe7af3f78f7d2c73-json",
     "brief_id": "brief-12c399a2fe7af3f78f7d2c73",
     "framework_plan_id": null,
     "handoff": {
@@ -1439,14 +1454,14 @@
       },
       "existing_work": [
         {
-          "artifact_id": "art-prj-ace-5e378a62-brand-platform",
+          "artifact_id": "art-prj-ace-b8f88352-brand-platform",
           "artifact_type": "brand_platform",
           "label": "brand_platform",
           "status": "draft",
           "version": 1
         },
         {
-          "artifact_id": "art-prj-ace-5e378a62-positioning-statement",
+          "artifact_id": "art-prj-ace-b8f88352-positioning-statement",
           "artifact_type": "positioning_statement",
           "label": "positioning_statement",
           "status": "draft",
@@ -1535,17 +1550,17 @@
         {
           "kind": "ARTIFACT",
           "label": "brand_core v1",
-          "ref": "art-prj-ace-5e378a62-brand-core"
+          "ref": "art-prj-ace-b8f88352-brand-core"
         },
         {
           "kind": "ARTIFACT",
           "label": "brand_platform v1",
-          "ref": "art-prj-ace-5e378a62-brand-platform"
+          "ref": "art-prj-ace-b8f88352-brand-platform"
         },
         {
           "kind": "ARTIFACT",
           "label": "positioning_statement v1",
-          "ref": "art-prj-ace-5e378a62-positioning-statement"
+          "ref": "art-prj-ace-b8f88352-positioning-statement"
         }
       ],
       "title": "Brand strategy",
@@ -1563,11 +1578,12 @@
     "work": [
       {
         "approval": "none",
-        "artifact_id": "art-prj-ace-5e378a62-brand-platform",
+        "artifact_id": "art-prj-ace-b8f88352-brand-platform",
         "current_version": 1,
         "deliverable": false,
+        "handed_over_to": null,
         "label": "brand_platform",
-        "linked_at": "2026-12-28T22:44:03.074009+00:00",
+        "linked_at": "2026-12-28T23:50:10.320722+00:00",
         "linked_by": "alice",
         "state": "CURRENT",
         "version": 1
@@ -1577,15 +1593,15 @@
   "manifest": {
     "delivered_externally": false,
     "excluded": [],
-    "exported_at": "2026-12-28T22:44:03.344774+00:00",
+    "exported_at": "2026-12-28T23:50:10.723880+00:00",
     "items": [
       {
         "approval": {
-          "approval_id": "bfbd25c4-76a0-472e-a8c1-dc0b81a3bc35",
-          "decided_at": "2026-12-28T22:44:03.227383+00:00",
+          "approval_id": "708b087a-8964-4ab4-9b06-86c8d9e91d6c",
+          "decided_at": "2026-12-28T23:50:10.486001+00:00",
           "reviewer": "bob"
         },
-        "artifact_id": "art-prj-ace-5e378a62-mission-15886e8fec1b16f2d1a7-work-media-asset",
+        "artifact_id": "art-prj-ace-b8f88352-mission-4833d1c7ad7f89d4c58c-work-media-asset",
         "artifact_type": "media_asset",
         "sha256": "a3daa6aa9cb39fd39cb2b2f6921847f8ed5acd09ac3cd4f7756089815d7fc888",
         "verification": {
@@ -1617,14 +1633,14 @@
         "version": 1
       }
     ],
-    "manifest_hash": "4875909097c4c1d111cfdccc2662b8e4387b6988d62e89ed2c19743cb1023289",
+    "manifest_hash": "909008c930a104761dc22c63b66e8645b16b66b55bf060b54f5e98c0a11a05e3",
     "manifest_version": "amc-delivery-manifest/v1",
-    "project_id": "prj-ace-5e378a62",
+    "project_id": "prj-ace-b8f88352",
     "signature": {
       "reason": "AMC_DELIVERY_SIGNING_KEY is not configured",
       "status": "UNSIGNED"
     },
-    "tenant_id": "tenant-ace-8a288fa1"
+    "tenant_id": "tenant-ace-ad32247f"
   },
   "mission": {
     "acceptance_criteria": [
@@ -1640,7 +1656,7 @@
       {
         "description": "Brand facts come from approved project memory.",
         "evidence": [
-          "memory:mem-be99df03be35438b9d31024217d669b8"
+          "memory:mem-fdc720e241104c4bbf4500242c3a855e"
         ],
         "predicate_id": "P2_BRAND_CONTEXT",
         "reasons": [],
@@ -1649,8 +1665,8 @@
       {
         "description": "A real execution produced and persisted the artifact.",
         "evidence": [
-          "art-prj-ace-5e378a62-mission-15886e8fec1b16f2d1a7-work-media-asset:v1",
-          "run:fabric-7644aba64ec4861e9f4cf176"
+          "art-prj-ace-b8f88352-mission-4833d1c7ad7f89d4c58c-work-media-asset:v1",
+          "run:fabric-3fba443e0f066506900132be"
         ],
         "predicate_id": "P3_ARTIFACT_PRODUCED",
         "reasons": [],
@@ -1668,7 +1684,7 @@
       {
         "description": "A human approved this exact artifact version.",
         "evidence": [
-          "approval:bfbd25c4-76a0-472e-a8c1-dc0b81a3bc35"
+          "approval:708b087a-8964-4ab4-9b06-86c8d9e91d6c"
         ],
         "predicate_id": "P5_HUMAN_APPROVED",
         "reasons": [],
@@ -1676,15 +1692,15 @@
       }
     ],
     "approval": {
-      "approval_id": "bfbd25c4-76a0-472e-a8c1-dc0b81a3bc35",
+      "approval_id": "708b087a-8964-4ab4-9b06-86c8d9e91d6c",
       "status": "pending",
       "subject_hash": "a3daa6aa9cb39fd39cb2b2f6921847f8ed5acd09ac3cd4f7756089815d7fc888",
-      "subject_ref": "art-prj-ace-5e378a62-mission-15886e8fec1b16f2d1a7-work-media-asset"
+      "subject_ref": "art-prj-ace-b8f88352-mission-4833d1c7ad7f89d4c58c-work-media-asset"
     },
-    "contract_hash": "33a0d05bf6bb0c2b0dc763c8c2beac03e944868309e09f272f6c11718f78ee47",
+    "contract_hash": "caca38fbc149457293868ea6bf0957143f14bf190ae0fd72e5797f66dbd1eb09",
     "deliverable": "VECTOR_MARK",
     "live_execution": "DISABLED",
-    "mission_id": "msn-48fa509c1cc649f95cd33214e1647c89",
+    "mission_id": "msn-58f3740b88c341d0c50eed62b05e4e14",
     "non_actions": [],
     "reasons": [
       "WAITING_FOR_HUMAN_APPROVAL"
@@ -1694,7 +1710,7 @@
     "status": "AWAITING_APPROVAL",
     "status_label": "Approval required",
     "verification": {
-      "artifact_id": "art-prj-ace-5e378a62-mission-15886e8fec1b16f2d1a7-work-media-asset",
+      "artifact_id": "art-prj-ace-b8f88352-mission-4833d1c7ad7f89d4c58c-work-media-asset",
       "basis": "DETERMINISTIC",
       "checks": [
         {
@@ -1724,7 +1740,7 @@
       "content_hash": "a3daa6aa9cb39fd39cb2b2f6921847f8ed5acd09ac3cd4f7756089815d7fc888",
       "findings": [],
       "status": "PASSED",
-      "verified_at": "2026-12-28T22:44:02.148661+00:00",
+      "verified_at": "2026-12-28T23:50:09.398121+00:00",
       "verifier": "intake.verify_artifact/v1 (storage read-back)",
       "version": 1
     }
@@ -1770,7 +1786,7 @@
     "also_requested": [],
     "brand_context": {
       "admissible": true,
-      "capsule_hash": "f286398f9eb466c06caae15056766609638a8a7ed64566e54a7c486faac755be",
+      "capsule_hash": "a926be0cc966c511043455f2291108a6a32f4d3afb914b9f8a03937ed99e6788",
       "status": "RESOLVED"
     },
     "cost": {
@@ -1860,10 +1876,10 @@
       }
     ],
     "outcome": "READY_TO_LAUNCH",
-    "plan_hash": "61c2f3b8a39db77ef02f38a40bb7f755535daa4e7b6497a22bea8810d4fdf518",
+    "plan_hash": "4833d1c7ad7f89d4c58cc0d3a15450723bf8aaac2d7be4fb91f18a07cc806209",
     "preview": true,
     "project": {
-      "project_id": "prj-ace-5e378a62",
+      "project_id": "prj-ace-b8f88352",
       "reasons": [
         "BOUND_BY_ACTIVE_CONTEXT"
       ],
@@ -1880,277 +1896,284 @@
     ]
   },
   "mission_view": {
-    "computed_at": "2026-12-28T22:44:03.612448+00:00",
+    "computed_at": "2026-12-28T23:50:10.984384+00:00",
     "counts": {
       "CHECK_OUTCOME": 1,
-      "CONTINUE": 1,
+      "CONTINUE": 0,
       "DECIDE": 1,
       "FIX": 0
     },
-    "display_name": "ACE prj-ace-5e378a62",
+    "display_name": "ACE prj-ace-b8f88352",
     "history": [
       {
         "actor": null,
-        "at": "2026-12-28T22:44:03.474070+00:00",
+        "at": "2026-12-28T23:50:10.856121+00:00",
         "source": "APPROVAL",
         "subject": "Approve this exact action: Publish a page publicly (sandbox) \u2192 sandbox-cms://acme-site/pending",
         "text": "Approval asked for"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:03.419520Z",
+        "at": "2026-12-28T23:50:10.799892Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Approval required"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:03.419520Z",
+        "at": "2026-12-28T23:50:10.799892Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Prepared"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:03.419520Z",
+        "at": "2026-12-28T23:50:10.799892Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Validated"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:03.419520Z",
+        "at": "2026-12-28T23:50:10.799892Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Proposed"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:03.411436+00:00",
+        "at": "2026-12-28T23:50:10.790965+00:00",
         "source": "PROJECT",
         "subject": null,
         "text": "Checked"
       },
       {
+        "actor": "alice",
+        "at": "2026-12-28T23:50:10.607933+00:00",
+        "source": "PROJECT",
+        "subject": "media asset 4833d1, version 1",
+        "text": "Handed over to The client (fictional)"
+      },
+      {
         "actor": "bob",
-        "at": "2026-12-28T22:44:03.227383+00:00",
+        "at": "2026-12-28T23:50:10.486001+00:00",
         "source": "APPROVAL",
-        "subject": "media asset 15886e, version 1",
+        "subject": "media asset 4833d1, version 1",
         "text": "Approved"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:03.074009+00:00",
+        "at": "2026-12-28T23:50:10.320722+00:00",
         "source": "PROJECT",
         "subject": "brand_platform, version 1",
         "text": "Linked to a brief"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:02.873553+00:00",
+        "at": "2026-12-28T23:50:10.101177+00:00",
         "source": "PROJECT",
         "subject": "intake-brief-12c399a2fe7af3f78f7d2c73.json, version 1",
         "text": "File added"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:02.687153+00:00",
+        "at": "2026-12-28T23:50:09.914073+00:00",
         "source": "PROJECT",
         "subject": "intake-brief-f957b829ecdfdd6627f66250.json, version 1",
         "text": "File added"
       },
       {
         "actor": null,
-        "at": "2026-12-28T22:44:02.431460+00:00",
+        "at": "2026-12-28T23:50:09.691341+00:00",
         "source": "APPROVAL",
-        "subject": "media asset 15886e, version 1",
+        "subject": "media asset 4833d1, version 1",
         "text": "Approval asked for"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:02.403297+00:00",
+        "at": "2026-12-28T23:50:09.656504+00:00",
         "source": "PROJECT",
-        "subject": "media asset 15886e, version 1",
+        "subject": "media asset 4833d1, version 1",
         "text": "Checked"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:02.361205+00:00",
+        "at": "2026-12-28T23:50:09.614918+00:00",
         "source": "PROJECT",
-        "subject": "media asset 15886e, version 1",
+        "subject": "media asset 4833d1, version 1",
         "text": "File added"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:02.215655+00:00",
+        "at": "2026-12-28T23:50:09.464720+00:00",
         "source": "PROJECT",
         "subject": null,
         "text": "Work started"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:01.823743+00:00",
+        "at": "2026-12-28T23:50:09.090488+00:00",
         "source": "PROJECT",
         "subject": "brand_core, version 1",
         "text": "File added"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:01.758873+00:00",
+        "at": "2026-12-28T23:50:09.022699+00:00",
         "source": "PROJECT",
         "subject": "brand_platform, version 1",
         "text": "File added"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:01.695781+00:00",
+        "at": "2026-12-28T23:50:08.958033+00:00",
         "source": "PROJECT",
         "subject": "positioning_statement, version 1",
         "text": "File added"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:01.485139Z",
+        "at": "2026-12-28T23:50:08.619651Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Outcome unknown"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:01.485139Z",
+        "at": "2026-12-28T23:50:08.619651Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Running"
       },
       {
         "actor": "system:gateway",
-        "at": "2026-12-28T22:44:01.485139Z",
+        "at": "2026-12-28T23:50:08.619651Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Ready to run"
       },
       {
         "actor": "bob",
-        "at": "2026-12-28T22:44:01.447166+00:00",
+        "at": "2026-12-28T23:50:08.580441+00:00",
         "source": "APPROVAL",
         "subject": "Approve this exact action: Publish a page publicly (sandbox) \u2192 sandbox-cms://acme-site/stuck",
         "text": "Approved"
       },
       {
         "actor": null,
-        "at": "2026-12-28T22:44:01.361409+00:00",
+        "at": "2026-12-28T23:50:08.493861+00:00",
         "source": "APPROVAL",
         "subject": "Approve this exact action: Publish a page publicly (sandbox) \u2192 sandbox-cms://acme-site/stuck",
         "text": "Approval asked for"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:01.312640Z",
+        "at": "2026-12-28T23:50:08.446055Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Approval required"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:01.312640Z",
+        "at": "2026-12-28T23:50:08.446055Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Prepared"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:01.312640Z",
+        "at": "2026-12-28T23:50:08.446055Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Validated"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:01.312640Z",
+        "at": "2026-12-28T23:50:08.446055Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Proposed"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:00.081495Z",
+        "at": "2026-12-28T23:50:07.315283Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Done and checked"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:00.081495Z",
+        "at": "2026-12-28T23:50:07.315283Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Independently checked"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:00.081495Z",
+        "at": "2026-12-28T23:50:07.315283Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Reading back the result"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:44:00.081495Z",
+        "at": "2026-12-28T23:50:07.315283Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Running"
       },
       {
         "actor": "system:gateway",
-        "at": "2026-12-28T22:44:00.081495Z",
+        "at": "2026-12-28T23:50:07.315283Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Ready to run"
       },
       {
         "actor": "bob",
-        "at": "2026-12-28T22:44:00.041113+00:00",
+        "at": "2026-12-28T23:50:07.275950+00:00",
         "source": "APPROVAL",
         "subject": "Approve this exact action: Publish a page publicly (sandbox) \u2192 sandbox-cms://acme-site/launch/spring",
         "text": "Approved"
       },
       {
         "actor": null,
-        "at": "2026-12-28T22:43:59.945431+00:00",
+        "at": "2026-12-28T23:50:07.182574+00:00",
         "source": "APPROVAL",
         "subject": "Approve this exact action: Publish a page publicly (sandbox) \u2192 sandbox-cms://acme-site/launch/spring",
         "text": "Approval asked for"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:43:59.893146Z",
+        "at": "2026-12-28T23:50:07.128753Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Approval required"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:43:59.893146Z",
+        "at": "2026-12-28T23:50:07.128753Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Prepared"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:43:59.893146Z",
+        "at": "2026-12-28T23:50:07.128753Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Validated"
       },
       {
         "actor": "alice",
-        "at": "2026-12-28T22:43:59.893146Z",
+        "at": "2026-12-28T23:50:07.128753Z",
         "source": "ACTION",
         "subject": "sandbox.cms.publish_page",
         "text": "Proposed"
       },
       {
         "actor": "olivia",
-        "at": "2026-12-28T22:43:57.336944+00:00",
+        "at": "2026-12-28T23:50:04.959885+00:00",
         "source": "PROJECT",
         "subject": null,
         "text": "Project created"
@@ -2167,7 +2190,7 @@
           "detail": "Requested by alice",
           "state": "YES"
         },
-        "at": "2026-12-28T22:44:01.485139Z",
+        "at": "2026-12-28T23:50:08.619651Z",
         "checked": {
           "detail": "No result has been read back",
           "state": "NO"
@@ -2179,7 +2202,7 @@
         "kind": "ACTION",
         "needs": "CHECK_OUTCOME",
         "next": "Read back what happened. It is never sent again to find out",
-        "ref": "act-ea077ad832be2954c94eccabbe6aefec",
+        "ref": "act-c33631a8659a2919044304ef39844271",
         "section": "missions",
         "title": "sandbox.cms.publish_page"
       },
@@ -2192,7 +2215,7 @@
           "detail": "Requested by alice",
           "state": "YES"
         },
-        "at": "2026-12-28T22:44:03.419520Z",
+        "at": "2026-12-28T23:50:10.799892Z",
         "checked": {
           "detail": "No result has been read back",
           "state": "NO"
@@ -2204,7 +2227,7 @@
         "kind": "ACTION",
         "needs": "DECIDE",
         "next": "Approve or reject this action",
-        "ref": "act-b6c367cfedb0480ff1423e14720f1958",
+        "ref": "act-f3685c71a23a24d0d5234e337c3f1009",
         "section": "approvals",
         "title": "sandbox.cms.publish_page"
       },
@@ -2217,21 +2240,21 @@
           "detail": "Made for a brief",
           "state": "YES"
         },
-        "at": "2026-12-28T22:44:02.329683+00:00",
+        "at": "2026-12-28T23:50:10.551024+00:00",
         "checked": {
           "detail": "The stored file passed its check",
           "state": "YES"
         },
         "done": {
-          "detail": "Version 1 is stored",
+          "detail": "Version 1 was handed over to The client (fictional)",
           "state": "YES"
         },
         "kind": "FILE",
-        "needs": "CONTINUE",
-        "next": "Record its usage rights so it can be delivered",
-        "ref": "art-prj-ace-5e378a62-mission-15886e8fec1b16f2d1a7-work-media-asset",
-        "section": "workspace",
-        "title": "media asset 15886e"
+        "needs": null,
+        "next": null,
+        "ref": "art-prj-ace-b8f88352-mission-4833d1c7ad7f89d4c58c-work-media-asset",
+        "section": "deliverables",
+        "title": "media asset 4833d1"
       },
       {
         "allowed": {
@@ -2242,7 +2265,7 @@
           "detail": "Saved to the project",
           "state": "YES"
         },
-        "at": "2026-12-28T22:44:02.839550+00:00",
+        "at": "2026-12-28T23:50:10.069488+00:00",
         "checked": {
           "detail": "A brief is a request, not a result",
           "state": "NOT_NEEDED"
@@ -2254,7 +2277,7 @@
         "kind": "BRIEF",
         "needs": null,
         "next": null,
-        "ref": "art-prj-ace-5e378a62-foundry-intake-brief-12c399a2fe7af3f78f7d2c73-json",
+        "ref": "art-prj-ace-b8f88352-foundry-intake-brief-12c399a2fe7af3f78f7d2c73-json",
         "section": "missions",
         "title": "Brief: Write our brand strategy"
       },
@@ -2267,7 +2290,7 @@
           "detail": "Saved to the project",
           "state": "YES"
         },
-        "at": "2026-12-28T22:44:02.654966+00:00",
+        "at": "2026-12-28T23:50:09.881114+00:00",
         "checked": {
           "detail": "A brief is a request, not a result",
           "state": "NOT_NEEDED"
@@ -2279,7 +2302,7 @@
         "kind": "BRIEF",
         "needs": null,
         "next": null,
-        "ref": "art-prj-ace-5e378a62-foundry-intake-brief-f957b829ecdfdd6627f66250-json",
+        "ref": "art-prj-ace-b8f88352-foundry-intake-brief-f957b829ecdfdd6627f66250-json",
         "section": "missions",
         "title": "Brief: Build a website with our logo and a poster, then publish it."
       },
@@ -2292,7 +2315,7 @@
           "detail": "No request is linked to this file",
           "state": "NOT_RECORDED"
         },
-        "at": "2026-12-28T22:44:01.797494+00:00",
+        "at": "2026-12-28T23:50:09.064334+00:00",
         "checked": {
           "detail": "No check of this version is recorded",
           "state": "NOT_RECORDED"
@@ -2304,7 +2327,7 @@
         "kind": "FILE",
         "needs": null,
         "next": null,
-        "ref": "art-prj-ace-5e378a62-brand-core",
+        "ref": "art-prj-ace-b8f88352-brand-core",
         "section": "deliverables",
         "title": "brand_core"
       },
@@ -2317,7 +2340,7 @@
           "detail": "Linked to the brief: Write our brand strategy",
           "state": "YES"
         },
-        "at": "2026-12-28T22:44:01.732647+00:00",
+        "at": "2026-12-28T23:50:08.996290+00:00",
         "checked": {
           "detail": "No check of this version is recorded",
           "state": "NOT_RECORDED"
@@ -2329,7 +2352,7 @@
         "kind": "FILE",
         "needs": null,
         "next": null,
-        "ref": "art-prj-ace-5e378a62-brand-platform",
+        "ref": "art-prj-ace-b8f88352-brand-platform",
         "section": "deliverables",
         "title": "brand_platform"
       },
@@ -2342,7 +2365,7 @@
           "detail": "No request is linked to this file",
           "state": "NOT_RECORDED"
         },
-        "at": "2026-12-28T22:44:01.668775+00:00",
+        "at": "2026-12-28T23:50:08.931524+00:00",
         "checked": {
           "detail": "No check of this version is recorded",
           "state": "NOT_RECORDED"
@@ -2354,7 +2377,7 @@
         "kind": "FILE",
         "needs": null,
         "next": null,
-        "ref": "art-prj-ace-5e378a62-positioning-statement",
+        "ref": "art-prj-ace-b8f88352-positioning-statement",
         "section": "deliverables",
         "title": "positioning_statement"
       },
@@ -2367,7 +2390,7 @@
           "detail": "Requested by alice",
           "state": "YES"
         },
-        "at": "2026-12-28T22:44:00.081495Z",
+        "at": "2026-12-28T23:50:07.315283Z",
         "checked": {
           "detail": "The result was read back and matched",
           "state": "YES"
@@ -2379,7 +2402,7 @@
         "kind": "ACTION",
         "needs": null,
         "next": null,
-        "ref": "act-ea81e27743ecdbf4b2550e9018524917",
+        "ref": "act-ca0451816534aa683f8c1458bce7c559",
         "section": "missions",
         "title": "sandbox.cms.publish_page"
       }
@@ -2392,14 +2415,14 @@
       "subject": "sandbox.cms.publish_page",
       "text": "Read back what happened. It is never sent again to find out"
     },
-    "project_id": "prj-ace-5e378a62"
+    "project_id": "prj-ace-b8f88352"
   },
   "recovery_item": {
-    "action_id": "act-ea077ad832be2954c94eccabbe6aefec",
+    "action_id": "act-c33631a8659a2919044304ef39844271",
     "attempts": 1,
     "capability_id": "sandbox.cms.publish_page",
     "next_step": "reconcile by read-back (never re-sent)",
-    "project_id": "prj-ace-5e378a62",
+    "project_id": "prj-ace-b8f88352",
     "reasons": [
       "OUTCOME_UNKNOWN: simulated timeout after the effect was made"
     ],
@@ -2407,13 +2430,13 @@
     "retry_eligible": false,
     "state": "UNKNOWN",
     "status_label": "Outcome unknown",
-    "updated_at": "2026-12-28T22:44:01.485139Z"
+    "updated_at": "2026-12-28T23:50:08.619651Z"
   },
   "saved_brief": {
     "also_requested": [
       "RASTER_IMAGE"
     ],
-    "artifact_id": "art-prj-ace-5e378a62-foundry-intake-brief-f957b829ecdfdd6627f66250-json",
+    "artifact_id": "art-prj-ace-b8f88352-foundry-intake-brief-f957b829ecdfdd6627f66250-json",
     "brief_id": "brief-f957b829ecdfdd6627f66250",
     "framework_plan_id": null,
     "handoff": {
@@ -2519,17 +2542,17 @@
         {
           "kind": "ARTIFACT",
           "label": "brand_core v1",
-          "ref": "art-prj-ace-5e378a62-brand-core"
+          "ref": "art-prj-ace-b8f88352-brand-core"
         },
         {
           "kind": "ARTIFACT",
           "label": "brand_platform v1",
-          "ref": "art-prj-ace-5e378a62-brand-platform"
+          "ref": "art-prj-ace-b8f88352-brand-platform"
         },
         {
           "kind": "ARTIFACT",
           "label": "positioning_statement v1",
-          "ref": "art-prj-ace-5e378a62-positioning-statement"
+          "ref": "art-prj-ace-b8f88352-positioning-statement"
         }
       ],
       "title": "Website",
@@ -2571,12 +2594,12 @@
     },
     "unresolved": [
       {
-        "action_id": "act-ea077ad832be2954c94eccabbe6aefec",
+        "action_id": "act-c33631a8659a2919044304ef39844271",
         "capability_id": "sandbox.cms.publish_page",
         "effective_class": "R3",
-        "project_id": "prj-ace-5e378a62",
+        "project_id": "prj-ace-b8f88352",
         "state": "UNKNOWN",
-        "updated_at": "2026-12-28T22:44:01.485139Z"
+        "updated_at": "2026-12-28T23:50:08.619651Z"
       }
     ]
   }
