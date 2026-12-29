@@ -12,8 +12,9 @@ from services.langgraph.persistence import actions as adb
 from services.langgraph.persistence.approvals import get_approval
 from services.langgraph.persistence.database import table, transaction
 from services.langgraph.runtime import worker
+from services.langgraph.security.auth import Principal
 from services.langgraph.tests._ace12_support import (
-    CMS, OWNER, REVIEWER, SPEND, act_as, approvals_of, approve_all, decide, make_world, propose)
+    CMS, OWNER, REQUESTER, REVIEWER, SPEND, act_as, approvals_of, approve_all, decide, make_world, propose)
 
 LONG_AGO = "2020-01-01T00:00:00.000000Z"
 
@@ -35,6 +36,10 @@ def _run_out(action: dict) -> str:
 
 def _state(action_id: str) -> str:
     return adb.get_request(action_id)["state"]
+
+
+def _requester(w: dict) -> Principal:
+    return Principal(user_id=REQUESTER, tenant_id=w["tenant"], role="editor", allowed_project_ids=frozenset({"*"}))
 
 
 def _reserved(w: dict) -> dict:
@@ -114,6 +119,40 @@ def test_an_action_that_started_meanwhile_keeps_its_budget(w, monkeypatch):
     monkeypatch.setattr(adb, "expiring_before", lambda *a, **k: [seen])
     gateway._move(seen, gateway.ActionState.DISPATCHING, actor="other-worker", reason="lease taken")
     assert gateway.expire_due(w["tenant"]) == []
+    assert adb.get_reservation(row["budget_reservation_id"])["status"] == "RESERVED", "a running action lost its budget"
+
+
+@pytest.mark.parametrize("step", ["settle_reservation", "stale_open_approvals"])
+def test_a_crash_halfway_leaves_nothing_half_closed(w, monkeypatch, step):
+    """The state and the budget are saved together, so the next pass can finish the work."""
+    row = _reserved(w)
+    _run_out(row)
+
+    def crash(*_, **__):
+        raise RuntimeError("fixture: the worker died here")
+
+    with monkeypatch.context() as broken:
+        broken.setattr(adb if step == "settle_reservation" else gateway.broker, step, crash)
+        worker.sweep_lapsed_once()
+    assert _state(row["action_id"]) == "RESERVED", "closed, but its budget is still set aside and no pass returns to it"
+    assert adb.get_reservation(row["budget_reservation_id"])["status"] == "RESERVED"
+    assert row["action_id"] in worker.sweep_lapsed_once()
+    assert adb.get_reservation(row["budget_reservation_id"])["status"] == "EXPIRED"
+
+
+@pytest.mark.parametrize("ending", ["cancel", "blocked"])
+def test_ending_an_action_that_just_started_leaves_its_budget(w, monkeypatch, ending):
+    """A person cancels it, or a second dispatch finds it blocked, at the moment another worker takes it."""
+    row = _reserved(w)
+    seen = adb.get_request(row["action_id"])
+    gateway._move(seen, gateway.ActionState.DISPATCHING, actor="other-worker", reason="lease taken")
+    monkeypatch.setattr(adb, "get_request", lambda _: seen)
+    monkeypatch.setattr(gateway, "preflight", lambda *_, **__: ([], ["DEPENDENCY_DRIFT"]))
+    with pytest.raises(adb.ActionConflict):
+        if ending == "cancel":
+            gateway.cancel(_requester(w), row["action_id"], reason="changed my mind")
+        else:
+            gateway.dispatch(_requester(w), row["action_id"])
     assert adb.get_reservation(row["budget_reservation_id"])["status"] == "RESERVED", "a running action lost its budget"
 
 

@@ -37,6 +37,7 @@ from typing import Any, Optional
 
 from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.persistence import actions as db
+from services.langgraph.persistence.database import atomic_transaction
 from services.langgraph.persistence.tenancy import ClientNotActive
 from services.langgraph.security.auth import Principal
 
@@ -370,6 +371,19 @@ def propose(principal: Principal, *, capability_id: str, project_id: str, enviro
 # --------------------------------------------------------------------------- settle / cancel / expire
 
 
+def _close_unstarted(row: dict, to: ActionState, *, actor: str, reason: str, budget: str, note: str, now: datetime,
+                     updates: Optional[dict] = None) -> dict:
+    """End an action that has not started: its state, its budget and its open approvals, all or nothing.
+
+    The state moves first. If a dispatch took the action meanwhile this raises, and a running action keeps its budget."""
+    with atomic_transaction():
+        closed = _move(row, to, actor=actor, reason=reason, updates=updates, now=now)
+        with contextlib.suppress(db.ActionConflict):  # a new reservation already expired this one
+            _release_budget(row, budget, note)
+        broker.stale_open_approvals(closed, note)
+    return closed
+
+
 def _release_budget(row: dict, status: str, reason: str) -> None:
     if row.get("budget_reservation_id"):
         r = db.get_reservation(row["budget_reservation_id"])
@@ -432,25 +446,20 @@ def cancel(principal: Principal, action_id: str, *, reason: str, now: Optional[d
            ActionState.AUTHORIZED.value, ActionState.RESERVED.value}
     if row["state"] not in pre:
         raise NotDispatchable("NOT_CANCELLABLE", f"an action in {row['state']} can no longer be cancelled")
-    _release_budget(row, "RELEASED", "cancelled")
-    row = _move(row, ActionState.CANCELLED, actor=principal.user_id, reason=reason or "cancelled", now=_now(now))
-    broker.stale_open_approvals(row, "action cancelled")
-    return row
+    return _close_unstarted(row, ActionState.CANCELLED, actor=principal.user_id, reason=reason or "cancelled", budget="RELEASED",
+                            note="action cancelled", now=_now(now))
 
 
 _NOT_STARTED = (ActionState.PREPARED.value, ActionState.AWAITING_APPROVAL.value, ActionState.AUTHORIZED.value, ActionState.RESERVED.value)
 
 
 def _expire(row: dict, moment: datetime) -> bool:
-    """Close one action whose time ran out; True when it ended as expired. A rejection made in time stays a rejection.
-
-    The state moves first: if a dispatch took the action meanwhile, this raises and its budget is left alone."""
+    """Close one action whose time ran out; True when it ended as expired. A rejection made in time stays a rejection."""
     if row["state"] == ActionState.AWAITING_APPROVAL.value:
-        return settle(row["action_id"], now=moment)["state"] == ActionState.EXPIRED.value
-    row = _move(row, ActionState.EXPIRED, actor="system:gateway", reason="expired before dispatch", now=moment)
-    broker.stale_open_approvals(row, "action expired")
-    with contextlib.suppress(db.ActionConflict):  # a new reservation already expired this one
-        _release_budget(row, "EXPIRED", "action expired")
+        with atomic_transaction():
+            return settle(row["action_id"], now=moment)["state"] == ActionState.EXPIRED.value
+    _close_unstarted(row, ActionState.EXPIRED, actor="system:gateway", reason="expired before dispatch", budget="EXPIRED",
+                     note="action expired", now=moment)
     return True
 
 
@@ -577,11 +586,9 @@ def dispatch(principal: Principal, action_id: str, *, worker_id: Optional[str] =
             raise Frozen("DISPATCH_FROZEN", "; ".join(hold), details={"reasons": hold})
         raise NotDispatchable("HELD", "; ".join(hold), details={"reasons": hold})
     if block:
-        _release_budget(row, "RELEASED", "blocked at preflight")
-        row = _move(row, ActionState.EXPIRED if block == ["ACTION_EXPIRED"] else ActionState.BLOCKED, actor=principal.user_id,
-                    reason=block[0], updates={"reasons": block}, now=moment)
-        broker.stale_open_approvals(row, f"blocked at dispatch: {block[0]}")
-        return row
+        return _close_unstarted(row, ActionState.EXPIRED if block == ["ACTION_EXPIRED"] else ActionState.BLOCKED,
+                                actor=principal.user_id, reason=block[0], budget="RELEASED", updates={"reasons": block},
+                                note=f"blocked at dispatch: {block[0]}", now=moment)
     if RiskClass.R4.value in row["risk"]["classes"] and row["state"] == ActionState.AUTHORIZED.value:
         binding = row["binding"]
         try:

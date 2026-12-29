@@ -705,7 +705,8 @@ somebody opened it or ran the recovery sweep. It still counted as open work, so 
 | Lapsed actions close by themselves | `runtime/worker.py`, `gateway.sweep_lapsed` | Each scheduler pass closes up to 200, in every tenant, longest ago first | `…stops_blocking_the_archive`, `…every_tenant…`, `…running_worker…` | VERIFIED locally |
 | It starts nothing | `gateway._expire` | An approved action that ran out is closed, never sent. One with time left is untouched | `…approved_action…`, `…time_left…` | VERIFIED locally |
 | A rejection stays a rejection | `gateway._expire` | Waiting actions close through `settle`, which reads the decision first | `…rejected_action…` | VERIFIED locally |
-| Running work keeps its budget | `gateway._expire` | The state moves before the budget is released. If a dispatch took the action first, nothing changes | `…keeps_its_budget`, `…releases_its_budget` | VERIFIED locally |
+| Running work keeps its budget | `gateway._close_unstarted` | The state moves before the budget is released. If a dispatch took the action first, nothing changes. Cancelling, and blocking at dispatch, use the same step | `…keeps_its_budget`, `…releases_its_budget`, `…just_started…` | VERIFIED locally |
+| A crash leaves nothing half closed | same | State, budget and approvals are saved in one transaction, so the next pass can finish | `…crash_halfway…` | VERIFIED locally |
 | One bad record stops nothing | `gateway.sweep_lapsed` | Logged, skipped and tried again on the next pass | `…bad_record…` | VERIFIED locally |
 
 Not claimed: without a worker running with `--scheduler`, nothing is swept; the manual sweep still works. Under
