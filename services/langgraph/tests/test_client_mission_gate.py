@@ -11,7 +11,7 @@ from uuid import uuid4
 import pytest
 
 from _project_os_support import client, export_root, headers  # noqa: F401
-from services.langgraph.agency.agency_os import missions
+from services.langgraph.agency.agency_os import briefs, missions
 from services.langgraph.agency.foundry import studio
 from services.langgraph.agency.intake import runner
 from services.langgraph.api.routes import foundry
@@ -106,6 +106,8 @@ def test_a_mission_or_brief_for_a_client_that_is_leaving_is_refused_and_not_reco
     owner = Principal(user_id=OWNER, tenant_id=w["tenant"], role="owner", allowed_project_ids=frozenset({"*"}))
     with pytest.raises(ClientNotActive):
         missions.launch(owner, brief="Create an SVG logo mark.", project_id=w["project"])
+    with pytest.raises(ClientNotActive):
+        briefs.save(owner, w["project"], brief="Write our brand strategy", details=briefs.BriefDetails(), expected_version=0)
     assert [_start(w, kind).status_code for kind in ("mission", "brief")] == [403, 403] and _records(w) == []
 
 
