@@ -22,7 +22,7 @@ from services.langgraph.agency.actions.vocabulary import AutonomyLevel, Environm
 from services.langgraph.agency.agency_os import mission_view as mv
 from services.langgraph.agency.agency_os.service import STAGES
 from services.langgraph.tests._ace12_support import CMS, REQUESTER, REVIEWER, act_as, approve_all, make_world, propose
-from services.langgraph.tests._project_os_support import client, headers
+from services.langgraph.tests._project_os_support import client, confirmed_canon, headers
 from services.langgraph.tests.test_vnexus_contracts import _shape_matches, structure
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -95,11 +95,7 @@ def capture(monkeypatch, tmp_path) -> dict[str, Any]:
     for kind in ("positioning_statement", "brand_platform", "brand_core"):
         client.post(f"/projects/{w['project']}/artifacts", json={"artifact_key": kind, "artifact_type": kind,
                                                                  "content_text": f"{kind} (fictional)"}, headers=headers())
-    act_as(w, REVIEWER)
-    client.post(f"/projects/{w['project']}/memory", json={"scope": "M1_BRAND_CANON", "authority": "BRAND_CANON",
-                                                          "subject_key": "brand.identity",
-                                                          "body": {"brand_name": "Contract", "palette": PALETTE},
-                                                          "source_refs": ["art:brand_core:v1"]})
+    confirmed_canon(w["project"], {"brand_name": "Contract", "palette": PALETTE}, approver=lambda: act_as(w, REVIEWER))
     act_as(w, REQUESTER)
     brief = {"brief": "Create an SVG logo mark.", "project_id": w["project"]}
     mission_preview = client.post("/agency-os/missions/preview", json=brief).json()

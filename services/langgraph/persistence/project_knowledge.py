@@ -205,17 +205,44 @@ def get_memory(*, memory_id: str, project_id: Optional[str]) -> MemoryRecord:
     return record
 
 
+def _promotion_scope(record: MemoryRecord, to_authority: str) -> str:
+    """Canon is proposed as ordinary project memory, because its own scope holds nothing but canon."""
+    if to_authority != "BRAND_CANON" or record.scope.value != "M2_PROJECT":
+        return record.scope.value
+    if not record.source_refs:
+        raise MemoryPolicyError("brand canon must cite its approved source (e.g. the brand_core version ref)")
+    return "M1_BRAND_CANON"
+
+
+def _close_proposals(record: MemoryRecord) -> None:
+    """The promoted proposal and any older one for the subject are settled; a newer one still waits for its own decision."""
+    with transaction(write=True) as db:
+        db.execute(
+            f"""
+            UPDATE {table('memory_records')} SET status = 'SUPERSEDED'
+            WHERE tenant_id = ? AND project_id = ? AND subject_key = ? AND scope = 'M2_PROJECT' AND authority = 'WORKING_CONTEXT'
+              AND status IN ('ACTIVE', 'QUARANTINED')
+              AND created_at <= (SELECT p.created_at FROM {table('memory_records')} p WHERE p.memory_id = ?)
+            """,
+            (record.tenant_id, record.project_id, record.subject_key, record.memory_id),
+        )
+
+
 def promote_memory(*, memory_id: str, to_authority: str, actor: str, project_id: Optional[str]) -> MemoryRecord:
     record = get_memory(memory_id=memory_id, project_id=project_id)
-    can_promote(scope=record.scope.value, from_authority=record.authority.value, to_authority=to_authority)
+    scope = _promotion_scope(record, to_authority)
+    can_promote(scope=scope, from_authority=record.authority.value, to_authority=to_authority)
+    if record.status.value not in {"ACTIVE", "QUARANTINED"}:
+        raise ProjectConflictError("this proposal is no longer open: it was already decided or replaced")
     result = write_memory(
-        tenant_id=record.tenant_id, actor=actor, scope=record.scope.value, authority=to_authority, subject_key=record.subject_key,
+        tenant_id=record.tenant_id, actor=actor, scope=scope, authority=to_authority, subject_key=record.subject_key,
         body={**record.body, "promoted_from": record.memory_id, "promoted_by": actor}, project_id=record.project_id,
         thread_id=record.thread_id, source_refs=(*record.source_refs, f"memory:{record.memory_id}"), fresh_until=record.fresh_until,
     )
-    if record.status.value in {"QUARANTINED", "ACTIVE"}:
-        with transaction(write=True) as db:
-            db.execute(f"UPDATE {table('memory_records')} SET status = 'SUPERSEDED' WHERE memory_id = ? AND status <> 'SUPERSEDED'", (memory_id,))
+    with transaction(write=True) as db:
+        db.execute(f"UPDATE {table('memory_records')} SET status = 'SUPERSEDED' WHERE memory_id = ? AND status <> 'SUPERSEDED'", (memory_id,))
+    if record.scope.value == "M2_PROJECT" and result["status"] != "QUARANTINED":
+        _close_proposals(record)
     return result["memory"]
 
 

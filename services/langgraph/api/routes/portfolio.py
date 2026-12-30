@@ -259,13 +259,19 @@ def project_memory(project_id: str, scope: Optional[MemoryScope] = None, princip
     return {"memory": _dump(list_memory(tenant_id=workspace.tenant_id, project_id=project_id, scope=scope.value if scope else None))}
 
 
-def _assert_may_approve_decision(principal: Principal, tenant_id: str, project_id: str, authority: MemoryAuthority, *,
-                                 subject_key: str, body: dict[str, Any], proposer: str) -> None:
-    """A strategy decision takes two people. Its evidence is checked first, so that refusal keeps its own answer."""
-    if authority is not MemoryAuthority.APPROVED_PROJECT_DECISION or not subject_key.startswith(DECISION_SUBJECT_PREFIX):
+def _approved_fact(authority: MemoryAuthority, subject_key: str) -> str:
+    if authority is MemoryAuthority.BRAND_CANON:
+        return "brand canon"
+    return "strategy decision" if subject_key.startswith(DECISION_SUBJECT_PREFIX) else "project decision"
+
+
+def _assert_may_approve_memory(principal: Principal, tenant_id: str, project_id: str, authority: MemoryAuthority, *,
+                               subject_key: str, body: dict[str, Any], proposer: str) -> None:
+    """Canon and approved decisions take two people. A strategy decision's evidence is checked first, so that refusal keeps its own answer."""
+    if authority not in _APPROVER_AUTHORITIES:
         return
     guard_strategy_decision(tenant_id=tenant_id, project_id=project_id, authority=authority.value, subject_key=subject_key, body=body)
-    assert_may_decide(principal, proposer, "approve", subject="strategy decision", act="proposed")
+    assert_may_decide(principal, proposer, "approve", subject=_approved_fact(authority, subject_key), act="proposed")
 
 
 @router.post("/projects/{project_id}/memory", status_code=201)
@@ -277,8 +283,8 @@ def add_memory(project_id: str, req: MemoryRequest, principal: Principal = Depen
     if req.authority in _APPROVER_AUTHORITIES:
         require_approver(principal, f"Writing {req.authority.value} memory")
     assert_not_reserved_subject(req.subject_key)
-    # Writing an approved decision directly is proposing and approving it at once.
-    _assert_may_approve_decision(principal, workspace.tenant_id, project_id, req.authority, subject_key=req.subject_key,
+    # Writing canon or an approved decision directly is proposing and approving it at once.
+    _assert_may_approve_memory(principal, workspace.tenant_id, project_id, req.authority, subject_key=req.subject_key,
                                  body=req.body, proposer=principal.user_id)
     result = write_memory(
         tenant_id=workspace.tenant_id, actor=principal.user_id, scope=req.scope.value, authority=req.authority.value,
@@ -301,7 +307,7 @@ def memory_promote(project_id: str, memory_id: str, req: PromoteMemoryRequest, p
     workspace = authorize_project_access(principal, project_id)
     require_approver(principal, "Promoting memory")
     record = get_memory(memory_id=memory_id, project_id=project_id)
-    _assert_may_approve_decision(principal, workspace.tenant_id, project_id, req.to_authority, subject_key=record.subject_key,
+    _assert_may_approve_memory(principal, workspace.tenant_id, project_id, req.to_authority, subject_key=record.subject_key,
                                  body=record.body, proposer=record.created_by)
     return {"memory": _dump(promote_memory(memory_id=memory_id, to_authority=req.to_authority.value, actor=principal.user_id, project_id=project_id))}
 
