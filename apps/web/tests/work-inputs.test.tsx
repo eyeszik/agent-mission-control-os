@@ -36,6 +36,7 @@ describe('research and automation work recorded on Projects', () => {
   it('shows a source to everyone and lets only an approver decide on it', () => {
     const render = (canReview: boolean) => renderToStaticMarkup(<SourceReview sources={[source]} canReview={canReview} busy={false} onReview={() => undefined} />);
     expect(render(true).match(/<button/g)).toHaveLength(2);
+    expect(render(true)).toContain('Someone else must accept one you added.');
     expect(render(false)).toContain('Studios compare prices');
     expect(render(false)).not.toContain('<button');
   });

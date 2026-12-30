@@ -333,9 +333,8 @@ def list_knowledge(*, tenant_id: str, project_id: Optional[str], status: Optiona
     return [_knowledge(row) for row in rows]
 
 
-def review_knowledge(*, item_id: str, tenant_id: str, project_id: Optional[str], reviewer: str, accept: bool) -> dict[str, Any]:
-    """Human REVIEW → PROMOTE. Promotion writes evidence memory; the score
-    decides whether it is VERIFIED_EVIDENCE or only WORKING_CONTEXT."""
+def knowledge_for_review(*, item_id: str, tenant_id: str, project_id: Optional[str]) -> KnowledgeCapsuleMeta:
+    """The source as it waits for a decision, or why there is nothing here to decide."""
     with transaction() as db:
         row = db.execute(f"SELECT * FROM {table('knowledge_items')} WHERE item_id = ?", (item_id,)).fetchone()
     if row is None:
@@ -345,6 +344,25 @@ def review_knowledge(*, item_id: str, tenant_id: str, project_id: Optional[str],
         raise ProjectNotFoundError("knowledge item not found in this scope")
     if item.status.value != "AWAITING_REVIEW":
         raise ProjectConflictError(f"knowledge item is {item.status.value}, not awaiting review")
+    return item
+
+
+def knowledge_supplier(*, item_id: str, tenant_id: str, project_id: str) -> Optional[str]:
+    """Who added a source: the author of its first receipt. Later versions (a promotion) have another
+    author and never change the answer. None when no receipt exists, so nothing can be proven."""
+    with transaction() as db:
+        row = db.execute(
+            f"SELECT created_by FROM {table('memory_records')} WHERE tenant_id = ? AND project_id = ? AND subject_key = ?"
+            " ORDER BY created_at, memory_id LIMIT 1",
+            (tenant_id, project_id, f"{ACQUISITION_SUBJECT_PREFIX}{item_id}"),
+        ).fetchone()
+    return normalize_record(row)["created_by"] if row is not None else None
+
+
+def review_knowledge(*, item_id: str, tenant_id: str, project_id: Optional[str], reviewer: str, accept: bool) -> dict[str, Any]:
+    """Human REVIEW → PROMOTE. Promotion writes evidence memory; the score
+    decides whether it is VERIFIED_EVIDENCE or only WORKING_CONTEXT."""
+    item = knowledge_for_review(item_id=item_id, tenant_id=tenant_id, project_id=project_id)
     status = "PROMOTED" if accept else "REJECTED"
     with transaction(write=True) as db:
         db.execute(

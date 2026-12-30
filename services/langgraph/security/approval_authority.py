@@ -43,10 +43,10 @@ def run_initiator(run: dict) -> str | None:
     return value or None
 
 
-def assert_may_decide(principal: Principal, initiator: str | None, decision: str, *, subject: str = "run") -> None:
+def assert_may_decide(principal: Principal, initiator: str | None, decision: str, *, subject: str = "run", act: str = "started") -> None:
     """Role check for any decision; separation of duties for approvals.
 
-    ``initiator`` is whoever created the subject (a run, a content item). An
+    ``initiator`` is whoever created the subject (a run, a content item); ``act`` says what they did. An
     unknown initiator cannot prove separation, so approval is refused.
     """
     if principal.role.strip().lower() not in approver_roles():
@@ -59,7 +59,7 @@ def assert_may_decide(principal: Principal, initiator: str | None, decision: str
             detail=f"{subject.capitalize()} initiator is not recorded, so separation of duties cannot be verified",
         )
     if initiator == principal.user_id:
-        raise HTTPException(status_code=403, detail=f"The principal who started a {subject} cannot approve it")
+        raise HTTPException(status_code=403, detail=f"The principal who {act} a {subject} cannot approve it")
 
 
 def assert_may_decide_approval(principal: Principal, run: dict, decision: str, approval: dict | None = None) -> None:

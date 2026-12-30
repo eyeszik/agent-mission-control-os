@@ -53,7 +53,7 @@ In practice unlicensed public text scores 0.4 alone; only corroboration by an in
   - +0.2 if fresh;
   - up to +0.3 for corroboration;
   - −0.3 if any claim is contradicted.
-- **REVIEW → PROMOTE** is a human decision by an approver. A promoted item becomes M4 evidence memory: VERIFIED_EVIDENCE only when the score is at least 0.6, otherwise WORKING_CONTEXT.
+- **REVIEW → PROMOTE** is a human decision by an approver who did not add the source themselves (they may still reject it). Who added it is the author of its first `research.acquisition:<item>` receipt; a source without one cannot be accepted, only rejected and added again. A promoted item becomes M4 evidence memory: VERIFIED_EVIDENCE only when the score is at least 0.6, otherwise WORKING_CONTEXT.
 
 ## Governed self-improvement
 

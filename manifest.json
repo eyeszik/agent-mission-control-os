@@ -1012,7 +1012,7 @@
     },
     {
       "path": "services/langgraph/api/routes/portfolio.py",
-      "git_blob_sha": "66d83d4f352fcc321e10e9c80f9d0a937769171e"
+      "git_blob_sha": "61f1d9cdefe28c4014797ec2d4ed55ce327dedca"
     },
     {
       "path": "services/langgraph/api/routes/project_ops.py",
@@ -1172,11 +1172,11 @@
     },
     {
       "path": "services/langgraph/persistence/project_knowledge.py",
-      "git_blob_sha": "3a530feffc907aff02f9222ce3902ac2cb6b757a"
+      "git_blob_sha": "371a8ba02c2f69fe22ec8297ed5b18378b07b9a6"
     },
     {
       "path": "services/langgraph/persistence/project_research.py",
-      "git_blob_sha": "2b1bfce564db240eb93b47dc4e3bb0aade4b41d3"
+      "git_blob_sha": "071731222ad2806bc90728ee4c2e88aa2ad1f37f"
     },
     {
       "path": "services/langgraph/persistence/project_media.py",
@@ -1248,7 +1248,7 @@
     },
     {
       "path": "services/langgraph/security/approval_authority.py",
-      "git_blob_sha": "f39f1364e2a13b4071f3ce2c4f4ad18b33e38f81"
+      "git_blob_sha": "e4b341504854887ae270432a65a50bf3fff1f962"
     },
     {
       "path": "services/langgraph/security/auth.py",
