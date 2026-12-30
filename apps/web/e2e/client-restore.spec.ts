@@ -43,9 +43,28 @@ test('An archived client is restored on screen, and a cancelled offboarding is t
   await expect(row).toContainText('Active', { timeout: 15_000 });
 });
 
+test('A restore from an old screen is refused, and the screen then shows the client as it is', async ({ page, request }) => {
+  test.skip(!ADMIN, 'The local user is not an owner or admin in this run');
+  const name = `Stale ${Date.now().toString(36)} (fictional)`;
+  const row = await newClient(page, name);
+  await row.getByRole('button', { name: 'Start offboarding' }).click();
+  const cancel = row.getByRole('button', { name: `Cancel offboarding (${name})` });
+  await expect(cancel).toBeVisible({ timeout: 15_000 });
+  const { clients } = (await (await request.get(`${API}/agency-os/clients`)).json()) as { clients: { client_id: string; display_name: string; updated_at: string }[] };
+  const seen = clients.find((c) => c.display_name === name);
+  const url = `${API}/agency-os/clients/${seen?.client_id}`;
+  expect((await request.post(`${url}/restore`, { data: { from_status: 'OFFBOARDING', seen_at: seen?.updated_at } })).status()).toBe(200);
+  expect((await request.post(`${url}/offboarding`)).status()).toBe(200);
+  await cancel.click();
+  await expect(page.getByText('has changed since it was checked')).toBeVisible({ timeout: 15_000 });
+  await expect(row).not.toContainText('Active');
+  await cancel.click();
+  await expect(row).toContainText('Active', { timeout: 15_000 });
+});
+
 test('Someone who is not an owner or admin is refused', async ({ request }) => {
   test.skip(ADMIN, 'The local user is an owner or admin in this run');
   const made = await request.post(`${API}/agency-os/clients`, { data: { display_name: `Refused ${Date.now().toString(36)} (fictional)`, notes: '' } });
   const id = (await made.json()).client.client_id as string;
-  expect((await request.post(`${API}/agency-os/clients/${id}/restore`, { data: { from_status: 'ARCHIVED' } })).status()).toBe(403);
+  expect((await request.post(`${API}/agency-os/clients/${id}/restore`, { data: { from_status: 'ARCHIVED', seen_at: 'now' } })).status()).toBe(403);
 });

@@ -734,8 +734,7 @@ and set to leave again during the check looked the same, so it was archived with
 |---|---|---|---|---|
 | An outdated check archives nobody | `agency_os/service.py` `archive_client`, `persistence/actions.py` `set_client_status` | The archive also requires the client's `updated_at` from the check, which only a status change moves. Refused with 409, and asking again checks again | `…restored_during_the_archive_check…` | VERIFIED locally |
 
-Not claimed: restoring compares only the status the person saw. If someone else restored the client and set it to leave
-again meanwhile, that restore still goes through.
+Restoring from an old screen had the same gap; slice 42 closes it.
 
 ## Slice 40 — nobody accepts a source they added
 
@@ -751,3 +750,17 @@ accept it and have it count as a verified answer, which a strategy decision may 
 
 Not claimed: sources accepted earlier are not checked again. A strategy decision can still be approved by the person who
 proposed it; that is a follow-up.
+
+## Slice 42 — a restore undoes only the offboarding that was on screen
+
+**Gap found.** A restore compared only the status the person saw. If someone else had restored the client and let it leave
+again, an old screen looked the same, and restoring from it undid the newer offboarding.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_client_restore.py`) | Status |
+|---|---|---|---|---|
+| An old screen undoes nothing | `POST /agency-os/clients/{id}/restore`, `service.restore_client` | The request must name the `updated_at` that was on screen (`seen_at`). A later change is refused with 409, and a request without it with 422 | `…old_screen…` | VERIFIED locally |
+| A refusal shows the client as it is | `ClientsView.tsx` `stepThenReload` | The list is read again after every step, refused or not, and the buttons wait for it, so a second try acts on what is shown | `client-steps.test.tsx`, `e2e/client-restore.spec.ts` | VERIFIED locally |
+
+Not claimed: a Clients page left open across this update must be reloaded before it can restore. Starting an offboarding
+and archiving still act on the client as it is now, not as it was on screen; archiving checks for open work again.
+Hosted CI signs in as an operator, so the browser test runs only as an owner or admin.

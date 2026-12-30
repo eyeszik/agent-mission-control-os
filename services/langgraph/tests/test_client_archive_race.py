@@ -174,7 +174,7 @@ def test_a_client_restored_during_the_archive_check_is_not_archived(w, monkeypat
     def check_then_restore(*args):
         found = report(*args)
         if not started:
-            assert client.post(f"{w['url']}/restore", json={"from_status": "OFFBOARDING"}).status_code == 200
+            assert client.post(f"{w['url']}/restore", json={"from_status": "OFFBOARDING", "seen_at": found["client"]["updated_at"]}).status_code == 200
             started.append(_start(w, "council").json()["mission_id"])
             if status == "OFFBOARDING":
                 _leave(w)
@@ -184,7 +184,7 @@ def test_a_client_restored_during_the_archive_check_is_not_archived(w, monkeypat
     monkeypatch.setattr(service, "offboarding_report", check_then_restore)
     refused = client.post(f"{w['url']}/archive")
     assert _status(w) == status, "archived on a check made before the client was restored"
-    assert refused.status_code == 409 and "changed while it was being checked" in refused.text, refused.text
+    assert refused.status_code == 409 and "has changed since" in refused.text, refused.text
     if status == "OFFBOARDING":  # asking again checks again, and finds the work
         again = client.post(f"{w['url']}/archive")
         assert again.status_code == 409 and "1 Mission Council run(s) must finish" in again.text, again.text
