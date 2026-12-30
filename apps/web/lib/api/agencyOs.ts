@@ -118,9 +118,9 @@ export const getOffboarding = (clientId: string) =>
 export const startOffboarding = (clientId: string) =>
   apiFetch(`/agency-os/clients/${enc(clientId)}/offboarding`, post({}), wrap('client', ClientSchema));
 export const archiveClient = (clientId: string) => apiFetch(`/agency-os/clients/${enc(clientId)}/archive`, post({}), wrap('client', ClientSchema));
-/** Makes a client active again. `fromStatus` is what the person saw, so it can't undo a later change. */
-export const restoreClient = (clientId: string, fromStatus: 'OFFBOARDING' | 'ARCHIVED') =>
-  apiFetch(`/agency-os/clients/${enc(clientId)}/restore`, post({ from_status: fromStatus }), wrap('client', ClientSchema));
+/** Makes a client active again. `fromStatus` and `seenAt` (its `updated_at`) are what the person saw, so it can't undo a later change. */
+export const restoreClient = (clientId: string, fromStatus: 'OFFBOARDING' | 'ARCHIVED', seenAt: string) =>
+  apiFetch(`/agency-os/clients/${enc(clientId)}/restore`, post({ from_status: fromStatus, seen_at: seenAt }), wrap('client', ClientSchema));
 
 /** Facts the person states beside the brief; nothing is guessed from the text. */
 export interface BriefDetails { business_name?: string; url?: string; description?: string; objectives?: string[]; constraints?: string[] }

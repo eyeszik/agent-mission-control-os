@@ -64,6 +64,7 @@ class Revision(_Body):
 
 class ClientRestore(_Body):
     from_status: Literal["OFFBOARDING", "ARCHIVED"]
+    seen_at: str = Field(min_length=1, max_length=64, description="The client's updated_at when the person looked")
 
 
 class HandoverRecord(_Body):
@@ -150,7 +151,7 @@ def archive(client_id: str, principal: Principal = Depends(get_principal)) -> di
 @router.post("/clients/{client_id}/restore")
 @action_errors
 def restore(client_id: str, body: ClientRestore, principal: Principal = Depends(get_principal)) -> dict:
-    return {"client": service.restore_client(principal, client_id, from_status=body.from_status)}
+    return {"client": service.restore_client(principal, client_id, from_status=body.from_status, seen_at=body.seen_at)}
 
 
 # --------------------------------------------------------------------------- missions
