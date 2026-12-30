@@ -812,6 +812,10 @@ verified could also be promoted to verified afterwards, even by the person who a
 | A weak source stays unverified | `assert_not_source_review` | `knowledge:*` records are written only by source review, where the score decides | `…too_weak…`, `…cannot_be_written_as_plain_memory` | VERIFIED locally |
 | A strong source is still verified by its review | `review_knowledge` (unchanged) | | `…strong_source…` | VERIFIED locally |
 
+Also fixed here, from a late review of slice 43: two approvers confirming different proposals at the same moment could put the
+older one back. `promote_memory` now checks, writes and closes in one transaction under the subject's lock
+(`test_approved_memory_authority.py`, `…settled_between_check_and_write…`, `…at_the_same_moment…`).
+
 What this did and did not affect: strategy decisions and research questions read the source itself, not this mark, so neither
 gap could approve a decision. The mark did decide which project memory wins for a subject.
 
