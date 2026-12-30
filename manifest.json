@@ -1012,7 +1012,7 @@
     },
     {
       "path": "services/langgraph/api/routes/portfolio.py",
-      "git_blob_sha": "08f50cc4bf6ead0002820d505b561331d917514d"
+      "git_blob_sha": "ebc851695b0175d1b3c3801d8ccb264c38dbcda3"
     },
     {
       "path": "services/langgraph/api/routes/project_ops.py",
@@ -1176,7 +1176,7 @@
     },
     {
       "path": "services/langgraph/persistence/project_research.py",
-      "git_blob_sha": "071731222ad2806bc90728ee4c2e88aa2ad1f37f"
+      "git_blob_sha": "afa9d06f83cbc89d708cc9e8166a7fa6567a8c84"
     },
     {
       "path": "services/langgraph/persistence/project_media.py",

@@ -63,6 +63,7 @@ from services.langgraph.persistence.project_research import (
     acquire_public_source,
     add_source,
     assert_not_reserved_subject,
+    assert_not_source_review,
     decision_lineage,
     define_question,
     import_source,
@@ -259,16 +260,23 @@ def project_memory(project_id: str, scope: Optional[MemoryScope] = None, princip
     return {"memory": _dump(list_memory(tenant_id=workspace.tenant_id, project_id=project_id, scope=scope.value if scope else None))}
 
 
+def _takes_two_people(scope: MemoryScope, authority: MemoryAuthority) -> bool:
+    """Performance memory is verified by the confirmed measurement it cites, so only M4 evidence needs a reviewer."""
+    return authority in _APPROVER_AUTHORITIES or (scope is MemoryScope.M4_EVIDENCE and authority is MemoryAuthority.VERIFIED_EVIDENCE)
+
+
 def _approved_fact(authority: MemoryAuthority, subject_key: str) -> str:
+    if authority is MemoryAuthority.VERIFIED_EVIDENCE:
+        return "piece of evidence"
     if authority is MemoryAuthority.BRAND_CANON:
         return "brand canon"
     return "strategy decision" if subject_key.startswith(DECISION_SUBJECT_PREFIX) else "project decision"
 
 
 def _assert_may_approve_memory(principal: Principal, tenant_id: str, project_id: str, authority: MemoryAuthority, *,
-                               subject_key: str, body: dict[str, Any], proposer: str) -> None:
-    """Canon and approved decisions take two people. A strategy decision's evidence is checked first, so that refusal keeps its own answer."""
-    if authority not in _APPROVER_AUTHORITIES:
+                               scope: MemoryScope, subject_key: str, body: dict[str, Any], proposer: str) -> None:
+    """Canon, approved decisions and verified evidence take two people. A strategy decision's evidence is checked first, so that refusal keeps its own answer."""
+    if not _takes_two_people(scope, authority):
         return
     guard_strategy_decision(tenant_id=tenant_id, project_id=project_id, authority=authority.value, subject_key=subject_key, body=body)
     assert_may_decide(principal, proposer, "approve", subject=_approved_fact(authority, subject_key), act="proposed")
@@ -280,12 +288,12 @@ def add_memory(project_id: str, req: MemoryRequest, principal: Principal = Depen
     workspace = authorize_project_access(principal, project_id)
     if req.scope is MemoryScope.M0_AGENCY:
         raise HTTPException(status_code=422, detail="agency (M0) memory is written through /agency-memory, not a project")
-    if req.authority in _APPROVER_AUTHORITIES:
+    if _takes_two_people(req.scope, req.authority):
         require_approver(principal, f"Writing {req.authority.value} memory")
     assert_not_reserved_subject(req.subject_key)
-    # Writing canon or an approved decision directly is proposing and approving it at once.
-    _assert_may_approve_memory(principal, workspace.tenant_id, project_id, req.authority, subject_key=req.subject_key,
-                                 body=req.body, proposer=principal.user_id)
+    # Writing one of these directly is proposing and approving it at once.
+    _assert_may_approve_memory(principal, workspace.tenant_id, project_id, req.authority, scope=req.scope,
+                               subject_key=req.subject_key, body=req.body, proposer=principal.user_id)
     result = write_memory(
         tenant_id=workspace.tenant_id, actor=principal.user_id, scope=req.scope.value, authority=req.authority.value,
         subject_key=req.subject_key, body=req.body, project_id=project_id, thread_id=req.thread_id,
@@ -307,8 +315,9 @@ def memory_promote(project_id: str, memory_id: str, req: PromoteMemoryRequest, p
     workspace = authorize_project_access(principal, project_id)
     require_approver(principal, "Promoting memory")
     record = get_memory(memory_id=memory_id, project_id=project_id)
-    _assert_may_approve_memory(principal, workspace.tenant_id, project_id, req.to_authority, subject_key=record.subject_key,
-                                 body=record.body, proposer=record.created_by)
+    assert_not_source_review(record.subject_key)
+    _assert_may_approve_memory(principal, workspace.tenant_id, project_id, req.to_authority, scope=record.scope,
+                               subject_key=record.subject_key, body=record.body, proposer=record.created_by)
     return {"memory": _dump(promote_memory(memory_id=memory_id, to_authority=req.to_authority.value, actor=principal.user_id, project_id=project_id))}
 
 
