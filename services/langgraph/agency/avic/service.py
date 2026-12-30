@@ -34,12 +34,15 @@ from . import references as refmod
 from . import render as rendermod
 from . import repair as repairmod
 from . import svg
+from . import preserve
+from .construct import ConstructionRefused, base_for, construct_scene, with_construction_checks
 from .contracts import (COMPILER_VERSION, POLICY_VERSION, SCHEMA_VERSION, BrandIR, CandidateStatus, EvaluationReport, IntentIR,
-                        ReleaseManifest, Result, SceneIR, VectorCandidate)
+                        ReferenceManifest, ReleaseManifest, Result, SceneIR, VectorCandidate)
 from .evaluate import evaluate
 from .intent import compile_intent
 from .materials import MaterialSpec
 from .profiles import ProfileUnavailable, get_profile
+from .recipe import PROFILE_ID, ConstructionRecipe, construction_identity
 from .scene import compile_scene, requirement_coverage
 
 APPROVAL_POLICY = "amc-avic-approval/v1"
@@ -51,11 +54,14 @@ STAGES: dict[str, tuple[str, str, str, str]] = {
     "intent": ("creative_director", "asset_prompt_set", "application/json", "requirements.json"),
     "references": ("creative_director", "creative_concept", "application/json", "reference.json"),
     "brand": ("design_lead", "design_system_spec", "application/json", "brand.json"),
+    "recipe": ("creative_director", "creative_concept", "application/json", "recipe.json"),
+    "mapping": ("brand_safety_reviewer", "qa_report", "application/json", "mapping.json"),
     "scene": ("creative_director", "creative_concept", "application/json", "scene.json"),
     "svg": ("creative_director", "media_asset", "image/svg+xml", "master.svg"),
     "preview": ("creative_director", "media_asset", "image/png", "preview.png"),
     "evaluation": ("brand_safety_reviewer", "qa_report", "application/json", "evaluation.json"),
     "provenance": ("brand_safety_reviewer", "qa_report", "application/json", "provenance.json"),
+    "rebuild": ("brand_safety_reviewer", "qa_report", "application/json", "reconstruction.json"),
     "release": ("release_manager", "release_record", "application/json", "release.json"),
 }
 
@@ -110,16 +116,20 @@ def _render_fn(work_dir: Path):
 # 2/255 per channel on ~1% of pixels (soft blurs, gradients). Within this tolerance a stored preview of the same SVG
 # is reused, so identical inputs stay idempotent; anything larger is a real change.
 RENDER_TOLERANCE = 2
+# Text elements name a font stack; nothing is embedded, so no font version can be promised. Construction letters are paths.
+UNEMBEDDED_FONTS = ("Helvetica Neue, Arial, sans-serif (not embedded)",)
 TELEMETRY_ONLY = frozenset({"render_variance_vs_stored", "renderer_status", "renderer_findings"})
 
 
 def _produce(scene: SceneIR, intent: IntentIR, brand: BrandIR, work_dir: Path, *, parent_svg: Optional[str] = None,
-             stored: Optional[tuple[str, bytes]] = None
+             stored: Optional[tuple[str, bytes]] = None, recipe: Optional[ConstructionRecipe] = None,
+             req: Optional[AssetRequirement] = None
              ) -> tuple[SceneIR, str, Optional[bytes], EvaluationReport, list[dict], dict]:
     """Emit, render, evaluate; on failure run bounded H3 repair. Returns the best scene and its evidence.
 
     ``stored`` is ``(svg_sha256, preview_png)`` of the current head, reused when this render matches it within
-    ``RENDER_TOLERANCE``.
+    ``RENDER_TOLERANCE``. With a ``recipe`` its geometry is checked too and H3 is not used: a repaired scene would no
+    longer be what the recipe describes.
     """
     t0 = time.perf_counter()
     text = svg.emit(scene)
@@ -133,6 +143,8 @@ def _produce(scene: SceneIR, intent: IntentIR, brand: BrandIR, work_dir: Path, *
     t1 = time.perf_counter()
     report = evaluate(scene, text, intent=intent, brand=brand, png_bytes=r["png"], renderer=rendermod.RENDERER,
                       renderer_version=r["renderer_version"], parent_svg=parent_svg)
+    if recipe is not None and req is not None:
+        report = with_construction_checks(report, recipe, req, text)
     # Latencies are measured but variable: they go to the caller (telemetry), never into content-addressed records.
     metrics = {"compile_latency_ms": compile_ms, "render_latency_ms": r["render_ms"],
                "verify_latency_ms": round((time.perf_counter() - t1) * 1000, 1), "svg_bytes": len(text.encode()),
@@ -140,7 +152,7 @@ def _produce(scene: SceneIR, intent: IntentIR, brand: BrandIR, work_dir: Path, *
                "render_variance_vs_stored": variance}
     repairs: list[dict] = []
     png_bytes = r["png"]
-    if report.failures() and r["status"] == "PASSED":
+    if report.failures() and r["status"] == "PASSED" and recipe is None:
         outcomes, missing = repairmod.repair(scene, text, report, brand=brand, intent=intent, render=_render_fn(work_dir),
                                              work_dir=work_dir / "repair", renderer=rendermod.RENDERER,
                                              renderer_version=r["renderer_version"])
@@ -170,10 +182,16 @@ def _failure_reasons(metrics: dict, report: EvaluationReport, unmapped: Iterable
 
 def compile_asset(principal: Principal, project_id: str, req: AssetRequirement, *, brand: BrandIR, style_profile: str,
                   adapter: StorageAdapter, work_dir: Path, references: tuple[refmod.ReferenceInput, ...] = (), seed: int = 0,
-                  material: Optional[MaterialSpec] = None) -> dict:
-    """INGEST .. EVALUATE (+ bounded repair) .. persist. Returns stage entries, evaluation and candidate."""
+                  material: Optional[MaterialSpec] = None, recipe: Optional[ConstructionRecipe] = None,
+                  asset_id: Optional[str] = None, expect: Optional[dict[str, str]] = None, parent_svg: Optional[str] = None) -> dict:
+    """INGEST .. EVALUATE (+ bounded repair) .. persist. Returns stage entries, evaluation and candidate.
+
+    ``recipe``, ``asset_id``, ``expect`` and ``parent_svg`` belong to ``versions.adjust``: another recipe for the same
+    brief, stored under its own asset id or over heads that must still be the ones it was derived from.
+    """
     _authorize(principal, project_id)
-    if not re.fullmatch(ASSET_ID, req.asset_id):
+    asset_id, expect = asset_id or req.asset_id, expect or {}
+    if not re.fullmatch(ASSET_ID, asset_id):
         raise ValueError(f"asset_id must match {ASSET_ID}")
     intent = compile_intent(req, style_profile=style_profile)
     blocked = intent.blocked()
@@ -189,24 +207,35 @@ def compile_asset(principal: Principal, project_id: str, req: AssetRequirement, 
     else:
         brand_note = "approved brand projection"
     manifest, ref_evidence = refmod.analyze(list(references))
-    scene = compile_scene(intent, brand, profile, manifest, seed=seed, material=material, reference_evidence=ref_evidence)
+    mapping = None
+    if style_profile == PROFILE_ID:
+        try:
+            recipe, mapping, scene = _construct(req, intent, brand, manifest, recipe, seed)
+        except ConstructionRefused as exc:
+            return {"status": "BLOCKED", "reasons": [str(exc)], "intent": intent.model_dump(mode="json")}
+    else:
+        scene = compile_scene(intent, brand, profile, manifest, seed=seed, material=material, reference_evidence=ref_evidence)
     coverage = requirement_coverage(intent, scene)
-    work = work_dir / f"{req.asset_id}-{scene.scene_hash[:12]}"
+    work = work_dir / f"{asset_id}-{scene.scene_hash[:12]}"
     stored = None
     try:
-        old_svg, _ = observe(_artifact_id(project_id, req.asset_id, "svg"), adapter)
-        old_png, _ = observe(_artifact_id(project_id, req.asset_id, "preview"), adapter)
+        old_svg, _ = observe(_artifact_id(project_id, asset_id, "svg"), adapter)
+        old_png, _ = observe(_artifact_id(project_id, asset_id, "preview"), adapter)
         stored = (hashlib.sha256(old_svg).hexdigest(), old_png)
     except LookupError:
         pass
-    scene, text, png_bytes, report, repairs, metrics = _produce(scene, intent, brand, work, stored=stored)
+    scene, text, png_bytes, report, repairs, metrics = _produce(scene, intent, brand, work, stored=stored, recipe=recipe,
+                                                                   req=req, parent_svg=parent_svg)
     key = cache_identity(req, brand=brand, style_profile=style_profile, seed=seed,
                          reference_hashes=[r.sha256 for r in manifest.references], material=material,
                          output_profile=intent.output_profile.value, renderer_version=report.renderer_version)
+    if recipe is not None:
+        key = construction_identity(recipe, renderer_version=report.renderer_version, font_versions=UNEMBEDDED_FONTS,
+                                    reference_hashes=tuple(r.sha256 for r in manifest.references))
     # Cache divergence: the same identity must give the same bytes as the stored head.
     divergence = None
     try:  # Project OS keeps only its own v2 keys, so the identity lives in the stored provenance record.
-        prov = json.loads(observe(_artifact_id(project_id, req.asset_id, "provenance"), adapter)[0])
+        prov = json.loads(observe(_artifact_id(project_id, asset_id, "provenance"), adapter)[0])
         old_svg = prov.get("files", {}).get("svg", {}).get("sha256")
         if prov.get("cache_identity") == key and old_svg and old_svg != hashlib.sha256(text.encode()).hexdigest():
             divergence = "CACHE_DIVERGENCE: same identity, different SVG bytes"
@@ -217,24 +246,32 @@ def compile_asset(principal: Principal, project_id: str, req: AssetRequirement, 
     passed = report.passed and not coverage["unmapped"]
     from services.langgraph.persistence.agency_kernel import get_artifact
 
-    if not passed and get_artifact(_artifact_id(project_id, req.asset_id, "svg")) is not None:
-        # Never replace an existing head with a failed candidate: report it and keep the parent.
-        return {"status": "REJECTED", "parent_kept": True, "evaluation": report.model_dump(mode="json"), "coverage": coverage,
+    if not passed and (recipe is not None or get_artifact(_artifact_id(project_id, asset_id, "svg")) is not None):
+        # Never replace an existing head with a failed candidate: report it and keep the parent. A construction that
+        # fails is not stored at all.
+        return {"status": "BLOCKED" if png_bytes is None else "REJECTED", "parent_kept": True,
+                "evaluation": report.model_dump(mode="json"), "coverage": coverage,
                 "repairs": repairs, "reasons": _failure_reasons(metrics, report, coverage["unmapped"])}
     entries: dict[str, dict] = {}
-    entries["intent"] = _put(principal, project_id, req.asset_id, "intent", _json({"requirement": req.model_dump(mode="json"),
+    entries["intent"] = _put(principal, project_id, asset_id, "intent", _json({"requirement": req.model_dump(mode="json"),
                              "intent": intent.model_dump(mode="json"), "coverage": coverage}), adapter=adapter)
-    entries["brand"] = _put(principal, project_id, req.asset_id, "brand", _json({**brand.model_dump(mode="json"),
+    entries["brand"] = _put(principal, project_id, asset_id, "brand", _json({**brand.model_dump(mode="json"),
                             "authority": "PROJECTION", "note": brand_note}), adapter=adapter)
-    entries["references"] = _put(principal, project_id, req.asset_id, "references", _json(manifest.model_dump(mode="json")),
+    entries["references"] = _put(principal, project_id, asset_id, "references", _json(manifest.model_dump(mode="json")),
                                  adapter=adapter)
-    up = tuple(entries[k]["artifact_id"] for k in ("intent", "brand", "references"))
-    entries["scene"] = _put(principal, project_id, req.asset_id, "scene", _json(scene.model_dump(mode="json")), adapter=adapter,
+    if recipe is not None:
+        entries["recipe"] = _put(principal, project_id, asset_id, "recipe", _json(recipe.model_dump(mode="json")), adapter=adapter,
+                                 depends_on=tuple(entries[k]["artifact_id"] for k in ("intent", "brand")),
+                                 expect_head_hash=expect.get("recipe"))
+        entries["mapping"] = _put(principal, project_id, asset_id, "mapping", _json(mapping), adapter=adapter,
+                                  depends_on=(entries["intent"]["artifact_id"],))
+    up = tuple(entries[k]["artifact_id"] for k in ("intent", "brand", "references", "recipe") if k in entries)
+    entries["scene"] = _put(principal, project_id, asset_id, "scene", _json(scene.model_dump(mode="json")), adapter=adapter,
                             depends_on=up)
-    entries["svg"] = _put(principal, project_id, req.asset_id, "svg", text.encode(), adapter=adapter,
-                          depends_on=(entries["scene"]["artifact_id"],))
+    entries["svg"] = _put(principal, project_id, asset_id, "svg", text.encode(), adapter=adapter,
+                          depends_on=(entries["scene"]["artifact_id"],), expect_head_hash=expect.get("svg"))
     if png_bytes is not None:
-        entries["preview"] = _put(principal, project_id, req.asset_id, "preview", png_bytes, adapter=adapter,
+        entries["preview"] = _put(principal, project_id, asset_id, "preview", png_bytes, adapter=adapter,
                                   depends_on=(entries["svg"]["artifact_id"],))
     status = "EVALUATED" if passed else ("BLOCKED" if png_bytes is None else "REJECTED")
     candidate = VectorCandidate(candidate_id="cand-" + scene.scene_hash[:16], scene_hash=scene.scene_hash,
@@ -243,24 +280,53 @@ def compile_asset(principal: Principal, project_id: str, req: AssetRequirement, 
                                 evaluation_hash=report.digest(),
                                 metrics={k: v for k, v in metrics.items() if k not in TELEMETRY_ONLY and
                                          not k.endswith("_latency_ms")})
-    entries["evaluation"] = _put(principal, project_id, req.asset_id, "evaluation", _json({
+    entries["evaluation"] = _put(principal, project_id, asset_id, "evaluation", _json({
         "report": report.model_dump(mode="json"), "coverage": coverage, "repairs": repairs, "candidate":
         candidate.model_dump(mode="json"), "passed": status == "EVALUATED"}), adapter=adapter,
         depends_on=tuple(entries[k]["artifact_id"] for k in ("svg", "preview") if k in entries))
-    entries["provenance"] = _put(principal, project_id, req.asset_id, "provenance", _json({
+    entries["provenance"] = _put(principal, project_id, asset_id, "provenance", _json({
         "compiler_version": COMPILER_VERSION, "schema_version": SCHEMA_VERSION, "policy_version": POLICY_VERSION,
         "renderer": rendermod.RENDERER, "renderer_version": report.renderer_version, "cache_identity": key,
         "requirement_hash": intent.requirement_hash, "intent_hash": intent.intent_hash, "scene_hash": scene.scene_hash,
         "brand": {"source": brand.source, "hash": brand.digest(), "approved": brand.approved},
         "references": [{"ref_id": r.ref_id, "sha256": r.sha256, "role": r.role.value} for r in manifest.references],
+        **({"construction": {"recipe_hash": recipe.recipe_hash, "construction_hash": recipe.construction_hash,
+                             **recipe.lineage.model_dump(mode="json", include={"parent_recipe_hash", "parent_asset"}),
+                             "brief_version": mapping["brief_version"], "prompt_hash": mapping["expanded"]["prompt_hash"]}}
+           if recipe is not None and mapping is not None else {}),
         "excluded_references": list(manifest.excluded), "evidence": [e.model_dump(mode="json") for e in scene.evidence],
         "files": {k: {"artifact_id": v["artifact_id"], "version": v["version"], "sha256": v["sha256"]} for k, v in entries.items()},
     }), adapter=adapter, depends_on=(entries["evaluation"]["artifact_id"],))
-    return {"status": status, "asset_id": req.asset_id, "candidate": candidate.model_dump(mode="json"),
+    return {"status": status, "asset_id": asset_id, "candidate": candidate.model_dump(mode="json"),
             "evaluation": report.model_dump(mode="json"), "coverage": coverage, "repairs": repairs, "metrics": metrics,
             **({} if passed else {"reasons": _failure_reasons(metrics, report, coverage["unmapped"])}),
             "artifacts": {k: {f: v[f] for f in ("artifact_id", "version", "action", "sha256", "role", "file")}
                           for k, v in entries.items()}}
+
+
+def _construct(req: AssetRequirement, intent: IntentIR, brand: BrandIR, manifest: ReferenceManifest,
+               recipe: Optional[ConstructionRecipe], seed: int) -> tuple[ConstructionRecipe, dict, SceneIR]:
+    """Recipe, requirement mapping and scene for the construction profile. A prompt that lost a requirement stops here."""
+    mapping = preserve.preserve(req, brand)
+    if mapping["summary"]["gate"] != "PASS" or mapping["missing_from_expanded"]:
+        raise ConstructionRefused(f"the prompts do not carry the whole brief: {mapping['summary']}, "
+                                  f"missing from the expanded prompt: {mapping['missing_from_expanded']}")
+    if mapping["expanded"]["final_state"] != "PROMPT_PACKAGE_READY":
+        raise ConstructionRefused(f"the prompt compiler stopped at {mapping['expanded']['final_state']}")
+    recipe = recipe or base_for(req, brand, seed)
+    return recipe, mapping, construct_scene(recipe, intent, brand, manifest)
+
+
+def stored_recipe(project_id: str, asset_id: str, adapter: StorageAdapter) -> Optional[ConstructionRecipe]:
+    """The asset's recipe, or None for an asset that was not built from one."""
+    try:
+        return ConstructionRecipe.model_validate(json.loads(observe(_artifact_id(project_id, asset_id, "recipe"), adapter)[0]))
+    except LookupError:
+        return None
+
+
+def stored_requirement(project_id: str, asset_id: str, adapter: StorageAdapter) -> AssetRequirement:
+    return AssetRequirement.model_validate(json.loads(observe(_artifact_id(project_id, asset_id, "intent"), adapter)[0])["requirement"])
 
 
 def _load(project_id: str, asset_id: str, adapter: StorageAdapter) -> tuple[IntentIR, BrandIR, SceneIR, str, dict[str, str]]:
@@ -273,8 +339,13 @@ def _load(project_id: str, asset_id: str, adapter: StorageAdapter) -> tuple[Inte
     b.pop("authority", None)
     b.pop("note", None)
     heads = {"scene": hashlib.sha256(scene_doc).hexdigest(), "svg": hashlib.sha256(svg_bytes).hexdigest()}
-    return (IntentIR.model_validate(json.loads(intent_doc)["intent"]), BrandIR.model_validate(b),
-            SceneIR.model_validate(json.loads(scene_doc)), svg_bytes.decode(), heads)
+    intent, brand = IntentIR.model_validate(json.loads(intent_doc)["intent"]), BrandIR.model_validate(b)
+    scene = SceneIR.model_validate(json.loads(scene_doc))
+    recipe = stored_recipe(project_id, asset_id, adapter)
+    if recipe is not None:  # the recipe is the commit record of a construction; its scene is derived like the SVG
+        refs, _ = observe(_artifact_id(project_id, asset_id, "references"), adapter)
+        scene = construct_scene(recipe, intent, brand, ReferenceManifest.model_validate(json.loads(refs)))
+    return intent, brand, scene, svg_bytes.decode(), heads
 
 
 def _commit(principal: Principal, project_id: str, asset_id: str, *, intent: IntentIR, scene: SceneIR, text: str,
@@ -317,6 +388,8 @@ def edit_asset(principal: Principal, project_id: str, asset_id: str, *, op: str,
     from services.langgraph.persistence.agency_kernel import StaleArtifactVersionError
 
     _authorize(principal, project_id)
+    if stored_recipe(project_id, asset_id, adapter) is not None:
+        return {"status": "REJECTED", "reasons": ["CONSTRUCTED: this asset is built from a recipe; change a parameter instead of an object"]}
     intent, brand, scene, parent_svg, heads = _load(project_id, asset_id, adapter)
     if base_svg_sha256 is not None and base_svg_sha256 != heads["svg"]:
         return {"status": "CONFLICT", "reasons": ["STALE_BASE: the SVG changed after it was opened; reload and re-apply"],
@@ -348,10 +421,19 @@ def edit_asset(principal: Principal, project_id: str, asset_id: str, *, op: str,
 
 
 def consistency(project_id: str, asset_id: str, *, adapter: StorageAdapter) -> dict:
-    """Is every derived stage still a function of the scene (the commit record)? ``stale`` names the ones that are not."""
+    """Is every derived stage still a function of the commit record (the recipe if there is one, else the scene)?
+    ``stale`` names the ones that are not."""
     scene_bytes, _ = observe(_artifact_id(project_id, asset_id, "scene"), adapter)
     scene = SceneIR.model_validate(json.loads(scene_bytes))
     stale: list[str] = []
+    if stored_recipe(project_id, asset_id, adapter) is not None:
+        try:
+            derived = _load(project_id, asset_id, adapter)[2]
+        except ConstructionRefused:  # a recipe that no longer builds matches nothing that is stored
+            return {"consistent": False, "stale": ["scene", "svg", "evaluation", "preview", "provenance"]}
+        if derived.scene_hash != scene.scene_hash:
+            stale.append("scene")
+        scene = derived
     svg_bytes, _ = observe(_artifact_id(project_id, asset_id, "svg"), adapter)
     try:
         svg_ok = svg.emit(scene).encode() == svg_bytes
@@ -402,7 +484,8 @@ def recompile_asset(principal: Principal, project_id: str, asset_id: str, *, ada
     except (LookupError, KeyError, ValueError):
         pass
     scene2, text, png_bytes, report, repairs, metrics = _produce(scene, intent, brand, work_dir / f"recompile-{scene.scene_hash[:12]}",
-                                                                 stored=stored)
+                                                                 stored=stored, recipe=stored_recipe(project_id, asset_id, adapter),
+                                                                 req=stored_requirement(project_id, asset_id, adapter))
     if not report.passed or png_bytes is None:
         return {"status": "REJECTED", "reasons": _failure_reasons(metrics, report) or ["NOT_RENDERED"],
                 "evaluation": report.model_dump(mode="json"), "repairs": repairs}
@@ -437,6 +520,8 @@ def _verified(project_id: str, asset_id: str, adapter: StorageAdapter) -> tuple[
     scene = SceneIR.model_validate(json.loads(observe(_artifact_id(project_id, asset_id, "scene"), adapter)[0]))
     if evaluation["report"].get("scene_hash") != scene.scene_hash:
         problems.append("EVALUATION_SCENE_MISMATCH: the scene changed after it was evaluated")
+    if stored_recipe(project_id, asset_id, adapter) is not None and "scene" in consistency(project_id, asset_id, adapter=adapter)["stale"]:
+        problems.append("RECIPE_SCENE_MISMATCH: the stored scene is not what the stored recipe builds")
     recheck = svg.validate(svg_bytes.decode(), profile=scene.document.output_profile, max_bytes=scene.compilation.max_svg_bytes)
     problems += [f"REVALIDATION:{c.check}" for c in recheck if c.result != Result.PASS]
     return svg_head, evaluation, ";".join(problems)
@@ -472,7 +557,7 @@ def release_local(principal: Principal, project_id: str, asset_id: str, *, appro
                                        verified_version=int(head["version"]), verified_hash=evaluation["report"]["svg_sha256"],
                                        approval_id=approval_id, tenant_id=principal.tenant_id, project_id=project_id)
     files = {}
-    for stage in ("intent", "references", "brand", "scene", "svg", "preview", "evaluation", "provenance"):
+    for stage in ("intent", "references", "brand", "recipe", "mapping", "scene", "svg", "preview", "evaluation", "provenance", "rebuild"):
         try:
             data, h = observe(_artifact_id(project_id, asset_id, stage), adapter)
         except LookupError:
@@ -541,9 +626,10 @@ def inspect_asset(principal: Principal, project_id: str, asset_id: str, *, adapt
                   "reviewer": a.get("reviewer"), "subject_hash": a.get("subject_hash"),
                   "current": a.get("subject_hash") == heads["svg"], "created_at": str(a.get("created_at") or "")}
                  for a in list_approvals_for_subject_refs(project_id, [stages["svg"]["artifact_id"]])] if "svg" in stages else []
+    constructed = "recipe" in stages
     objects = [{"object_id": o.object_id, "semantic_role": o.semantic_role, "protected": o.protected, "text": o.text,
                 "fill": o.appearance.fill, "stroke": o.appearance.stroke,
-                "operations": [] if o.semantic_role not in EDITABLE_ROLES else
+                "operations": [] if constructed or o.semantic_role not in EDITABLE_ROLES else
                 ["recolor"] + (["change_text"] if o.text is not None else []) + ([] if o.protected else ["set_geometry"])}
                for o in scene.objects]
     return {"project_id": project_id, "asset_id": asset_id, "svg_sha256": heads["svg"], "scene_hash": scene.scene_hash,
@@ -581,4 +667,5 @@ def export_package(project_id: str, asset_id: str, *, adapter: StorageAdapter, o
 
 
 __all__ = ["APPROVAL_POLICY", "AvicAccessDenied", "RUN_PIPELINE", "STAGES", "cache_identity", "compile_asset", "consistency",
-           "edit_asset", "export_package", "inspect_asset", "list_assets", "read_stage_bytes", "recompile_asset", "release_local", "request_approval"]
+           "edit_asset", "export_package", "inspect_asset", "list_assets", "read_stage_bytes", "recompile_asset", "release_local", "request_approval",
+           "stored_recipe", "stored_requirement"]

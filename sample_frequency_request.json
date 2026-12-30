@@ -1,0 +1,32 @@
+{
+  "requirement": {
+    "asset_id": "frequency",
+    "family": "PRINT",
+    "asset_type": "typographic_poster",
+    "objective": "Express frequency through periodic repetition and controlled optical displacement of one word",
+    "audience": "visitors to a fictional exhibition of sound and typography",
+    "channel": "print",
+    "destination": "exhibition wall poster",
+    "content_requirements": [
+      "Build the word FREQUENCY from original typographic geometry that dominates the composition and stays editable",
+      "Repeat 24 lines at an even distance",
+      "Displace every line by the same sine wave with amplitude 48 px and phase 0",
+      "Draw the base at 6 cycles across the canvas; only 9 or 12 cycles are allowed as alternatives",
+      "Keep the interpolation error at or below 0.25 px",
+      "Keep metadata restrained to the exact copy and one parameter line",
+      "Keep the negative space above the word empty except for the exact copy"
+    ],
+    "negative_constraints": [
+      "No imagery, wording, logos or arrangements taken from reference works",
+      "No second accent colour"
+    ],
+    "quality_constraints": [
+      "Every letter must stay recognisable at 6, 9 and 12 cycles",
+      "Text contrast must be at least 4.5:1"
+    ],
+    "exact_text": ["FREQUENCY"],
+    "production": {"width": 2400, "height": 3600, "aspect_ratio": "2:3", "format": "svg"}
+  },
+  "style_profile": "contemporary-typographic-poster",
+  "seed": 0
+}

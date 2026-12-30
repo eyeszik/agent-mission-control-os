@@ -53,6 +53,10 @@ def _body(path: str, svg_sha: str) -> dict:
                 "base_svg_sha256": svg_sha}
     if path.endswith("/assets"):
         return BODY
+    if path.endswith("/compare"):
+        return {"axis": "cycles", "value": 9}
+    if path.endswith("/adjust"):
+        return {"axis": "cycles", "value": 9, "base_svg_sha256": svg_sha}
     return {}
 
 
@@ -65,7 +69,7 @@ def _call(method: str, url: str, body: dict):
 
 def test_route_inventory_is_what_the_sweep_covers():
     paths = {p for _, p in AVIC_ROUTES}
-    assert len(AVIC_ROUTES) == 10, AVIC_ROUTES
+    assert len(AVIC_ROUTES) == 15, AVIC_ROUTES
     assert {"/avic/projects/{project_id}/assets/{asset_id}/edits", "/avic/projects/{project_id}/assets/{asset_id}/master.svg"} <= paths
 
 
@@ -107,6 +111,9 @@ def test_client_supplied_authority_is_rejected(owned):
         (f"{_base(owned)}/{ASSET}/edits", {"op": "recolor", "args": {}}),                      # no base: refused
         (f"{_base(owned)}/{ASSET}/edits", {**_body("/edits", "0" * 64), "force": True}),
         (f"{_base(owned)}/{ASSET}/release", {"approval_id": "x", "tenant_id": "other"}),
+        (f"{_base(owned)}/{ASSET}/adjust", {"axis": "cycles", "value": 9}),                    # no base: refused
+        (f"{_base(owned)}/{ASSET}/adjust", {**_body("/adjust", "0" * 64), "approved": True}),
+        (f"{_base(owned)}/{ASSET}/package", {"include": ["../x"]}),
     ]:
         r = client.post(url, json=body, headers=headers())
         assert r.status_code == 422, (url, r.status_code, r.text)
@@ -123,6 +130,13 @@ def test_unknown_assets_and_bad_ids_are_404(owned):
     for path in ("nope", "NOPE", "..%2Fx"):
         assert client.get(f"{_base(owned)}/{path}").status_code == 404, path
         assert client.get(f"{_base(owned)}/{path}/master.svg").status_code == 404, path
+
+
+def test_an_ordinary_asset_has_no_construction_to_change(owned):
+    assert client.get(f"{_base(owned)}/{ASSET}/construction").json() == {"asset_id": ASSET, "construction": None}
+    for action in ("compare", "adjust", "reconstruct", "package"):
+        r = client.post(f"{_base(owned)}/{ASSET}/{action}", json=_body(f"/{action}", "0" * 64), headers=headers())
+        assert r.status_code == 422 and "recipe" in r.text, (action, r.status_code, r.text)
 
 
 @NEEDS_BROWSER

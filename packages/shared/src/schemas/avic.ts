@@ -110,3 +110,80 @@ export const AvicReleaseResponseSchema = z.object({
   artifact: z.object({ artifact_id: z.string(), version: z.number().int(), sha256: hash }).strict().optional(),
 }).strict();
 export type AvicReleaseResponse = z.infer<typeof AvicReleaseResponseSchema>;
+
+// ---- constructions: assets built from a recipe -------------------------------------------------------------
+
+export const AvicAxisSchema = z.enum(['cycles', 'amplitude', 'phase', 'band_ratio']);
+export type AvicAxis = z.infer<typeof AvicAxisSchema>;
+export const AvicFindingSchema = z.enum(['PRESERVED', 'ALTERED', 'OMITTED', 'CONTRADICTED', 'UNVERIFIABLE', 'NOT_APPLICABLE']);
+const evidenceLevel = z.enum(['NONE', 'E1', 'E2']);
+const parameterValue = z.union([z.number(), z.string(), z.null(), z.array(z.unknown())]);
+
+const DeclaredChange = z.object({ parameter: z.string(), before: parameterValue, after: parameterValue, unit: z.string() }).strict();
+
+export const AvicParameterSchema = z.object({
+  name: AvicAxisSchema, unit: z.string(), meaning: z.string(), default: z.number(), minimum: z.number().nullable(),
+  maximum: z.number().nullable(), step: z.number().nullable(), choices: z.array(z.number()).nullable(), value: z.number(),
+  locked: z.boolean(), fixed_by_brief: z.boolean(),
+}).strict();
+export type AvicParameter = z.infer<typeof AvicParameterSchema>;
+
+export const AvicRegionSchema = z.object({
+  region_id: z.string(), protected: z.boolean(), origin: z.enum(['USER_REQUIREMENT', 'DERIVED_FROM_RECIPE', 'UNKNOWN']),
+  requirements: z.array(z.object({ requirement_id: z.string(), text: z.string(), origin: z.string(), compact_line: z.number().int().nullable(),
+    expanded_line: z.number().int().nullable() }).strict()),
+  brand_colour: z.string(), operators: z.array(z.string()), parameters: z.record(z.string(), z.union([z.number(), z.string()])),
+  checks: z.record(z.string(), z.string()),
+}).strict();
+export type AvicRegion = z.infer<typeof AvicRegionSchema>;
+
+export const AvicReconstructionSchema = z.object({
+  status: z.enum(['VERIFIED', 'FAILED', 'BLOCKED']), svg_sha256: hash, recipe_hash: hash,
+  levels: z.record(z.string(), z.enum(['PASS', 'FAIL'])),
+  rendered: z.object({ status: z.enum(['PASS', 'FAIL', 'FAILED', 'BLOCKED', 'NOT_RUN']), difference: z.number().nullable(),
+    png_identical: z.boolean() }).strict(),
+  svg_class: z.enum(['BYTE_IDENTICAL', 'UNVERIFIED']),
+  preview_class: z.enum(['BYTE_IDENTICAL', 'DETERMINISTIC_PIPELINE', 'UNVERIFIED']),
+  process: z.record(z.string(), z.unknown()), capsule: z.record(z.string(), z.unknown()),
+}).strict();
+export type AvicReconstruction = z.infer<typeof AvicReconstructionSchema>;
+
+export const AvicConstructionResponseSchema = z.object({
+  asset_id: assetId,
+  construction: z.object({
+    recipe_hash: hash, svg_sha256: hash, brief_version: hash,
+    parent: z.object({ asset_id: z.string().nullable(), recipe_hash: hash.nullable() }).strict(),
+    parameters: z.array(AvicParameterSchema),
+    operators: z.array(z.object({ operator_id: z.string(), version: z.string(), gives: z.string(), limit: z.string() }).strict()),
+    regions: z.array(AvicRegionSchema),
+    requirements: z.array(z.object({ requirement_id: z.string(), normalized_requirement: z.string(),
+      priority: z.enum(['CRITICAL', 'MUST', 'SHOULD', 'OPTIONAL']), finding: AvicFindingSchema, level: evidenceLevel,
+      acceptance_method: z.string(), source_span: z.string(), compact_line: z.number().int().nullable(),
+      expanded_line: z.number().int().nullable() }).strict()),
+    mapping: z.object({ mandatory: z.number().int(), mapped_mandatory: z.number().int(),
+      coverage: z.union([z.number(), z.literal('NOT_APPLICABLE')]), detected_losses: z.array(z.string()),
+      unverified_meanings: z.array(z.string()), gate: z.enum(['PASS', 'REVIEW', 'FAIL']) }).strict(),
+    compact_prompt: z.string(), comparable: z.array(assetId),
+    approval_state: z.enum(['APPROVED', 'REJECTED', 'PENDING', 'NOT_REQUESTED']), affected_by_change: z.array(z.string()),
+    reconstruction: AvicReconstructionSchema.nullable(),
+  }).strict().nullable(),
+}).strict();
+export type AvicConstruction = NonNullable<z.infer<typeof AvicConstructionResponseSchema>['construction']>;
+
+export const AvicComparisonSchema = z.object({
+  asset_id: assetId, candidate: assetId.nullable(), stored: z.boolean(), brief_departures: z.array(z.string()),
+  declared: z.array(DeclaredChange), changed_objects: z.array(z.string()), unchanged_objects: z.number().int(),
+  largest_shift_px: z.number(), unexpected: z.array(z.string()), protected_changed: z.array(z.string()),
+  identity: z.object({ exact_text: z.boolean(), palette: z.boolean(), canvas: z.boolean(), letterforms: z.boolean() }).strict(),
+  rendered: z.object({ status: z.enum(['MEASURED', 'NOT_RUN', 'FAIL']), changed_ratio: z.number().nullable(), detail: z.string() }).strict(),
+  resources: z.object({ svg_bytes: z.array(z.number().int()), objects: z.array(z.number().int()) }).strict(),
+  verdict: z.enum(['CONTROLLED', 'NOT_CONTROLLED', 'IDENTICAL']),
+}).strict();
+export type AvicComparison = z.infer<typeof AvicComparisonSchema>;
+
+export const AvicAdjustResponseSchema = z.object({
+  status: z.enum(['EVALUATED', 'REJECTED', 'BLOCKED']), asset_id: assetId, parent_asset_id: assetId,
+  changed: z.array(DeclaredChange).optional(), reasons: z.array(z.string()).optional(),
+  artifacts: z.record(z.string(), StageEntry).optional(), evaluation: EvaluationReport.optional(),
+}).strict();
+export type AvicAdjustResponse = z.infer<typeof AvicAdjustResponseSchema>;

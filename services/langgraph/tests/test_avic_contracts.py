@@ -38,7 +38,31 @@ def test_enums_match_the_python_contracts():
     assert set(_ts_enum("AvicProfileStateSchema")) == {s.value for s in CapabilityState}
     from services.langgraph.api.routes.avic import EditRequest
 
+    from services.langgraph.agency.avic.preserve import Finding
+    from services.langgraph.agency.avic.recipe import AXES
+
+    assert _ts_enum("AvicAxisSchema") == list(AXES) and _ts_enum("AvicFindingSchema") == [f.value for f in Finding]
     assert _ts_enum("AvicEditOpSchema") == list(typing.get_args(EditRequest.model_fields["op"].annotation))
+
+
+def capture_construction(base: str) -> dict:
+    """The construction routes, on a project that already has one ordinary asset."""
+    sample = json.loads((ROOT / "sample_frequency_request.json").read_text(encoding="utf-8"))
+    assert client.post(base, json=sample, headers=headers()).status_code == 201
+    asset = f"{base}/frequency"
+    change = {"axis": "cycles", "value": 9, "base_svg_sha256": client.get(asset).json()["svg_sha256"]}
+
+    def post(action: str, body: dict | None = None) -> dict:
+        return client.post(f"{asset}/{action}", json=body or {}, headers=headers()).json()
+    return {
+        "change_preview": post("compare", {"axis": "cycles", "value": 9}),
+        "adjust_rejected": post("adjust", {**change, "value": 6}),
+        "adjust_response": post("adjust", {**change, "save_as": "frequency-9"}),
+        "comparison": post("compare", {"other_asset_id": "frequency-9"}),
+        "reconstruction": post("reconstruct"),
+        "construction": client.get(f"{asset}/construction").json(),
+        "no_construction": client.get(f"{base}/{ASSET}/construction").json(),
+    }
 
 
 def capture(monkeypatch) -> dict:
@@ -67,6 +91,7 @@ def capture(monkeypatch) -> dict:
         "approval_response": approval,
         "release_response": release,
         "asset_view_after": client.get(f"{base}/{ASSET}").json(),
+        **capture_construction(base),
     }
 
 

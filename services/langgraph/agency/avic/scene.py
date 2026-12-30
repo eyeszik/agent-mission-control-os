@@ -22,6 +22,7 @@ from . import materials
 from .contracts import (Appearance, CompilationSpec, Composition, DocumentSpec, Evidence, Geometry, IntentIR, PathCommand,
                         Provenance, ReferenceManifest, ReferenceRole, SceneConstraint, SceneIR, SceneObject, BrandIR)
 from .profiles import StyleProfile
+from .recipe import PROFILE_ID
 
 GLYPH_ADVANCE_EM = 0.62  # conservative mean advance for bold neo-grotesk caps; an estimate, labelled as such
 TEXT_MIN, GRAPHIC_MIN = 4.5, 3.0
@@ -139,6 +140,8 @@ def _motif(profile: StyleProfile, c: dict[str, str], W: int, H: int, m: float, r
 def compile_scene(intent: IntentIR, brand: BrandIR, profile: StyleProfile, refs: ReferenceManifest, *, seed: int = 0,
                   material: Optional[materials.MaterialSpec] = None, reference_evidence: tuple[Evidence, ...] = (),
                   annotation: Optional[str] = None) -> SceneIR:
+    if profile.profile_id == PROFILE_ID:
+        raise ValueError(f"{PROFILE_ID} scenes are built from a construction recipe (construct.py), not from the editorial slice")
     if not intent.exact_text:
         raise ValueError("the editorial slice needs a headline in exact_text")
     W, H = intent.width, intent.height

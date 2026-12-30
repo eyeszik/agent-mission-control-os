@@ -13,13 +13,13 @@ from __future__ import annotations
 import hashlib
 import tempfile
 from pathlib import Path
-from typing import Any, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from services.langgraph.agency.avic import capabilities as caps
-from services.langgraph.agency.avic import profiles, render, service
+from services.langgraph.agency.avic import package, profiles, render, service, versions
 from services.langgraph.agency.prompt_compiler import AssetRequirement
 from services.langgraph.api.routes._project_common import authorize_project_access, domain_errors, storage_adapter
 from services.langgraph.persistence.idempotency import complete_idempotency, fail_idempotency, hash_payload, reserve_idempotency
@@ -49,6 +49,43 @@ class EditRequest(BaseModel):
 
 class ReleaseRequest(BaseModel):
     approval_id: Optional[str] = Field(default=None, max_length=200)
+
+    model_config = {"extra": "forbid"}
+
+
+Axis = Literal["cycles", "amplitude", "phase", "band_ratio"]
+AssetId = Annotated[str, Field(pattern=service.ASSET_ID)]
+
+
+class CompareRequest(BaseModel):
+    """Either another stored construction, or one parameter change to look at before it is made."""
+    other_asset_id: Optional[AssetId] = None
+    axis: Optional[Axis] = None
+    value: Optional[float] = Field(default=None, allow_inf_nan=False)
+    locked_axes: Optional[list[Axis]] = Field(default=None, max_length=4)
+
+    model_config = {"extra": "forbid"}
+
+    @model_validator(mode="after")
+    def one_question(self):
+        change = self.axis is not None and self.value is not None
+        if (self.other_asset_id is None) == (not change) or (self.axis is None) != (self.value is None):
+            raise ValueError("send either other_asset_id, or axis and value")
+        return self
+
+
+class AdjustRequest(BaseModel):
+    axis: Axis
+    value: float = Field(allow_inf_nan=False)
+    base_svg_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    locked_axes: Optional[list[Axis]] = Field(default=None, max_length=4)
+    save_as: Optional[AssetId] = None
+
+    model_config = {"extra": "forbid"}
+
+
+class PackageRequest(BaseModel):
+    include: list[AssetId] = Field(default_factory=list, max_length=6)
 
     model_config = {"extra": "forbid"}
 
@@ -211,6 +248,92 @@ def release(project_id: str, asset_id: str, req: ReleaseRequest, principal: Prin
         return service.release_local(principal, project_id, asset_id, approval_id=req.approval_id, adapter=storage_adapter())
     except LookupError:
         raise _not_found() from None
+
+
+# ------------------------------------------------------------------ constructions (assets built from a recipe)
+
+
+def _axes(value: Optional[list[str]]) -> Optional[tuple[str, ...]]:
+    return None if value is None else tuple(value)
+
+
+@router.get("/projects/{project_id}/assets/{asset_id}/construction")
+@domain_errors
+def construction(project_id: str, asset_id: str, principal: Principal = Depends(get_principal)) -> dict:
+    """Parameters, operators and the recorded origin of every region; ``construction`` is null for other assets."""
+    authorize_project_access(principal, project_id)
+    try:
+        return versions.describe(principal, project_id, asset_id, adapter=storage_adapter())
+    except LookupError:
+        raise _not_found() from None
+
+
+@router.post("/projects/{project_id}/assets/{asset_id}/compare")
+@domain_errors
+def compare(project_id: str, asset_id: str, req: CompareRequest, principal: Principal = Depends(get_principal)) -> dict:
+    """Measured differences with a stored alternative, or with one parameter changed. Renders and stores nothing."""
+    authorize_project_access(principal, project_id)
+    _operator(principal)
+    try:
+        if req.other_asset_id is not None:
+            return versions.compare_assets(principal, project_id, asset_id, req.other_asset_id, adapter=storage_adapter())
+        return versions.preview_change(principal, project_id, asset_id, axis=str(req.axis), value=req.value, adapter=storage_adapter(),
+                                       locked_axes=_axes(req.locked_axes))
+    except LookupError:
+        raise _not_found() from None
+
+
+@router.post("/projects/{project_id}/assets/{asset_id}/adjust")
+@domain_errors
+def adjust(project_id: str, asset_id: str, req: AdjustRequest, idempotency_key: str = Header(..., alias="Idempotency-Key"),
+           principal: Principal = Depends(get_principal)) -> dict:
+    """Change one parameter: a new version of this asset, or a new asset (``save_as``). Carries no approval over."""
+    authorize_project_access(principal, project_id)
+    _operator(principal)
+
+    def run() -> dict:
+        with tempfile.TemporaryDirectory(prefix="avic-") as work:
+            try:
+                return versions.adjust(principal, project_id, asset_id, axis=req.axis, value=req.value, save_as=req.save_as,
+                                       base_svg_sha256=req.base_svg_sha256, locked_axes=_axes(req.locked_axes),
+                                       adapter=storage_adapter(), work_dir=Path(work))
+            except LookupError:
+                raise _not_found() from None
+    return _idempotent(principal, project_id, f"adjust.{asset_id}", idempotency_key, req.model_dump(mode="json"), run)
+
+
+@router.post("/projects/{project_id}/assets/{asset_id}/reconstruct")
+@domain_errors
+def reconstruct(project_id: str, asset_id: str, idempotency_key: str = Header(..., alias="Idempotency-Key"),
+                principal: Principal = Depends(get_principal)) -> dict:
+    """Rebuild the asset in another process from its recipe alone and store the receipt."""
+    authorize_project_access(principal, project_id)
+    _operator(principal)
+
+    def run() -> dict:
+        with tempfile.TemporaryDirectory(prefix="avic-") as work:
+            try:
+                return versions.reconstruct(principal, project_id, asset_id, adapter=storage_adapter(), work_dir=Path(work))
+            except LookupError:
+                raise _not_found() from None
+    return _idempotent(principal, project_id, f"reconstruct.{asset_id}", idempotency_key, {"asset_id": asset_id}, run)
+
+
+@router.post("/projects/{project_id}/assets/{asset_id}/package")
+@domain_errors
+def export_package(project_id: str, asset_id: str, req: PackageRequest, principal: Principal = Depends(get_principal)) -> Response:
+    """A verified ZIP for local download, or 409 with everything that is missing. Nothing is sent anywhere."""
+    authorize_project_access(principal, project_id)
+    _operator(principal)
+    try:
+        data, summary = versions.export_archive(principal, project_id, asset_id, adapter=storage_adapter(), include=tuple(req.include))
+    except LookupError:
+        raise _not_found() from None
+    except package.PackageRefused as exc:
+        raise HTTPException(status_code=409, detail=f"The package is not complete. {exc}") from None
+    return Response(data, media_type="application/zip", headers={
+        "Content-Disposition": f'attachment; filename="{asset_id}.zip"', "X-AMC-Content-SHA256": summary["sha256"],
+        "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
 
 
 __all__ = ["router"]

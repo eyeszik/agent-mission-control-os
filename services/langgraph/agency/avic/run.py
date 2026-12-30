@@ -19,10 +19,12 @@ from services.langgraph.agency.prompt_compiler import AssetRequirement
 
 from . import brand as brandmod
 from . import optimize, png, references as refmod, render as rendermod, repair as repairmod, svg
+from .construct import ConstructionRefused, base_for, construct_scene, with_construction_checks
 from .contracts import COMPILER_VERSION, POLICY_VERSION, SCHEMA_VERSION, OutputProfile, ReferenceRole
 from .evaluate import evaluate
 from .intent import compile_intent
 from .profiles import ProfileUnavailable, get_profile, psem_brand
+from .recipe import PROFILE_ID
 from .scene import compile_scene, requirement_coverage
 
 
@@ -56,7 +58,18 @@ def run_local(request: dict, out: Path, *, reference: Optional[Path] = None, var
         inputs.append(refmod.ReferenceInput("ref-local", reference.read_bytes(), ReferenceRole.COLOR, True))
     manifest, ref_evidence = refmod.analyze(inputs)
     t = time.perf_counter()
-    scene = compile_scene(intent, brand, profile, manifest, seed=seed, reference_evidence=ref_evidence)
+    recipe = None
+    if profile_id == PROFILE_ID:
+        if variants:
+            return 1, {"status": "BLOCKED", "reasons": ["a construction varies one recipe parameter at a time "
+                                                        "(scripts/render_frequency_demo.py); --variants does not apply"]}
+        try:
+            recipe = base_for(req, brand, seed)
+            scene = construct_scene(recipe, intent, brand, manifest)
+        except ConstructionRefused as exc:
+            return 1, {"status": "BLOCKED", "reasons": [str(exc)]}
+    else:
+        scene = compile_scene(intent, brand, profile, manifest, seed=seed, reference_evidence=ref_evidence)
     text = svg.emit(scene)
     timings["compile_latency_ms"] = round((time.perf_counter() - t) * 1000, 1)
     r = _render(text, scene.document.width, scene.document.height, work / "render")
@@ -67,10 +80,12 @@ def run_local(request: dict, out: Path, *, reference: Optional[Path] = None, var
     t = time.perf_counter()
     report = evaluate(scene, text, intent=intent, brand=brand, png_bytes=r["png"], renderer=rendermod.RENDERER,
                       renderer_version=r["renderer_version"])
+    if recipe is not None:
+        report = with_construction_checks(report, recipe, req, text)
     timings["verify_latency_ms"] = round((time.perf_counter() - t) * 1000, 1)
     png_bytes = r["png"]
     repairs = []
-    if report.failures():
+    if report.failures() and recipe is None:
         outcomes, missing = repairmod.repair(scene, text, report, brand=brand, intent=intent, render=_render,
                                              work_dir=work / "repair", renderer=rendermod.RENDERER,
                                              renderer_version=r["renderer_version"])
@@ -84,6 +99,8 @@ def run_local(request: dict, out: Path, *, reference: Optional[Path] = None, var
     if png_bytes:
         (out / "preview.png").write_bytes(png_bytes)
         files["preview.png"] = hashlib.sha256(png_bytes).hexdigest()
+    if recipe is not None:
+        files["recipe.json"] = _w(out / "recipe.json", recipe.model_dump(mode="json"))
     files["scene.json"] = _w(out / "scene.json", scene.model_dump(mode="json"))
     files["requirements.json"] = _w(out / "requirements.json", {"requirement": req.model_dump(mode="json"),
                                                                 "intent": intent.model_dump(mode="json"), "coverage": coverage})
