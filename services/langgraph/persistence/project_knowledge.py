@@ -125,7 +125,7 @@ def write_memory(
     validate_placement(scope=scope, authority=authority, project_id=project_id, thread_id=thread_id)
     if scope == "M1_BRAND_CANON" and not list(source_refs):
         raise MemoryPolicyError("brand canon must cite its approved source (e.g. the brand_core version ref)")
-    _guard_strategy_decision(tenant_id=tenant_id, project_id=project_id, authority=authority, subject_key=subject_key, body=body)
+    guard_strategy_decision(tenant_id=tenant_id, project_id=project_id, authority=authority, subject_key=subject_key, body=body)
     if scope == "M0_AGENCY":
         assert_shareable(tenant_id, [subject_key, dict(body)])
         assert_plain_refs(source_refs := list(source_refs))
@@ -194,7 +194,7 @@ def resolve_memory(*, tenant_id: str, project_id: str, subject_key: str, now: Op
     return {**result, "winner": winner.model_dump(mode="json") if winner else None}
 
 
-def promote_memory(*, memory_id: str, to_authority: str, actor: str, project_id: Optional[str]) -> MemoryRecord:
+def get_memory(*, memory_id: str, project_id: Optional[str]) -> MemoryRecord:
     with transaction() as db:
         row = db.execute(f"SELECT * FROM {table('memory_records')} WHERE memory_id = ?", (memory_id,)).fetchone()
     if row is None:
@@ -202,6 +202,11 @@ def promote_memory(*, memory_id: str, to_authority: str, actor: str, project_id:
     record = _memory(row)
     if record.project_id != project_id:
         raise ProjectNotFoundError("memory record not found in this project")
+    return record
+
+
+def promote_memory(*, memory_id: str, to_authority: str, actor: str, project_id: Optional[str]) -> MemoryRecord:
+    record = get_memory(memory_id=memory_id, project_id=project_id)
     can_promote(scope=record.scope.value, from_authority=record.authority.value, to_authority=to_authority)
     result = write_memory(
         tenant_id=record.tenant_id, actor=actor, scope=record.scope.value, authority=to_authority, subject_key=record.subject_key,
@@ -228,7 +233,7 @@ def _require_measurement(tenant_id: str, project_id: Optional[str], refs: list[s
         raise MemoryPolicyError("verified performance memory must cite a confirmed measurement from this project (evidence:<id>)")
 
 
-def _guard_strategy_decision(*, tenant_id: str, project_id: Optional[str], authority: str, subject_key: str, body: Mapping[str, Any]) -> None:
+def guard_strategy_decision(*, tenant_id: str, project_id: Optional[str], authority: str, subject_key: str, body: Mapping[str, Any]) -> None:
     """A strategy decision becomes APPROVED_PROJECT_DECISION only when every
     evidence reference it cites resolves to VERIFIED knowledge in this project.
     Proposals (lower authority) may cite unresolved evidence; they are not decisions."""
