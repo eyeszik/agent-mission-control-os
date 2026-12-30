@@ -23,6 +23,7 @@ import { ContentCalendarPanel } from "../../components/mission-control/ContentCa
 import { ResultsPanel } from "../../components/mission-control/ResultsPanel";
 import { PortfolioCommandCenter } from "../../components/mission-control/PortfolioCommandCenter";
 import { readSession } from "../../lib/auth/session";
+import { signInAddress } from "../../lib/auth/returnTo";
 import { signOut } from "../../lib/auth/supabase";
 import { usesSupabaseAuth } from "../../lib/config";
 import { useProjectStore } from "../../lib/stores/projectStore";
@@ -51,7 +52,7 @@ export default function MissionControlPage() {
 
   useEffect(() => {
     if (!productionAuth) return;
-    if (!readSession()) router.replace('/login');
+    if (!readSession()) router.replace(signInAddress());
     else setReady(true);
   }, [productionAuth, router]);
 
