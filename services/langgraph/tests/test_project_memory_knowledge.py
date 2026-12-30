@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from _project_os_support import as_user, client, export_root, new_project  # noqa: F401
+from _project_os_support import as_user, client, confirmed_canon, export_root, new_project  # noqa: F401
 from services.langgraph.agency.project_os.knowledge import SourceDocument, run_pipeline
 from services.langgraph.agency.project_os.memory import MemoryPolicyError, validate_placement
 from services.langgraph.agency.project_os.vocabulary import RightsClass
@@ -33,10 +33,10 @@ def test_scope_authority_placement_rules():
 
 def test_lower_authority_cannot_silently_override_higher(monkeypatch):
     pid = new_project()["project_id"]
-    as_user(monkeypatch, "brand-lead", role="approver")
-    canon = client.post(f"/projects/{pid}/memory", json={"scope": "M1_BRAND_CANON", "authority": "BRAND_CANON", "subject_key": "brand.tagline",
-                                                          "body": {"value": "Roasted for people who notice"}, "source_refs": ["art-brand-core:v3"]})
-    assert canon.status_code == 201 and canon.json()["status"] == "ACTIVE"
+    as_user(monkeypatch, "designer-1")
+    canon = confirmed_canon(pid, {"value": "Roasted for people who notice"}, subject_key="brand.tagline", source="art-brand-core:v3",
+                            approver=lambda: as_user(monkeypatch, "brand-lead", role="approver"))
+    assert canon["authority"] == "BRAND_CANON" and canon["status"] == "ACTIVE"
     as_user(monkeypatch, "strategist-1")
     working = client.post(f"/projects/{pid}/memory", json={"scope": "M2_PROJECT", "authority": "WORKING_CONTEXT", "subject_key": "brand.tagline",
                                                             "body": {"value": "Cheap coffee"}})

@@ -16,6 +16,8 @@ import {
   HandoverSchema,
   EvidenceSchema,
   LifecycleSchema,
+  MemoryRecordSchema,
+  type MemoryRecord,
   MissionViewSchema,
   LiveEnablementSchema,
   MissionPreviewSchema,
@@ -163,8 +165,13 @@ export const getAnalytics = (projectId?: string): Promise<AgencyAnalytics> =>
 export const createFoundationArtifact = (projectId: string, artifactType: string, text: string) =>
   apiFetch(`/projects/${enc(projectId)}/artifacts`, post({ artifact_key: artifactType, artifact_type: artifactType, content_text: text }, newKey()),
     R);
-export const canonizeBrand = (projectId: string, brandName: string, palette: Record<string, string>) =>
+export const listMemory = (projectId: string): Promise<MemoryRecord[]> =>
+  apiFetch(`/projects/${enc(projectId)}/memory`, { method: 'GET' }, wrap('memory', list(MemoryRecordSchema)));
+/** A proposal changes nothing until someone else confirms that exact record. */
+export const proposeBrand = (projectId: string, subjectKey: string, brandName: string, palette: Record<string, string>) =>
   apiFetch(`/projects/${enc(projectId)}/memory`, post({
-    scope: 'M1_BRAND_CANON', authority: 'BRAND_CANON', subject_key: 'brand.identity',
+    scope: 'M2_PROJECT', authority: 'WORKING_CONTEXT', subject_key: subjectKey,
     body: { brand_name: brandName, palette }, source_refs: ['art:brand_core:v1'],
   }), R);
+export const confirmBrand = (projectId: string, memoryId: string) =>
+  apiFetch(`/projects/${enc(projectId)}/memory/${enc(memoryId)}/promote`, post({ to_authority: 'BRAND_CANON' }), R);

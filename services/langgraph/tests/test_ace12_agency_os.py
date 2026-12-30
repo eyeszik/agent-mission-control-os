@@ -13,7 +13,7 @@ from __future__ import annotations
 import pytest
 
 from services.langgraph.tests._ace12_support import OWNER, OWNER2, REQUESTER, REVIEWER, act_as, make_world
-from services.langgraph.tests._project_os_support import as_user, client, headers
+from services.langgraph.tests._project_os_support import as_user, client, confirmed_canon, headers
 
 PALETTE = {"primary": "#5b1a22", "secondary": "#665d52", "surface": "#ece6da", "text": "#121212"}
 
@@ -31,11 +31,7 @@ def journey(monkeypatch, tmp_path):
         r = client.post(f"/projects/{w['project']}/artifacts", json={"artifact_key": kind, "artifact_type": kind,
                                                                      "content_text": text}, headers=headers())
         assert r.status_code == 201, r.text
-    act_as(w, REVIEWER)
-    r = client.post(f"/projects/{w['project']}/memory", json={
-        "scope": "M1_BRAND_CANON", "authority": "BRAND_CANON", "subject_key": "brand.identity",
-        "body": {"brand_name": "Halden & Fen", "palette": PALETTE}, "source_refs": ["art:brand_core:v1"]})
-    assert r.status_code == 201, r.text
+    confirmed_canon(w["project"], {"brand_name": "Halden & Fen", "palette": PALETTE}, approver=lambda: act_as(w, REVIEWER))
     act_as(w, REQUESTER)
     return w
 

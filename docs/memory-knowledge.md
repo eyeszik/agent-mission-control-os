@@ -20,6 +20,8 @@ Authority order: **BRAND_CANON > APPROVED_PROJECT_DECISION > VERIFIED_EVIDENCE >
 - Resolution (`GET /projects/{id}/memory/resolve`) returns the highest-authority fresh record. It also reports every shadowed and stale alternative.
 - At equal authority, project memory beats tenant-wide M0 memory. M0 only fills gaps.
 - Writing BRAND_CANON or APPROVED_PROJECT_DECISION, promoting memory, and writing agency-wide M0 memory all require an approver role.
+- **Canon and approved decisions take two people.** Someone proposes the fact as `M2_PROJECT` / `WORKING_CONTEXT`, and a different approver promotes that exact record. Promoting to `BRAND_CANON` writes it in the `M1_BRAND_CANON` scope, and the proposal must cite its source. Writing either authority directly through `/memory` counts as proposing and approving at once, so it is refused. A proposal that was already decided or replaced returns `409`; promoting one also closes the older proposals for that subject.
+- Two operator switches stay with one approver, because they are safety and licence records rather than work someone made: pausing a render engine (`render.quarantine.*`) and recording a render licence (`render.license.*`), each through its own route.
 - **Isolation:** M1–M5 are never visible outside their project. Portfolio views carry counts only.
 
 ## KnowledgeOps

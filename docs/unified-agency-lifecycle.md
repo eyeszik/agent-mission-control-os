@@ -763,8 +763,8 @@ approver could approve their own proposal, or write an approved decision straigh
 | Repeating a proposal does not take it over | `write_memory` (unchanged) | An identical proposal returns the first one and its author | `…repeating…` | VERIFIED locally |
 | Unverified evidence is still named first | `guard_strategy_decision` | It runs before the new check | `test_project_research.py`, unchanged | VERIFIED locally |
 
-Not claimed: decisions approved earlier are not checked again. Brand canon and other approved project memory can still be
-written by one approver; that is a follow-up.
+Not claimed: decisions approved earlier are not checked again. Brand canon and other approved project memory could
+still be written by one approver; slice 43 closed that.
 
 ## Slice 42 — a restore undoes only the offboarding that was on screen
 
@@ -779,3 +779,22 @@ again, an old screen looked the same, and restoring from it undid the newer offb
 Not claimed: a Clients page left open across this update must be reloaded before it can restore. Starting an offboarding
 and archiving still act on the client as it is now, not as it was on screen; archiving checks for open work again.
 Hosted CI signs in as an operator, so the browser test runs only as an owner or admin.
+
+## Slice 43 — brand canon and approved facts take two people
+
+**Gap found.** An approver could type a brand name and colours and confirm them in one step, so nobody else saw the brand
+that every mission renders from. Any other project fact could be saved as approved, or promoted by its own author, the same way.
+
+| Case | Who may do it now | Implementation | Evidence (`test_approved_memory_authority.py`) | Status |
+|---|---|---|---|---|
+| Brand canon | One person proposes, another approver confirms that record | `memory_promote` to `BRAND_CANON`; `promote_memory` writes the canon scope | `…confirmed_by_someone_else`, `…replaces_the_old_one…` | VERIFIED locally |
+| Other approved project facts | The same rule | `_assert_may_approve_memory` | `…needs_someone_else` | VERIFIED locally |
+| Saving either as approved directly | Nobody alone | `add_memory` counts it as proposing and approving at once | `…cannot_write_an_approved_fact_directly` | VERIFIED locally |
+| An out-of-date screen | Refused with 409 | Promoting closes that proposal and older ones; a newer one stays open | `…replaces_the_old_one…`, `…newer_proposal_stays_open…` | VERIFIED locally |
+| Pausing a render engine, recording a render licence | One approver, unchanged | Their own routes | unchanged suites | Deliberate |
+
+On Projects, "Propose brand canon" replaces the one-step confirm, and the waiting proposal shows its name, colours and author
+(`BrandCanon.tsx`, `tests/brand-canon.test.tsx`).
+
+Not claimed: facts approved earlier are not checked again. The canon cites `art:brand_core:v1` as before; the server does not
+check that the cited source exists. A project member can still save `VERIFIED_EVIDENCE` in the evidence scope without review.

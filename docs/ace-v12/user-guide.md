@@ -30,8 +30,8 @@ stand-ins. They are labelled "Sandbox" and "SIMULATED" and are never reported as
 1. **Create or select a client.** Clients → "Add client". Then "Link selected project" attaches the project
    chosen in the top bar.
 2. **Record strategy and identity inputs.** Projects → foundation inputs (positioning, brand platform, brand
-   core) → "Save inputs". Someone with an approver role then confirms the brand canon (name and colours). Your
-   own role may not be able to; the page says so.
+   core) → "Save inputs". Then enter the name and colours and choose "Propose brand canon". A different person
+   with an approver role checks them and chooses "Confirm brand canon"; the page says who proposed what.
 3. **Submit a brief.** Missions → describe the outcome in plain English → "Preview plan". The preview shows:
    - the deliverable;
    - the work plan in waves;
