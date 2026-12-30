@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import subprocess
 import sys
 import tempfile
@@ -207,7 +206,7 @@ def _stored_bytes_ok(project_id: str, asset_id: str, adapter: StorageAdapter) ->
 def _in_another_process(capsule: dict, work: Path) -> tuple[Optional[str], dict]:
     """R3: run ``rebuild`` with only the capsule. The child gets no credentials, database settings or other environment."""
     (work / "capsule.json").write_text(json.dumps(capsule), encoding="utf-8")
-    env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), "PYTHONDONTWRITEBYTECODE": "1"}
+    env = {"PYTHONPATH": str(ROOT), "PYTHONDONTWRITEBYTECODE": "1"}
     cmd = [sys.executable, "-m", "services.langgraph.agency.avic.rebuild", str(work / "capsule.json"), "--svg", str(work / "rebuilt.svg")]
     try:
         done = subprocess.run(cmd, cwd=work, env=env, capture_output=True, text=True, timeout=REBUILD_TIMEOUT_S, check=False)
@@ -232,7 +231,9 @@ def _render_rebuilt(text: Optional[str], recipe: ConstructionRecipe, stored: Opt
 
 
 def reconstruct(principal: Principal, project_id: str, asset_id: str, *, adapter: StorageAdapter, work_dir: Path) -> dict:
-    """Prove the asset can be made again: stored bytes (R1), stored scene (R2), recipe alone in another process (R3)."""
+    """Prove the asset can be made again: stored bytes (R1), stored scene (R2), recipe alone in another process (R3).
+
+    A ``BLOCKED`` result proves nothing either way, so it is returned but not stored over what is already known."""
     recipe, _, brand, _, text, heads = _open(principal, project_id, asset_id, adapter)
     report = json.loads(_bytes(project_id, asset_id, "evaluation", adapter))["report"]
     capsule = make_capsule(service.stored_requirement(project_id, asset_id, adapter), brand, recipe, svg_sha256=heads["svg"],
@@ -250,8 +251,9 @@ def reconstruct(principal: Principal, project_id: str, asset_id: str, *, adapter
                "svg_class": "BYTE_IDENTICAL" if levels["R3_recipe_only"] else "UNVERIFIED",
                "preview_class": "UNVERIFIED" if rendered["status"] != "PASS" else
                "BYTE_IDENTICAL" if rendered["png_identical"] else "DETERMINISTIC_PIPELINE", "process": child, "capsule": capsule}
-    service._put(principal, project_id, asset_id, "rebuild", service._json(receipt), adapter=adapter,
-                 depends_on=(service._artifact_id(project_id, asset_id, "svg"),))
+    if status != "BLOCKED":
+        service._put(principal, project_id, asset_id, "rebuild", service._json(receipt), adapter=adapter,
+                     depends_on=(service._artifact_id(project_id, asset_id, "svg"),))
     return receipt
 
 

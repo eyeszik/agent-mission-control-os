@@ -303,6 +303,11 @@ async function main() {
     fs.writeFileSync(path.join(outDir, "result.json"), JSON.stringify({ mode: "probe", executable, exists: fs.existsSync(executable) }));
     return;
   }
+  // --disable-gpu-rasterization: page content is drawn on the CPU. The software GPU (SwiftShader) drew about one large
+  // SVG in twenty with a few different edge pixels, so the same drawing did not always give the same preview. WebGL
+  // canvases still use SwiftShader.
+  const launchArgs = ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader", "--disable-gpu-rasterization"];
   const browser = await pw.chromium.launch({
     headless: true,
     executablePath: spec.executable_path || undefined,
@@ -312,10 +317,9 @@ async function main() {
     // Page.printToPDF fails with a bare "Printing failed" while rasterization
     // and layout measurement succeed on the very same page. That asymmetry is
     // what identified this, and the flag is the standard container remedy.
-    args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader",
-           "--enable-unsafe-swiftshader"],
+    args: launchArgs,
   });
-  const result = { mode: spec.mode, blocked_requests: [], browser_version: browser.version() };
+  const result = { mode: spec.mode, blocked_requests: [], browser_version: browser.version(), launch_args: launchArgs };
   try {
     const context = await browser.newContext({ deviceScaleFactor: 1 });
     await context.route("**/*", (route) => {

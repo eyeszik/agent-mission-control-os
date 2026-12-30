@@ -11,7 +11,7 @@
     "artifacts": {
       "brand": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-frequency-9-brand",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-frequency-9-brand",
         "file": "brand.json",
         "role": "design_lead",
         "sha256": "a2fc78b11122f6fa6e5898bb5465e3309380c47b94f7396444cf379799feb1e2",
@@ -19,15 +19,15 @@
       },
       "evaluation": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-frequency-9-evaluation",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-frequency-9-evaluation",
         "file": "evaluation.json",
         "role": "brand_safety_reviewer",
-        "sha256": "860eeef1d9f9f3798cc3a3d7cd35cf65069ff5be1f18088f018b658f9a3e084d",
+        "sha256": "9180e549f98eb455d7894fb92fc11423eed904667cefd297aa0f00a3e28056cf",
         "version": 1
       },
       "intent": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-frequency-9-intent",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-frequency-9-intent",
         "file": "requirements.json",
         "role": "creative_director",
         "sha256": "5d8b7f614d103c9190a2154c91c2b46cf34a550ae1107dcf20077d1dff0fcc1d",
@@ -35,7 +35,7 @@
       },
       "mapping": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-frequency-9-mapping",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-frequency-9-mapping",
         "file": "mapping.json",
         "role": "brand_safety_reviewer",
         "sha256": "aa9ef09d4d37122c6992c26cb6637f45420896e9f94e25c0944d2b001e3fda8c",
@@ -43,23 +43,23 @@
       },
       "preview": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-frequency-9-preview",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-frequency-9-preview",
         "file": "preview.png",
         "role": "creative_director",
-        "sha256": "c9dbc7a265a7a68990ed35c08daf5119dec8e090b12b6f1f93f4d443dee850f3",
+        "sha256": "8beff024896ae615f7f12dcf9bf245893fa4f3953156c9a756de015d50a0e26c",
         "version": 1
       },
       "provenance": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-frequency-9-provenance",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-frequency-9-provenance",
         "file": "provenance.json",
         "role": "brand_safety_reviewer",
-        "sha256": "b3aac0d2f320359cc86c03ef3cad8d379182715e5b24e86a47a620633260fc23",
+        "sha256": "4bd76ed8586b5faa41cc6bd915353a5b82524853e5e224c3120e0ca6579b58d5",
         "version": 1
       },
       "recipe": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-frequency-9-recipe",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-frequency-9-recipe",
         "file": "recipe.json",
         "role": "creative_director",
         "sha256": "fdb82181abbea709653039664b798bff4e6f903c9675087683af11bcff89fc91",
@@ -67,7 +67,7 @@
       },
       "references": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-frequency-9-references",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-frequency-9-references",
         "file": "reference.json",
         "role": "creative_director",
         "sha256": "4e2dbd3f43caafca0d1cebda43e3acaa12a1920e02440918aab44964d90eda94",
@@ -75,7 +75,7 @@
       },
       "scene": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-frequency-9-scene",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-frequency-9-scene",
         "file": "scene.json",
         "role": "creative_director",
         "sha256": "e18433385dd74193fdd034e2877291fbc52d18912056015ddc887e002d738398",
@@ -83,7 +83,7 @@
       },
       "svg": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-frequency-9-svg",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-frequency-9-svg",
         "file": "master.svg",
         "role": "creative_director",
         "sha256": "6afce4e5d2d5e5f8c499b3b5fd6874371f92b78273c3229b6b0872c2722c04c5",
@@ -235,7 +235,7 @@
         },
         {
           "check": "nonblank",
-          "detail": "{'distinct_colours_128px': 674, 'luminance_mean': 67.97, 'luminance_std': 74.13}",
+          "detail": "{'distinct_colours_128px': 690, 'luminance_mean': 67.96, 'luminance_std': 74.13}",
           "level": "Q7",
           "result": "PASS"
         },
@@ -301,11 +301,11 @@
         }
       ],
       "metrics": {
-        "distinct_colours_128px": 674,
-        "luminance_mean": 67.97,
+        "distinct_colours_128px": 690,
+        "luminance_mean": 67.96,
         "luminance_std": 74.13
       },
-      "png_sha256": "c9dbc7a265a7a68990ed35c08daf5119dec8e090b12b6f1f93f4d443dee850f3",
+      "png_sha256": "8beff024896ae615f7f12dcf9bf245893fa4f3953156c9a756de015d50a0e26c",
       "renderer": "raster.chromium",
       "renderer_version": "159.0.8154.6",
       "scene_hash": "2ed276f9458d58ea57ac3c6838789540e3cdbc6fdead44fe5026e2c364fee6db",
@@ -316,25 +316,25 @@
     "status": "EVALUATED"
   },
   "approval_response": {
-    "approval_id": "bd655f0d-5089-4288-9910-b86b7c4d24a9",
+    "approval_id": "344e4a8b-f903-461f-b1af-a47591116b20",
     "approval_status": "pending",
     "authority_ref": "human-review",
     "confidence": null,
-    "created_at": "2026-12-30T05:16:10.678613+00:00",
+    "created_at": "2026-12-30T05:54:57.841256+00:00",
     "decided_at": null,
     "decision": null,
     "framing_codes": [],
     "framing_level": "NONE",
     "policy_version": "amc-avic-approval/v1",
-    "project_id": "prj-test-f2ac98045205",
+    "project_id": "prj-test-239907117866",
     "reason": "Compiled SVG requires human visual, brand and accessibility review before local release",
     "reviewer": null,
-    "run_id": "mission-4af51d01f8137c1a37c97ef7",
+    "run_id": "mission-bc8d2c61b7500fd452572daa",
     "stale_reason": null,
     "staled_at": null,
     "status": "PENDING",
     "subject_hash": "a1d1302bd5bad588fd8e2e85ca3c95a1ae694ae9635248be834f1bace3ddd530",
-    "subject_ref": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-svg",
+    "subject_ref": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-svg",
     "subject_type": "CREATIVE_ARTIFACT",
     "subject_version_ref": "2",
     "tenant_id": "tenant-events-test"
@@ -343,7 +343,7 @@
     "assets": [
       {
         "asset_id": "halden-kiln-poster",
-        "scene_artifact": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-scene",
+        "scene_artifact": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-scene",
         "version": 2
       }
     ]
@@ -481,7 +481,7 @@
         },
         {
           "check": "nonblank",
-          "detail": "{'distinct_colours_128px': 528, 'luminance_mean': 35.13, 'luminance_std': 25.24}",
+          "detail": "{'distinct_colours_128px': 528, 'luminance_mean': 35.15, 'luminance_std': 25.23}",
           "level": "Q7",
           "result": "PASS"
         },
@@ -499,7 +499,7 @@
         }
       ],
       "passed": true,
-      "png_sha256": "cf6929a64c6f31b423b17cf74358f2a25e94775d521832b29c0fcbb8095e3f3f",
+      "png_sha256": "839099ee8b4ee2f891e18ba32c0f5a987280b948cf2327112fcf37f702942898",
       "renderer": "raster.chromium",
       "renderer_version": "159.0.8154.6",
       "svg_sha256": "8d1209aa66f70defa0ce88c0cee7a50fe7e74d57768ac31eff77d48eb6171cc3"
@@ -640,47 +640,47 @@
       "paper": "#f0eee9",
       "signal_red": "#ff4c2f"
     },
-    "project_id": "prj-test-f2ac98045205",
+    "project_id": "prj-test-239907117866",
     "release": null,
     "scene_hash": "a9cf15b0861c4c96294569675a73c4a4c6105ef4844d356876fb5ef307906333",
     "stages": {
       "brand": {
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-brand",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-brand",
         "content_hash": "a2fc78b11122f6fa6e5898bb5465e3309380c47b94f7396444cf379799feb1e2",
         "version": 1
       },
       "evaluation": {
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-evaluation",
-        "content_hash": "131474cc41356a0502b9a3e8ed4831c528b579c2012dfd3ac8ce33e8f3168126",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-evaluation",
+        "content_hash": "9d9e678572f731f98939753087366bbb5a51bd32043786bd439dbc98680e088a",
         "version": 1
       },
       "intent": {
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-intent",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-intent",
         "content_hash": "2a58c59c0d9e30622bf6e19437c837f3baf3f5c31d7c6909df0897560d3636b2",
         "version": 1
       },
       "preview": {
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-preview",
-        "content_hash": "cf6929a64c6f31b423b17cf74358f2a25e94775d521832b29c0fcbb8095e3f3f",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-preview",
+        "content_hash": "839099ee8b4ee2f891e18ba32c0f5a987280b948cf2327112fcf37f702942898",
         "version": 1
       },
       "provenance": {
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-provenance",
-        "content_hash": "d784142b5dda7d46fa80fc308186233c80bff5e661feb568751e5a6a23effb5a",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-provenance",
+        "content_hash": "07d6d951fe53b08daf8b9d9129f7fa2aa3d974938b45370a5070eb6b80762e03",
         "version": 1
       },
       "references": {
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-references",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-references",
         "content_hash": "4e2dbd3f43caafca0d1cebda43e3acaa12a1920e02440918aab44964d90eda94",
         "version": 1
       },
       "scene": {
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-scene",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-scene",
         "content_hash": "f7a6a775ddca2d492c7b889e0e0207fec2eb31244d7f7ac45258dd41876d6536",
         "version": 1
       },
       "svg": {
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-svg",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-svg",
         "content_hash": "8d1209aa66f70defa0ce88c0cee7a50fe7e74d57768ac31eff77d48eb6171cc3",
         "version": 1
       }
@@ -692,8 +692,8 @@
   "asset_view_after": {
     "approvals": [
       {
-        "approval_id": "bd655f0d-5089-4288-9910-b86b7c4d24a9",
-        "created_at": "2026-12-30T05:16:10.678613+00:00",
+        "approval_id": "344e4a8b-f903-461f-b1af-a47591116b20",
+        "created_at": "2026-12-30T05:54:57.841256+00:00",
         "current": true,
         "decision": null,
         "reviewer": null,
@@ -838,7 +838,7 @@
         },
         {
           "check": "nonblank",
-          "detail": "{'distinct_colours_128px': 521, 'luminance_mean': 34.89, 'luminance_std': 24.9}",
+          "detail": "{'distinct_colours_128px': 524, 'luminance_mean': 34.92, 'luminance_std': 24.9}",
           "level": "Q7",
           "result": "PASS"
         },
@@ -856,7 +856,7 @@
         }
       ],
       "passed": true,
-      "png_sha256": "e2fb97f636874b69f4736f3e9954b17f242857e49317b749b046c65b9e5d420d",
+      "png_sha256": "e77ed6a2f7d92879c7325d0b23ce6c5c69b6fe12fa9fd943f8f53e112ab4a72a",
       "renderer": "raster.chromium",
       "renderer_version": "159.0.8154.6",
       "svg_sha256": "a1d1302bd5bad588fd8e2e85ca3c95a1ae694ae9635248be834f1bace3ddd530"
@@ -997,9 +997,9 @@
       "paper": "#f0eee9",
       "signal_red": "#ff4c2f"
     },
-    "project_id": "prj-test-f2ac98045205",
+    "project_id": "prj-test-239907117866",
     "release": {
-      "approval_id": "bd655f0d-5089-4288-9910-b86b7c4d24a9",
+      "approval_id": "344e4a8b-f903-461f-b1af-a47591116b20",
       "external_effects": "none",
       "reasons": [
         "APPROVAL_PENDING"
@@ -1010,47 +1010,47 @@
     "scene_hash": "63a2862ba0e7e82c4bf775439d20c5b090f8c0b6b021a3ee8339fe6cbb1748d2",
     "stages": {
       "brand": {
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-brand",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-brand",
         "content_hash": "a2fc78b11122f6fa6e5898bb5465e3309380c47b94f7396444cf379799feb1e2",
         "version": 1
       },
       "evaluation": {
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-evaluation",
-        "content_hash": "e7bd7d14af129b4ef1b36b62af5b50f3bca8f02da841d6c12971ff13baf7be79",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-evaluation",
+        "content_hash": "ddbf55fad15f4b5b34c037286b04042db101bcce20bd3c91d2e5a322444948da",
         "version": 2
       },
       "intent": {
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-intent",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-intent",
         "content_hash": "2a58c59c0d9e30622bf6e19437c837f3baf3f5c31d7c6909df0897560d3636b2",
         "version": 1
       },
       "preview": {
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-preview",
-        "content_hash": "e2fb97f636874b69f4736f3e9954b17f242857e49317b749b046c65b9e5d420d",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-preview",
+        "content_hash": "e77ed6a2f7d92879c7325d0b23ce6c5c69b6fe12fa9fd943f8f53e112ab4a72a",
         "version": 2
       },
       "provenance": {
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-provenance",
-        "content_hash": "d1f08161ee968f9ad0a1f9ab1fddc90d5521dc1e99bb06909da0652a39c80893",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-provenance",
+        "content_hash": "6b8be5a614f02d814ae362dcb641bce87f8ac78e72bdac321a54510220e3ee4c",
         "version": 2
       },
       "references": {
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-references",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-references",
         "content_hash": "4e2dbd3f43caafca0d1cebda43e3acaa12a1920e02440918aab44964d90eda94",
         "version": 1
       },
       "release": {
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-release",
-        "content_hash": "5684227299f668acfb2e0221a51c3060020913f4b6516c97f7311e631d3d7967",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-release",
+        "content_hash": "3ab6d0da8bd067c9b44931b98457c2bb3033ecc3bdf77939fde82d11ee79daf2",
         "version": 1
       },
       "scene": {
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-scene",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-scene",
         "content_hash": "02984ee4217f3a0734446a1bb3579f11a82f1b4b43c4312a2433704d8713cc4c",
         "version": 2
       },
       "svg": {
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-svg",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-svg",
         "content_hash": "a1d1302bd5bad588fd8e2e85ca3c95a1ae694ae9635248be834f1bace3ddd530",
         "version": 2
       }
@@ -1647,8 +1647,8 @@
     "largest_shift_px": 91.47,
     "protected_changed": [],
     "rendered": {
-      "changed_ratio": 0.2236,
-      "detail": "22.4% of the picture differs, measured at 400x600",
+      "changed_ratio": 0.2231,
+      "detail": "22.3% of the picture differs, measured at 400x600",
       "status": "MEASURED"
     },
     "resources": {
@@ -1670,7 +1670,7 @@
     "artifacts": {
       "brand": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-brand",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-brand",
         "file": "brand.json",
         "role": "design_lead",
         "sha256": "a2fc78b11122f6fa6e5898bb5465e3309380c47b94f7396444cf379799feb1e2",
@@ -1678,15 +1678,15 @@
       },
       "evaluation": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-evaluation",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-evaluation",
         "file": "evaluation.json",
         "role": "brand_safety_reviewer",
-        "sha256": "131474cc41356a0502b9a3e8ed4831c528b579c2012dfd3ac8ce33e8f3168126",
+        "sha256": "9d9e678572f731f98939753087366bbb5a51bd32043786bd439dbc98680e088a",
         "version": 1
       },
       "intent": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-intent",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-intent",
         "file": "requirements.json",
         "role": "creative_director",
         "sha256": "2a58c59c0d9e30622bf6e19437c837f3baf3f5c31d7c6909df0897560d3636b2",
@@ -1694,23 +1694,23 @@
       },
       "preview": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-preview",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-preview",
         "file": "preview.png",
         "role": "creative_director",
-        "sha256": "cf6929a64c6f31b423b17cf74358f2a25e94775d521832b29c0fcbb8095e3f3f",
+        "sha256": "839099ee8b4ee2f891e18ba32c0f5a987280b948cf2327112fcf37f702942898",
         "version": 1
       },
       "provenance": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-provenance",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-provenance",
         "file": "provenance.json",
         "role": "brand_safety_reviewer",
-        "sha256": "d784142b5dda7d46fa80fc308186233c80bff5e661feb568751e5a6a23effb5a",
+        "sha256": "07d6d951fe53b08daf8b9d9129f7fa2aa3d974938b45370a5070eb6b80762e03",
         "version": 1
       },
       "references": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-references",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-references",
         "file": "reference.json",
         "role": "creative_director",
         "sha256": "4e2dbd3f43caafca0d1cebda43e3acaa12a1920e02440918aab44964d90eda94",
@@ -1718,7 +1718,7 @@
       },
       "scene": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-scene",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-scene",
         "file": "scene.json",
         "role": "creative_director",
         "sha256": "f7a6a775ddca2d492c7b889e0e0207fec2eb31244d7f7ac45258dd41876d6536",
@@ -1726,7 +1726,7 @@
       },
       "svg": {
         "action": "created",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-svg",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-svg",
         "file": "master.svg",
         "role": "creative_director",
         "sha256": "8d1209aa66f70defa0ce88c0cee7a50fe7e74d57768ac31eff77d48eb6171cc3",
@@ -1736,7 +1736,7 @@
     "asset_id": "halden-kiln-poster",
     "candidate": {
       "candidate_id": "cand-a9cf15b0861c4c96",
-      "evaluation_hash": "ebf77e39c030bed5fa612e4a1ea637018a120e819f03366b0c40f958a4618326",
+      "evaluation_hash": "9ee187232825775a12163cbd9043e17c2a1525015d81d12a1709bf579532b81d",
       "metrics": {
         "repair_attempts": 0,
         "repair_success_rate": null,
@@ -1923,7 +1923,7 @@
         },
         {
           "check": "nonblank",
-          "detail": "{'distinct_colours_128px': 528, 'luminance_mean': 35.13, 'luminance_std': 25.24}",
+          "detail": "{'distinct_colours_128px': 528, 'luminance_mean': 35.15, 'luminance_std': 25.23}",
           "level": "Q7",
           "result": "PASS"
         },
@@ -1942,10 +1942,10 @@
       ],
       "metrics": {
         "distinct_colours_128px": 528,
-        "luminance_mean": 35.13,
-        "luminance_std": 25.24
+        "luminance_mean": 35.15,
+        "luminance_std": 25.23
       },
-      "png_sha256": "cf6929a64c6f31b423b17cf74358f2a25e94775d521832b29c0fcbb8095e3f3f",
+      "png_sha256": "839099ee8b4ee2f891e18ba32c0f5a987280b948cf2327112fcf37f702942898",
       "renderer": "raster.chromium",
       "renderer_version": "159.0.8154.6",
       "scene_hash": "a9cf15b0861c4c96294569675a73c4a4c6105ef4844d356876fb5ef307906333",
@@ -1954,14 +1954,14 @@
     },
     "metrics": {
       "compile_latency_ms": 0.4,
-      "render_latency_ms": 7944.5,
+      "render_latency_ms": 6850.8,
       "render_variance_vs_stored": null,
       "renderer_status": "PASSED",
       "repair_attempts": 0,
       "repair_success_rate": null,
       "svg_bytes": 3097,
       "svg_elements": 25,
-      "verify_latency_ms": 708.3
+      "verify_latency_ms": 662.9
     },
     "repairs": [],
     "status": "EVALUATED"
@@ -2213,7 +2213,7 @@
               2400,
               3600
             ],
-            "png_sha256": "b98ec3a9f21f064042441286fc8346e6abd87dc96d9db33e85ab4e1ef2efa4e9",
+            "png_sha256": "b368dd11567d63476cc732de5202239e8de3e9df4ca4498dc849746e63eb5d90",
             "recipe_hash": "532b6a87c74e8a55c7000ad7130e91a6495121ab398d2654df9034651ae28653",
             "svg_sha256": "28883b60b91203eb6619d5474631ba87cfdae2a38b162d222110b5543f081568"
           },
@@ -4283,39 +4283,39 @@
     "artifacts": {
       "evaluation": {
         "action": "revised",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-evaluation",
-        "sha256": "e7bd7d14af129b4ef1b36b62af5b50f3bca8f02da841d6c12971ff13baf7be79",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-evaluation",
+        "sha256": "ddbf55fad15f4b5b34c037286b04042db101bcce20bd3c91d2e5a322444948da",
         "version": 2
       },
       "preview": {
         "action": "revised",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-preview",
-        "sha256": "e2fb97f636874b69f4736f3e9954b17f242857e49317b749b046c65b9e5d420d",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-preview",
+        "sha256": "e77ed6a2f7d92879c7325d0b23ce6c5c69b6fe12fa9fd943f8f53e112ab4a72a",
         "version": 2
       },
       "scene": {
         "action": "revised",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-scene",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-scene",
         "sha256": "02984ee4217f3a0734446a1bb3579f11a82f1b4b43c4312a2433704d8713cc4c",
         "version": 2
       },
       "svg": {
         "action": "revised",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-svg",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-svg",
         "sha256": "a1d1302bd5bad588fd8e2e85ca3c95a1ae694ae9635248be834f1bace3ddd530",
         "version": 2
       }
     },
     "metrics": {
-      "compile_latency_ms": 0.3,
-      "render_latency_ms": 7620.4,
+      "compile_latency_ms": 0.4,
+      "render_latency_ms": 6865.3,
       "render_variance_vs_stored": null,
       "renderer_status": "PASSED",
       "repair_attempts": 0,
       "repair_success_rate": null,
       "svg_bytes": 3097,
       "svg_elements": 25,
-      "verify_latency_ms": 702.2
+      "verify_latency_ms": 680.0
     },
     "status": "EVALUATED",
     "transformations": [
@@ -4336,31 +4336,31 @@
     "artifacts": {
       "evaluation": {
         "action": "reused_unchanged",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-evaluation",
-        "sha256": "e7bd7d14af129b4ef1b36b62af5b50f3bca8f02da841d6c12971ff13baf7be79",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-evaluation",
+        "sha256": "ddbf55fad15f4b5b34c037286b04042db101bcce20bd3c91d2e5a322444948da",
         "version": 2
       },
       "preview": {
         "action": "reused_unchanged",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-preview",
-        "sha256": "e2fb97f636874b69f4736f3e9954b17f242857e49317b749b046c65b9e5d420d",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-preview",
+        "sha256": "e77ed6a2f7d92879c7325d0b23ce6c5c69b6fe12fa9fd943f8f53e112ab4a72a",
         "version": 2
       },
       "provenance": {
         "action": "reused_unchanged",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-provenance",
-        "sha256": "d1f08161ee968f9ad0a1f9ab1fddc90d5521dc1e99bb06909da0652a39c80893",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-provenance",
+        "sha256": "6b8be5a614f02d814ae362dcb641bce87f8ac78e72bdac321a54510220e3ee4c",
         "version": 2
       },
       "scene": {
         "action": "reused_unchanged",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-scene",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-scene",
         "sha256": "02984ee4217f3a0734446a1bb3579f11a82f1b4b43c4312a2433704d8713cc4c",
         "version": 2
       },
       "svg": {
         "action": "reused_unchanged",
-        "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-svg",
+        "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-svg",
         "sha256": "a1d1302bd5bad588fd8e2e85ca3c95a1ae694ae9635248be834f1bace3ddd530",
         "version": 2
       }
@@ -4475,7 +4475,7 @@
           2400,
           3600
         ],
-        "png_sha256": "b98ec3a9f21f064042441286fc8346e6abd87dc96d9db33e85ab4e1ef2efa4e9",
+        "png_sha256": "b368dd11567d63476cc732de5202239e8de3e9df4ca4498dc849746e63eb5d90",
         "recipe_hash": "532b6a87c74e8a55c7000ad7130e91a6495121ab398d2654df9034651ae28653",
         "svg_sha256": "28883b60b91203eb6619d5474631ba87cfdae2a38b162d222110b5543f081568"
       },
@@ -4645,59 +4645,59 @@
   },
   "release_response": {
     "artifact": {
-      "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-release",
-      "sha256": "5684227299f668acfb2e0221a51c3060020913f4b6516c97f7311e631d3d7967",
+      "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-release",
+      "sha256": "3ab6d0da8bd067c9b44931b98457c2bb3033ecc3bdf77939fde82d11ee79daf2",
       "version": 1
     },
     "manifest": {
-      "approval_id": "bd655f0d-5089-4288-9910-b86b7c4d24a9",
+      "approval_id": "344e4a8b-f903-461f-b1af-a47591116b20",
       "compiler_version": "amc-avic-compiler/0.1.0",
       "external_effects": "none",
       "files": {
         "brand.json": {
-          "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-brand",
+          "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-brand",
           "sha256": "a2fc78b11122f6fa6e5898bb5465e3309380c47b94f7396444cf379799feb1e2",
           "version": 1
         },
         "evaluation.json": {
-          "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-evaluation",
-          "sha256": "e7bd7d14af129b4ef1b36b62af5b50f3bca8f02da841d6c12971ff13baf7be79",
+          "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-evaluation",
+          "sha256": "ddbf55fad15f4b5b34c037286b04042db101bcce20bd3c91d2e5a322444948da",
           "version": 2
         },
         "master.svg": {
-          "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-svg",
+          "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-svg",
           "sha256": "a1d1302bd5bad588fd8e2e85ca3c95a1ae694ae9635248be834f1bace3ddd530",
           "version": 2
         },
         "preview.png": {
-          "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-preview",
-          "sha256": "e2fb97f636874b69f4736f3e9954b17f242857e49317b749b046c65b9e5d420d",
+          "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-preview",
+          "sha256": "e77ed6a2f7d92879c7325d0b23ce6c5c69b6fe12fa9fd943f8f53e112ab4a72a",
           "version": 2
         },
         "provenance.json": {
-          "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-provenance",
-          "sha256": "d1f08161ee968f9ad0a1f9ab1fddc90d5521dc1e99bb06909da0652a39c80893",
+          "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-provenance",
+          "sha256": "6b8be5a614f02d814ae362dcb641bce87f8ac78e72bdac321a54510220e3ee4c",
           "version": 2
         },
         "reference.json": {
-          "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-references",
+          "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-references",
           "sha256": "4e2dbd3f43caafca0d1cebda43e3acaa12a1920e02440918aab44964d90eda94",
           "version": 1
         },
         "requirements.json": {
-          "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-intent",
+          "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-intent",
           "sha256": "2a58c59c0d9e30622bf6e19437c837f3baf3f5c31d7c6909df0897560d3636b2",
           "version": 1
         },
         "scene.json": {
-          "artifact_id": "art-prj-test-f2ac98045205-foundry-avic-halden-kiln-poster-scene",
+          "artifact_id": "art-prj-test-239907117866-foundry-avic-halden-kiln-poster-scene",
           "sha256": "02984ee4217f3a0734446a1bb3579f11a82f1b4b43c4312a2433704d8713cc4c",
           "version": 2
         }
       },
       "output_profile": "NATIVE_EDITABLE_VECTOR",
       "policy_version": "amc-avic-policy/1",
-      "project_id": "prj-test-f2ac98045205",
+      "project_id": "prj-test-239907117866",
       "quality": {
         "accent_budget": "PASS",
         "allowlist_attributes": "PASS",
@@ -4732,7 +4732,7 @@
       "renderer_version": "159.0.8154.6",
       "schema_version": "amc-avic/1",
       "source_hashes": {
-        "png": "e2fb97f636874b69f4736f3e9954b17f242857e49317b749b046c65b9e5d420d",
+        "png": "e77ed6a2f7d92879c7325d0b23ce6c5c69b6fe12fa9fd943f8f53e112ab4a72a",
         "scene": "63a2862ba0e7e82c4bf775439d20c5b090f8c0b6b021a3ee8339fe6cbb1748d2",
         "svg": "a1d1302bd5bad588fd8e2e85ca3c95a1ae694ae9635248be834f1bace3ddd530"
       }

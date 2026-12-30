@@ -248,3 +248,27 @@ def test_without_a_renderer_a_construction_is_blocked_and_not_stored(monkeypatch
 def test_the_construction_modules_add_no_store_or_approval_path():
     source = "".join(Path(m.__file__).read_text() for m in (versions, package, recipe))
     assert "INSERT " not in source and "CREATE TABLE" not in source and "open_artifact_approval" not in source
+
+
+@NEEDS_BROWSER
+def test_drawings_are_rendered_without_the_gpu_rasterizer(tmp_path):
+    """Chromium's software GPU drew about one poster in twenty with different edge pixels, so an unchanged drawing could
+    be reported as not rebuilt."""
+    from services.langgraph.agency.visual.browser import rasterize_svg
+
+    drawing = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><path d="M0 0L8 3L0 8Z"/></svg>'
+    run = rasterize_svg(drawing, width=64, height=64, out_dir=tmp_path)
+    assert run["status"] == "PASSED", run["findings"]
+    assert "--disable-gpu-rasterization" in run["result"].get("launch_args", []), "GPU rasterization makes renders unrepeatable"
+
+
+@NEEDS_BROWSER
+def test_a_busy_renderer_does_not_replace_a_verified_receipt(studio, monkeypatch):
+    preview = client.get(f"{studio.base}/frequency-12/preview.png").content
+    outcome = {"status": "PASSED", "png": preview, "renderer_version": "stored preview", "render_ms": 1, "findings": []}
+    monkeypatch.setattr(render, "render", lambda *_a, **_k: outcome)
+    assert studio.post("frequency-12", "reconstruct").json()["status"] == "VERIFIED"
+    monkeypatch.setattr(render, "render", lambda *_a, **_k: {**outcome, "status": "BLOCKED", "png": None, "findings": ["RENDER_CAPACITY"]})
+    assert studio.post("frequency-12", "reconstruct").json()["status"] == "BLOCKED"
+    kept = studio.construction("frequency-12")["reconstruction"]["status"]
+    assert kept == "VERIFIED", f"the verified receipt was replaced by {kept}"

@@ -382,6 +382,21 @@ def test_the_command_line_run_never_repairs_or_varies_a_construction(tmp_path):
     assert code == 1 and "one recipe parameter at a time" in out["reasons"][0]
 
 
+def test_the_package_carries_a_reusable_grammar_without_the_artwork():
+    assert "visual-grammar.json" in package.GENERATED, "the package has no reusable visual grammar"
+    from services.langgraph.agency.avic.grammar import style_grammar
+
+    found = style_grammar(BASE)
+    names = {r["name"] for r in found["relationships"]}
+    assert {"grid", "anchoring", "negative_space", "repetition", "figure_ground", "rhythm", "color"} <= names
+    assert {r["basis"] for r in found["relationships"]} == {"DERIVED"} and found["observed_references"] == 0
+    assert {u["basis"] for u in found["not_established"]} == {"UNKNOWN"}
+    text = json.dumps(found).lower()
+    assert "frequency" not in text and not any(str(v) in text for v in ("2400", "3600", "168")) and "#" not in text
+    other = style_grammar(recipe.mutate(BASE, "cycles", 9))
+    assert [r["name"] for r, o in zip(found["relationships"], other["relationships"]) if r != o] == ["rhythm"]
+
+
 # ------------------------------------------------------------------ the PNG reader's faster paths
 
 

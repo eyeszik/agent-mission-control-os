@@ -36,7 +36,7 @@
         "text_placement": "PASS",
         "unique_ids": "PASS"
       },
-      "png_sha256": "b98ec3a9f21f064042441286fc8346e6abd87dc96d9db33e85ab4e1ef2efa4e9",
+      "png_sha256": "b368dd11567d63476cc732de5202239e8de3e9df4ca4498dc849746e63eb5d90",
       "reconstruction": {
         "levels": {
           "R1_stored_bytes": "PASS",
@@ -90,7 +90,7 @@
         "text_placement": "PASS",
         "unique_ids": "PASS"
       },
-      "png_sha256": "208af6212c42df537f2db05b720c6cee90323fc3baac3ff51bb8924174612361",
+      "png_sha256": "5715281cb844624bbb212ec42bff3c58ad7d524f8115ca9ccbe219ac410aa9fd",
       "reconstruction": {
         "levels": {
           "R1_stored_bytes": "PASS",
@@ -144,7 +144,7 @@
         "text_placement": "PASS",
         "unique_ids": "PASS"
       },
-      "png_sha256": "c9dbc7a265a7a68990ed35c08daf5119dec8e090b12b6f1f93f4d443dee850f3",
+      "png_sha256": "8beff024896ae615f7f12dcf9bf245893fa4f3953156c9a756de015d50a0e26c",
       "reconstruction": {
         "levels": {
           "R1_stored_bytes": "PASS",
@@ -221,7 +221,7 @@
       "largest_shift_px": 84.49,
       "protected_changed": [],
       "rendered": {
-        "changed_ratio": 0.2072,
+        "changed_ratio": 0.207,
         "detail": "20.7% of the picture differs, measured at 400x600",
         "status": "MEASURED"
       },
@@ -297,8 +297,8 @@
       "largest_shift_px": 91.47,
       "protected_changed": [],
       "rendered": {
-        "changed_ratio": 0.2236,
-        "detail": "22.4% of the picture differs, measured at 400x600",
+        "changed_ratio": 0.2231,
+        "detail": "22.3% of the picture differs, measured at 400x600",
         "status": "MEASURED"
       },
       "resources": {
@@ -319,9 +319,9 @@
   },
   "external_effects": "none",
   "package": {
-    "bytes": 1594208,
+    "bytes": 3162421,
     "file": "frequency.zip",
     "problems": [],
-    "sha256": "97541053b49a6aadeed31670653e6097101616e4d9424d44f53794e3243e5eb2"
+    "sha256": "6a9f3b10694cd220d7f9644a5da525a56f5a3832c1cce5b88212e2f508d6ebdf"
   }
 }

@@ -19,6 +19,8 @@ from services.langgraph.agency.project_os.projection import build_zip, suspected
 
 from . import png, svg
 from .contracts import OutputProfile, Result
+from .grammar import style_grammar
+from .recipe import ConstructionRecipe
 
 PACKAGE_FORMAT = "amc-avic-package/1"
 MANIFEST = "export-manifest.json"
@@ -27,7 +29,7 @@ FILES = {"intent": "requirements.json", "references": "reference.json", "brand":
          "evaluation": "evaluation.json", "provenance": "provenance.json"}
 MANDATORY_STAGES = tuple(FILES)
 EXPORT_FILES = {**FILES, "rebuild": "reconstruction.json"}
-GENERATED = ("expanded-prompt.md", "compact-prompt.txt", "capsule.json")
+GENERATED = ("expanded-prompt.md", "compact-prompt.txt", "capsule.json", "visual-grammar.json")
 MAX_SVG = 3_000_000
 
 
@@ -92,8 +94,9 @@ def _entry(project_id: str, e: Export, stage: str) -> dict[str, Any]:
 
 def _generated(e: Export) -> dict[str, bytes]:
     mapping = _doc(e, "mapping")
-    capsule = json.dumps(_doc(e, "rebuild")["capsule"], indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-    texts = (mapping["expanded"]["prompt"], mapping["compact_prompt"], capsule)
+    grammar = style_grammar(ConstructionRecipe.model_validate(_doc(e, "recipe")))
+    capsule, grammar_text = (json.dumps(d, indent=2, sort_keys=True, ensure_ascii=False) + "\n" for d in (_doc(e, "rebuild")["capsule"], grammar))
+    texts = (mapping["expanded"]["prompt"], mapping["compact_prompt"], capsule, grammar_text)
     return {f"{e.asset_id}/{name}": text.encode() for name, text in zip(GENERATED, texts)}
 
 

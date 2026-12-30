@@ -1,4 +1,4 @@
-import type { AvicParameter } from '@amc/shared';
+import type { AvicParameter, AvicReconstruction } from '@amc/shared';
 
 /**
  * Why a parameter change cannot be sent yet, or null when it can.
@@ -47,4 +47,18 @@ export function regionLabel(regionId: string): string {
   if (letter) return `Letter ${letter[1]}: ${letter[2].toUpperCase()}`;
   const line = /^carrier-(\d+)$/.exec(regionId);
   return line ? `Line ${Number(line[1]) + 1}` : REGION_WORDS[regionId] ?? regionId;
+}
+
+const LEVELS: Record<keyof AvicReconstruction['levels'], string> = {
+  R1_stored_bytes: 'the stored files do not match their records', R2_stored_scene: 'the stored drawing plan gives a different drawing',
+  R3_recipe_only: 'the recipe alone gives a different drawing',
+};
+
+/** What a rebuild showed, in words. A blocked rebuild proves nothing and leaves the earlier result in place. */
+export function rebuildMessage(result: Pick<AvicReconstruction, 'status' | 'levels' | 'rendered'>): string {
+  if (result.status === 'VERIFIED') return 'Rebuilt independently and verified.';
+  if (result.status === 'BLOCKED') return 'The renderer was not available, so nothing was checked or recorded. Try again.';
+  const failed = (Object.keys(LEVELS) as (keyof typeof LEVELS)[]).filter((k) => result.levels[k] !== 'PASS').map((k) => LEVELS[k]);
+  if (failed.length === 0) failed.push('the new preview looks different from the stored one');
+  return `Not verified: ${failed.join('; ')}.`;
 }

@@ -1,6 +1,6 @@
 import type { AvicParameter } from '@amc/shared';
 import { describe, expect, it } from 'vitest';
-import { changeBlockedReason, nameBlockedReason, parameterHint, regionLabel } from '../lib/avic/construction';
+import { changeBlockedReason, nameBlockedReason, parameterHint, rebuildMessage, regionLabel } from '../lib/avic/construction';
 
 const cycles: AvicParameter = {
   name: 'cycles', unit: 'cycles per canvas width', meaning: 'How many waves cross the poster', default: 6, minimum: null, maximum: null,
@@ -31,5 +31,16 @@ describe('names and labels', () => {
   it('states unit, range and default', () => expect(parameterHint(cycles)).toContain('6, 9, 12 cycles per canvas width. Default 6.'));
   it('turns region ids into words', () => {
     expect(['letter-3-e', 'carrier-07', 'exact-copy', 'other'].map(regionLabel)).toEqual(['Letter 3: E', 'Line 8', 'Small title', 'other']);
+  });
+});
+
+describe('what a rebuild showed', () => {
+  const levels = { R1_stored_bytes: 'PASS', R2_stored_scene: 'PASS', R3_recipe_only: 'PASS' } as const;
+  const rendered = { status: 'PASS', difference: 0, png_identical: true } as const;
+  it('never calls a blocked or different rebuild verified', () => {
+    expect(rebuildMessage({ status: 'VERIFIED', levels, rendered })).toBe('Rebuilt independently and verified.');
+    expect(rebuildMessage({ status: 'BLOCKED', levels, rendered })).toMatch(/nothing was checked or recorded/);
+    expect(rebuildMessage({ status: 'FAILED', levels, rendered })).toBe('Not verified: the new preview looks different from the stored one.');
+    expect(rebuildMessage({ status: 'FAILED', levels: { ...levels, R3_recipe_only: 'FAIL' }, rendered })).toMatch(/recipe alone/);
   });
 });

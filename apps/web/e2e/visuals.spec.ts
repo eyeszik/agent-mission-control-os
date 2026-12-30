@@ -283,6 +283,7 @@ test('FREQUENCY: change one parameter, compare, trace a letter, rebuild and down
     const download = page.getByRole('button', { name: 'Download package' });
     await expect(download).toBeDisabled();
     await page.getByRole('button', { name: 'Rebuild independently' }).click();
+    await expect(page.getByText('Rebuilt independently and verified.')).toBeVisible({ timeout: 90_000 });
     await expect(download).toBeEnabled({ timeout: 90_000 });
     const [file] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), download.click()]);
     expect(file.suggestedFilename()).toBe('frequency.zip');

@@ -6,7 +6,7 @@ import {
   adjustConstruction, compareConstructions, fetchPackage, getConstruction, previewChange, reconstructConstruction,
 } from '../../lib/api/avic';
 import { ServiceError } from '../../lib/api/client';
-import { changeBlockedReason, nameBlockedReason, parameterHint, parameterLabel, regionLabel } from '../../lib/avic/construction';
+import { changeBlockedReason, nameBlockedReason, parameterHint, parameterLabel, rebuildMessage, regionLabel } from '../../lib/avic/construction';
 import { Badge, Button, Card, ErrorNote, Field, KeyValue, RunnerOutput, Skeleton, inputClass, useLoad, useRunner } from '../agency/ui';
 import { AssetImage } from './AssetImage';
 
@@ -224,7 +224,7 @@ function Deliver({ view, construction, onChanged }: PanelProps) {
         <Button disabled={runner.busy} onClick={() => runner.run('Rebuild', async () => {
           const r = await reconstructConstruction(view.project_id, view.asset_id);
           onChanged();
-          return r.status === 'VERIFIED' ? 'Rebuilt independently and verified.' : `Not verified: ${JSON.stringify(r.levels)}, preview ${r.rendered.status}`;
+          return rebuildMessage(r);
         })}>Rebuild independently</Button>
         <Button variant="primary" disabled={runner.busy || !verified} onClick={download}>Download package</Button>
         {!verified && <span className="text-sm text-fg" role="note">The package needs a verified rebuild of this version.</span>}

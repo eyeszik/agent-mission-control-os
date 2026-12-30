@@ -100,6 +100,7 @@ Stage → N3 role → N1 type: `intent` creative_director/asset_prompt_set · `r
 | `glyphs.py`, `construct.py` | Authored letterforms, the operators, and `measure`, which re-reads the SVG text instead of trusting the generator |
 | `compare.py` | What changed between two versions, and where each region comes from |
 | `rebuild.py` | A capsule (brief, brand, recipe, expected hashes) and the program that rebuilds from it in another process |
+| `grammar.py` | The transferable part of a recipe: relationships as ratios, without its word, letterforms, coordinates or colours. Computed from the recipe, never from a reference; what it cannot establish is `UNKNOWN` |
 | `versions.py`, `package.py` | The project-scoped actions, and the verified ZIP |
 
 - **The recipe is the commit record.** Scene, SVG, preview, evaluation and provenance are derived from it. `recompile` re-derives them after an interruption. Scene edits are refused (`CONSTRUCTED`), because the next recompile would silently drop them.
@@ -107,7 +108,7 @@ Stage → N3 role → N1 type: `intent` creative_director/asset_prompt_set · `r
 - **One change at a time.** A change names one of `cycles`, `amplitude`, `phase`, `band_ratio`. It is refused when the axis is locked, the value equals the current one, the result duplicates another version, or it departs from a number the brief fixes. Comparison then checks that only the declared parts moved.
 - **Nothing is inherited.** A new version has no approval and no reconstruction receipt.
 - **Loss detection is conservative.** Presence, wording, numbers, units, negations, exceptions, exact copy, permissions and the brief version are compared by rule. Anything reworded is `UNVERIFIABLE` and needs a person. The levels reached are E1 and E2; semantic equivalence, visible effect and human preference (E3 to E5) are not claimed.
-- **Reconstruction has three levels.** R1 the stored bytes match their hashes, R2 the stored scene emits the stored SVG again, R3 another process rebuilds the same SVG bytes from the capsule alone and its geometry passes the checks. The rendered preview is compared separately, within `RENDER_TOLERANCE`; without a renderer the receipt is `BLOCKED`, never verified.
+- **Reconstruction has three levels.** R1 the stored bytes match their hashes, R2 the stored scene emits the stored SVG again, R3 another process rebuilds the same SVG bytes from the capsule alone and its geometry passes the checks. The rendered preview is compared separately, within `RENDER_TOLERANCE`; without a renderer the result is `BLOCKED`, never verified, and it is not stored over an earlier receipt. Previews are drawn on the CPU (`--disable-gpu-rasterization`), because the software GPU gave slightly different edge pixels in some runs.
 - **The package is refused until complete.** Every version in it needs all mandatory files, a passing current evaluation and a verified reconstruction of the current bytes. `package.verify` reads a ZIP back and names every missing, altered, unlisted, unsafe or foreign file. The ZIP's own hash travels in `X-AMC-Content-SHA256`; it cannot be inside the ZIP.
 
 Limits: the two small text lines use the host's font (listed as `UNEMBEDDED_FONTS`; not outlined), so another machine may render them differently. Adapting a construction to other formats and the other eleven pieces of the series are not built.
