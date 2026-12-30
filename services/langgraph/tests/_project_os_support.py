@@ -28,6 +28,17 @@ def as_user(monkeypatch, user: str, *, role: str = "admin", tenant: str = TENANT
         monkeypatch.delenv("AMC_ALLOW_SELF_APPROVAL", raising=False)
 
 
+def confirmed_canon(project_id: str, body: dict, *, approver, subject_key: str = "brand.identity", source: str = "art:brand_core:v1") -> dict:
+    """The signed-in person proposes a brand canon; ``approver()`` signs someone else in to confirm it."""
+    proposed = client.post(f"/projects/{project_id}/memory", json={
+        "scope": "M2_PROJECT", "authority": "WORKING_CONTEXT", "subject_key": subject_key, "body": body, "source_refs": [source]})
+    assert proposed.status_code == 201, proposed.text
+    approver()
+    confirmed = client.post(f"/projects/{project_id}/memory/{proposed.json()['memory']['memory_id']}/promote", json={"to_authority": "BRAND_CANON"})
+    assert confirmed.status_code == 200, confirmed.text
+    return confirmed.json()["memory"]
+
+
 def new_project(name: str = "Acme Launch", **extra) -> dict:
     project_id = extra.pop("project_id", f"prj-test-{uuid4().hex[:12]}")
     response = client.post(
