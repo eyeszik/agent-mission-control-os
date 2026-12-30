@@ -1,0 +1,327 @@
+{
+  "approval": "NOT_REQUESTED",
+  "assets": {
+    "frequency": {
+      "checks": {
+        "accent_budget": "PASS",
+        "allowlist_attributes": "PASS",
+        "allowlist_elements": "PASS",
+        "construction.aliasing": "PASS",
+        "construction.bounds": "PASS",
+        "construction.brief_values": "PASS",
+        "construction.carriers": "PASS",
+        "construction.counters_open": "PASS",
+        "construction.letters": "PASS",
+        "construction.protected_regions": "PASS",
+        "construction.sampling_error": "PASS",
+        "construction.self_intersections": "PASS",
+        "contrast.accent": "PASS",
+        "contrast.carriers": "PASS",
+        "contrast.copy": "PASS",
+        "contrast.letters": "PASS",
+        "contrast.metadata": "PASS",
+        "dimensions": "PASS",
+        "exact_text.exact-copy": "PASS",
+        "finite_coordinates": "PASS",
+        "margin_bands": "PASS",
+        "nonblank": "PASS",
+        "palette": "PASS",
+        "profile_integrity": "PASS",
+        "reference_integrity": "PASS",
+        "render_dimensions": "PASS",
+        "resource_ceiling": "PASS",
+        "svg_safety": "PASS",
+        "text_fit.exact-copy": "PASS",
+        "text_fit.parameter-line": "PASS",
+        "text_placement": "PASS",
+        "unique_ids": "PASS"
+      },
+      "png_sha256": "b368dd11567d63476cc732de5202239e8de3e9df4ca4498dc849746e63eb5d90",
+      "reconstruction": {
+        "levels": {
+          "R1_stored_bytes": "PASS",
+          "R2_stored_scene": "PASS",
+          "R3_recipe_only": "PASS"
+        },
+        "preview_class": "BYTE_IDENTICAL",
+        "rendered": {
+          "difference": 0,
+          "png_identical": true,
+          "status": "PASS"
+        },
+        "status": "VERIFIED",
+        "svg_class": "BYTE_IDENTICAL"
+      },
+      "svg_sha256": "28883b60b91203eb6619d5474631ba87cfdae2a38b162d222110b5543f081568"
+    },
+    "frequency-12": {
+      "checks": {
+        "accent_budget": "PASS",
+        "allowlist_attributes": "PASS",
+        "allowlist_elements": "PASS",
+        "construction.aliasing": "PASS",
+        "construction.bounds": "PASS",
+        "construction.brief_values": "PASS",
+        "construction.carriers": "PASS",
+        "construction.counters_open": "PASS",
+        "construction.letters": "PASS",
+        "construction.protected_regions": "PASS",
+        "construction.sampling_error": "PASS",
+        "construction.self_intersections": "PASS",
+        "contrast.accent": "PASS",
+        "contrast.carriers": "PASS",
+        "contrast.copy": "PASS",
+        "contrast.letters": "PASS",
+        "contrast.metadata": "PASS",
+        "dimensions": "PASS",
+        "exact_text.exact-copy": "PASS",
+        "finite_coordinates": "PASS",
+        "margin_bands": "PASS",
+        "nonblank": "PASS",
+        "palette": "PASS",
+        "profile_integrity": "PASS",
+        "protected_geometry": "PASS",
+        "reference_integrity": "PASS",
+        "render_dimensions": "PASS",
+        "resource_ceiling": "PASS",
+        "svg_safety": "PASS",
+        "text_fit.exact-copy": "PASS",
+        "text_fit.parameter-line": "PASS",
+        "text_placement": "PASS",
+        "unique_ids": "PASS"
+      },
+      "png_sha256": "5715281cb844624bbb212ec42bff3c58ad7d524f8115ca9ccbe219ac410aa9fd",
+      "reconstruction": {
+        "levels": {
+          "R1_stored_bytes": "PASS",
+          "R2_stored_scene": "PASS",
+          "R3_recipe_only": "PASS"
+        },
+        "preview_class": "BYTE_IDENTICAL",
+        "rendered": {
+          "difference": 0,
+          "png_identical": true,
+          "status": "PASS"
+        },
+        "status": "VERIFIED",
+        "svg_class": "BYTE_IDENTICAL"
+      },
+      "svg_sha256": "7d31e4be90fab2807366a5cec1a987b7f7febfa6a1dda769b4116c78c2509cc3"
+    },
+    "frequency-9": {
+      "checks": {
+        "accent_budget": "PASS",
+        "allowlist_attributes": "PASS",
+        "allowlist_elements": "PASS",
+        "construction.aliasing": "PASS",
+        "construction.bounds": "PASS",
+        "construction.brief_values": "PASS",
+        "construction.carriers": "PASS",
+        "construction.counters_open": "PASS",
+        "construction.letters": "PASS",
+        "construction.protected_regions": "PASS",
+        "construction.sampling_error": "PASS",
+        "construction.self_intersections": "PASS",
+        "contrast.accent": "PASS",
+        "contrast.carriers": "PASS",
+        "contrast.copy": "PASS",
+        "contrast.letters": "PASS",
+        "contrast.metadata": "PASS",
+        "dimensions": "PASS",
+        "exact_text.exact-copy": "PASS",
+        "finite_coordinates": "PASS",
+        "margin_bands": "PASS",
+        "nonblank": "PASS",
+        "palette": "PASS",
+        "profile_integrity": "PASS",
+        "protected_geometry": "PASS",
+        "reference_integrity": "PASS",
+        "render_dimensions": "PASS",
+        "resource_ceiling": "PASS",
+        "svg_safety": "PASS",
+        "text_fit.exact-copy": "PASS",
+        "text_fit.parameter-line": "PASS",
+        "text_placement": "PASS",
+        "unique_ids": "PASS"
+      },
+      "png_sha256": "8beff024896ae615f7f12dcf9bf245893fa4f3953156c9a756de015d50a0e26c",
+      "reconstruction": {
+        "levels": {
+          "R1_stored_bytes": "PASS",
+          "R2_stored_scene": "PASS",
+          "R3_recipe_only": "PASS"
+        },
+        "preview_class": "BYTE_IDENTICAL",
+        "rendered": {
+          "difference": 0,
+          "png_identical": true,
+          "status": "PASS"
+        },
+        "status": "VERIFIED",
+        "svg_class": "BYTE_IDENTICAL"
+      },
+      "svg_sha256": "6afce4e5d2d5e5f8c499b3b5fd6874371f92b78273c3229b6b0872c2722c04c5"
+    }
+  },
+  "comparisons": {
+    "frequency-12": {
+      "asset_id": "frequency",
+      "brief_departures": [],
+      "candidate": "frequency-12",
+      "changed_objects": [
+        "carrier-00",
+        "carrier-01",
+        "carrier-02",
+        "carrier-03",
+        "carrier-04",
+        "carrier-05",
+        "carrier-06",
+        "carrier-07",
+        "carrier-08",
+        "carrier-09",
+        "carrier-10",
+        "carrier-11",
+        "carrier-12",
+        "carrier-13",
+        "carrier-14",
+        "carrier-15",
+        "carrier-16",
+        "carrier-17",
+        "carrier-18",
+        "carrier-19",
+        "carrier-20",
+        "carrier-21",
+        "carrier-22",
+        "carrier-23",
+        "letter-1-f",
+        "letter-2-r",
+        "letter-3-e",
+        "letter-4-q",
+        "letter-5-u",
+        "letter-6-e",
+        "letter-7-n",
+        "letter-8-c",
+        "letter-9-y",
+        "parameter-line"
+      ],
+      "declared": [
+        {
+          "after": 12,
+          "before": 6,
+          "parameter": "cycles",
+          "unit": "cycles per canvas width"
+        }
+      ],
+      "identity": {
+        "canvas": true,
+        "exact_text": true,
+        "letterforms": true,
+        "palette": true
+      },
+      "largest_shift_px": 84.49,
+      "protected_changed": [],
+      "rendered": {
+        "changed_ratio": 0.207,
+        "detail": "20.7% of the picture differs, measured at 400x600",
+        "status": "MEASURED"
+      },
+      "resources": {
+        "objects": [
+          39,
+          39
+        ],
+        "svg_bytes": [
+          328192,
+          328188
+        ]
+      },
+      "stored": true,
+      "unchanged_objects": 5,
+      "unexpected": [],
+      "verdict": "CONTROLLED"
+    },
+    "frequency-9": {
+      "asset_id": "frequency",
+      "brief_departures": [],
+      "candidate": "frequency-9",
+      "changed_objects": [
+        "carrier-00",
+        "carrier-01",
+        "carrier-02",
+        "carrier-03",
+        "carrier-04",
+        "carrier-05",
+        "carrier-06",
+        "carrier-07",
+        "carrier-08",
+        "carrier-09",
+        "carrier-10",
+        "carrier-11",
+        "carrier-12",
+        "carrier-13",
+        "carrier-14",
+        "carrier-15",
+        "carrier-16",
+        "carrier-17",
+        "carrier-18",
+        "carrier-19",
+        "carrier-20",
+        "carrier-21",
+        "carrier-22",
+        "carrier-23",
+        "letter-1-f",
+        "letter-2-r",
+        "letter-3-e",
+        "letter-4-q",
+        "letter-5-u",
+        "letter-6-e",
+        "letter-7-n",
+        "letter-8-c",
+        "letter-9-y",
+        "parameter-line"
+      ],
+      "declared": [
+        {
+          "after": 9,
+          "before": 6,
+          "parameter": "cycles",
+          "unit": "cycles per canvas width"
+        }
+      ],
+      "identity": {
+        "canvas": true,
+        "exact_text": true,
+        "letterforms": true,
+        "palette": true
+      },
+      "largest_shift_px": 91.47,
+      "protected_changed": [],
+      "rendered": {
+        "changed_ratio": 0.2231,
+        "detail": "22.3% of the picture differs, measured at 400x600",
+        "status": "MEASURED"
+      },
+      "resources": {
+        "objects": [
+          39,
+          39
+        ],
+        "svg_bytes": [
+          328192,
+          328178
+        ]
+      },
+      "stored": true,
+      "unchanged_objects": 5,
+      "unexpected": [],
+      "verdict": "CONTROLLED"
+    }
+  },
+  "external_effects": "none",
+  "package": {
+    "bytes": 3162421,
+    "file": "frequency.zip",
+    "problems": [],
+    "sha256": "6a9f3b10694cd220d7f9644a5da525a56f5a3832c1cce5b88212e2f508d6ebdf"
+  }
+}

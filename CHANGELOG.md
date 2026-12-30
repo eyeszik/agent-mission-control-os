@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The Visual Compiler can build FREQUENCY, a poster made from an editable recipe: change one parameter, compare alternatives, trace parts to the brief, rebuild it independently and download a verified package (`docs/avic.md`, "Constructions").
+- Page previews are drawn on the CPU, so the same drawing always gives the same preview; edge pixels of new previews differ slightly from older ones. A rebuild that cannot run no longer replaces a verified one.
+- The refine pipeline runs browser-backed controls against the old code, checks the tests behind modules that import a change, and names the ones it leaves out (`docs/amcos-refine-pipeline.md`).
 - The API deploys as a container image that also runs the worker (`Dockerfile`); its unusable Vercel manifest is removed.
 - `/ready` returns 503 when the PostgreSQL schema is missing a migration of the release.
 - `scripts/first_launch.py` and `supabase/bootstrap/first_tenant.sql` cover the first launch on an empty database.

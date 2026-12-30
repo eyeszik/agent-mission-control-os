@@ -14,7 +14,7 @@ from typing import Literal, Optional
 from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.agency.foundry import psem
 
-from .contracts import BrandIR, CapabilityState
+from .contracts import BrandIR, CapabilityState, Refused
 
 Motif = Literal["rings", "bars", "modules", "axis"]
 
@@ -49,9 +49,13 @@ _IMPLEMENTED = (
     StyleProfile("geometric-infographics", "Geometric Infographics", CapabilityState.IMPLEMENTED_VERIFIED,
                  grid_columns=6, margin=0.08, headline_scale=0.07, motif="modules", grain=False, negative_space=0.35,
                  notes=("modular blocks", "legible hierarchy")),
+    StyleProfile("contemporary-typographic-poster", "Contemporary Typographic Poster", CapabilityState.IMPLEMENTED_VERIFIED,
+                 grid_columns=3, margin=0.07, headline_scale=0.0, motif="carrier-lines", grain=False, negative_space=0.5,
+                 notes=("one word drawn as weight on repeated lines", "built from a construction recipe",
+                        "pilot: FREQUENCY at 2400x3600 only")),
 )
 _PROPOSED = ("Experimental Brand Geometry", "Premium Product Vector", "Atmospheric Monochrome", "Material-Rich Abstraction",
-             "Modular Identity Systems", "Contemporary Typographic Poster", "Analog Conceptual Photography", "Digital Collage",
+             "Modular Identity Systems", "Analog Conceptual Photography", "Digital Collage",
              "Cinematic Composition", "Optical Surrealism", "Retro Digital Broadcast", "Photographic Vector Realism")
 
 PROFILES: dict[str, StyleProfile] = {p.profile_id: p for p in _IMPLEMENTED}
@@ -60,7 +64,7 @@ for _name in _PROPOSED:
     PROFILES[_pid] = StyleProfile(_pid, _name, CapabilityState.PROPOSED, notes=("listed; no compiler path yet",))
 
 
-class ProfileUnavailable(ValueError):
+class ProfileUnavailable(Refused):
     pass
 
 

@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { AvicAssetView, AvicEditOp } from '@amc/shared';
 import {
-  compileAsset, editAsset, fetchPreview, getAsset, getAvicCapabilities, listAssets, recompileAsset, releaseLocal, requestApproval,
+  compileAsset, editAsset, getAsset, getAvicCapabilities, listAssets, recompileAsset, releaseLocal, requestApproval,
 } from '../../lib/api/avic';
 import { ServiceError } from '../../lib/api/client';
 import { compileBlockedReason } from '../../lib/avic/intake';
 import { useAgencyStore } from '../../lib/stores/agencyStore';
 import { Badge, Button, Card, Empty, ErrorNote, Field, Hash, KeyValue, RunnerOutput, Skeleton, inputClass, useLoad, useRunner } from '../agency/ui';
+import { AssetImage } from './AssetImage';
+import { ConstructionPanel } from './ConstructionPanel';
 
 // Visual compiler (ACE x AVIC): brief -> native SVG -> local Chromium preview -> independent evaluation
 // -> edits that conflict instead of overwriting -> human approval -> local release record.
@@ -19,25 +21,9 @@ const RESULT_TONE: Record<string, 'success' | 'danger' | 'warning' | 'neutral'> 
 };
 
 function Preview({ view }: { view: AvicAssetView }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const hasPreview = Boolean(view.stages.preview);
-  useEffect(() => {
-    let disposed = false;
-    let made: string | null = null;
-    setUrl(null); setError(null);
-    if (!hasPreview) return;
-    fetchPreview(view.project_id, view.asset_id)
-      .then(({ blob }) => { if (disposed) return; made = URL.createObjectURL(blob); setUrl(made); })
-      .catch(() => { if (!disposed) setError('Preview unavailable.'); });
-    return () => { disposed = true; if (made) URL.revokeObjectURL(made); };
-  }, [view.project_id, view.asset_id, view.evaluation.png_sha256, hasPreview]);
-  if (!hasPreview) return <Empty title="No preview">This version was not rendered. Recompile from scene to try again.</Empty>;
-  if (error) return <ErrorNote error={error} />;
-  if (!url) return <Skeleton lines={6} />;
-  // A PNG rendered by the server's isolated Chromium; the SVG source itself is never injected into the page.
-  return <img src={url} alt={`Rendered preview of ${view.asset_id}: ${view.exact_text.join(' / ')}`}
-    width={view.width} height={view.height} className="h-auto w-full max-w-md rounded-md border border-line" />;
+  if (!view.stages.preview) return <Empty title="No preview">This version was not rendered. Recompile from scene to try again.</Empty>;
+  return <AssetImage projectId={view.project_id} assetId={view.asset_id} version={view.evaluation.png_sha256 ?? ''}
+    alt={`Rendered preview of ${view.asset_id}: ${view.exact_text.join(' / ')}`} width={view.width} height={view.height} />;
 }
 
 function Overview({ view, onChanged }: { view: AvicAssetView; onChanged: () => void }) {
@@ -49,7 +35,7 @@ function Overview({ view, onChanged }: { view: AvicAssetView; onChanged: () => v
       <Preview view={view} />
       <KeyValue items={[
         ['Evaluation', <Badge key="e" label={view.evaluation.passed ? 'Passed' : 'Not passed'} tone={view.evaluation.passed ? 'success' : 'danger'} />],
-        ['Stages', view.consistency.consistent ? 'Consistent with the scene'
+        ['Stages', view.consistency.consistent ? (view.stages.recipe ? 'Consistent with the recipe' : 'Consistent with the scene')
           : <span key="s"><Badge label="Stale" tone="warning" /> {stale.join(', ')}: approval and release are blocked until recompiled</span>],
         ['Profile', `${view.style_profile} · ${view.output_profile} · ${view.width}×${view.height}`],
         ['Brand', `${view.brand_source}${view.brand_approved ? ' (approved)' : ' (projection, not approved)'}`],
@@ -327,7 +313,10 @@ function ProjectVisuals({ projectId }: { projectId: string }) {
         <div key={view.data.asset_id} className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
           <Overview view={view.data} onChanged={view.reload} />
           <Evaluation view={view.data} />
-          <Editor view={view.data} onChanged={view.reload} />
+          {view.data.stages.recipe
+            ? <ConstructionPanel view={view.data} taken={list.data.map((a) => a.asset_id)} onChanged={view.reload}
+                onCreated={(id) => { setAssetId(id); list.reload(); }} />
+            : <Editor view={view.data} onChanged={view.reload} />}
           <ApprovalAndRelease view={view.data} onChanged={view.reload} onApprovals={() => setSection('approvals')} />
         </div>
       )}

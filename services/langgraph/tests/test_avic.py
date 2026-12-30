@@ -819,7 +819,7 @@ def test_capability_registry_names_real_tests_and_matches_the_docs():
     from services.langgraph.agency.avic import capabilities as caps
 
     here = Path(__file__).parent
-    tests = {n.name for f in ("test_avic.py", "test_avic_api.py", "test_avic_contracts.py")
+    tests = {n.name for f in sorted(p.name for p in here.glob("test_avic*.py"))
              for n in ast.walk(ast.parse((here / f).read_text())) if isinstance(n, ast.FunctionDef)}
     for c in caps.CAPABILITIES:
         assert c.state in caps.STATES, c.name

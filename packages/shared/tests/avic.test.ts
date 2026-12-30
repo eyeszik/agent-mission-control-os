@@ -2,14 +2,18 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  AvicAdjustResponseSchema,
   AvicApprovalResponseSchema,
   AvicAssetListSchema,
   AvicAssetViewSchema,
   AvicCapabilitiesSchema,
+  AvicComparisonSchema,
   AvicCompileResponseSchema,
+  AvicConstructionResponseSchema,
   AvicConflictSchema,
   AvicEditResponseSchema,
   AvicRecompileResponseSchema,
+  AvicReconstructionSchema,
   AvicReleaseResponseSchema,
 } from '../src/schemas/avic';
 
@@ -27,6 +31,13 @@ describe('AVIC Zod twins parse real backend output', () => {
     ['conflict', AvicConflictSchema, fixture.conflict],
     ['recompile response', AvicRecompileResponseSchema, fixture.recompile_response],
     ['approval response', AvicApprovalResponseSchema, fixture.approval_response],
+    ['construction', AvicConstructionResponseSchema, fixture.construction],
+    ['ordinary asset without a construction', AvicConstructionResponseSchema, fixture.no_construction],
+    ['change preview', AvicComparisonSchema, fixture.change_preview],
+    ['comparison', AvicComparisonSchema, fixture.comparison],
+    ['adjust response', AvicAdjustResponseSchema, fixture.adjust_response],
+    ['refused adjustment', AvicAdjustResponseSchema, fixture.adjust_rejected],
+    ['reconstruction', AvicReconstructionSchema, fixture.reconstruction],
     ['release response', AvicReleaseResponseSchema, fixture.release_response],
   ];
   for (const [name, schema, value] of cases) {
@@ -38,6 +49,11 @@ describe('AVIC Zod twins parse real backend output', () => {
     expect(release.status).toBe('BLOCKED');
     expect(release.manifest?.external_effects).toBe('none');
     expect(AvicAssetViewSchema.parse(fixture.asset_view_after).release?.release_allowed).toBe(false);
+  });
+
+  it('refuses a construction with a field it does not know', () => {
+    const c = fixture.construction.construction;
+    expect(() => AvicConstructionResponseSchema.parse({ asset_id: 'frequency', construction: { ...c, approved: true } })).toThrow();
   });
 
   it('refuses a release manifest that claims an external effect', () => {

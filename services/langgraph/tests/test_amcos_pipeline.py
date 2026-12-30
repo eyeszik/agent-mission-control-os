@@ -375,3 +375,61 @@ def test_without_postgres_the_check_is_not_a_pass(repo, monkeypatch):
     (repo / ap.OUT).mkdir(exist_ok=True)
     monkeypatch.setattr(ap, "postgres_tools", lambda: None)
     assert ap.run_check(repo, ap.Check("postgres-1", ("true",), "", postgres=True)).status == "NOT_RUN"
+
+
+# ---- a control needs the installed tools, and a change reaches tests that never name it
+
+def test_a_baseline_can_use_the_installed_tools(repo):
+    put(repo, ".gitignore", ".amc-pipeline/\n__pycache__/\nnode_modules/\n")
+    put(repo, "node_modules/browser/ok", "")
+    sh(repo, "git", "add", ".gitignore")
+    sh(repo, "git", "commit", "-qm", "ignore tools")
+    guard = "import pytest\nTOOL = P.parents[2] / 'node_modules/browser/ok'\n"
+    put(repo, TEST, LOADER + guard + "\n\n@pytest.mark.skipif(not TOOL.exists(), reason='no browser')\ndef test_add():\n    assert calc.add(2, 2) == 4\n")
+    path = contract(repo, scope=["services/langgraph/*", ".gitignore"])
+    _, results, _ = run(repo, path, "--only", "control-add")
+    assert results["control-add"]["status"] == "PASS", f"the control could not run: {results['control-add']['detail']}"
+    assert (repo / "node_modules/browser/ok").exists(), "removing the baseline removed the installed tools"
+
+
+def test_a_control_that_skipped_says_why(repo):
+    put(repo, TEST, "import pytest\n\n\ndef test_add():\n    pytest.skip('no browser')\n")
+    _, results, _ = run(repo, contract(repo), "--only", "control-add")
+    assert results["control-add"]["status"] == "BLOCKED"
+    assert "no browser" in results["control-add"]["detail"], "the reason for the skip is lost"
+
+
+RUNNER, WRAPPER, USER = (f"services/langgraph/agency/{n}" for n in ("visual/runner.cjs", "visual/browser.py", "avic/render.py"))
+USER_TEST = "services/langgraph/tests/test_avic.py"
+
+
+def layered(root: Path) -> None:
+    """A script, the module that runs it, a module that imports that one, and one test of the last."""
+    put(root, RUNNER, "// v1\n")
+    put(root, WRAPPER, "RUNNER = 'runner.cjs'\n")
+    put(root, USER, "from ..visual.browser import RUNNER\n")
+    put(root, USER_TEST, "from services.langgraph.agency.avic import render\n")
+
+
+@pytest.mark.parametrize("changed", [RUNNER, WRAPPER])
+def test_a_change_selects_the_tests_of_the_modules_that_import_it(repo, changed):
+    layered(repo)
+    sh(repo, "git", "add", "-A")
+    sh(repo, "git", "commit", "-qm", "layers")
+    put(repo, changed, (repo / changed).read_text() + "\n")
+    plan, _ = ap.build_plan(repo, ap.git(repo, "rev-parse", "HEAD"), ap.content_tree(repo))
+    assert any(USER_TEST in c.argv for c in plan), "a test behind an importing module was not selected"
+
+
+def test_tests_too_slow_to_add_are_a_named_gap_until_asked_for(repo):
+    layered(repo)
+    put(repo, ".github/test-timings.json", json.dumps({"files": {USER_TEST: ap.INDIRECT_SECONDS + 1}}))
+    sh(repo, "git", "add", "-A")
+    sh(repo, "git", "commit", "-qm", "layers")
+    base = ap.git(repo, "rev-parse", "HEAD")
+    put(repo, WRAPPER, "RUNNER = 'runner.cjs'\nX = 1\n")
+    tree = ap.content_tree(repo)
+    plan, gaps = ap.build_plan(repo, base, tree)
+    assert "indirect-tests" in {g.id for g in gaps} and not any(USER_TEST in c.argv for c in plan)
+    plan, gaps = ap.build_plan(repo, base, tree, wide=True)
+    assert "indirect-tests" not in {g.id for g in gaps} and any(USER_TEST in c.argv for c in plan)

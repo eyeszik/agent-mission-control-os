@@ -13,12 +13,14 @@ import zlib
 from dataclasses import dataclass
 from typing import Optional
 
+from .contracts import Refused
+
 SIGNATURE = b"\x89PNG\r\n\x1a\n"
 MAX_PIXELS = 24_000_000
 _CHANNELS = {0: 1, 2: 3, 4: 2, 6: 4}
 
 
-class PngError(ValueError):
+class PngError(Refused):
     pass
 
 
@@ -37,6 +39,19 @@ def dimensions(data: bytes) -> tuple[int, int]:
     if data[:8] != SIGNATURE or data[12:16] != b"IHDR":
         raise PngError("not a PNG")
     return struct.unpack(">II", data[16:24])
+
+
+def _rgba_row(line: bytearray, width: int, ch: int) -> bytearray:
+    """One unfiltered row as RGBA, a channel at a time."""
+    if ch == 4:
+        return line
+    row = bytearray(b"\xff" * (width * 4))
+    grey = ch < 3
+    for k in range(3):
+        row[k::4] = line[0 if grey else k::ch]
+    if ch == 2:
+        row[3::4] = line[1::2]
+    return row
 
 
 def decode(data: bytes, *, max_pixels: int = MAX_PIXELS) -> Raster:
@@ -74,7 +89,9 @@ def decode(data: bytes, *, max_pixels: int = MAX_PIXELS) -> Raster:
     for y in range(height):
         f = raw[y * (stride + 1)]
         line = bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
-        if f == 1:
+        if f in (1, 2) and not any(line):  # flat areas: the filtered row is zero, so it repeats its left pixel or the row above
+            line = bytearray(line[:ch] * width) if f == 1 else bytearray(prev)
+        elif f == 1:
             for i in range(ch, stride):
                 line[i] = (line[i] + line[i - ch]) & 255
         elif f == 2:
@@ -94,18 +111,7 @@ def decode(data: bytes, *, max_pixels: int = MAX_PIXELS) -> Raster:
                 line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
         elif f != 0:
             raise PngError(f"bad filter {f}")
-        o = y * width * 4
-        for x in range(width):
-            px = line[x * ch:(x + 1) * ch]
-            if ch == 1:
-                r = g = b = px[0]; a = 255
-            elif ch == 2:
-                r = g = b = px[0]; a = px[1]
-            elif ch == 3:
-                r, g, b = px; a = 255
-            else:
-                r, g, b, a = px
-            out[o + x * 4:o + x * 4 + 4] = bytes((r, g, b, a))
+        out[y * width * 4:(y + 1) * width * 4] = _rgba_row(line, width, ch)
         prev = line
     return Raster(width, height, bytes(out))
 
@@ -129,7 +135,9 @@ def max_channel_difference(a: bytes, b: bytes) -> Optional[int]:
         return None
     if ra.rgba == rb.rgba:
         return 0
-    return max(abs(x - y) for x, y in zip(ra.rgba, rb.rgba))
+    stride = ra.width * 4  # most rows are identical, so only the others are compared byte by byte
+    rows = ((ra.rgba[i:i + stride], rb.rgba[i:i + stride]) for i in range(0, len(ra.rgba), stride))
+    return max(max(abs(x - y) for x, y in zip(a_row, b_row)) for a_row, b_row in rows if a_row != b_row)
 
 
 def downsample(r: Raster, size: int) -> Raster:
@@ -139,6 +147,7 @@ def downsample(r: Raster, size: int) -> Raster:
         return r
     w, h = max(1, round(r.width / scale)), max(1, round(r.height / scale))
     out = bytearray(w * h * 4)
+    opaque = r.rgba[3::4].count(255) == r.width * r.height
     for y in range(h):
         y0, y1 = int(y * r.height / h), max(int(y * r.height / h) + 1, int((y + 1) * r.height / h))
         for x in range(w):
@@ -147,6 +156,11 @@ def downsample(r: Raster, size: int) -> Raster:
             n = 0
             for yy in range(y0, y1):
                 base = yy * r.width * 4
+                if opaque:  # the weighting below is the identity at full alpha
+                    for k in range(3):
+                        acc[k] += sum(r.rgba[base + x0 * 4 + k:base + x1 * 4:4])
+                    n += x1 - x0
+                    continue
                 for xx in range(x0, x1):
                     i = base + xx * 4
                     a = r.rgba[i + 3]

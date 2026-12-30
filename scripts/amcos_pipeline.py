@@ -5,6 +5,7 @@
   amcos_pipeline.py plan --contract refine.json         # the same for a contract, with its scope and controls
   amcos_pipeline.py run --contract refine.json          # run it and write a receipt
   amcos_pipeline.py run --contract refine.json --only web-build
+  amcos_pipeline.py run --contract refine.json --wide   # also the slow tests a change reaches indirectly
 
 It proves a change; it never makes one. It does not edit source, commit, push, deploy or call a
 model, and a receipt approves nothing. Spec: docs/amcos-refine-pipeline.md.
@@ -13,6 +14,7 @@ Exit codes: 0 verified, 1 a check failed, 2 bad contract, 3 evidence missing, 4 
 from __future__ import annotations
 
 import argparse
+import ast
 import fnmatch
 import hashlib
 import json
@@ -41,6 +43,7 @@ MAX_ROUNDS = 3
 # Reads the whole repository, so no search for a module name finds it. Runs for every change.
 REPOSITORY_WIDE = ("services/langgraph/tests/test_m0_truthful_records.py",)
 PART_SECONDS = 100  # recorded test time per backend part, so one stop or timeout loses little
+INDIRECT_SECONDS = 900  # most recorded time to add for tests that reach a change only through an importing module
 PASS, FAIL, BLOCKED, NOT_RUN = "PASS", "FAIL", "BLOCKED", "NOT_RUN"
 # Written by `next build`, so they are left out of the content hash and reported for cleanup.
 BYPRODUCTS = ("apps/web/next-env.d.ts", "apps/web/AGENTS.md")
@@ -96,6 +99,7 @@ class Junit:
     failed: int
     skipped: int
     text: str
+    skip_reasons: str = ""
 
 
 # ---- repository state
@@ -187,6 +191,43 @@ def fixed_checks(root: Path, base: str, tree: str) -> list[tuple[str, Check]]:
     ]
 
 
+def imported_names(path: str, text: str) -> set[str]:
+    """Every dotted name a module imports, at any depth in the file, with relative imports resolved."""
+    try:
+        nodes = list(ast.walk(ast.parse(text)))
+    except SyntaxError:  # py-compile reports it
+        return set()
+    package, names = path.split("/")[:-1], set()
+    for node in nodes:
+        if isinstance(node, ast.Import):
+            names |= {alias.name for alias in node.names}
+        elif isinstance(node, ast.ImportFrom):
+            above = package[:len(package) - node.level + 1] if node.level else []
+            base = ".".join([*above, *([node.module] if node.module else [])])
+            names |= {base, *(f"{base}.{alias.name}" for alias in node.names)}
+    return names
+
+
+def backend_modules(root: Path) -> dict[str, str]:
+    files = (root / "services/langgraph").rglob("*.py")
+    found = {p.relative_to(root).as_posix(): p for p in files if "tests" not in p.parts[len(root.parts):]}
+    return {name: p.read_text() for name, p in found.items()}
+
+
+def owners_of_files(root: Path, changed: list[str]) -> tuple[list[str], list[str]]:
+    """Modules that name a changed file which is not Python, such as a script they run, and the files nobody names."""
+    files = [p for p in changed if re.match(r"services/langgraph/(?!tests/)", p) and not p.endswith((".py", ".md"))]
+    modules = backend_modules(root) if files else {}
+    owned = {p: [m for m, text in modules.items() if re.search(rf"[\"'/]{re.escape(Path(p).name)}[\"']", text)] for p in files}
+    return sorted({m for found in owned.values() for m in found}), [p for p, found in owned.items() if not found]
+
+
+def importers_of(root: Path, changed: list[str]) -> list[str]:
+    """Modules that import a changed module directly. One step only: more would reach most of the application."""
+    dotted = {p.removesuffix(".py").removesuffix("/__init__").replace("/", ".") for p in changed if p.endswith(".py")}
+    return sorted(m for m, text in backend_modules(root).items() if m not in changed and dotted & imported_names(m, text))
+
+
 def related_tests(root: Path, changed: list[str]) -> tuple[list[str], list[str]]:
     """Backend test files that name a changed module, and the changed modules no test names.
 
@@ -221,13 +262,18 @@ def stores_work(root: Path, path: str) -> bool:
         and bool(USES_DATABASE.search((root / path).read_text()))
 
 
-def balance(root: Path, tests: list[str]) -> list[list[str]]:
-    """Split by recorded duration, slowest first, into parts of about PART_SECONDS each. An untimed file may be slow."""
+def recorded_cost(root: Path, tests: list[str]) -> dict[str, float]:
+    """Recorded seconds per test file. A file nobody has timed may be slow."""
     try:
         recorded = json.loads((root / ".github/test-timings.json").read_text())["files"]
     except OSError:
         recorded = {}
-    cost = {name: recorded.get(name, PART_SECONDS) for name in tests}
+    return {name: recorded.get(name, PART_SECONDS) for name in tests}
+
+
+def balance(root: Path, tests: list[str]) -> list[list[str]]:
+    """Split by recorded duration, slowest first, into parts of about PART_SECONDS each."""
+    cost = recorded_cost(root, tests)
     count = max(CONCURRENCY, math.ceil(sum(cost.values()) / PART_SECONDS))
     parts: list[list[str]] = [[] for _ in range(count)]
     for name in sorted(tests, key=lambda n: (-cost[n], n)):
@@ -245,15 +291,30 @@ def test_argv(root: Path, runner: str, target: str, select: str | None, junit: P
     return ("pnpm", "--filter", "@amc/web", "exec", "playwright", "test", local, "--trace", "off", "--reporter=junit", *pick)
 
 
-def build_plan(root: Path, base: str, tree: str) -> tuple[list[Check], list[Result]]:
+def indirect_checks(root: Path, changed: list[str], direct: list[str], gaps: list[Result], wide: bool) -> list[Check]:
+    """Tests that reach the change through a module importing it. Too slow to add unasked, they are a named gap."""
+    reached, _ = related_tests(root, importers_of(root, changed))
+    extra = [t for t in reached if t not in direct]
+    seconds = sum(recorded_cost(root, extra).values())
+    if seconds > INDIRECT_SECONDS and not wide:
+        gaps.append(Result("indirect-tests", NOT_RUN, f"{len(extra)} more test files ({seconds:.0f}s) reach this change; add them with --wide"))
+        return []
+    return backend_checks(root, "indirect", extra, "name a module that imports a changed one")
+
+
+def build_plan(root: Path, base: str, tree: str, wide: bool = False) -> tuple[list[Check], list[Result]]:
     """The checks to run, and the gaps already known not to be covered by them."""
     changed = changed_paths(root, base, tree)
     plan = [c for pattern, c in fixed_checks(root, base, tree) if any(re.search(pattern, p) for p in changed)]
-    tests, unnamed = related_tests(root, changed)
+    owners, unowned = owners_of_files(root, changed)
+    source = sorted({*changed, *owners})
+    tests, unnamed = related_tests(root, source)
     plan += backend_checks(root, "backend", tests, "name a changed module or scan the repository")
     stored, _ = related_tests(root, [p for p in changed if stores_work(root, p)])
     plan += backend_checks(root, "postgres", [t for t in stored if t not in REPOSITORY_WIDE], "name a changed module that uses the database")
     gaps = [Result(f"untested:{p}", NOT_RUN, "no backend test names this module") for p in unnamed]
+    gaps += [Result(f"untested:{p}", NOT_RUN, "no backend module names this file") for p in unowned]
+    plan += indirect_checks(root, source, tests, gaps, wide)
     return plan + browser_checks(root, changed, gaps), gaps
 
 
@@ -384,7 +445,8 @@ def read_junit(path: Path, select: str | None = None) -> Junit | None:
     skipped = sum(c.find("skipped") is not None for c in cases)
     failed = sum(any(n.tag in ("failure", "error") for n in c) for c in cases)
     text = "\n".join(f"{n.get('message', '')}\n{n.text or ''}" for n in bad)
-    return Junit(len(cases) - skipped, failed, skipped, ANSI.sub("", text))
+    reasons = sorted({n.get("message", "") for c in cases for n in c.iter("skipped")} - {""})
+    return Junit(len(cases) - skipped, failed, skipped, ANSI.sub("", text), "; ".join(reasons)[:200])
 
 
 def judge(code: int | None, check: Check, junit: Junit | None) -> tuple[str, str]:
@@ -456,12 +518,23 @@ def judge_baseline(junit: Junit | None, expected: str) -> tuple[str, str]:
     if junit is None:
         return BLOCKED, "the baseline run produced no readable test report"
     if not junit.executed:
-        return BLOCKED, "nothing ran on the baseline"
+        return BLOCKED, "nothing ran on the baseline" + (f": {junit.skip_reasons}" if junit.skip_reasons else "")
     if junit.failed < junit.executed:
         return FAIL, f"{junit.executed - junit.failed} of {junit.executed} selected tests pass without the change, so they do not detect the defect"
     if expected not in junit.text:
         return BLOCKED, f"failed on the baseline, but not with {expected!r}"
     return PASS, f"{junit.failed} failed on the baseline with {expected!r}"
+
+
+def link_tools(root: Path, tree: Path) -> None:
+    """Let the baseline use the installed Node tools, such as the browser driver; without them its tests only skip.
+
+    Only `node_modules` is linked. Removing the checkout removes the links, never what they point to.
+    """
+    for tools in (root / "node_modules", *root.glob("apps/*/node_modules"), *root.glob("packages/*/node_modules")):
+        link = tree / tools.relative_to(root)
+        if tools.is_dir() and link.parent.is_dir() and not link.exists():
+            link.symlink_to(tools, target_is_directory=True)
 
 
 def prepare_web(root: Path, tree: Path, log: Path) -> None:
@@ -483,6 +556,8 @@ def run_baseline(root: Path, base: str, item: dict) -> tuple[str, str]:
     with baseline(root, base, item["target"].split("::")[0]) as tree:
         if runner == "vitest":
             prepare_web(root, tree, log)
+        else:
+            link_tools(root, tree)
         execute(argv, tree, {**env, "PYTHONPATH": str(tree)}, log, 600)
     return judge_baseline(read_junit(report), item["failure_contains"])
 
@@ -584,9 +659,9 @@ def carried(old: dict, base: str, tree: str) -> dict[str, Result]:
     return {r["id"]: Result(**{**r, "carried": True}) for r in old["results"] if r["status"] == PASS}
 
 
-def collect(receipt: Receipt, contract: dict, keep: dict[str, Result], only: list[str]) -> None:
+def collect(receipt: Receipt, contract: dict, keep: dict[str, Result], only: list[str], wide: bool) -> None:
     root, base, tree = receipt.root, receipt.head["base"], receipt.head["tree"]
-    plan, gaps = build_plan(root, base, tree)
+    plan, gaps = build_plan(root, base, tree, wide)
     known = {c.id for c in plan} | {f"control-{r['id']}" for r in contract["regressions"]}
     if unknown := set(only) - known:
         raise ContractError(f"unknown check {sorted(unknown)}; this change has {sorted(known)}")
@@ -632,14 +707,14 @@ def cmd_run(root: Path, args: argparse.Namespace) -> int:
             "head": git(root, "rev-parse", "HEAD"), "base": base, "tree": tree, "failed_trees": failed}
     keep = {} if args.fresh else carried(old, base, tree)
     receipt = Receipt(root, head)
-    collect(receipt, contract, keep, args.only)
+    collect(receipt, contract, keep, args.only, args.wide)
     return finish(receipt)
 
 
 def cmd_plan(root: Path, args: argparse.Namespace) -> int:
     contract = load_contract(root, args.contract) if args.contract else None
     base, tree = git(root, "merge-base", contract["base"] if contract else args.base, "HEAD"), content_tree(root)
-    plan, gaps = build_plan(root, base, tree)
+    plan, gaps = build_plan(root, base, tree, args.wide)
     scope = scope_result(root, changed_paths(root, base, tree), contract["scope"]) if contract else None
     if contract and scope:
         print(f"{scope.status:8} scope: {scope.detail}")
@@ -662,6 +737,8 @@ def main(argv: list[str] | None = None, root: Path | None = None) -> int:
     run.add_argument("--contract", type=Path, required=True)
     run.add_argument("--only", nargs="+", default=[], metavar="CHECK", help="run these; the rest stay NOT_RUN or carried")
     run.add_argument("--fresh", action="store_true", help="ignore earlier evidence")
+    for command in (plan, run):
+        command.add_argument("--wide", action="store_true", help="include slow tests that reach the change only through an importing module")
     args = parser.parse_args(argv)
     try:
         return (cmd_plan if args.command == "plan" else cmd_run)(root or Path(__file__).resolve().parents[1], args)

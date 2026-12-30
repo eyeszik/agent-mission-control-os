@@ -13,6 +13,7 @@ import { expect, test, type Page } from '@playwright/test';
 const API = process.env.E2E_API_BASE_URL ?? 'http://127.0.0.1:8000';
 const PROJECT = process.env.E2E_PROJECT_ID ?? 'proj_1';
 const SAMPLE = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'sample_avic_request.json'), 'utf-8'));
+const FREQUENCY = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'sample_frequency_request.json'), 'utf-8'));
 const ASSET = SAMPLE.requirement.asset_id as string;
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -213,4 +214,81 @@ test('Switching project never leaves the previous project\'s asset on screen', a
   await expect(heading).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Compile a visual' })).toBeVisible();
   await expect(page.getByText(/Asset not found/)).toHaveCount(0);
+});
+
+test('FREQUENCY: change one parameter, compare, trace a letter, rebuild and download the package', async ({ page, request }) => {
+  // Six real 2400x3600 renders. Every wait is bounded below the budget.
+  test.setTimeout(420_000);
+  const base = `${API}/avic/projects/${PROJECT}/assets`;
+  await openVisuals(page);
+  const compile = page.getByRole('button', { name: 'Compile', exact: true });
+  await page.getByLabel('AssetRequirement (JSON)').fill(JSON.stringify(FREQUENCY.requirement));
+  const unavailable = page.getByText(/Renderer unavailable on the API host/);
+  await expect.poll(async () => (await compile.isEnabled()) || (await unavailable.isVisible()), { timeout: 30_000 }).toBe(true);
+  test.skip(await unavailable.isVisible(), 'renderer unavailable on this host');
+
+  await test.step('create the poster', async () => {
+    await page.getByLabel('Style profile').selectOption(FREQUENCY.style_profile);
+    await compile.click();
+    await expect(page.getByRole('heading', { name: 'Asset frequency', exact: true })).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByRole('heading', { name: 'Change one parameter' })).toBeVisible({ timeout: 30_000 });
+    await expectNoAxeViolations(page, 'construction');
+  });
+
+  await test.step('refused values name their reason and cannot be sent', async () => {
+    const save = page.getByRole('button', { name: 'Save as new version' });
+    await expect(page.getByTestId('avic-change-blocked')).toHaveText('This is the current value.');
+    await page.getByLabel('Parameter', { exact: true }).selectOption('amplitude');
+    await page.getByLabel('Value', { exact: true }).fill('60');
+    await expect(page.getByTestId('avic-change-blocked')).toContainText('The brief fixes this value');
+    await expect(save).toBeDisabled();
+    await page.getByLabel('Parameter', { exact: true }).selectOption('cycles');
+    await page.getByLabel('Value', { exact: true }).selectOption('9');
+    await page.getByLabel(/^Lock frequency/).check();
+    await expect(page.getByTestId('avic-change-blocked')).toContainText('locked');
+    await page.getByLabel(/^Lock frequency/).uncheck();
+    await page.getByRole('button', { name: 'Reset' }).click();
+    await expect(page.getByLabel('Value', { exact: true })).toHaveValue('6');
+  });
+
+  await test.step('look at the effect, then save two alternatives', async () => {
+    await page.getByLabel('Value', { exact: true }).selectOption('9');
+    await page.getByRole('button', { name: 'Show effect' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('avic-comparison')).toContainText('Only the declared change', { timeout: 30_000 });
+    await expect(page.getByTestId('avic-comparison')).toContainText('Not rendered');
+    expect((await request.get(`${base}/frequency-9`)).status()).toBe(404);
+    for (const cycles of ['9', '12']) {
+      await page.getByLabel('Asset', { exact: true }).selectOption('frequency');
+      await expect(page.getByRole('heading', { name: 'Asset frequency', exact: true })).toBeVisible();
+      await page.getByLabel('Value', { exact: true }).selectOption(cycles);
+      await page.getByLabel('Alternative name').fill(`frequency-${cycles}`);
+      await page.getByRole('button', { name: 'Save as alternative' }).click();
+      await expect(page.getByRole('heading', { name: `Asset frequency-${cycles}`, exact: true })).toBeVisible({ timeout: 90_000 });
+    }
+  });
+
+  await test.step('compare the renders and trace a letter to the brief', async () => {
+    await page.getByLabel('Asset', { exact: true }).selectOption('frequency');
+    await page.getByLabel('Compare with').selectOption('frequency-9');
+    await page.getByRole('button', { name: 'Compare', exact: true }).click();
+    await expect(page.getByTestId('avic-comparison')).toContainText(/cycles: 6 → 9/, { timeout: 60_000 });
+    await expect(page.getByTestId('avic-comparison')).toContainText('Unchanged');
+    await page.getByLabel('Part', { exact: true }).selectOption('letter-3-e');
+    await expect(page.getByTestId('avic-region')).toContainText('Asked for in the brief');
+    await expect(page.getByTestId('avic-region')).toContainText('R-TXT-0');
+  });
+
+  await test.step('rebuild, then download the verified package', async () => {
+    const download = page.getByRole('button', { name: 'Download package' });
+    await expect(download).toBeDisabled();
+    await page.getByRole('button', { name: 'Rebuild independently' }).click();
+    await expect(page.getByText('Rebuilt independently and verified.')).toBeVisible({ timeout: 90_000 });
+    await expect(download).toBeEnabled({ timeout: 90_000 });
+    const [file] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), download.click()]);
+    expect(file.suggestedFilename()).toBe('frequency.zip');
+    await expectNoAxeViolations(page, 'rebuilt construction');
+    await page.setViewportSize({ width: 375, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  });
 });

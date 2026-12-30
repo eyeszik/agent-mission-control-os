@@ -47,13 +47,20 @@ Stage → N3 role → N1 type: `intent` creative_director/asset_prompt_set · `r
 | H1 DiffVG / LIVE / Bezier contour fitting / Jacobian constraint projection | PROPOSED | optional research dependencies not installed or licence-reviewed |
 | H2 governed brand mutation (approval required, protected invariants, rollback ref) | IMPLEMENTED_VERIFIED | `mutate_brand` (tests: `test_brand_mutations_need_approval_and_never_touch_protected_invariants`) |
 | H4 reproducible variant branches, Pareto selection, no approval inheritance | IMPLEMENTED_VERIFIED | Chromium test + demo `variants.json` (tests: `test_h4_branches_keep_immutable_constraints_and_never_carry_approval`) |
-| Style profiles: Post-Surrealist Editorial, Swiss Editorial Modernism, Technical Minimalism, Geometric Infographics | IMPLEMENTED_VERIFIED | the other 12 listed profiles are PROPOSED and refused (tests: `test_proposed_style_profiles_are_refused_not_approximated`, `test_psem_profile_uses_the_one_psem_palette`) |
+| Style profiles: Post-Surrealist Editorial, Swiss Editorial Modernism, Technical Minimalism, Geometric Infographics | IMPLEMENTED_VERIFIED | the other 11 listed profiles are PROPOSED and refused (tests: `test_proposed_style_profiles_are_refused_not_approximated`, `test_psem_profile_uses_the_one_psem_palette`) |
 | H5 material parameters with provenance; vector shading for 10 families; bounded vector texture | IMPLEMENTED_VERIFIED | palette-only shading; `physical_claim = NONE` (tests: `test_material_parameters_carry_provenance_and_make_no_physical_claim`) |
 | Physically based material rendering / inverse rendering | BLOCKED | no physics backend |
 | Semantic reference analysis (subjects, styles) | PROPOSED | references contribute measured palettes only (tests: `test_references_are_hashed_measured_and_rights_gated`) |
 | Video / motion | PROVIDER_GAP | belongs to cinematic/motion capabilities, not AVIC |
 | `/avic` API: tenant-scoped, operator-gated writes, idempotent, stale edits are 409, inert SVG serving | IMPLEMENTED_VERIFIED | brand is the server projection; client authority fields are rejected; route sweep covers every path (tests: `test_another_tenant_learns_nothing`, `test_read_only_role_reads_but_cannot_write`, `test_every_route_requires_authentication`, `test_client_supplied_authority_is_rejected`, `test_stored_svg_is_served_inert`, `test_operator_path_edit_conflict_recovery_approval_release`, `test_recorded_fixture_matches_live_responses`) |
 | Visual Compiler section in `/agency` (compile, inspect, edit, recover, request approval, release) | IMPLEMENTED_VERIFIED | browser test `apps/web/e2e/visuals.spec.ts` (axe WCAG 2.2 AA, stale-edit conflict, phone width); approval is decided in the queue (tests: `test_operator_path_edit_conflict_recovery_approval_release`) |
+| Style profile: Contemporary Typographic Poster (pilot: FREQUENCY, 2400x3600) | IMPLEMENTED_VERIFIED | nine authored letterforms, seven versioned operators; any other word or size is refused (tests: `test_the_svg_holds_24_true_sine_lines_and_the_authored_word`, `test_geometry_checks_pass_for_every_allowed_frequency`, `test_damaged_geometry_is_caught_from_the_svg_bytes`, `test_protected_regions_cut_lines_and_refuse_letters`, `test_the_profile_refuses_other_words_sizes_brands_and_the_editorial_path`, `test_base_and_two_alternatives_are_evaluated_from_their_bytes`) |
+| Requirement preservation: brief to expanded and compact prompt with loss detection | PARTIAL | proves presence, wording and protected values (E1/E2); a paraphrase is UNVERIFIABLE and needs a person (tests: `test_every_requirement_reaches_both_prompts`, `test_seeded_prompt_losses_are_all_detected`, `test_a_paraphrase_is_neither_passed_nor_called_a_loss`) |
+| Controlled change of one recipe parameter, with parentage, locks and measured comparison | IMPLEMENTED_VERIFIED | cycles, amplitude, phase, letter weight; a value that departs from the brief is refused (tests: `test_one_changed_frequency_changes_only_lines_letters_and_the_parameter_line`, `test_refused_changes_store_nothing`, `test_alternatives_record_their_parent_and_differ_only_as_declared`, `test_a_new_version_inherits_neither_approval_nor_receipt`, `test_an_interrupted_change_is_detected_blocked_and_recovered_from_the_recipe`) |
+| Region inspection: requirement, prompt line, operators, parameters and checks of every object | IMPLEMENTED_VERIFIED | recorded facts only; anything unrecorded is UNKNOWN (tests: `test_regions_point_to_recorded_origins_and_unknown_stays_unknown`, `test_region_inspection_resolves_to_the_brief`) |
+| Reconstruction in a separate process from the recipe alone | IMPLEMENTED_VERIFIED | SVG byte-identical; the preview is compared within the renderer tolerance; the two small text lines use the host's font (tests: `test_another_process_rebuilds_the_same_bytes_from_the_capsule_alone`, `test_reconstruction_is_independent_and_verified`, `test_a_lost_renderer_never_verifies_a_reconstruction`) |
+| Construction package: complete, verified ZIP for local download | IMPLEMENTED_VERIFIED | refused until every mandatory file is current and reconstructed; not an approval or a release (tests: `test_package_is_complete_verified_and_detects_every_change`, `test_package_reader_rejects_unsafe_and_altered_archives`, `test_package_refuses_a_version_that_was_never_reconstructed`) |
+| Construction adapted to other formats, and the other eleven SIGNAL_AND_SILENCE pieces | NOT_ADDED | nothing is stretched or substituted |
 | Bounded render concurrency | IMPLEMENTED_VERIFIED | `AMC_AVIC_RENDER_CONCURRENCY` (default 2); no slot in time is BLOCKED (tests: `test_render_capacity_is_bounded_and_reported`) |
 <!-- avic-capabilities:end -->
 
@@ -82,6 +89,30 @@ Stage → N3 role → N1 type: `intent` creative_director/asset_prompt_set · `r
 
 `optimize.candidates(png)` splits the working grid where Lab error is largest, fits flat colour and least-squares linear gradients per region, and emits rect + `linearGradient` SVG at several budgets. `optimize.compare` measures the Chromium render against the reference (MSE, PSNR, mean ΔE76). Demo results, synthetic 320×240 reference, measured at full resolution (`runtime/avic/demo/benchmark_results.json`): budget 16 → mean ΔE76 7.20, 64 → 3.86, 256 → 1.61. Region count is not evidence of fidelity; only the measured numbers are.
 
+## Constructions — artwork built from a recipe
+
+`contemporary-typographic-poster` is the first profile whose artwork is *constructed*. Its pilot is SIGNAL_AND_SILENCE / FREQUENCY (`sample_frequency_request.json`): 24 sine lines bend the word FREQUENCY on a 2400×3600 canvas. It draws that one word at that one size; anything else is refused, never approximated.
+
+| Module | Answers |
+|---|---|
+| `preserve.py` | Which requirements the brief states, the compact prompt (`AMC-COMPACT/1`), and what a compact prompt lost. The expanded prompt is the existing prompt compiler's, unchanged |
+| `recipe.py` | The strict `ConstructionRecipe`, the operator and parameter registers, one-axis `mutate`, `preflight`, cache identity |
+| `glyphs.py`, `construct.py` | Authored letterforms, the operators, and `measure`, which re-reads the SVG text instead of trusting the generator |
+| `compare.py` | What changed between two versions, and where each region comes from |
+| `rebuild.py` | A capsule (brief, brand, recipe, expected hashes) and the program that rebuilds from it in another process |
+| `grammar.py` | The transferable part of a recipe: relationships as ratios, without its word, letterforms, coordinates or colours. Computed from the recipe, never from a reference; what it cannot establish is `UNKNOWN` |
+| `versions.py`, `package.py` | The project-scoped actions, and the verified ZIP |
+
+- **The recipe is the commit record.** Scene, SVG, preview, evaluation and provenance are derived from it. `recompile` re-derives them after an interruption. Scene edits are refused (`CONSTRUCTED`), because the next recompile would silently drop them.
+- **Sampling is proven, not guessed.** `minimum_intervals` gives the fewest straight segments that keep the sine within 0.25 px: 185, 278 and 370 for 6, 9 and 12 cycles at amplitude 48. All versions share 370, so points correspond when compared. The check measures the emitted coordinates and allows 0.01 px more for the SVG's two-decimal rounding.
+- **One change at a time.** A change names one of `cycles`, `amplitude`, `phase`, `band_ratio`. It is refused when the axis is locked, the value equals the current one, the result duplicates another version, or it departs from a number the brief fixes. Comparison then checks that only the declared parts moved.
+- **Nothing is inherited.** A new version has no approval and no reconstruction receipt.
+- **Loss detection is conservative.** Presence, wording, numbers, units, negations, exceptions, exact copy, permissions and the brief version are compared by rule. Anything reworded is `UNVERIFIABLE` and needs a person. The levels reached are E1 and E2; semantic equivalence, visible effect and human preference (E3 to E5) are not claimed.
+- **Reconstruction has three levels.** R1 the stored bytes match their hashes, R2 the stored scene emits the stored SVG again, R3 another process rebuilds the same SVG bytes from the capsule alone and its geometry passes the checks. The rendered preview is compared separately, within `RENDER_TOLERANCE`; without a renderer the result is `BLOCKED`, never verified, and it is not stored over an earlier receipt. Previews are drawn on the CPU (`--disable-gpu-rasterization`), because the software GPU gave slightly different edge pixels in some runs.
+- **The package is refused until complete.** Every version in it needs all mandatory files, a passing current evaluation and a verified reconstruction of the current bytes. `package.verify` reads a ZIP back and names every missing, altered, unlisted, unsafe or foreign file. The ZIP's own hash travels in `X-AMC-Content-SHA256`; it cannot be inside the ZIP.
+
+Limits: the two small text lines use the host's font (listed as `UNEMBEDDED_FONTS`; not outlined), so another machine may render them differently. Adapting a construction to other formats and the other eleven pieces of the series are not built.
+
 ## API and operator UI
 
 `/avic` (`api/routes/avic.py`), all routes authenticated and resolved against the project's recorded tenant:
@@ -96,6 +127,11 @@ Stage → N3 role → N1 type: `intent` creative_director/asset_prompt_set · `r
 | `POST …/{asset}/recompile` | operator + `Idempotency-Key` | re-derive stale stages from the scene; a no-op when consistent |
 | `POST …/{asset}/approval` | operator | open or reuse the approval bound to the current SVG hash |
 | `POST …/{asset}/release` | operator | local release record; blocked unless verified, current and approved by someone else |
+| `GET …/{asset}/construction` | project reader | recipe parameters, regions with their origins, requirement findings, receipt; `null` for ordinary assets |
+| `POST …/{asset}/compare` | operator | against another version, or against one changed value; stores nothing |
+| `POST …/{asset}/adjust` | operator + `Idempotency-Key` | one parameter, in place or `save_as`; `base_svg_sha256` is required |
+| `POST …/{asset}/reconstruct` | operator | rebuild in another process and store the receipt |
+| `POST …/{asset}/package` | operator | the verified ZIP, or `409` naming what is missing |
 
 Requests reject unknown fields, so a client cannot send a brand, tenant, approver or `force`. The UI (`components/avic/VisualCompilerView.tsx`) shows the preview through `<img>` from the PNG (the SVG source is never injected into the page), lists every check, disables each control with its reason, reloads on a 409 and keeps Apply off until the newer version has loaded. `apps/web/e2e/visuals.spec.ts` drives it against the real stack (axe WCAG 2.2 AA, stale-edit conflict, phone width).
 
@@ -106,7 +142,9 @@ python3 orchestrate_brand_pipeline.py avic --input sample_avic_request.json --ou
 python3 orchestrate_brand_pipeline.py avic --input sample_avic_request.json --out /tmp/avic-out \
         --reference path/to/reference.png --variants 3                                                       # + H1 benchmark, H4 variants
 python scripts/render_avic_demo.py                                                                          # regenerates runtime/avic/demo/
-python -m pytest services/langgraph/tests/test_avic.py -q
+python scripts/render_frequency_demo.py                                                                     # regenerates runtime/avic/frequency/
+python -m services.langgraph.agency.avic.rebuild capsule.json --svg out.svg --png out.png   # rebuild a packaged version
+python -m pytest services/langgraph/tests/test_avic*.py -q
 ```
 
 The CLI exit code is 0 when evaluation passed, 1 when it failed or policy blocked it, 3 when Chromium is unavailable. A local run is never released; `release.json` says why. Project-scoped approval and release go through `services.langgraph.agency.avic.service` (`compile_asset`, `edit_asset`, `request_approval`, `release_local`).
