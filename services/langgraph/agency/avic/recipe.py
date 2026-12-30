@@ -14,12 +14,12 @@ import re
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal, Optional
 
-from pydantic import Field, model_validator
+from pydantic import Field, ValidationError, model_validator
 
 from services.langgraph.agency.execution.canonical import canonical_hash
 
 from . import glyphs
-from .contracts import COMPILER_VERSION, POLICY_VERSION, SCHEMA_VERSION, Hash, Ident, Strict
+from .contracts import COMPILER_VERSION, POLICY_VERSION, SCHEMA_VERSION, Hash, Ident, Refused, Strict
 
 RECIPE_SCHEMA = "amc-avic-recipe/1"
 PROFILE_ID = "contemporary-typographic-poster"
@@ -41,10 +41,10 @@ def interpolation_bound(amplitude: float, cycles: float, intervals: int) -> floa
 def minimum_intervals(amplitude: float, cycles: float, tolerance: float) -> int:
     """Fewest equal steps that keep the chord error within ``tolerance`` px."""
     if not all(math.isfinite(v) for v in (amplitude, cycles, tolerance)) or tolerance <= 0:
-        raise ValueError("amplitude, cycles and tolerance must be finite, and tolerance positive")
+        raise Refused("amplitude, cycles and tolerance must be finite, and tolerance positive")
     n = max(1, math.ceil(2 * math.pi * abs(cycles) * math.sqrt(abs(amplitude) / (8 * tolerance))))
     if n > MAX_INTERVALS:
-        raise ValueError(f"{n} intervals needed, more than the {MAX_INTERVALS} allowed")
+        raise Refused(f"{n} intervals needed, more than the {MAX_INTERVALS} allowed")
     return n
 
 
@@ -237,7 +237,7 @@ PARAMETERS: tuple[ParameterInfo, ...] = (
 # ------------------------------------------------------------------ controlled change
 
 
-class MutationRejected(ValueError):
+class MutationRejected(Refused):
     """The change is not one permitted, effective, in-domain change of one parameter."""
 
 
@@ -285,13 +285,12 @@ def mutate(parent: ConstructionRecipe, axis: str, value: Any, *, locked_axes: Op
         doc["mutation"]["locked_axes"] = locked
         doc["lineage"] |= {"parent_recipe_hash": parent.recipe_hash, "parent_asset": parent_asset}
         return ConstructionRecipe.model_validate(doc)
+    except Refused as exc:
+        raise MutationRejected(exc.message) from exc
+    except ValidationError as exc:
+        raise MutationRejected("; ".join(re.sub(r"^Value error, ", "", e["msg"]) for e in exc.errors())) from exc
     except ValueError as exc:
-        raise MutationRejected(_first_line(exc)) from exc
-
-
-def _first_line(exc: ValueError) -> str:
-    errors = getattr(exc, "errors", None)
-    return "; ".join(re.sub(r"^Value error, ", "", e["msg"]) for e in errors()) if errors else str(exc)
+        raise MutationRejected("the change does not give a valid recipe") from exc
 
 
 def changed_parameters(parent: ConstructionRecipe, child: ConstructionRecipe) -> tuple[str, ...]:

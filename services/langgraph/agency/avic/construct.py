@@ -20,7 +20,7 @@ from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.agency.prompt_compiler import AssetRequirement
 
 from . import glyphs
-from .contracts import (Appearance, BrandIR, Check, CompilationSpec, Composition, DocumentSpec, EvaluationReport, Evidence, Geometry, IntentIR,
+from .contracts import (Appearance, BrandIR, Check, CompilationSpec, Composition, DocumentSpec, EvaluationReport, Evidence, Geometry, IntentIR, Refused,
                         PathCommand, Provenance, ReferenceManifest, Result, SceneConstraint, SceneIR, SceneObject)
 from .preserve import brief_check, requirements_of
 from .recipe import FIELD_BOTTOM, FIELD_TOP, ConstructionRecipe, Region, base_recipe, interpolation_bound
@@ -32,7 +32,7 @@ MAX_SVG_BYTES = 1_500_000
 ACCENT_WIDTH_FACTOR = 5.0
 
 
-class ConstructionRefused(ValueError):
+class ConstructionRefused(Refused):
     """The recipe is valid but its geometry would break one of its own rules."""
 
 

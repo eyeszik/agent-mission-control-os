@@ -33,6 +33,14 @@ Finite = Annotated[float, Field(allow_inf_nan=False, ge=-100_000, le=100_000)]
 Unit = Annotated[float, Field(allow_inf_nan=False, ge=0, le=1)]
 
 
+class Refused(ValueError):
+    """A refusal whose ``message`` was written for the person who asked. Responses carry only that, never other error text."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message
+
+
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 

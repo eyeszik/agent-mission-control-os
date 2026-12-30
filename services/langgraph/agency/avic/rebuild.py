@@ -23,8 +23,8 @@ from pydantic import ValidationError
 from services.langgraph.agency.prompt_compiler import AssetRequirement
 
 from . import svg
-from .construct import ConstructionRefused, construct_scene, measure
-from .contracts import COMPILER_VERSION, BrandIR, Result
+from .construct import construct_scene, measure
+from .contracts import COMPILER_VERSION, BrandIR, Refused, Result
 from .intent import compile_intent
 from .recipe import PROFILE_ID, ConstructionRecipe
 
@@ -32,7 +32,7 @@ CAPSULE_FORMAT = "amc-avic-capsule/1"
 CAPSULE_KEYS = frozenset({"format", "compiler_version", "brief", "brand", "recipe", "expected", "environment", "instructions"})
 
 
-class CapsuleRefused(ValueError):
+class CapsuleRefused(Refused):
     pass
 
 
@@ -88,8 +88,11 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     try:
         text, report = rebuild(json.loads(args.capsule.read_text(encoding="utf-8")))
-    except (CapsuleRefused, ConstructionRefused, ValidationError, KeyError, ValueError) as exc:
-        print(json.dumps({"refused": str(exc)[:600]}))
+    except Refused as exc:
+        print(json.dumps({"refused": exc.message[:600]}))
+        return 2
+    except (ValidationError, KeyError, TypeError, ValueError):
+        print(json.dumps({"refused": "the capsule does not describe a valid construction"}))
         return 2
     args.svg.write_bytes(text.encode())
     rendered = _png(text, report, args.png) if args.png else True

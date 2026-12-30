@@ -13,12 +13,14 @@ import zlib
 from dataclasses import dataclass
 from typing import Optional
 
+from .contracts import Refused
+
 SIGNATURE = b"\x89PNG\r\n\x1a\n"
 MAX_PIXELS = 24_000_000
 _CHANNELS = {0: 1, 2: 3, 4: 2, 6: 4}
 
 
-class PngError(ValueError):
+class PngError(Refused):
     pass
 
 

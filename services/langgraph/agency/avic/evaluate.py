@@ -150,7 +150,7 @@ def evaluate(scene: SceneIR, svg_text: str, *, intent: IntentIR, brand: BrandIR,
         try:
             raster = png.decode(png_bytes)
         except png.PngError as exc:
-            add("render", "Q7", Result.FAIL, f"preview does not decode: {exc}")
+            add("render", "Q7", Result.FAIL, f"preview does not decode: {exc.message}")
         else:
             add("render_dimensions", "Q7", ok((raster.width, raster.height) == (W, H)), f"{raster.width}x{raster.height}")
             stats = pixel_stats(raster)

@@ -116,6 +116,7 @@ def _render_fn(work_dir: Path):
 # 2/255 per channel on ~1% of pixels (soft blurs, gradients). Within this tolerance a stored preview of the same SVG
 # is reused, so identical inputs stay idempotent; anything larger is a real change.
 RENDER_TOLERANCE = 2
+CHANGED_MEANWHILE = "STALE_BASE: the asset changed while this was running; reload and re-apply"
 # Text elements name a font stack; nothing is embedded, so no font version can be promised. Construction letters are paths.
 UNEMBEDDED_FONTS = ("Helvetica Neue, Arial, sans-serif (not embedded)",)
 TELEMETRY_ONLY = frozenset({"render_variance_vs_stored", "renderer_status", "renderer_findings"})
@@ -201,7 +202,7 @@ def compile_asset(principal: Principal, project_id: str, req: AssetRequirement, 
     try:
         profile = get_profile(style_profile)
     except ProfileUnavailable as exc:
-        return {"status": "BLOCKED", "reasons": [str(exc)], "intent": intent.model_dump(mode="json")}
+        return {"status": "BLOCKED", "reasons": [exc.message], "intent": intent.model_dump(mode="json")}
     if not brand.approved:
         brand_note = "brand projection is not approved; outputs stay unapprovable until a human approves the release"
     else:
@@ -212,7 +213,7 @@ def compile_asset(principal: Principal, project_id: str, req: AssetRequirement, 
         try:
             recipe, mapping, scene = _construct(req, intent, brand, manifest, recipe, seed)
         except ConstructionRefused as exc:
-            return {"status": "BLOCKED", "reasons": [str(exc)], "intent": intent.model_dump(mode="json")}
+            return {"status": "BLOCKED", "reasons": [exc.message], "intent": intent.model_dump(mode="json")}
     else:
         scene = compile_scene(intent, brand, profile, manifest, seed=seed, material=material, reference_evidence=ref_evidence)
     coverage = requirement_coverage(intent, scene)
@@ -404,7 +405,7 @@ def edit_asset(principal: Principal, project_id: str, asset_id: str, *, op: str,
         else:
             return {"status": "REJECTED", "reasons": [f"unknown operation {op!r}"]}
     except edit_ops.EditRejected as exc:
-        return {"status": "REJECTED", "reasons": [str(exc)]}
+        return {"status": "REJECTED", "reasons": [exc.message]}
     child, text, png_bytes, report, repairs, metrics = _produce(child, intent, brand, work_dir / f"edit-{child.scene_hash[:12]}",
                                                           parent_svg=parent_svg)
     if not report.passed or png_bytes is None:
@@ -414,8 +415,8 @@ def edit_asset(principal: Principal, project_id: str, asset_id: str, *, op: str,
     try:
         e = _commit(principal, project_id, asset_id, intent=intent, scene=child, text=text, png_bytes=png_bytes, report=report,
                     repairs=repairs, adapter=adapter, tag={"edit": op}, expect=heads, prov_edit=edit_record)
-    except StaleArtifactVersionError as exc:
-        return {"status": "CONFLICT", "reasons": [f"STALE_BASE: {exc}"]}
+    except StaleArtifactVersionError:
+        return {"status": "CONFLICT", "reasons": [CHANGED_MEANWHILE]}
     return {"status": "EVALUATED", "transformations": [r.model_dump(mode="json") for r in records], "metrics": metrics,
             "artifacts": _artifacts_view({k: v for k, v in e.items() if k != "provenance"})}
 
@@ -492,8 +493,8 @@ def recompile_asset(principal: Principal, project_id: str, asset_id: str, *, ada
     try:
         e = _commit(principal, project_id, asset_id, intent=intent, scene=scene2, text=text, png_bytes=png_bytes, report=report,
                     repairs=repairs, adapter=adapter, tag={"recompiled_from_scene": True}, expect=heads)
-    except StaleArtifactVersionError as exc:
-        return {"status": "CONFLICT", "reasons": [f"STALE_BASE: {exc}"]}
+    except StaleArtifactVersionError:
+        return {"status": "CONFLICT", "reasons": [CHANGED_MEANWHILE]}
     return {"status": "EVALUATED", "metrics": metrics, "artifacts": _artifacts_view(e)}
 
 

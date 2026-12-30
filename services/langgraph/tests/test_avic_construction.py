@@ -357,6 +357,23 @@ def test_another_process_rebuilds_the_same_bytes_from_the_capsule_alone(tmp_path
     assert code == 0 and out.read_text() == BASE_SVG and report["geometry_passed"] and report["exact_text"] == "FREQUENCY"
 
 
+@pytest.mark.parametrize("broken", [{"recipe": {"cycles": "private-value"}}, {"expected": {}}])
+def test_a_broken_capsule_is_refused_without_internal_error_text(tmp_path, broken):
+    code, report, _ = _run_rebuild(tmp_path, {**_capsule(), **broken})
+    assert code == 2
+    assert report["refused"] == "the capsule does not describe a valid construction", f"internal error text in the receipt: {report}"
+
+
+def test_a_refused_change_never_repeats_an_unexpected_error(monkeypatch):
+    def broken(_params: dict) -> int:
+        raise ValueError("/srv/private/path")
+
+    monkeypatch.setattr(recipe, "_child_intervals", broken)
+    with pytest.raises(recipe.MutationRejected) as caught:
+        recipe.mutate(BASE, "cycles", 9)
+    assert "/srv/private" not in str(caught.value), "internal error text in the refusal"
+
+
 def test_a_capsule_with_a_scene_or_another_recipe_does_not_pass(tmp_path):
     code, report, _ = _run_rebuild(tmp_path, {**_capsule(), "scene": {}})
     assert code == 2 and "scene" in report["refused"]

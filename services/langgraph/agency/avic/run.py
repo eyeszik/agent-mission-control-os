@@ -51,7 +51,7 @@ def run_local(request: dict, out: Path, *, reference: Optional[Path] = None, var
     try:
         profile = get_profile(profile_id)
     except ProfileUnavailable as exc:
-        return 1, {"status": "BLOCKED", "reasons": [str(exc)]}
+        return 1, {"status": "BLOCKED", "reasons": [exc.message]}
     brand = psem_brand()
     inputs = []
     if reference is not None:  # a local file the operator supplies; rights are asserted by the operator running the CLI
@@ -67,7 +67,7 @@ def run_local(request: dict, out: Path, *, reference: Optional[Path] = None, var
             recipe = base_for(req, brand, seed)
             scene = construct_scene(recipe, intent, brand, manifest)
         except ConstructionRefused as exc:
-            return 1, {"status": "BLOCKED", "reasons": [str(exc)]}
+            return 1, {"status": "BLOCKED", "reasons": [exc.message]}
     else:
         scene = compile_scene(intent, brand, profile, manifest, seed=seed, reference_evidence=ref_evidence)
     text = svg.emit(scene)

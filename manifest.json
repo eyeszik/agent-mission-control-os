@@ -364,7 +364,7 @@
     },
     {
       "path": "services/langgraph/agency/avic/evaluate.py",
-      "git_blob_sha": "4e24e531bd169e48209dcaed41d81326dd6f9258"
+      "git_blob_sha": "93a1cd86a79641b2e9125cf87205cd2ae9ecfeca"
     },
     {
       "path": "services/langgraph/agency/avic/intent.py",
@@ -372,11 +372,11 @@
     },
     {
       "path": "services/langgraph/agency/avic/png.py",
-      "git_blob_sha": "dacfabf597bbd23021ccb7e546b53adf89a73368"
+      "git_blob_sha": "a93aab3760cdf1860e2747e6bf24a7870ea22c74"
     },
     {
       "path": "services/langgraph/agency/avic/service.py",
-      "git_blob_sha": "998a007db88eea524ccee59f5563cc7e916e99dd"
+      "git_blob_sha": "71071ac43dd20b8d83a69234fa90b8bd51fd290d"
     },
     {
       "path": "services/langgraph/agency/avic/svg.py",
@@ -1788,7 +1788,7 @@
     },
     {
       "path": "services/langgraph/agency/avic/construct.py",
-      "git_blob_sha": "232d88fa2435f3b82ca15d677ec9f8814d952c32"
+      "git_blob_sha": "e94fa0c6acf0d6893ad4306496cd883055affad7"
     },
     {
       "path": "services/langgraph/agency/avic/package.py",
@@ -1800,19 +1800,19 @@
     },
     {
       "path": "services/langgraph/agency/avic/rebuild.py",
-      "git_blob_sha": "6d090771a5a1101d2ece9a737dff875c371bba41"
+      "git_blob_sha": "86ebd0b85d73848afeb93b00f6978bdc79aee2cb"
     },
     {
       "path": "services/langgraph/agency/avic/recipe.py",
-      "git_blob_sha": "46d2d9c21584de0591062a2979743c76b8d83c4d"
+      "git_blob_sha": "5378b7a5bf4eca26825e2f6ecaaf66b73930cf54"
     },
     {
       "path": "services/langgraph/agency/avic/versions.py",
-      "git_blob_sha": "c9b0c9ccc7e715b633bcc73d8418aee5eaff4abd"
+      "git_blob_sha": "06039c677a478020270f6399b7fc54d8b04efcd5"
     },
     {
       "path": "services/langgraph/tests/test_avic_construction.py",
-      "git_blob_sha": "68bd5b062c65bade5086e494c2da9e7d10b025a5"
+      "git_blob_sha": "7dd4139532dd712ee0abb743c26375bbac07104c"
     },
     {
       "path": "services/langgraph/tests/test_avic_versions.py",

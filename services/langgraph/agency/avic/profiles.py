@@ -14,7 +14,7 @@ from typing import Literal, Optional
 from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.agency.foundry import psem
 
-from .contracts import BrandIR, CapabilityState
+from .contracts import BrandIR, CapabilityState, Refused
 
 Motif = Literal["rings", "bars", "modules", "axis"]
 
@@ -64,7 +64,7 @@ for _name in _PROPOSED:
     PROFILES[_pid] = StyleProfile(_pid, _name, CapabilityState.PROPOSED, notes=("listed; no compiler path yet",))
 
 
-class ProfileUnavailable(ValueError):
+class ProfileUnavailable(Refused):
     pass
 
 

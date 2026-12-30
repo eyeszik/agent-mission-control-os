@@ -94,7 +94,7 @@ def adjust(principal: Principal, project_id: str, asset_id: str, *, axis: str, v
     try:
         child = mutate(parent, axis, value, locked_axes=locked_axes, parent_asset=asset_id if save_as else None)
     except MutationRejected as exc:
-        return {"status": "REJECTED", **head, "reasons": [str(exc)]}
+        return {"status": "REJECTED", **head, "reasons": [exc.message]}
     refused = _refusals(project_id, asset_id, target, parent, child, adapter)
     if refused:
         return {"status": "REJECTED", **head, "reasons": refused}
@@ -102,8 +102,8 @@ def adjust(principal: Principal, project_id: str, asset_id: str, *, axis: str, v
         out = service.compile_asset(principal, project_id, service.stored_requirement(project_id, asset_id, adapter), brand=brand,
                                     style_profile=PROFILE_ID, adapter=adapter, work_dir=work_dir, recipe=child, asset_id=target,
                                     expect=None if save_as else heads, parent_svg=text)
-    except StaleArtifactVersionError as exc:
-        return {"status": "CONFLICT", "reasons": [f"STALE_BASE: {exc}"]}
+    except StaleArtifactVersionError:
+        return {"status": "CONFLICT", "reasons": [service.CHANGED_MEANWHILE]}
     return {**head, "status": out["status"], "changed": comparing._declared(parent, child),
             **{k: out[k] for k in ("reasons", "artifacts", "evaluation") if k in out}}
 
@@ -210,8 +210,8 @@ def _in_another_process(capsule: dict, work: Path) -> tuple[Optional[str], dict]
     cmd = [sys.executable, "-m", "services.langgraph.agency.avic.rebuild", str(work / "capsule.json"), "--svg", str(work / "rebuilt.svg")]
     try:
         done = subprocess.run(cmd, cwd=work, env=env, capture_output=True, text=True, timeout=REBUILD_TIMEOUT_S, check=False)
-    except (subprocess.TimeoutExpired, OSError) as exc:
-        return None, {"refused": type(exc).__name__}
+    except (subprocess.TimeoutExpired, OSError):
+        return None, {"refused": "the rebuild process did not finish"}
     lines = done.stdout.strip().splitlines()
     if done.returncode not in (0, 1) or not lines:
         return None, json.loads(lines[-1]) if lines else {"refused": f"the rebuild process exited with {done.returncode}"}

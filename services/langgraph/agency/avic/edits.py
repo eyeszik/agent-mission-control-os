@@ -13,10 +13,10 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .contracts import BrandIR, IntentIR, SceneIR, SceneObject, TransformationRecord
+from .contracts import BrandIR, IntentIR, Refused, SceneIR, SceneObject, TransformationRecord
 
 
-class EditRejected(ValueError):
+class EditRejected(Refused):
     pass
 
 
