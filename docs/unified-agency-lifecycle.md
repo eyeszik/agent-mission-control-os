@@ -734,7 +734,7 @@ and set to leave again during the check looked the same, so it was archived with
 |---|---|---|---|---|
 | An outdated check archives nobody | `agency_os/service.py` `archive_client`, `persistence/actions.py` `set_client_status` | The archive also requires the client's `updated_at` from the check, which only a status change moves. Refused with 409, and asking again checks again | `…restored_during_the_archive_check…` | VERIFIED locally |
 
-Restoring from an old screen had the same gap; slice 41 closes it.
+Restoring from an old screen had the same gap; slice 42 closes it.
 
 ## Slice 40 — nobody accepts a source they added
 
@@ -751,7 +751,7 @@ accept it and have it count as a verified answer, which a strategy decision may 
 Not claimed: sources accepted earlier are not checked again. A strategy decision can still be approved by the person who
 proposed it; that is a follow-up.
 
-## Slice 41 — a restore undoes only the offboarding that was on screen
+## Slice 42 — a restore undoes only the offboarding that was on screen
 
 **Gap found.** A restore compared only the status the person saw. If someone else had restored the client and let it leave
 again, an old screen looked the same, and restoring from it undid the newer offboarding.
