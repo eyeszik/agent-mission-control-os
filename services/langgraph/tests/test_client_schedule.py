@@ -49,7 +49,8 @@ def _leave(url: str) -> None:
 
 
 def _restore(url: str, seen: str = "OFFBOARDING") -> None:
-    assert _step(url, "restore", from_status=seen).status_code == 200
+    seen_at = client.get(url).json()["client"]["updated_at"]
+    assert _step(url, "restore", from_status=seen, seen_at=seen_at).status_code == 200
 
 
 def _tick(pid: str, at: datetime | None = None) -> dict:

@@ -28,7 +28,7 @@ const RESTORE: Record<'OFFBOARDING' | 'ARCHIVED', { button: string; done: string
 
 /** Every step that changes whether new work may start for this client. An owner or admin takes them; the server checks. */
 export function ClientSteps({ client, busy, onRun }: { client: AgencyClient; busy: boolean; onRun: (label: string, step: () => Promise<unknown>, done: string) => void }) {
-  const { client_id: id, status, display_name: name } = client;
+  const { client_id: id, status, display_name: name, updated_at: seenAt } = client;
   if (status === 'ACTIVE') {
     return <Button variant="danger" disabled={busy} onClick={() => onRun('Start offboarding', () => startOffboarding(id), 'Offboarding started: no new work can start for this client, and its scheduled posts are held')}>Start offboarding</Button>;
   }
@@ -36,9 +36,18 @@ export function ClientSteps({ client, busy, onRun }: { client: AgencyClient; bus
   return (
     <>
       {status === 'OFFBOARDING' && <Button variant="danger" disabled={busy} onClick={() => onRun('Archive', () => archiveClient(id), 'Client archived')}>Archive</Button>}
-      <Button disabled={busy} onClick={() => onRun(back.button, () => restoreClient(id, status), back.done)}>{back.button}<span className="sr-only"> ({name})</span></Button>
+      <Button disabled={busy} onClick={() => onRun(back.button, () => restoreClient(id, status, seenAt), back.done)}>{back.button}<span className="sr-only"> ({name})</span></Button>
     </>
   );
+}
+
+/** Shows the client again whether or not the step worked: a refusal can mean that someone else changed it. */
+export async function stepThenReload(step: () => Promise<unknown>, reload: () => void): Promise<void> {
+  try {
+    await step();
+  } finally {
+    reload();
+  }
 }
 
 export function ClientsView() {
@@ -93,8 +102,8 @@ export function ClientsView() {
                   <div className="mt-3 flex flex-col gap-3 rounded-md border border-line p-3">
                     <Offboarding clientId={c.client_id} />
                     <div className="flex flex-wrap gap-2">
-                      <ClientSteps client={c} busy={runner.busy}
-                        onRun={(label, step, done) => runner.run(label, async () => { await step(); clients.reload(); refresh(); return done; })} />
+                      <ClientSteps client={c} busy={runner.busy || clients.loading}
+                        onRun={(label, step, done) => runner.run(label, async () => { await stepThenReload(step, () => { clients.reload(); refresh(); }); return done; })} />
                     </div>
                   </div>
                 )}

@@ -29,8 +29,8 @@ def _archive(w: dict) -> None:
     assert _step(w, "offboarding").status_code == 200 and _step(w, "archive").status_code == 200
 
 
-def _restore(w: dict, user: str = OWNER, from_status: str = "ARCHIVED"):
-    return _step(w, "restore", user, from_status=from_status)
+def _restore(w: dict, user: str = OWNER, from_status: str = "ARCHIVED", seen: str | None = None):
+    return _step(w, "restore", user, from_status=from_status, seen_at=seen or adb.get_client(w["client"])["updated_at"])
 
 
 def _save_brief(w: dict) -> int:
@@ -82,12 +82,31 @@ def test_a_restore_does_not_undo_what_someone_else_changed_since(w):
     assert _restore(w, from_status="ACTIVE").status_code == 422
 
 
+@pytest.mark.parametrize("status", ["OFFBOARDING", "ARCHIVED"])
+def test_a_restore_from_an_old_screen_does_not_undo_a_newer_offboarding(w, status):
+    """Someone else restored the client and let it leave again. The status looks the same, but it isn't what was on screen."""
+    def leave() -> None:
+        assert _step(w, "offboarding", OWNER2).status_code == 200
+        assert status == "OFFBOARDING" or _step(w, "archive", OWNER2).status_code == 200
+
+    leave()
+    seen = adb.get_client(w["client"])["updated_at"]
+    adb.set_client_status(w["client"], "ACTIVE", expected=status, actor=OWNER2)
+    leave()
+    unsaid = _step(w, "restore", from_status=status)
+    assert adb.get_client(w["client"])["status"] == status, "a restore undid an offboarding the person had not seen"
+    refused = _restore(w, from_status=status, seen=seen)
+    assert unsaid.status_code == 422 and refused.status_code == 409 and "has changed since" in refused.text, refused.text
+    assert adb.get_client(w["client"])["status"] == status
+    assert _restore(w, from_status=status).status_code == 200  # after looking again
+
+
 def test_only_an_owner_or_an_admin_of_this_agency_can_restore(w):
     _archive(w)
     for user in (REQUESTER, REVIEWER, VIEWER):
         assert _restore(w, user).status_code == 403
     act_as(w, OWNER, tenant="tenant-elsewhere")
-    assert client.post(f"{w['url']}/restore", json={"from_status": "ARCHIVED"}).status_code == 404
+    assert client.post(f"{w['url']}/restore", json={"from_status": "ARCHIVED", "seen_at": "now"}).status_code == 404
     assert _restore(w, FINANCE).status_code == 200
 
 
