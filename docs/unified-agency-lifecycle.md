@@ -748,8 +748,23 @@ accept it and have it count as a verified answer, which a strategy decision may 
 | Who added it cannot be rewritten | `project_knowledge.py` `knowledge_supplier` | The author of the first receipt counts. Promoting the receipt changes nothing | `…promoting_the_record…` | VERIFIED locally |
 | No record means no acceptance | same | It can be rejected and added again | `…no_record…` | VERIFIED locally |
 
-Not claimed: sources accepted earlier are not checked again. A strategy decision can still be approved by the person who
-proposed it; that is a follow-up.
+Not claimed: sources accepted earlier are not checked again. A strategy decision could still be approved by the person
+who proposed it; slice 41 closed that.
+
+## Slice 41 — a strategy decision takes two people
+
+**Gap found.** Approving a strategy decision checked the person's role and the evidence, but not who proposed it. An
+approver could approve their own proposal, or write an approved decision straight into project memory with no proposal.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_strategy_decision_authority.py`) | Status |
+|---|---|---|---|---|
+| The proposer cannot approve | `routes/portfolio.py` `memory_promote` | The existing `assert_may_decide` rule, against the author of the proposal | `…proposer_cannot_approve…`, `…plain_memory…` | VERIFIED locally |
+| No way round the proposal | `routes/portfolio.py` `add_memory` | Writing an approved decision directly is proposing and approving at once, so it is refused | `…without_a_proposal`, `…replaced_by_one_person` | VERIFIED locally |
+| Repeating a proposal does not take it over | `write_memory` (unchanged) | An identical proposal returns the first one and its author | `…repeating…` | VERIFIED locally |
+| Unverified evidence is still named first | `guard_strategy_decision` | It runs before the new check | `test_project_research.py`, unchanged | VERIFIED locally |
+
+Not claimed: decisions approved earlier are not checked again. Brand canon and other approved project memory can still be
+written by one approver; that is a follow-up.
 
 ## Slice 42 — a restore undoes only the offboarding that was on screen
 
