@@ -555,15 +555,19 @@ def list_clients(tenant_id: str) -> list[dict]:
 CLIENT_STATUS_CHANGED = "client.status_changed"
 
 
-def set_client_status(client_id: str, status: str, *, expected: str, actor: str = "system") -> dict:
-    """Move a client from ``expected`` and say so, with who did it, in the history of each of its projects. All or nothing."""
+def set_client_status(client_id: str, status: str, *, expected: str, actor: str = "system", as_of: Optional[str] = None) -> dict:
+    """Move a client from ``expected`` and say so, with who did it, in the history of each of its projects. All or nothing.
+
+    ``as_of`` is the ``updated_at`` the caller decided on. A client that left ``expected`` and came back since is refused."""
     with transaction(write=True) as db:
         # History first: work that starts locks a project's history before its client, so the other order deadlocks.
         _record_client_status(db, client_id, {"kind": CLIENT_STATUS_CHANGED, "client_id": client_id, "from": expected, "to": status}, actor)
-        cursor = db.execute(f"UPDATE {table('agency_clients')} SET status = ?, updated_at = ? WHERE client_id = ? AND status = ?",
-                            (status, now_iso(), client_id, expected))
+        cursor = db.execute(f"UPDATE {table('agency_clients')} SET status = ?, updated_at = ? WHERE client_id = ? AND status = ?"
+                            f"{'' if as_of is None else ' AND updated_at = ?'}",
+                            (status, now_iso(), client_id, expected, *(() if as_of is None else (as_of,))))
         if cursor.rowcount != 1:
-            raise ActionConflict(f"client {client_id} is not {expected}")
+            raise ActionConflict(f"client {client_id} is not {expected}" if as_of is None
+                                 else f"client {client_id} changed while it was being checked. Check it again")
         return normalize_record(db.execute(f"SELECT * FROM {table('agency_clients')} WHERE client_id = ?", (client_id,)).fetchone())
 
 

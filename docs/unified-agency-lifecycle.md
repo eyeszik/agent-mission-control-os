@@ -711,3 +711,15 @@ somebody opened it or ran the recovery sweep. It still counted as open work, so 
 
 Not claimed: without a worker running with `--scheduler`, nothing is swept; the manual sweep still works. Under
 `AMC_DB_RLS_MODE=scoped` with a non-owner role the sweep sees no tenant's rows, like the scheduler.
+
+## Slice 38 — an archive checks the client it archives
+
+**Gap found.** Archiving checked for open work, then changed the status if the client was still leaving. A client restored
+and set to leave again during the check looked the same, so it was archived with work accepted in between.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_client_archive_race.py`) | Status |
+|---|---|---|---|---|
+| An outdated check archives nobody | `agency_os/service.py` `archive_client`, `persistence/actions.py` `set_client_status` | The archive also requires the client's `updated_at` from the check, which only a status change moves. Refused with 409, and asking again checks again | `…restored_during_the_archive_check…` | VERIFIED locally |
+
+Not claimed: restoring compares only the status the person saw. If someone else restored the client and set it to leave
+again meanwhile, that restore still goes through.

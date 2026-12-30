@@ -164,3 +164,27 @@ def test_a_status_change_locks_the_history_before_the_client(w, monkeypatch):
     monkeypatch.setattr(projects, "_append_event", look_then_append)
     _gone(w, "OFFBOARDING")()
     assert seen == ["ACTIVE"], "the client was locked before the history"
+
+
+@pytest.mark.parametrize("status", ["OFFBOARDING", "ACTIVE"])
+def test_a_client_restored_during_the_archive_check_is_not_archived(w, monkeypatch, status):
+    """The check describes the client as it was. Work accepted after a restore isn't in it, even if the client is leaving again."""
+    report, started = service.offboarding_report, []
+
+    def check_then_restore(*args):
+        found = report(*args)
+        if not started:
+            assert client.post(f"{w['url']}/restore", json={"from_status": "OFFBOARDING"}).status_code == 200
+            started.append(_start(w, "council").json()["mission_id"])
+            if status == "OFFBOARDING":
+                _leave(w)
+        return found
+
+    _leave(w)
+    monkeypatch.setattr(service, "offboarding_report", check_then_restore)
+    refused = client.post(f"{w['url']}/archive")
+    assert _status(w) == status, "archived on a check made before the client was restored"
+    assert refused.status_code == 409 and "changed while it was being checked" in refused.text, refused.text
+    if status == "OFFBOARDING":  # asking again checks again, and finds the work
+        again = client.post(f"{w['url']}/archive")
+        assert again.status_code == 409 and "1 Mission Council run(s) must finish" in again.text, again.text
