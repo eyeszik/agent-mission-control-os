@@ -650,14 +650,15 @@ An exported manifest still completes the delivery stage by itself, as before.
 
 | Requirement | Owner / path | Implementation | Evidence (`test_client_restore.py`) | Status |
 |---|---|---|---|---|
-| An owner or admin restores | `service.restore_client`, `POST /agency-os/clients/{id}/restore` | From the archive, or by cancelling an offboarding. Then new work may start again | `…new_work_can_start_again`, `…owner_or_an_admin`, `e2e/client-restore.spec.ts` | VERIFIED locally |
+| An owner or admin restores | `service.restore_client`, `POST /agency-os/clients/{id}/restore` | From the archive, or by cancelling an offboarding. Then new work may start again | `…new_work_can_start_again`, `…owner_or_an_admin`, `e2e-background/client-restore.spec.ts` | VERIFIED locally |
 | Restoring starts nothing | same | Only calendar work is held back, and a post that missed its time stays held (slice 35) | `…starts_nothing` | VERIFIED locally |
 | It undoes only what the person saw | `set_client_status` | The seen status is part of the update. A later change is refused with 409 | `…someone_else_changed` | VERIFIED locally |
 | Who did it is kept | `persistence/actions.py`, `mission_view.py` | Every status change is written to the history of each linked project, in the same transaction | `…every_step…`, `…both_or_neither` | VERIFIED locally |
 
 Not claimed: a client with no linked project has no history, and changes made before this slice were not recorded.
 Scheduled posts are covered in slice 35.
-Hosted CI signs in as an operator, so there the browser test only proves the refusal. The on-screen restore was run locally as an owner.
+In hosted CI the background browser job signs in as an owner and restores on screen. The other browser job signs in as an
+operator and proves the refusal (`e2e/client-restore-refused.spec.ts`).
 
 ## Slice 35 — scheduled work respects offboarding
 
@@ -774,8 +775,7 @@ again, an old screen looked the same, and restoring from it undid the newer offb
 | Requirement | Owner / path | Implementation | Evidence (`test_client_restore.py`) | Status |
 |---|---|---|---|---|
 | An old screen undoes nothing | `POST /agency-os/clients/{id}/restore`, `service.restore_client` | The request must name the `updated_at` that was on screen (`seen_at`). A later change is refused with 409, and a request without it with 422 | `…old_screen…` | VERIFIED locally |
-| A refusal shows the client as it is | `ClientsView.tsx` `stepThenReload` | The list is read again after every step, refused or not, and the buttons wait for it, so a second try acts on what is shown | `client-steps.test.tsx`, `e2e/client-restore.spec.ts` | VERIFIED locally |
+| A refusal shows the client as it is | `ClientsView.tsx` `stepThenReload` | The list is read again after every step, refused or not, and the buttons wait for it, so a second try acts on what is shown | `client-steps.test.tsx`, `e2e-background/client-restore.spec.ts` | VERIFIED locally |
 
 Not claimed: a Clients page left open across this update must be reloaded before it can restore. Starting an offboarding
 and archiving still act on the client as it is now, not as it was on screen; archiving checks for open work again.
-Hosted CI signs in as an operator, so the browser test runs only as an owner or admin.
