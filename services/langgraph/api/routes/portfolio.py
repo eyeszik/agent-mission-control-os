@@ -30,7 +30,8 @@ from services.langgraph.persistence.project_knowledge import (
     conclude_experiment,
     create_experiment,
     get_promotion,
-    ingest_knowledge,
+    knowledge_for_review,
+    knowledge_supplier,
     list_experiments,
     list_knowledge,
     list_learning_signals,
@@ -58,6 +59,7 @@ from services.langgraph.persistence.project_research import (
     AcquisitionFailed,
     AcquisitionUnavailable,
     acquire_public_source,
+    add_source,
     assert_not_reserved_subject,
     decision_lineage,
     define_question,
@@ -314,7 +316,7 @@ def add_agency_memory(req: MemoryRequest, principal: Principal = Depends(get_pri
 def add_knowledge(project_id: str, req: KnowledgeRequest, principal: Principal = Depends(get_principal)):
     workspace = authorize_project_access(principal, project_id)
     document = SourceDocument(**req.model_dump())
-    return {"item": _dump(ingest_knowledge(tenant_id=workspace.tenant_id, document=document, project_id=project_id))}
+    return {"item": _dump(add_source(tenant_id=workspace.tenant_id, project_id=project_id, actor=principal.user_id, document=document))}
 
 
 @router.get("/projects/{project_id}/knowledge")
@@ -329,7 +331,10 @@ def knowledge(project_id: str, status: Optional[str] = None, principal: Principa
 def knowledge_review(project_id: str, item_id: str, req: ReviewRequest, principal: Principal = Depends(get_principal)):
     workspace = authorize_project_access(principal, project_id)
     require_approver(principal, "Reviewing knowledge for promotion")
-    return review_knowledge(item_id=item_id, tenant_id=workspace.tenant_id, project_id=project_id, reviewer=principal.user_id, accept=req.accept)
+    scope = {"item_id": item_id, "tenant_id": workspace.tenant_id, "project_id": project_id}
+    knowledge_for_review(**scope)
+    assert_may_decide(principal, knowledge_supplier(**scope), "approve" if req.accept else "reject", subject="source", act="added")
+    return review_knowledge(**scope, reviewer=principal.user_id, accept=req.accept)
 
 
 # --------------------------------------------------------------------------

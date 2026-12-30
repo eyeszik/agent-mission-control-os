@@ -434,8 +434,7 @@ could hold research questions, sources and reviews, but no screen showed them (v
 | An automation is written down, not run | `AutomationPlanCard.tsx`, `automation_spec` | Start, steps, approvals, contacts, failure. Unanswered parts are stored as "Not decided yet". A later save is a new version and is refused if someone else saved first | `…never_authorizes_or_schedules_anything`, `e2e/work-briefs.spec.ts` | VERIFIED locally |
 
 Not claimed: an automation runner. No plan is executed, scheduled or connected to an account. Nothing is looked up on the
-web. An approver can accept a source they supplied themselves, because the existing review route has no separation of
-duties; that is a follow-up. No table, migration, route, approval path or dependency was added.
+web. An approver could accept a source they supplied themselves; slice 40 closed that. No table, migration, route, approval path or dependency was added.
 
 ## Slice 24 — a verified way of working can be reused
 
@@ -725,3 +724,18 @@ its default project. The project, the view and even the page in the link were lo
 
 Not claimed: the real sign-in service was not used. Access is still decided by the API, not by the link. Hosted CI has no
 sign-in, so its browser tests do not cover this.
+
+## Slice 40 — nobody accepts a source they added
+
+**Gap found.** Reviewing a research source checked the person's role but not who added it. One approver could add a source,
+accept it and have it count as a verified answer, which a strategy decision may then cite.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_source_review_authority.py`) | Status |
+|---|---|---|---|---|
+| The person who added a source cannot accept it | `routes/portfolio.py` `knowledge_review` | The existing `assert_may_decide` rule. They may still reject it | `…supplier_cannot_accept…`, `…may_withdraw…` | VERIFIED locally |
+| It holds for every way in | `project_research.py` `add_source` | Typed in, fetched, or sent to the plain knowledge route, which now leaves a receipt too | same, `…fetched_page…` | VERIFIED locally |
+| Who added it cannot be rewritten | `project_knowledge.py` `knowledge_supplier` | The author of the first receipt counts. Promoting the receipt changes nothing | `…promoting_the_record…` | VERIFIED locally |
+| No record means no acceptance | same | It can be rejected and added again | `…no_record…` | VERIFIED locally |
+
+Not claimed: sources accepted earlier are not checked again. A strategy decision can still be approved by the person who
+proposed it; that is a follow-up.

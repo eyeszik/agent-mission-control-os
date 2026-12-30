@@ -128,7 +128,7 @@ export function SourceReview({ sources, canReview, busy, onReview }: {
   return (
     <div>
       <h3 className="text-sm font-semibold text-fg-strong">Sources waiting for review</h3>
-      <p className="text-xs text-fg">{canReview ? 'Accept a source only if you have checked it yourself.' : 'Ask an approver to review these; your role cannot.'}</p>
+      <p className="text-xs text-fg">{canReview ? 'Accept a source only if you have checked it yourself. Someone else must accept one you added.' : 'Ask an approver to review these; your role cannot.'}</p>
       <ul className="mt-2 flex flex-col divide-y divide-line">
         {waiting.map((s) => (
           <li key={s.item_id} className="flex flex-col gap-2 py-2 text-sm text-fg">

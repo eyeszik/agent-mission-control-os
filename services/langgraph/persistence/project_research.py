@@ -152,6 +152,14 @@ def _fetch(fetcher: Fetcher, url: str) -> Mapping[str, Any]:
     return page
 
 
+def add_source(*, tenant_id: str, project_id: str, actor: str, document: SourceDocument) -> KnowledgeCapsuleMeta:
+    """Text a person brought without saying how they got it. The receipt says who, so they cannot accept it themselves."""
+    item = ingest_knowledge(tenant_id=tenant_id, document=document, project_id=project_id)
+    _record_receipt(tenant_id=tenant_id, project_id=project_id, actor=actor, item=item,
+                    receipt={"source_uri": document.source_uri, "supplied_by": actor, "body_stored": False})
+    return item
+
+
 def import_source(*, tenant_id: str, project_id: str, actor: str, document: SourceDocument, method: AcquisitionMethod,
                   question_id: Optional[str] = None) -> dict[str, Any]:
     if method is AcquisitionMethod.PUBLIC_FETCH:
