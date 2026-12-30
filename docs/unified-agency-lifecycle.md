@@ -734,8 +734,7 @@ and set to leave again during the check looked the same, so it was archived with
 |---|---|---|---|---|
 | An outdated check archives nobody | `agency_os/service.py` `archive_client`, `persistence/actions.py` `set_client_status` | The archive also requires the client's `updated_at` from the check, which only a status change moves. Refused with 409, and asking again checks again | `…restored_during_the_archive_check…` | VERIFIED locally |
 
-Not claimed: restoring compares only the status the person saw. If someone else restored the client and set it to leave
-again meanwhile, that restore still goes through.
+Restoring from an old screen had the same gap; slice 42 closes it.
 
 ## Slice 40 — nobody accepts a source they added
 
@@ -749,5 +748,34 @@ accept it and have it count as a verified answer, which a strategy decision may 
 | Who added it cannot be rewritten | `project_knowledge.py` `knowledge_supplier` | The author of the first receipt counts. Promoting the receipt changes nothing | `…promoting_the_record…` | VERIFIED locally |
 | No record means no acceptance | same | It can be rejected and added again | `…no_record…` | VERIFIED locally |
 
-Not claimed: sources accepted earlier are not checked again. A strategy decision can still be approved by the person who
-proposed it; that is a follow-up.
+Not claimed: sources accepted earlier are not checked again. A strategy decision could still be approved by the person
+who proposed it; slice 41 closed that.
+
+## Slice 41 — a strategy decision takes two people
+
+**Gap found.** Approving a strategy decision checked the person's role and the evidence, but not who proposed it. An
+approver could approve their own proposal, or write an approved decision straight into project memory with no proposal.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_strategy_decision_authority.py`) | Status |
+|---|---|---|---|---|
+| The proposer cannot approve | `routes/portfolio.py` `memory_promote` | The existing `assert_may_decide` rule, against the author of the proposal | `…proposer_cannot_approve…`, `…plain_memory…` | VERIFIED locally |
+| No way round the proposal | `routes/portfolio.py` `add_memory` | Writing an approved decision directly is proposing and approving at once, so it is refused | `…without_a_proposal`, `…replaced_by_one_person` | VERIFIED locally |
+| Repeating a proposal does not take it over | `write_memory` (unchanged) | An identical proposal returns the first one and its author | `…repeating…` | VERIFIED locally |
+| Unverified evidence is still named first | `guard_strategy_decision` | It runs before the new check | `test_project_research.py`, unchanged | VERIFIED locally |
+
+Not claimed: decisions approved earlier are not checked again. Brand canon and other approved project memory can still be
+written by one approver; that is a follow-up.
+
+## Slice 42 — a restore undoes only the offboarding that was on screen
+
+**Gap found.** A restore compared only the status the person saw. If someone else had restored the client and let it leave
+again, an old screen looked the same, and restoring from it undid the newer offboarding.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_client_restore.py`) | Status |
+|---|---|---|---|---|
+| An old screen undoes nothing | `POST /agency-os/clients/{id}/restore`, `service.restore_client` | The request must name the `updated_at` that was on screen (`seen_at`). A later change is refused with 409, and a request without it with 422 | `…old_screen…` | VERIFIED locally |
+| A refusal shows the client as it is | `ClientsView.tsx` `stepThenReload` | The list is read again after every step, refused or not, and the buttons wait for it, so a second try acts on what is shown | `client-steps.test.tsx`, `e2e/client-restore.spec.ts` | VERIFIED locally |
+
+Not claimed: a Clients page left open across this update must be reloaded before it can restore. Starting an offboarding
+and archiving still act on the client as it is now, not as it was on screen; archiving checks for open work again.
+Hosted CI signs in as an operator, so the browser test runs only as an owner or admin.

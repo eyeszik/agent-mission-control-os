@@ -162,14 +162,15 @@ def archive_client(principal: Principal, client_id: str) -> dict:
                                  as_of=report["client"]["updated_at"])
 
 
-def restore_client(principal: Principal, client_id: str, *, from_status: str) -> dict:
+def restore_client(principal: Principal, client_id: str, *, from_status: str, seen_at: str) -> dict:
     """Make a client active again after its archive, or stop an offboarding. It starts nothing: new work may start again.
     A post whose time passed meanwhile stays held until someone chooses a new time (``client_schedule``).
 
-    ``from_status`` is what the person saw, so a restore never undoes a later offboarding they don't know about."""
+    ``from_status`` and ``seen_at`` (its ``updated_at``) are what the person saw, so a restore never undoes a later
+    offboarding they don't know about, even one that looks the same."""
     broker.require_role(principal, CLIENT_ADMIN_ROLES, "restoring a client")
     get_client(principal, client_id)
-    return adb.set_client_status(client_id, "ACTIVE", expected=from_status, actor=principal.user_id)
+    return adb.set_client_status(client_id, "ACTIVE", expected=from_status, actor=principal.user_id, as_of=seen_at)
 
 
 # --------------------------------------------------------------------------- lifecycle DAG

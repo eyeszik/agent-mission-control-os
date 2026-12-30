@@ -29,7 +29,9 @@ from services.langgraph.persistence.project_knowledge import (
     collect_project_learning,
     conclude_experiment,
     create_experiment,
+    get_memory,
     get_promotion,
+    guard_strategy_decision,
     knowledge_for_review,
     knowledge_supplier,
     list_experiments,
@@ -257,6 +259,15 @@ def project_memory(project_id: str, scope: Optional[MemoryScope] = None, princip
     return {"memory": _dump(list_memory(tenant_id=workspace.tenant_id, project_id=project_id, scope=scope.value if scope else None))}
 
 
+def _assert_may_approve_decision(principal: Principal, tenant_id: str, project_id: str, authority: MemoryAuthority, *,
+                                 subject_key: str, body: dict[str, Any], proposer: str) -> None:
+    """A strategy decision takes two people. Its evidence is checked first, so that refusal keeps its own answer."""
+    if authority is not MemoryAuthority.APPROVED_PROJECT_DECISION or not subject_key.startswith(DECISION_SUBJECT_PREFIX):
+        return
+    guard_strategy_decision(tenant_id=tenant_id, project_id=project_id, authority=authority.value, subject_key=subject_key, body=body)
+    assert_may_decide(principal, proposer, "approve", subject="strategy decision", act="proposed")
+
+
 @router.post("/projects/{project_id}/memory", status_code=201)
 @domain_errors
 def add_memory(project_id: str, req: MemoryRequest, principal: Principal = Depends(get_principal)):
@@ -266,6 +277,9 @@ def add_memory(project_id: str, req: MemoryRequest, principal: Principal = Depen
     if req.authority in _APPROVER_AUTHORITIES:
         require_approver(principal, f"Writing {req.authority.value} memory")
     assert_not_reserved_subject(req.subject_key)
+    # Writing an approved decision directly is proposing and approving it at once.
+    _assert_may_approve_decision(principal, workspace.tenant_id, project_id, req.authority, subject_key=req.subject_key,
+                                 body=req.body, proposer=principal.user_id)
     result = write_memory(
         tenant_id=workspace.tenant_id, actor=principal.user_id, scope=req.scope.value, authority=req.authority.value,
         subject_key=req.subject_key, body=req.body, project_id=project_id, thread_id=req.thread_id,
@@ -284,8 +298,11 @@ def memory_resolve(project_id: str, subject_key: str = Query(min_length=1), prin
 @router.post("/projects/{project_id}/memory/{memory_id}/promote")
 @domain_errors
 def memory_promote(project_id: str, memory_id: str, req: PromoteMemoryRequest, principal: Principal = Depends(get_principal)):
-    authorize_project_access(principal, project_id)
+    workspace = authorize_project_access(principal, project_id)
     require_approver(principal, "Promoting memory")
+    record = get_memory(memory_id=memory_id, project_id=project_id)
+    _assert_may_approve_decision(principal, workspace.tenant_id, project_id, req.to_authority, subject_key=record.subject_key,
+                                 body=record.body, proposer=record.created_by)
     return {"memory": _dump(promote_memory(memory_id=memory_id, to_authority=req.to_authority.value, actor=principal.user_id, project_id=project_id))}
 
 

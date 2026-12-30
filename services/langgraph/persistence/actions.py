@@ -567,7 +567,7 @@ def set_client_status(client_id: str, status: str, *, expected: str, actor: str 
                             (status, now_iso(), client_id, expected, *(() if as_of is None else (as_of,))))
         if cursor.rowcount != 1:
             raise ActionConflict(f"client {client_id} is not {expected}" if as_of is None
-                                 else f"client {client_id} changed while it was being checked. Check it again")
+                                 else f"client {client_id} has changed since it was checked. Check it again before you go on")
         return normalize_record(db.execute(f"SELECT * FROM {table('agency_clients')} WHERE client_id = ?", (client_id,)).fetchone())
 
 
