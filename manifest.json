@@ -1112,7 +1112,7 @@
     },
     {
       "path": "services/langgraph/persistence/actions.py",
-      "git_blob_sha": "14c0e84e6042631d3a8d2cf3a3d99d09abece4cc"
+      "git_blob_sha": "d37622f68622575ca0ac143b2dc425d0ecbcbe04"
     },
     {
       "path": "services/langgraph/persistence/agency_kernel.py",
