@@ -157,7 +157,9 @@ def archive_client(principal: Principal, client_id: str) -> dict:
     report = offboarding_report(principal, client_id)
     if not report["can_archive"]:
         raise adb.ActionConflict("cannot archive yet: " + ("; ".join(report["blockers"]) or "start offboarding first"))
-    return adb.set_client_status(client_id, "ARCHIVED", expected="OFFBOARDING", actor=principal.user_id)
+    # The report reads the client first, so any restore after that is seen here, even if the client is leaving again.
+    return adb.set_client_status(client_id, "ARCHIVED", expected="OFFBOARDING", actor=principal.user_id,
+                                 as_of=report["client"]["updated_at"])
 
 
 def restore_client(principal: Principal, client_id: str, *, from_status: str) -> dict:
