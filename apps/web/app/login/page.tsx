@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from 'react';
+import { addressAfterSignIn } from '../../lib/auth/returnTo';
 import { signInWithPassword, signUp } from '../../lib/auth/supabase';
 
 export default function LoginPage() {
@@ -15,7 +16,7 @@ export default function LoginPage() {
     setMessage(null);
     try {
       await signInWithPassword(email, password);
-      window.location.assign('/mission-control');
+      window.location.assign(addressAfterSignIn());
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Unable to sign in');
     } finally {

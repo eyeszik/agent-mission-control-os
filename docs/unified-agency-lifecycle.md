@@ -712,7 +712,21 @@ somebody opened it or ran the recovery sweep. It still counted as open work, so 
 Not claimed: without a worker running with `--scheduler`, nothing is swept; the manual sweep still works. Under
 `AMC_DB_RLS_MODE=scoped` with a non-owner role the sweep sees no tenant's rows, like the scheduler.
 
-## Slice 38 — an archive checks the client it archives
+## Slice 38 — signing in returns to the page you asked for
+
+**Gap found.** Opening a link while signed out led to a bare sign-in page, which then always opened Mission Control with
+its default project. The project, the view and even the page in the link were lost, on all five pages.
+
+| Requirement | Owner / path | Implementation | Evidence (`apps/web/tests/return-to.test.ts`) | Status |
+|---|---|---|---|---|
+| The page, project and view are kept | `lib/auth/returnTo.ts`, `app/login/page.tsx` | The sign-in address carries the page asked for. Every page with a session check uses the same helper | `signing in returns…`, `every page…` | VERIFIED locally, also in a browser with a stand-in sign-in service |
+| A forged link cannot send a person elsewhere | `returnTo.ts` `ownPage` | Only this app's own pages, on its own address, are accepted. Anything else opens Mission Control | `a forged sign-in link…` | VERIFIED locally |
+| Signing out forgets the page | `mission-control/page.tsx` | The next person starts at Mission Control | checked in a browser only | VERIFIED locally |
+
+Not claimed: the real sign-in service was not used. Access is still decided by the API, not by the link. Hosted CI has no
+sign-in, so its browser tests do not cover this.
+
+## Slice 39 — an archive checks the client it archives
 
 **Gap found.** Archiving checked for open work, then changed the status if the client was still leaving. A client restored
 and set to leave again during the check looked the same, so it was archived with work accepted in between.

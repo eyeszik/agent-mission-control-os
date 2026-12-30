@@ -36,11 +36,11 @@
     },
     {
       "path": "apps/web/app/login/page.tsx",
-      "git_blob_sha": "c29a2b7339e12edc1e811bc7829e1047e4600eff"
+      "git_blob_sha": "f910c07c2bb30b01ba62f932adc09e58e52cd9df"
     },
     {
       "path": "apps/web/app/mission-control/page.tsx",
-      "git_blob_sha": "aacc372c95108f7e94333e36610cc99e263a164c"
+      "git_blob_sha": "049a437f1cddd8a2779f63016f31c41746981269"
     },
     {
       "path": "apps/web/components/mission-control/CommandInputPanel.tsx",
@@ -48,7 +48,7 @@
     },
     {
       "path": "apps/web/components/rendering/CreativeRendering.tsx",
-      "git_blob_sha": "94a581251942cda4fd7007f2a72ab57c474d1b8f"
+      "git_blob_sha": "dea717a5ecc4d9556caf808b0e9dfb45167cafae"
     },
     {
       "path": "apps/web/components/rendering/RenderPreview.tsx",
@@ -81,6 +81,10 @@
     {
       "path": "apps/web/lib/api/ucpo.ts",
       "git_blob_sha": "f99cc27b9604dc0b6443d3fb9d2c51643239fb03"
+    },
+    {
+      "path": "apps/web/lib/auth/returnTo.ts",
+      "git_blob_sha": "f7d352f5514cdd2bbfe8a67329decf1387a6e430"
     },
     {
       "path": "apps/web/lib/auth/session.ts",
