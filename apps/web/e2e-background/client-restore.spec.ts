@@ -2,11 +2,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 // Archiving a client by mistake can be undone, against the real stack: the client is offboarded, archived and restored on
-// screen, and is still active when the page is opened again. Needs a backend whose local role is owner or admin; anyone else is
-// refused, which the second test proves. All names are fictional.
+// screen, and is still active when the page is opened again. Only an owner or admin may do this, and the background stack
+// signs in as an owner, so these run here. `e2e/client-restore-refused.spec.ts` proves that an operator is refused. All
+// names are fictional.
 
 const API = process.env.E2E_API_BASE_URL ?? 'http://127.0.0.1:8000';
-const ADMIN = process.env.E2E_CLIENT_ADMIN === '1';
 
 async function openClients(page: Page) {
   await page.goto('/agency');
@@ -24,7 +24,6 @@ async function newClient(page: Page, name: string) {
 }
 
 test('An archived client is restored on screen, and a cancelled offboarding is too', async ({ page }) => {
-  test.skip(!ADMIN, 'The local user is not an owner or admin in this run');
   const name = `Restore ${Date.now().toString(36)} (fictional)`;
   const row = await newClient(page, name);
   await row.getByRole('button', { name: 'Start offboarding' }).click();
@@ -44,7 +43,6 @@ test('An archived client is restored on screen, and a cancelled offboarding is t
 });
 
 test('A restore from an old screen is refused, and the screen then shows the client as it is', async ({ page, request }) => {
-  test.skip(!ADMIN, 'The local user is not an owner or admin in this run');
   const name = `Stale ${Date.now().toString(36)} (fictional)`;
   const row = await newClient(page, name);
   await row.getByRole('button', { name: 'Start offboarding' }).click();
@@ -60,11 +58,4 @@ test('A restore from an old screen is refused, and the screen then shows the cli
   await expect(row).not.toContainText('Active');
   await cancel.click();
   await expect(row).toContainText('Active', { timeout: 15_000 });
-});
-
-test('Someone who is not an owner or admin is refused', async ({ request }) => {
-  test.skip(ADMIN, 'The local user is an owner or admin in this run');
-  const made = await request.post(`${API}/agency-os/clients`, { data: { display_name: `Refused ${Date.now().toString(36)} (fictional)`, notes: '' } });
-  const id = (await made.json()).client.client_id as string;
-  expect((await request.post(`${API}/agency-os/clients/${id}/restore`, { data: { from_status: 'ARCHIVED', seen_at: 'now' } })).status()).toBe(403);
 });
