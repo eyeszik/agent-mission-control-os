@@ -10,6 +10,7 @@ import { SSEClient } from '../../lib/api/events';
 import { EventEmitter } from '../../lib/events/bus';
 import { RunEventSchema } from '@amc/shared';
 import { readSession } from '../../lib/auth/session';
+import { signInAddress } from '../../lib/auth/returnTo';
 import { usesSupabaseAuth } from '../../lib/config';
 import { useRouter } from 'next/navigation';
 
@@ -34,7 +35,7 @@ export function CreativeRendering() {
   const actionPending = useRef(false);
   const actionController = useRef<AbortController | null>(null);
   useEffect(() => {
-    if (usesSupabaseAuth() && !readSession()) { router.replace('/login'); return; }
+    if (usesSupabaseAuth() && !readSession()) { router.replace(signInAddress()); return; }
     const controller = new AbortController(); let active = true;
     void Promise.all([listProjects(), renderCapabilities(controller.signal, project)]).then(([p, c]) => {
       if (!active) return;
