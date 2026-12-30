@@ -797,4 +797,27 @@ On Projects, "Propose brand canon" replaces the one-step confirm, and the waitin
 (`BrandCanon.tsx`, `tests/brand-canon.test.tsx`).
 
 Not claimed: facts approved earlier are not checked again. The canon cites `art:brand_core:v1` as before; the server does not
-check that the cited source exists. A project member can still save `VERIFIED_EVIDENCE` in the evidence scope without review.
+check that the cited source exists. A project member could still save
+`VERIFIED_EVIDENCE` in the evidence scope without review; slice 44 closed that.
+
+## Slice 44 — evidence is verified by a reviewer, not by its author
+
+**Gap found.** Any project member could save evidence already marked verified. An accepted source whose score was too low to be
+verified could also be promoted to verified afterwards, even by the person who added it.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_verified_evidence_authority.py`) | Status |
+|---|---|---|---|---|
+| Nobody saves evidence as verified | `routes/portfolio.py` `add_memory` | It counts as proposing and approving at once | `…already_verified` | VERIFIED locally |
+| The author cannot verify it | `memory_promote` | The same two-person rule as slices 41 and 43 | `…author_cannot_verify…` | VERIFIED locally |
+| A weak source stays unverified | `assert_not_source_review` | `knowledge:*` records are written only by source review, where the score decides | `…too_weak…`, `…cannot_be_written_as_plain_memory` | VERIFIED locally |
+| A strong source is still verified by its review | `review_knowledge` (unchanged) | | `…strong_source…` | VERIFIED locally |
+
+Also fixed here, from a late review of slice 43: two approvers confirming different proposals at the same moment could put the
+older one back. `promote_memory` now checks, writes and closes in one transaction under the subject's lock
+(`test_approved_memory_authority.py`, `…settled_between_check_and_write…`, `…at_the_same_moment…`).
+
+What this did and did not affect: strategy decisions and research questions read the source itself, not this mark, so neither
+gap could approve a decision. The mark did decide which project memory wins for a subject.
+
+Not claimed: evidence marked verified earlier is not checked again. Verified performance memory must cite a confirmed
+measurement, but the figure written beside it is not compared with that measurement.

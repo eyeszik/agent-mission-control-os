@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from _project_os_support import as_user, client, new_project
+from services.langgraph.persistence import project_knowledge as knowledge
+from services.langgraph.persistence.projects import ProjectConflictError
 
 APPROVED, CANON, IDENTITY = "APPROVED_PROJECT_DECISION", "BRAND_CANON", "brand.identity"
 PALETTE = {"primary": "#5b1a22", "secondary": "#665d52", "surface": "#ece6da", "text": "#121212"}
@@ -111,3 +116,51 @@ def test_an_operator_cannot_confirm_and_another_project_is_not_found(monkeypatch
     as_user(monkeypatch, "director")
     other = new_project()["project_id"]
     assert promote(other, memory_id).status_code == 404
+
+
+def _two_open_proposals(monkeypatch, pid: str) -> tuple[str, str]:
+    """An existing canon with an earlier and a later proposal to replace it."""
+    first = propose(pid)
+    as_user(monkeypatch, "director", role="approver")
+    assert promote(pid, first).status_code == 200
+    as_user(monkeypatch, "designer")
+    return propose(pid, "Earlier"), propose(pid, "Later")
+
+
+def _confirm(pid: str, memory_id: str, actor: str = "director") -> str:
+    try:
+        return knowledge.promote_memory(memory_id=memory_id, to_authority=CANON, actor=actor, project_id=pid).status.value
+    except ProjectConflictError:
+        return "REFUSED"
+
+
+def test_a_proposal_settled_between_check_and_write_is_refused(monkeypatch, pid):
+    earlier, later = _two_open_proposals(monkeypatch, pid)
+    original, seen = knowledge.get_memory, []
+
+    def read_then_lose_the_race(**kwargs):
+        record = original(**kwargs)
+        if not seen:
+            seen.append(True)
+            assert _confirm(pid, later, "producer") == "ACTIVE"
+        return record
+
+    monkeypatch.setattr(knowledge, "get_memory", read_then_lose_the_race)
+    assert _confirm(pid, earlier) == "REFUSED"
+    assert winner(pid)["body"]["brand_name"] == "Later"
+
+
+def test_two_approvers_at_the_same_moment_never_bring_the_older_proposal_back(monkeypatch, pid):
+    earlier, later = _two_open_proposals(monkeypatch, pid)
+    for _ in range(5):
+        start = threading.Barrier(2)
+
+        def confirm(memory_id: str, start=start) -> str:
+            start.wait(timeout=10)
+            return _confirm(pid, memory_id)
+
+        with ThreadPoolExecutor(2) as pool:
+            older, newer = pool.map(confirm, (earlier, later))
+        assert newer == "ACTIVE" and older in {"ACTIVE", "REFUSED"}
+        assert winner(pid)["body"]["brand_name"] == "Later"
+        earlier, later = propose(pid, "Earlier"), propose(pid, "Later")

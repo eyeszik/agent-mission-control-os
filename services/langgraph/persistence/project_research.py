@@ -22,6 +22,7 @@ from services.langgraph.agency.project_os.improvement import CANDIDATE_SUBJECT_P
 from services.langgraph.agency.project_os.research import (
     ACQUISITION_SUBJECT_PREFIX,
     DECISION_SUBJECT_PREFIX,
+    EVIDENCE_REF_PREFIX,
     QUESTION_SUBJECT_PREFIX,
     AcquisitionMethod,
     ResearchQuestion,
@@ -223,6 +224,12 @@ def decision_lineage(*, tenant_id: str, project_id: str, decision_key: str) -> d
             "approved": decision.authority.value == "APPROVED_PROJECT_DECISION"}
 
 
+def assert_not_source_review(subject_key: str) -> None:
+    """An accepted source's record holds what its review decided; only the source's score makes it verified."""
+    if subject_key.startswith(EVIDENCE_REF_PREFIX):
+        raise ProjectConflictError("knowledge:* memory is written only by source review, where the source's score decides whether it is verified")
+
+
 def assert_not_reserved_subject(subject_key: str) -> None:
     """Receipts are written only by acquisition; the generic memory route may
     not forge one (e.g. relabel a FIXTURE as PUBLIC_FETCH)."""
@@ -230,6 +237,7 @@ def assert_not_reserved_subject(subject_key: str) -> None:
         raise ProjectConflictError("research.acquisition:* memory is written only by research acquisition")
     if subject_key.startswith((CANDIDATE_SUBJECT_PREFIX, REVIEW_SUBJECT_PREFIX)):
         raise ProjectConflictError("improvement.* memory is written only by the improvement routes")
+    assert_not_source_review(subject_key)
 
 
 # Written by promotion (promote_memory), not by the decision maker: excluded from a decision's substance so

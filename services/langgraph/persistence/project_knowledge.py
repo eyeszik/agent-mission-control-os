@@ -50,7 +50,7 @@ from services.langgraph.agency.project_os.models import (
 )
 from services.langgraph.agency.project_os.vocabulary import LEARNING_PROMOTION_STAGES
 from services.langgraph.agency.project_os.workspace import canonical_json, sha256_bytes
-from services.langgraph.persistence.database import decode_json, is_postgres, json_param, normalize_record, table, transaction
+from services.langgraph.persistence.database import atomic_transaction, decode_json, is_postgres, json_param, normalize_record, table, transaction
 from services.langgraph.persistence.learning_evidence import (
     EVIDENCE_PREFIX,
     assert_plain_refs,
@@ -109,6 +109,12 @@ def _active_for_subject(db: Any, *, tenant_id: str, project_id: Optional[str], s
     return [_memory(row) for row in rows]
 
 
+def _lock_subject(db: Any, tenant_id: str, project_id: Optional[str], subject_key: str) -> None:
+    """One writer at a time per subject. A SQLite write transaction already holds the whole database."""
+    if is_postgres():
+        db.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"amc-memory|{tenant_id}|{project_id}|{subject_key}",))
+
+
 def write_memory(
     *,
     tenant_id: str,
@@ -136,8 +142,7 @@ def write_memory(
     content_hash = sha256_bytes(canonical_json({"scope": scope, "subject": subject_key, "body": dict(body)}))
     with transaction(write=True) as db:
         _ensure_tenant(db, tenant_id)
-        if is_postgres():
-            db.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"amc-memory|{tenant_id}|{project_id}|{subject_key}",))
+        _lock_subject(db, tenant_id, project_id, subject_key)
         active = _active_for_subject(db, tenant_id=tenant_id, project_id=project_id, subject_key=subject_key)
         decision = decide_write(authority=authority, content_hash=content_hash, active=active)
         if decision.status == "DUPLICATE":
@@ -229,7 +234,14 @@ def _close_proposals(record: MemoryRecord) -> None:
 
 
 def promote_memory(*, memory_id: str, to_authority: str, actor: str, project_id: Optional[str]) -> MemoryRecord:
-    record = get_memory(memory_id=memory_id, project_id=project_id)
+    """Check, write and close as one step, so two approvers cannot settle the same subject against each other."""
+    seen = get_memory(memory_id=memory_id, project_id=project_id)
+    with atomic_transaction() as db:
+        _lock_subject(db, seen.tenant_id, project_id, seen.subject_key)
+        return _promote_locked(get_memory(memory_id=memory_id, project_id=project_id), to_authority=to_authority, actor=actor)
+
+
+def _promote_locked(record: MemoryRecord, *, to_authority: str, actor: str) -> MemoryRecord:
     scope = _promotion_scope(record, to_authority)
     can_promote(scope=scope, from_authority=record.authority.value, to_authority=to_authority)
     if record.status.value not in {"ACTIVE", "QUARANTINED"}:
@@ -240,7 +252,7 @@ def promote_memory(*, memory_id: str, to_authority: str, actor: str, project_id:
         thread_id=record.thread_id, source_refs=(*record.source_refs, f"memory:{record.memory_id}"), fresh_until=record.fresh_until,
     )
     with transaction(write=True) as db:
-        db.execute(f"UPDATE {table('memory_records')} SET status = 'SUPERSEDED' WHERE memory_id = ? AND status <> 'SUPERSEDED'", (memory_id,))
+        db.execute(f"UPDATE {table('memory_records')} SET status = 'SUPERSEDED' WHERE memory_id = ? AND status <> 'SUPERSEDED'", (record.memory_id,))
     if record.scope.value == "M2_PROJECT" and result["status"] != "QUARANTINED":
         _close_proposals(record)
     return result["memory"]
