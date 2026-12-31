@@ -112,6 +112,27 @@ def test_a_promoted_figure_holds_until_it_is_corrected(pid):
     assert_outdated(pid, held["memory_id"])
 
 
+def test_the_same_figure_can_be_saved_again_on_new_evidence(pid):
+    ref = record(pid, "conversions", 20)["evidence_ref"]
+    old = saved(pid, {"conversions": 20}, [ref])
+    with transaction(write=True) as db:
+        db.execute(f"UPDATE {table('agency_evidence')} SET epistemic_status = 'conflict' WHERE evidence_id = ?", (ref.split(":", 1)[1],))
+    renewed = record(pid, "conversions", 20)["evidence_ref"]
+    assert_outdated(pid, old)
+    new = saved(pid, {"conversions": 20}, [renewed])
+    held = winner(pid)
+    assert held["memory_id"] == new != old and held["source_refs"] == [renewed] and listed(pid)[old]["status"] == "SUPERSEDED"
+
+
+def test_the_same_number_in_another_period_does_not_keep_a_corrected_figure(pid):
+    """August is cited only for its sessions, so August's conversions never supported September's figure."""
+    refs = [record(pid, "conversions", 20, SEPTEMBER)["evidence_ref"], record(pid, "eligible_sessions", 1000, AUGUST)["evidence_ref"]]
+    memory_id = saved(pid, {"conversions": 20}, refs)
+    record(pid, "conversions", 30, SEPTEMBER)
+    record(pid, "conversions", 20, AUGUST)
+    assert_outdated(pid, memory_id)
+
+
 # -------------------------------------------------------- promotion records
 
 

@@ -73,7 +73,7 @@ def decide_write(*, authority: str, content_hash: str, active: Iterable[MemoryRe
     if not ranked:
         return WriteDecision("ACTIVE", None, None)
     top = ranked[0]
-    if top.content_hash == content_hash and top.authority.value == authority:
+    if not top.outdated and top.content_hash == content_hash and top.authority.value == authority:
         return WriteDecision("DUPLICATE", top.memory_id, "identical content already active")
     if authority_rank(authority) < _standing(top):
         return WriteDecision(
