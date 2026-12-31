@@ -19,6 +19,7 @@
       "created_by": "researcher-1",
       "fresh_until": null,
       "memory_id": "mem-0",
+      "outdated": false,
       "project_id": "prj-test-000000000000",
       "scope": "M2_PROJECT",
       "source_refs": [

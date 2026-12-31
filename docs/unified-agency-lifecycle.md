@@ -838,6 +838,24 @@ result could be cited and saved as 20%.
 Changed on purpose: `test_measured_improvement.py` expected `ctr: 0.4` to be accepted on a measurement of 12 engagements. It now
 expects a refusal, and acceptance of the measured 12.
 
-Not claimed: figures saved earlier are not checked again, and a figure is not withdrawn when its measurement is corrected
-later. The unit is not part of the record; it is read from the cited measurement. Operational telemetry is not a performance
+Slice 46 closed two gaps left here: figures were not checked again after saving, and `promoted_by` could carry free text.
+
+Not claimed: the unit is not part of the record; it is read from the cited measurement. Operational telemetry is not a performance
 figure and cannot be saved as one.
+
+## Slice 46 — a corrected measurement outdates the figure saved from it
+
+**Gaps found.** A verified figure stayed verified after its measurement was corrected. And the check on verified figures skipped
+`promoted_by` and `promoted_from`, which anyone could write, so they could carry an unmeasured claim or a false promotion record
+(found by the review of slice 45).
+
+| Requirement | Owner / path | Implementation | Evidence (`test_outdated_performance_figures.py`) | Status |
+|---|---|---|---|---|
+| A figure its measurements no longer show is not verified | `persistence/performance_claims.py` `mark_outdated` | Decided on every read, never stored, so no correction is missed and earlier records are covered | `…corrected_measurement…`, `…no_longer_holds…`, `…before_the_check_existed…` | VERIFIED locally |
+| People and later work can see it | `MemoryRecord.outdated`, `resolve` | Listed as stale; the intake context reports `UNRESOLVED_STALE` | `…told_it_is_stale` | VERIFIED locally |
+| It can be replaced | `decide_write` | An outdated record protects nothing | `…replaces_the_outdated_one`, `…hold_back_a_working_note` | VERIFIED locally |
+| No false alarms | `mark_outdated` | Compares values in the cited period and scope; unconfirmed corrections do not count | `…same_number_recorded_again…`, `…nobody_has_confirmed…` | VERIFIED locally |
+| Only promotion records a promotion | `write_memory(promoted_from=…)` | The two fields are refused in every body | `…own_promotion_record`, `…forged_earlier` | VERIFIED locally |
+
+Not claimed: no screen shows performance memory yet, so `outdated` is visible only through the API. Promotion records forged on
+other kinds of memory before this change are not detected.

@@ -7,7 +7,7 @@ import { confirmBrand, proposeBrand } from '../lib/api/agencyOs';
 
 const palette = { primary: '#5b1a22', secondary: '#665d52', surface: '#ece6da', text: '#121212' };
 const record = (id: string, name: string, over: Partial<MemoryRecord> = {}): MemoryRecord => ({
-  memory_id: id, tenant_id: 't', project_id: 'p1', thread_id: null, scope: 'M2_PROJECT', authority: 'WORKING_CONTEXT', subject_key: 'brand.identity',
+  memory_id: id, outdated: false, tenant_id: 't', project_id: 'p1', thread_id: null, scope: 'M2_PROJECT', authority: 'WORKING_CONTEXT', subject_key: 'brand.identity',
   body: { brand_name: name, palette }, source_refs: ['art:brand_core:v1'], fresh_until: null, status: 'QUARANTINED', supersedes: null,
   content_hash: 'a'.repeat(64), created_by: 'designer', created_at: '2026-12-29T10:00:00+00:00', ...over,
 });

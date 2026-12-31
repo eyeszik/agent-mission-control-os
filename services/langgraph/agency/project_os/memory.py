@@ -47,6 +47,8 @@ def validate_placement(*, scope: str, authority: str, project_id: Optional[str],
 
 
 def _fresh(record: MemoryRecord, now: datetime) -> bool:
+    if record.outdated:
+        return False
     if not record.fresh_until:
         return True
     moment = datetime.fromisoformat(record.fresh_until)
@@ -60,21 +62,26 @@ class WriteDecision:
     reason: Optional[str]
 
 
+def _standing(record: MemoryRecord) -> int:
+    """An outdated record protects nothing: any new record for the subject may replace it."""
+    return 0 if record.outdated else authority_rank(record.authority.value)
+
+
 def decide_write(*, authority: str, content_hash: str, active: Iterable[MemoryRecord]) -> WriteDecision:
     """How a new record for a subject relates to the active records for it."""
-    ranked = sorted(active, key=lambda record: authority_rank(record.authority.value), reverse=True)
+    ranked = sorted(active, key=_standing, reverse=True)
     if not ranked:
         return WriteDecision("ACTIVE", None, None)
     top = ranked[0]
     if top.content_hash == content_hash and top.authority.value == authority:
         return WriteDecision("DUPLICATE", top.memory_id, "identical content already active")
-    if authority_rank(authority) < authority_rank(top.authority.value):
+    if authority_rank(authority) < _standing(top):
         return WriteDecision(
             "QUARANTINED",
             None,
             f"{authority} cannot override active {top.authority.value} memory {top.memory_id}",
         )
-    same_or_lower = [record for record in ranked if authority_rank(record.authority.value) <= authority_rank(authority)]
+    same_or_lower = [record for record in ranked if _standing(record) <= authority_rank(authority)]
     return WriteDecision("ACTIVE", same_or_lower[0].memory_id if same_or_lower else None, None)
 
 
