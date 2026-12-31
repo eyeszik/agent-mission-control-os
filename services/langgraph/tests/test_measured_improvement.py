@@ -355,7 +355,8 @@ def test_performance_memory_cannot_claim_verified_evidence_without_a_measurement
     body = {"scope": "M5_PERFORMANCE", "authority": "VERIFIED_EVIDENCE", "subject_key": "ctr", "body": {"ctr": 0.4}}
     assert client.post(f"/projects/{pid}/memory", json=body).status_code == 422
     ref = record(pid, "engagements", 12)["evidence_ref"]
-    assert client.post(f"/projects/{pid}/memory", json={**body, "source_refs": [ref]}).status_code == 201
+    assert client.post(f"/projects/{pid}/memory", json={**body, "source_refs": [ref]}).status_code == 422
+    assert client.post(f"/projects/{pid}/memory", json={**body, "body": {"engagements": 12}, "source_refs": [ref]}).status_code == 201
 
 
 # -------------------------------------------------------------- experiments

@@ -819,5 +819,25 @@ older one back. `promote_memory` now checks, writes and closes in one transactio
 What this did and did not affect: strategy decisions and research questions read the source itself, not this mark, so neither
 gap could approve a decision. The mark did decide which project memory wins for a subject.
 
-Not claimed: evidence marked verified earlier is not checked again. Verified performance memory must cite a confirmed
-measurement, but the figure written beside it is not compared with that measurement.
+Not claimed: evidence marked verified earlier is not checked again. Verified performance memory had to cite a confirmed
+measurement, but the figure written beside it was not compared with that measurement; slice 45 closed that.
+
+## Slice 45 — a verified performance figure is the measured one
+
+**Gap found.** Verified performance memory had to cite a confirmed measurement, but could say anything beside it: a real 2%
+result could be cited and saved as 20%.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_verified_performance_figures.py`) | Status |
+|---|---|---|---|---|
+| A figure equals the recorded number, or the KPI worked out from it | `persistence/performance_claims.py` `assert_measured`, called by `write_memory` | Reuses the KPI definitions behind `GET /measurements` | `…recorded_number_and_the_rate…`, `…do_not_show_is_refused` | VERIFIED locally |
+| Nothing unmeasured sits beside it | same | Only measured figures, plus a matching `window`, `scope` and `experiment_id` | `…measured_figures_and_nothing_else` | VERIFIED locally |
+| Periods, places and experiments are not mixed | same | One window and scope per record | `…another_period_or_place`, `…not_combined`, `…on_its_own` | VERIFIED locally |
+| A corrected, unconfirmed, synthetic or foreign number proves nothing | same | The newest confirmed measurement must be the one cited | `…corrected_number…`, `…prove_nothing` | VERIFIED locally |
+| Promoting a note runs the same check | `promote_memory` | Goes through `write_memory` | `…checked_when_promoted` | VERIFIED locally |
+
+Changed on purpose: `test_measured_improvement.py` expected `ctr: 0.4` to be accepted on a measurement of 12 engagements. It now
+expects a refusal, and acceptance of the measured 12.
+
+Not claimed: figures saved earlier are not checked again, and a figure is not withdrawn when its measurement is corrected
+later. The unit is not part of the record; it is read from the cited measurement. Operational telemetry is not a performance
+figure and cannot be saved as one.
