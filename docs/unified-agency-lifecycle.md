@@ -820,4 +820,21 @@ What this did and did not affect: strategy decisions and research questions read
 gap could approve a decision. The mark did decide which project memory wins for a subject.
 
 Not claimed: evidence marked verified earlier is not checked again. Verified performance memory must cite a confirmed
-measurement, but the figure written beside it is not compared with that measurement.
+measurement, but the figure written beside it was not compared with that measurement; slice 45 closed that.
+
+## Slice 45 — a verified performance figure is the measured one
+
+**Gap found.** Performance memory marked verified had to cite some confirmed evidence, but nobody compared the two. A project
+member could save 9,000 engagements as verified on a measurement of 12, or cite evidence that was not a measurement at all. The
+portfolio also counted any performance note as an observed result, while showing real measurements as unknown.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_verified_performance_figures.py`) | Status |
+|---|---|---|---|---|
+| The figure equals its measurement | `project_knowledge.write_memory`, so writing and promoting | `learning_evidence.figure_problem` compares it with the figures the measurements page shows | `…differs_from_its_measurement…`, `…promoting_a_note…` | VERIFIED locally |
+| Calculated rates too | the same | The KPI is calculated again, and every input must be cited | `…calculated_rate…` | VERIFIED locally |
+| It means the same thing | the same | Same metric, dates, scope, unit and subject; no free text | `…another_meaning…` | VERIFIED locally |
+| Only current, real measurements count | the same | A replaced, unconfirmed, synthetic or non-measurement record is refused | `…corrected_measurement…`, `…not_a_measurement…` | VERIFIED locally |
+| The portfolio counts measured results | `portfolio.observed_results` | It reads the same readings as the measurements page | `…note_is_not_an_observed_result…`, `…counts_confirmed_measurements` | VERIFIED locally |
+
+Not claimed: figures saved as verified earlier are not checked again, and a figure verified today stays verified if its
+measurement is corrected later. No screen writes these records; they come through the API.

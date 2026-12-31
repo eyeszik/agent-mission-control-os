@@ -1,4 +1,4 @@
-"""What learning may rest on, and what may leave a project (A12).
+"""What learning and verified figures may rest on, and what may leave a project (A12).
 
 Learning signals and agency memory are read by the whole tenant, so neither may
 carry one client's private data. Evidence counts only while it is confirmed and
@@ -10,7 +10,9 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable, Iterator, Mapping
 
+from services.langgraph.agency.operating_framework.metrics import best_by_window, evaluate, measurement_observations
 from services.langgraph.agency.operating_framework.refs import SYNTHETIC_PREFIXES
+from services.langgraph.agency.project_os.improvement import EXPERIMENT_METRIC
 from services.langgraph.persistence.database import table, transaction
 from services.langgraph.security.pii import detect_pii
 
@@ -33,6 +35,47 @@ def holding_evidence(tenant_id: str, refs: Iterable[str]) -> dict[str, str]:
             if not str(row["source_ref"] or "").strip().lower().startswith(SYNTHETIC_PREFIXES):
                 held[ref] = row["project_id"]
     return held
+
+
+FIGURE_FIELDS = ("metric", "value", "window", "scope", "unit")
+_PROMOTION_FIELDS = ("promoted_from", "promoted_by")
+
+
+def _recorded_figures(tenant_id: str, project_id: str) -> Iterator[dict[str, Any]]:
+    """Each input as it was recorded and each KPI calculated from them: what the measurements page shows."""
+    for (window, scope), best in best_by_window(measurement_observations(tenant_id, project_id)).items():
+        group = {"window": window, "scope": scope}
+        for name, item in best.items():
+            if name != EXPERIMENT_METRIC:  # one per experiment, so its own record keeps it
+                yield {**group, "metric": name, "value": item["value"], "unit": item.get("unit"), "refs": [item["ref"]]}
+        for result in evaluate(best):
+            if result["origin"]:
+                yield {**group, "metric": result["metric_id"], "value": result["value"], "unit": result["unit"], "refs": result["inputs"]}
+
+
+def _figure_shape_problem(subject_key: str, body: Mapping[str, Any]) -> str | None:
+    if any(body.get(name) in (None, "") for name in FIGURE_FIELDS[:4]) or set(body) - {*FIGURE_FIELDS, *_PROMOTION_FIELDS}:
+        return "it holds metric, value, window and scope, optionally unit, and nothing else; keep comments in a separate note"
+    if isinstance(body["value"], bool) or not isinstance(body["value"], (int, float)):
+        return "its value must be a number"
+    if subject_key != body["metric"] and not subject_key.startswith(f"{body['metric']}:"):
+        return "its subject must be its metric, or the metric followed by ':' and a label"
+    return None
+
+
+def figure_problem(tenant_id: str, project_id: str, *, subject_key: str, body: Mapping[str, Any], refs: Iterable[str]) -> str | None:
+    """Why this is not a confirmed measured figure of the project, or None when it is one."""
+    if problem := _figure_shape_problem(subject_key, body):
+        return problem
+    same = ("metric", "window", "scope")
+    measured = next((f for f in _recorded_figures(tenant_id, project_id) if all(f[key] == body[key] for key in same)), None)
+    if measured is None:
+        return "nothing is recorded for that metric, window and scope"
+    if any(holding_evidence(tenant_id, refs).get(ref) != project_id for ref in measured["refs"]):
+        return f"it must cite the current confirmed evidence for the figure: {', '.join(measured['refs'])}"
+    if body["value"] != measured["value"] or body.get("unit", measured["unit"]) != measured["unit"]:
+        return f"the measured figure is {measured['value']} {measured['unit']}"
+    return None
 
 
 def _strings(value: Any) -> Iterator[str]:
@@ -73,4 +116,4 @@ def assert_plain_refs(refs: Iterable[str]) -> None:
         raise ValueError("a reference must be an identifier without spaces")
 
 
-__all__ = ["EVIDENCE_PREFIX", "assert_plain_refs", "assert_shareable", "holding_evidence"]
+__all__ = ["EVIDENCE_PREFIX", "assert_plain_refs", "assert_shareable", "figure_problem", "holding_evidence"]

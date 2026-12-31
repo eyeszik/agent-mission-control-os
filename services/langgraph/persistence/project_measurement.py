@@ -18,7 +18,7 @@ from uuid import uuid4
 from services.langgraph.agency.operating_framework.metrics import (
     DEFINITIONS,
     UNCONFIRMED,
-    best_by_input,
+    best_by_window,
     evaluate,
     measurement_observations,
 )
@@ -120,12 +120,10 @@ def _reading(kpi: Any, result: Mapping[str, Any], group: tuple, inputs: Mapping[
 
 def marketing_readings(tenant_id: str, project_id: str) -> list[MetricReading]:
     """Every KPI per window and scope. Inputs from different windows or scopes are never combined."""
-    groups: dict[tuple, list[dict]] = {}
-    for item in measurement_observations(tenant_id, project_id):
-        groups.setdefault((item.get("window"), item.get("scope")), []).append(item)
+    groups = best_by_window(measurement_observations(tenant_id, project_id))
     readings: list[MetricReading] = []
     for group in sorted(groups, key=lambda key: tuple(str(part) for part in key)):
-        best = best_by_input(groups[group])
+        best = groups[group]
         inputs = {name: item for name, item in best.items() if item["rank"] > UNCONFIRMED}
         for result in evaluate(inputs):
             kpi = _KPIS.get(result["metric_id"])

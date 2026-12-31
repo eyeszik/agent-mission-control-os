@@ -184,6 +184,14 @@ def best_by_input(observations: Iterable[dict[str, Any]]) -> dict[str, dict[str,
     return best
 
 
+def best_by_window(observations: Iterable[dict[str, Any]]) -> dict[tuple, dict[str, dict[str, Any]]]:
+    """The best observation per input for each (window, scope). Different windows or scopes are never combined."""
+    groups: dict[tuple, list[dict[str, Any]]] = {}
+    for item in observations:
+        groups.setdefault((item.get("window"), item.get("scope")), []).append(item)
+    return {group: best_by_input(items) for group, items in groups.items()}
+
+
 def _measurement_observations(tenant_id: str, project_id: str) -> dict[str, dict[str, Any]]:
     best = best_by_input(measurement_observations(tenant_id, project_id))
     return {name: item for name, item in best.items() if item["rank"] > UNCONFIRMED}
@@ -211,4 +219,4 @@ def plan_metrics(principal: Principal, plan_id: str) -> dict[str, Any]:
             "not_measured": sum(1 for r in results if r["value"] == NOT_MEASURED)}
 
 
-__all__ = ["DEFINITIONS", "UNCONFIRMED", "MetricDefinition", "best_by_input", "definitions", "evaluate", "measurement_observations", "plan_metrics"]
+__all__ = ["DEFINITIONS", "UNCONFIRMED", "MetricDefinition", "best_by_input", "best_by_window", "definitions", "evaluate", "measurement_observations", "plan_metrics"]

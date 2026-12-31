@@ -1168,11 +1168,11 @@
     },
     {
       "path": "services/langgraph/persistence/portfolio.py",
-      "git_blob_sha": "a6bb07f8a0e01924446b0f8f6593ee891de2c45f"
+      "git_blob_sha": "537c306219603b12f36489ca6c3c9e2f0aad5ad3"
     },
     {
       "path": "services/langgraph/persistence/project_knowledge.py",
-      "git_blob_sha": "3f880f884a8bc18da2232996b0eef15041f020ed"
+      "git_blob_sha": "6347635b2cf0f7d4cece168fe565b67a549c4939"
     },
     {
       "path": "services/langgraph/persistence/project_research.py",
@@ -1640,11 +1640,11 @@
     },
     {
       "path": "services/langgraph/persistence/learning_evidence.py",
-      "git_blob_sha": "b72c06abd52a71631af9c81b54b9c1930e057127"
+      "git_blob_sha": "19af6489a839822f461d41f9241ce0fcc927fdaf"
     },
     {
       "path": "services/langgraph/persistence/project_measurement.py",
-      "git_blob_sha": "27609b6bda059c24788c224deff976e811147e5f"
+      "git_blob_sha": "3770144acfd1a0da37d08b8a7838c7ac161b3eaa"
     },
     {
       "path": "services/langgraph/agency/project_os/improvement.py",
@@ -1652,7 +1652,7 @@
     },
     {
       "path": "services/langgraph/agency/operating_framework/metrics.py",
-      "git_blob_sha": "e68550996232e06ac6ae78e39bfcc2d7f0328d43"
+      "git_blob_sha": "ce365bf4588b49adfce047acf0138e839827eb91"
     },
     {
       "path": "services/langgraph/agency/operating_framework/recipes.py",
