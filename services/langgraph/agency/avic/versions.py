@@ -203,19 +203,36 @@ def _stored_bytes_ok(project_id: str, asset_id: str, adapter: StorageAdapter) ->
     return service.consistency(project_id, asset_id, adapter=adapter)["consistent"]
 
 
-def _in_another_process(capsule: dict, work: Path) -> tuple[Optional[str], dict]:
-    """R3: run ``rebuild`` with only the capsule. The child gets no credentials, database settings or other environment."""
+def _in_another_process(capsule: dict, work: Path) -> tuple[Optional[str], Optional[dict], str]:
+    """R3: run ``rebuild`` with only the capsule. The child gets no credentials, database settings or other environment.
+
+    Gives the rebuilt SVG, the child's report and why there is none. A child that timed out, was killed or never
+    started has not answered, which is not the same as answering that the recipe does not rebuild."""
     (work / "capsule.json").write_text(json.dumps(capsule), encoding="utf-8")
     env = {"PYTHONPATH": str(ROOT), "PYTHONDONTWRITEBYTECODE": "1"}
     cmd = [sys.executable, "-m", "services.langgraph.agency.avic.rebuild", str(work / "capsule.json"), "--svg", str(work / "rebuilt.svg")]
     try:
         done = subprocess.run(cmd, cwd=work, env=env, capture_output=True, text=True, timeout=REBUILD_TIMEOUT_S, check=False)
     except (subprocess.TimeoutExpired, OSError):
-        return None, {"refused": "the rebuild process did not finish"}
+        return None, None, "the rebuild process did not finish"
     lines = done.stdout.strip().splitlines()
-    if done.returncode not in (0, 1) or not lines:
-        return None, json.loads(lines[-1]) if lines else {"refused": f"the rebuild process exited with {done.returncode}"}
-    return (work / "rebuilt.svg").read_text(encoding="utf-8"), json.loads(lines[-1])
+    if not lines or done.returncode not in (0, 1, 2):
+        return None, None, f"the rebuild process exited with {done.returncode}"
+    text = None if done.returncode == 2 else (work / "rebuilt.svg").read_text(encoding="utf-8")
+    return text, json.loads(lines[-1]), ""
+
+
+def _rebuild_level(rebuilt: Optional[str], stored: str, child: Optional[dict]) -> str:
+    if child is None:
+        return "NOT_RUN"
+    return "PASS" if rebuilt == stored and child.get("svg_matches") and child.get("geometry_passed") else "FAIL"
+
+
+def _verdict(levels: dict[str, str], rendered: str) -> str:
+    """``FAILED`` needs a difference that was seen. Anything that could not be checked is ``BLOCKED``, never a pass."""
+    if "FAIL" in levels.values() or rendered in {"FAIL", "FAILED"}:
+        return "FAILED"
+    return "VERIFIED" if rendered == "PASS" and set(levels.values()) == {"PASS"} else "BLOCKED"
 
 
 def _render_rebuilt(text: Optional[str], recipe: ConstructionRecipe, stored: Optional[bytes], work: Path) -> dict:
@@ -240,17 +257,17 @@ def reconstruct(principal: Principal, project_id: str, asset_id: str, *, adapter
                            png_sha256=report.get("png_sha256"), renderer_version=report.get("renderer_version"))
     scene = SceneIR.model_validate(json.loads(_bytes(project_id, asset_id, "scene", adapter)))
     with tempfile.TemporaryDirectory(prefix="avic-rebuild-", dir=work_dir) as tmp:
-        rebuilt, child = _in_another_process(capsule, Path(tmp))
+        rebuilt, child, unanswered = _in_another_process(capsule, Path(tmp))
         rendered = _render_rebuilt(rebuilt, recipe, _optional(project_id, asset_id, "preview", adapter), Path(tmp))
-    levels = {"R1_stored_bytes": _stored_bytes_ok(project_id, asset_id, adapter), "R2_stored_scene": svg.emit(scene) == text,
-              "R3_recipe_only": rebuilt == text and bool(child.get("svg_matches")) and bool(child.get("geometry_passed"))}
-    status = "FAILED" if not all(levels.values()) or rendered["status"] in {"FAIL", "FAILED"} else (
-        "VERIFIED" if rendered["status"] == "PASS" else "BLOCKED")
+    levels = {"R1_stored_bytes": "PASS" if _stored_bytes_ok(project_id, asset_id, adapter) else "FAIL",
+              "R2_stored_scene": "PASS" if svg.emit(scene) == text else "FAIL", "R3_recipe_only": _rebuild_level(rebuilt, text, child)}
+    status = _verdict(levels, rendered["status"])
     receipt = {"status": status, "svg_sha256": heads["svg"], "recipe_hash": recipe.recipe_hash,
-               "levels": {k: "PASS" if v else "FAIL" for k, v in levels.items()}, "rendered": rendered,
-               "svg_class": "BYTE_IDENTICAL" if levels["R3_recipe_only"] else "UNVERIFIED",
+               "levels": levels, "rendered": rendered,
+               "svg_class": "BYTE_IDENTICAL" if levels["R3_recipe_only"] == "PASS" else "UNVERIFIED",
                "preview_class": "UNVERIFIED" if rendered["status"] != "PASS" else
-               "BYTE_IDENTICAL" if rendered["png_identical"] else "DETERMINISTIC_PIPELINE", "process": child, "capsule": capsule}
+               "BYTE_IDENTICAL" if rendered["png_identical"] else "DETERMINISTIC_PIPELINE",
+               "process": child if child is not None else {"unanswered": unanswered}, "capsule": capsule}
     if status != "BLOCKED":
         service._put(principal, project_id, asset_id, "rebuild", service._json(receipt), adapter=adapter,
                      depends_on=(service._artifact_id(project_id, asset_id, "svg"),))

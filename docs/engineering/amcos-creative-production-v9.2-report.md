@@ -81,6 +81,10 @@ E01, E02, E04, E06, E07, E09 and E10 are covered by the tests above. E03: a stal
 | A busy renderer replaced a verified receipt | A `BLOCKED` result was stored | It is returned, not stored |
 | The package had no visual grammar file | Not built | `visual-grammar.json` |
 | The rebuild read an undocumented environment variable | `PATH` was passed to the child, which does not need it | Not passed |
+| Another style compiled under the name of a construction made it unreadable (found in review after the merge) | The old recipe outlived its brief | Refused as `NAME_TAKEN` before anything is stored |
+| After recovery, the history and the package named the older recipe (same review) | Recovery renewed only the drawing stages | The history and the requirement mapping are renewed and checked |
+| A rebuild that timed out still replaced a verified receipt (same review; the busy-renderer fix above did not cover it) | No answer was treated as a difference | `BLOCKED` with R3 `NOT_RUN`; the earlier receipt stays |
+| A brief with "exactly 6 cycles behind the 9 letters" allowed 9 cycles (same review) | Every number in the sentence counted | Only numbers tied to cycles count |
 
 The tolerance used to compare previews was not changed.
 

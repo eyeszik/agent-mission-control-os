@@ -290,11 +290,15 @@ _STATED: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("repeats", re.compile(r"(\d+) (?:carrier )?lines", re.I)),
     ("tolerance", re.compile(r"(?:error|tolerance)\D{0,40}?(\d+(?:\.\d+)?) ?px", re.I)),
 )
-_CYCLE_TEXT = re.compile(r"cycles?\b", re.I)
+_COUNTS = r"(?<![\w.])\d+(?:(?:\s*[,/–-]\s*(?:or\s+|and\s+)?|\s+(?:or|and|to)\s+)\d+)*(?![\w.])"
+_CYCLES_AFTER = re.compile(rf"({_COUNTS})[\s-]+(?:(?:full|whole|complete|sine|wave)\s+)?cycles?\b", re.I)      # "6, 9 or 12 cycles"
+_CYCLES_BEFORE = re.compile(rf"\bcycles?(?:\s+count)?\s*(?:[:=(]|\b(?:is|are|must\s+be)\b)\s*({_COUNTS})", re.I)  # "cycles: 6 or 9"
 
 
 def _stated_cycles(text: str) -> set[float]:
-    return {float(n) for n in re.findall(r"(?<![\w.])(\d+)(?![\w.])", text)} if _CYCLE_TEXT.search(text) else set()
+    """The cycle counts a requirement states. A number that counts something else ("the 9 letters") is not one."""
+    found = _CYCLES_AFTER.findall(text) or _CYCLES_BEFORE.findall(text)
+    return {float(n) for counts in found for n in re.findall(r"\d+", counts)}
 
 
 def departures(req: AssetRequirement, recipe: ConstructionRecipe) -> tuple[str, ...]:
