@@ -841,3 +841,8 @@ expects a refusal, and acceptance of the measured 12.
 Not claimed: figures saved earlier are not checked again, and a figure is not withdrawn when its measurement is corrected
 later. The unit is not part of the record; it is read from the cited measurement. Operational telemetry is not a performance
 figure and cannot be saved as one.
+
+**Late review of this slice.** The check skipped `promoted_from` and `promoted_by`, because promoting writes them, but did not ask
+who had. A person could put "Conversion rate was 20%" there, beside a true figure, or name an approver who had approved nothing,
+in any kind of memory. `write_memory` now refuses both fields from anyone but `promote_memory`, which passes them separately and
+replaces any already in the note (`test_promotion_marks.py`). Records saved earlier are not checked again.

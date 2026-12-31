@@ -115,6 +115,8 @@ M5 performance memory can claim `VERIFIED_EVIDENCE` only for figures its cited m
 - Only current, confirmed, non-synthetic measurements of the same project count. A corrected number no longer does.
 - Anything else, such as a comment or another metric, belongs in a `WORKING_CONTEXT` note. Promoting a note runs the same check.
 
+`promoted_from` and `promoted_by` say who approved a record and which one. Only a promotion writes them; in any other memory write they are refused with `422`.
+
 ## Growth experiments
 
 `GrowthExperiment` records the hypothesis, target metric, segment, intervention, assets and sample requirement. When an experiment is concluded:

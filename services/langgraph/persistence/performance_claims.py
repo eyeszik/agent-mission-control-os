@@ -14,7 +14,6 @@ from services.langgraph.agency.project_os.improvement import EXPERIMENT_METRIC
 from services.langgraph.agency.project_os.memory import MemoryPolicyError
 
 _CONTEXT = ("window", "scope", "experiment_id")
-_PROMOTION = ("promoted_from", "promoted_by")
 _CONFIRMED = 2
 
 
@@ -45,7 +44,7 @@ def assert_measured(tenant_id: str, project_id: Optional[str], body: Mapping[str
     shown = _shown(tenant_id, project_id, set(refs)) if project_id else []
     if not shown:
         raise MemoryPolicyError("verified performance memory must cite a current, confirmed measurement from this project (evidence:<id>)")
-    said = {key: value for key, value in body.items() if not (key in _PROMOTION and isinstance(value, str))}
+    said = dict(body)
     context = {key: said.pop(key) for key in _CONTEXT if key in said}
     for where, figures in shown:
         if said and all(where[key] == value for key, value in context.items()) and all(_matches(v, figures.get(k)) for k, v in said.items()):

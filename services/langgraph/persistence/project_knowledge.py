@@ -60,6 +60,9 @@ from services.langgraph.persistence.learning_evidence import (
 from services.langgraph.persistence.performance_claims import assert_measured
 from services.langgraph.persistence.projects import ProjectConflictError, ProjectNotFoundError, require_project_workspace
 
+# Who promoted a record, and from which one. Only ``promote_memory`` writes these.
+PROMOTION_FIELDS = frozenset({"promoted_from", "promoted_by"})
+
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -116,6 +119,14 @@ def _lock_subject(db: Any, tenant_id: str, project_id: Optional[str], subject_ke
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"amc-memory|{tenant_id}|{project_id}|{subject_key}",))
 
 
+def _recorded_body(body: Mapping[str, Any], promotion: Optional[Mapping[str, str]]) -> dict[str, Any]:
+    """Who approved a record is written by the promotion itself. Anyone else's version of it is a claim, so it is refused."""
+    written = sorted(PROMOTION_FIELDS.intersection(body))
+    if written and promotion is None:
+        raise MemoryPolicyError(f"{', '.join(written)} is recorded by the system when memory is promoted; leave it out")
+    return {**body, **(promotion or {})}
+
+
 def write_memory(
     *,
     tenant_id: str,
@@ -128,7 +139,9 @@ def write_memory(
     thread_id: Optional[str] = None,
     source_refs: Iterable[str] = (),
     fresh_until: Optional[str] = None,
+    promotion: Optional[Mapping[str, str]] = None,
 ) -> dict[str, Any]:
+    said, body = body, _recorded_body(body, promotion)
     validate_placement(scope=scope, authority=authority, project_id=project_id, thread_id=thread_id)
     if scope == "M1_BRAND_CANON" and not list(source_refs):
         raise MemoryPolicyError("brand canon must cite its approved source (e.g. the brand_core version ref)")
@@ -137,7 +150,7 @@ def write_memory(
         assert_shareable(tenant_id, [subject_key, dict(body)])
         assert_plain_refs(source_refs := list(source_refs))
     if scope == "M5_PERFORMANCE" and authority == "VERIFIED_EVIDENCE":
-        assert_measured(tenant_id, project_id, body, source_refs := list(source_refs))
+        assert_measured(tenant_id, project_id, said, source_refs := list(source_refs))
     if project_id is not None:
         require_project_workspace(project_id)
     content_hash = sha256_bytes(canonical_json({"scope": scope, "subject": subject_key, "body": dict(body)}))
@@ -249,7 +262,8 @@ def _promote_locked(record: MemoryRecord, *, to_authority: str, actor: str) -> M
         raise ProjectConflictError("this proposal is no longer open: it was already decided or replaced")
     result = write_memory(
         tenant_id=record.tenant_id, actor=actor, scope=scope, authority=to_authority, subject_key=record.subject_key,
-        body={**record.body, "promoted_from": record.memory_id, "promoted_by": actor}, project_id=record.project_id,
+        body={key: value for key, value in record.body.items() if key not in PROMOTION_FIELDS},
+        promotion={"promoted_from": record.memory_id, "promoted_by": actor}, project_id=record.project_id,
         thread_id=record.thread_id, source_refs=(*record.source_refs, f"memory:{record.memory_id}"), fresh_until=record.fresh_until,
     )
     with transaction(write=True) as db:
