@@ -116,7 +116,8 @@ M5 performance memory can claim `VERIFIED_EVIDENCE` only for figures its cited m
 - Only current, confirmed, non-synthetic measurements of the same project count. A corrected number no longer does.
 - Anything else, such as a comment or another metric, belongs in a `WORKING_CONTEXT` note. Promoting a note runs the same check.
 - The check runs again on every read. When the cited period and scope now show another number, or none, the record comes back with `outdated: true`. Resolution then lists it as stale instead of returning it, and any new record for the subject may replace it. Recording the same number again changes nothing, and neither does a correction nobody has confirmed.
-- Mission Control shows these figures under **Results & Improvements → Saved figures**: `Verified`, `Outdated` (its measurements no longer show it) or `Expired` (`fresh_until` has passed). The screen only reads; figures are saved through the API.
+- Mission Control shows these figures under **Results & Improvements → Saved figures**: `Verified`, `Outdated` (its measurements no longer show it) or `Expired` (`fresh_until` has passed). A confirmed marketing result can be saved from the list below it, one KPI for one period and scope (`performance.<kpi>.<window>.<scope>`). An outdated or expired figure can be replaced in place when every figure in it has a confirmed result for the same period and scope; a future `fresh_until` is kept and a passed one is dropped. Recorded inputs (`conversions`), experiment lifts and records without a period and scope are still saved and replaced through the API.
+- Saving the same content again after `fresh_until` has passed stores a new record; before that date it is a duplicate.
 
 ## Growth experiments
 

@@ -25,8 +25,10 @@ from services.langgraph.agency.project_os.knowledge import (
     promotion_authority,
     run_pipeline,
 )
+from services.langgraph.agency.project_os.calendar import parse_ts
 from services.langgraph.agency.project_os.memory import (
     MemoryPolicyError,
+    WriteDecision,
     can_promote,
     decide_write,
     resolve,
@@ -116,6 +118,16 @@ def _lock_subject(db: Any, tenant_id: str, project_id: Optional[str], subject_ke
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"amc-memory|{tenant_id}|{project_id}|{subject_key}",))
 
 
+def _decide(authority: str, content_hash: str, active: list[MemoryRecord]) -> WriteDecision:
+    """The same content confirmed again after its date has passed is a new record: reading already ignores the old one."""
+    decision = decide_write(authority=authority, content_hash=content_hash, active=active)
+    if decision.status != "DUPLICATE":
+        return decision
+    held = next(record for record in active if record.memory_id == decision.supersedes)
+    expired = bool(held.fresh_until) and parse_ts(held.fresh_until) < datetime.now(timezone.utc)
+    return WriteDecision("ACTIVE", held.memory_id, None) if expired else decision
+
+
 def write_memory(
     *,
     tenant_id: str,
@@ -150,7 +162,7 @@ def write_memory(
         _ensure_tenant(db, tenant_id)
         _lock_subject(db, tenant_id, project_id, subject_key)
         active = mark_outdated(tenant_id, project_id, _active_for_subject(db, tenant_id=tenant_id, project_id=project_id, subject_key=subject_key))
-        decision = decide_write(authority=authority, content_hash=content_hash, active=active)
+        decision = _decide(authority, content_hash, active)
         if decision.status == "DUPLICATE":
             existing = next(record for record in active if record.memory_id == decision.supersedes)
             return {"memory": existing, "status": "DUPLICATE", "reason": decision.reason}

@@ -871,6 +871,12 @@ def _memory_cases(r: random.Random) -> list[dict[str, Any]]:
         cases.append(_case("resolve_memory", records, now))
         active = [rec for rec in records if rec["status"] == "ACTIVE"]
         cases.append(_case("decide_write", r.choice(AUTHS + ["bogus"]), r.choice(["a" * 64, "d" * 64]), active))
+    marks = random.Random(47)  # its own stream, so the cases above keep their recorded values
+    for _ in range(60):
+        records = [{**_memory_record(marks, i), "outdated": marks.random() < 0.5} for i in range(marks.randint(1, 5))]
+        cases.append(_case("resolve_memory", records, now))
+        active = [rec for rec in records if rec["status"] == "ACTIVE"]
+        cases.append(_case("decide_write", marks.choice(AUTHS), marks.choice(["a" * 64, "b" * 64]), active))
     naive = {**_memory_record(r, 99), "status": "ACTIVE", "fresh_until": "2026-07-01T00:00:00"}
     cases.append(_case("resolve_memory", [naive], now))
     cases.append(_case("resolve_memory", [naive], "2026-06-01T12:00:00"))

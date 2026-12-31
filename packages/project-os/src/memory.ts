@@ -50,9 +50,14 @@ export interface WriteDecision {
   readonly reason: string | null;
 }
 
-/** Highest authority first; equal authority keeps its input order (Python's stable `reverse=True`). */
-function byAuthority(records: readonly MemoryRecord[]): MemoryRecord[] {
-  return [...records].sort((a, b) => authorityRank(b.authority) - authorityRank(a.authority));
+/** An outdated record protects nothing: any new record for the subject may replace it. */
+function standing(record: MemoryRecord): number {
+  return record.outdated ? 0 : authorityRank(record.authority);
+}
+
+/** Highest standing first; equal standing keeps its input order (Python's stable `reverse=True`). */
+function byStanding(records: readonly MemoryRecord[]): MemoryRecord[] {
+  return [...records].sort((a, b) => standing(b) - standing(a));
 }
 
 /** How a new record for a subject relates to the active records for it. */
@@ -61,22 +66,23 @@ export function decideWrite(args: {
   readonly content_hash: string;
   readonly active: readonly MemoryRecord[];
 }): WriteDecision {
-  const ranked = byAuthority(args.active);
+  const ranked = byStanding(args.active);
   const top = ranked[0];
   if (top === undefined) return { status: 'ACTIVE', supersedes: null, reason: null };
-  if (top.content_hash === args.content_hash && top.authority === args.authority) {
+  if (!top.outdated && top.content_hash === args.content_hash && top.authority === args.authority) {
     return { status: 'DUPLICATE', supersedes: top.memory_id, reason: 'identical content already active' };
   }
   const rank = authorityRank(args.authority);
-  if (rank < authorityRank(top.authority)) {
+  if (rank < standing(top)) {
     const reason = `${args.authority} cannot override active ${top.authority} memory ${top.memory_id}`;
     return { status: 'QUARANTINED', supersedes: null, reason };
   }
-  const sameOrLower = ranked.find((record) => authorityRank(record.authority) <= rank);
+  const sameOrLower = ranked.find((record) => standing(record) <= rank);
   return { status: 'ACTIVE', supersedes: sameOrLower?.memory_id ?? null, reason: null };
 }
 
 function isFresh(record: MemoryRecord, now: PyDateTime): boolean {
+  if (record.outdated) return false;
   if (!record.fresh_until) return true;
   return compareDateTimes(fromIsoFormat(record.fresh_until), now) >= 0;
 }

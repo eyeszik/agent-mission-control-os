@@ -133,6 +133,17 @@ def test_the_same_number_in_another_period_does_not_keep_a_corrected_figure(pid)
     assert_outdated(pid, memory_id)
 
 
+@pytest.mark.parametrize("good_until, status", [("2026-01-01T00:00:00+00:00", "ACTIVE"), ("2999-01-01T00:00:00+00:00", "DUPLICATE")])
+def test_a_figure_past_its_date_can_be_confirmed_again(pid, good_until, status):
+    refs = conversion(pid, SEPTEMBER, 20)
+    request = {"scope": "M5_PERFORMANCE", "authority": "VERIFIED_EVIDENCE", "subject_key": "conversion", "body": {"conversions": 20}, "source_refs": refs}
+    old = client.post(f"/projects/{pid}/memory", json={**request, "fresh_until": good_until}).json()["memory"]["memory_id"]
+    again = client.post(f"/projects/{pid}/memory", json=request).json()
+    assert again["status"] == status
+    assert winner(pid)["memory_id"] == again["memory"]["memory_id"]
+    assert listed(pid)[old]["status"] == ("SUPERSEDED" if status == "ACTIVE" else "ACTIVE")
+
+
 # -------------------------------------------------------- promotion records
 
 

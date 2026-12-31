@@ -1172,7 +1172,7 @@
     },
     {
       "path": "services/langgraph/persistence/project_knowledge.py",
-      "git_blob_sha": "f84e464b9613322214c25049f0aa78766761141c"
+      "git_blob_sha": "09d916f7c12279ceec8a112823764b9c1b9d8b50"
     },
     {
       "path": "services/langgraph/persistence/project_research.py",

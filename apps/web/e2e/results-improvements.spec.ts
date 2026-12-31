@@ -61,6 +61,38 @@ test('a measured drop becomes a proposal that an operator can see but not accept
   await expect(proposal.getByRole('button', { name: 'Accept' })).toBeVisible();
 });
 
+test('a person saves a confirmed result as a figure and replaces it once it is corrected', async ({ page }) => {
+  const scope = `kept-${Date.now().toString(36)}`;
+  recordAsApprover(scope);
+  const panel = await openResults(page);
+  const june = `2026-06-01 to 2026-06-30, ${scope}`;
+  const figure = panel.getByRole('group', { name: 'Saved figures' }).getByRole('listitem').filter({ hasText: june });
+  const save = panel.getByRole('button', { name: `Save as verified figure: Qualified leads: 40 leads, ${june}` });
+  await save.click();
+  await expect(panel.getByRole('status')).toHaveText('Saved as a verified figure.');
+  await expect(figure).toContainText('Qualified leads: 40 leads');
+  await expect(figure).toContainText('Verified');
+  await expect(save).toHaveCount(0);
+
+  // The number is corrected twice while the page is open, so the button on screen offers a number that no longer holds.
+  recordAsApprover(scope, '55');
+  await page.reload();
+  await openResults(page);
+  await expect(figure).toContainText('Measured now: Qualified leads: 55 leads.');
+  recordAsApprover(scope, '58');
+  await figure.getByRole('button', { name: /^Replace with this figure/ }).click();
+  await expect(panel.getByRole('alert')).toContainText('Nothing was saved');
+  await expect(figure).toContainText('Measured now: Qualified leads: 58 leads.');
+
+  await figure.getByRole('button', { name: /^Replace with this figure/ }).click();
+  await expect(panel.getByRole('status')).toHaveText('Replaced. The new figure is verified.');
+  await page.reload();
+  await openResults(page);
+  await expect(figure).toHaveCount(1);
+  await expect(figure).toContainText('Qualified leads: 58 leads');
+  await expect(figure).toContainText('Verified');
+});
+
 test('a saved figure is shown as verified until its measurement is corrected', async ({ page, request }) => {
   const scope = `saved-${Date.now().toString(36)}`;
   recordAsApprover(scope);

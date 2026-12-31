@@ -11,17 +11,60 @@ export interface SavedFigure {
   about: string;
   savedBy: string;
   savedOn: string;
+  /** What the confirmed measurements show now for the same figures, when this one can no longer be used. */
+  replacement: FigureDraft | null;
 }
+
+/** A figure ready to be saved. The server checks it against the measurements it cites. */
+export interface FigureDraft {
+  subjectKey: string;
+  body: Record<string, string | number>;
+  sourceRefs: string[];
+  goodUntil: string | null;
+  shows: string;
+  /** The figure it replaces had an end date that has passed, so the new one is saved without it. */
+  dropsEndDate: boolean;
+}
+
+type ConfirmedReading = MetricReading & { value: number; window: string; scope: string };
 
 export function formatValue(value: number, unit: string): string {
   if (unit === 'ratio') return `${Number((value * 100).toFixed(2))}%`;
   return `${Number(value.toFixed(2))} ${unit}`;
 }
 
+/** Only a real marketing result can be saved: never test data, a missing number or a count of our own work. */
+function isConfirmed(reading: MetricReading): reading is ConfirmedReading {
+  return reading.kind === 'MARKETING' && reading.status === 'MEASURED' && reading.value != null && Boolean(reading.window) && Boolean(reading.scope);
+}
+
+function draftOf(readings: ConfirmedReading[], subjectKey: string): FigureDraft {
+  const [{ window, scope }] = readings;
+  return {
+    subjectKey, goodUntil: null, dropsEndDate: false,
+    body: { ...Object.fromEntries(readings.map((r) => [r.metric_id, r.value])), window, scope },
+    sourceRefs: [...new Set(readings.flatMap((r) => r.evidence_refs))],
+    shows: readings.map((r) => `${r.label}: ${formatValue(r.value, r.unit)}`).join(', '),
+  };
+}
+
+const isPassed = (date: string | null | undefined, now: Date): boolean => Boolean(date) && new Date(String(date)) < now;
+const isClaim = (r: MemoryRecord): boolean => r.scope === 'M5_PERFORMANCE' && r.authority === 'VERIFIED_EVIDENCE' && r.status === 'ACTIVE';
+
+/** Only when every figure in the record has a confirmed reading for the same period and scope, so nothing is dropped or swapped. */
+function replacementFor(record: MemoryRecord, readings: readonly MetricReading[], now: Date): FigureDraft | null {
+  const names = Object.keys(record.body).filter((key) => !NOT_FIGURES.has(key));
+  const current = names.flatMap((name) =>
+    readings.filter(isConfirmed).filter((r) => r.metric_id === name && r.window === record.body.window && r.scope === record.body.scope));
+  if (names.length === 0 || current.length !== names.length) return null;
+  const passed = isPassed(record.fresh_until, now);
+  return { ...draftOf(current, record.subject_key), goodUntil: passed ? null : record.fresh_until ?? null, dropsEndDate: passed };
+}
+
 /** The same rule the server resolves memory by: outdated or past its date means it no longer counts. */
 function standingOf(record: MemoryRecord, now: Date): Standing {
   if (record.outdated) return 'OUTDATED';
-  return record.fresh_until && new Date(record.fresh_until) < now ? 'EXPIRED' : 'VERIFIED';
+  return isPassed(record.fresh_until, now) ? 'EXPIRED' : 'VERIFIED';
 }
 
 /** A KPI is named and formatted as in the measurements list; a recorded input has no unit there, so it is shown exactly. */
@@ -43,11 +86,21 @@ function aboutOf(body: MemoryRecord['body']): string {
 /** The figures saved as verified that still stand for their subject, those needing attention first, then the newest. */
 export function savedFigures(records: readonly MemoryRecord[], readings: readonly MetricReading[], now: Date = new Date()): SavedFigure[] {
   return records
-    .filter((r) => r.scope === 'M5_PERFORMANCE' && r.authority === 'VERIFIED_EVIDENCE' && r.status === 'ACTIVE')
+    .filter(isClaim)
     .map((r) => ({ record: r, standing: standingOf(r, now) }))
     .sort((a, b) => Number(a.standing === 'VERIFIED') - Number(b.standing === 'VERIFIED') || b.record.created_at.localeCompare(a.record.created_at))
     .map(({ record, standing }) => ({
       id: record.memory_id, standing, figures: figuresOf(record, readings), about: aboutOf(record.body),
       savedBy: record.created_by, savedOn: record.created_at.slice(0, 10),
+      replacement: standing === 'VERIFIED' ? null : replacementFor(record, readings, now),
     }));
+}
+
+/** What saving this reading would write, or null when it is not a confirmed result or a saved figure already covers it. */
+export function draftToSave(reading: MetricReading, records: readonly MemoryRecord[], readings: readonly MetricReading[], now: Date = new Date()): FigureDraft | null {
+  if (!isConfirmed(reading)) return null;
+  const covered = records.some((r) => isClaim(r) && typeof r.body[reading.metric_id] === 'number'
+    && r.body.window === reading.window && r.body.scope === reading.scope
+    && (standingOf(r, now) === 'VERIFIED' || replacementFor(r, readings, now) !== null));
+  return covered ? null : draftOf([reading], `performance.${reading.metric_id}.${reading.window}.${reading.scope}`);
 }

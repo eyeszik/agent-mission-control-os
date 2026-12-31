@@ -872,4 +872,18 @@ other kinds of memory before this change are not detected.
 | An outdated figure is never called verified | `lib/results/savedFigures.ts` | Reads the server's `outdated` mark; a passed `fresh_until` is shown as expired, as resolution treats it | the same | VERIFIED locally |
 | Typed claims in older records are not repeated | the same | Only numbers are shown, never text from the body | `tests/saved-figures.test.tsx` | VERIFIED locally |
 
-Not claimed: the screen does not save, replace or withdraw a figure; that is still done through the API. Working notes are not shown.
+Not claimed: working notes are not shown. Slice 48 adds saving and replacing.
+
+## Slice 48 — people can save a confirmed result and replace a figure that no longer holds
+
+**Gap found.** Saving or replacing a figure took an API call, so a person who saw `Outdated` could not act on it. Two more: a figure past its end date could not be confirmed again with the same number (the save answered `DUPLICATE` and kept the expired one), and the TypeScript twin of the memory rules never received the `outdated` rule of Slice 46.
+
+| Requirement | Owner / path | Implementation | Evidence | Status |
+|---|---|---|---|---|
+| Save a confirmed result | `ResultsPanel` → `POST /projects/{id}/memory` | Existing route; the server still checks the figure against the measurements it cites. Test data, missing numbers and our own work are never offered | `tests/saved-figures.test.tsx`, `e2e/results-improvements.spec.ts` | VERIFIED locally |
+| Replace an outdated or expired figure | `lib/results/savedFigures.ts` | Same record subject, current number; not offered when it would drop a figure or change its period or scope | the same | VERIFIED locally |
+| A number that changed while the page was open is not saved | server check, `ResultsPanel` | Refused with 422; the screen says nothing was saved and shows the current number | `e2e/results-improvements.spec.ts` | VERIFIED locally |
+| An expired figure can be confirmed again | `persistence/project_knowledge.py` | Identical content is a duplicate only while the held record is in date | `…past_its_date_can_be_confirmed_again` | VERIFIED locally |
+| Both languages apply the same rules | `packages/project-os/src/memory.ts` | `outdated` in resolution and write decisions | `test_project_os_parity_fixture.py`, `parity.test.ts` | VERIFIED locally |
+
+Not claimed: a figure cannot be withdrawn without replacing it. Recorded inputs, experiment lifts and records saved without a period and scope are still replaced through the API.
