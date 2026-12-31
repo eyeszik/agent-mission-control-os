@@ -57,6 +57,7 @@ from services.langgraph.persistence.learning_evidence import (
     assert_shareable,
     holding_evidence,
 )
+from services.langgraph.persistence.performance_claims import assert_measured
 from services.langgraph.persistence.projects import ProjectConflictError, ProjectNotFoundError, require_project_workspace
 
 
@@ -136,7 +137,7 @@ def write_memory(
         assert_shareable(tenant_id, [subject_key, dict(body)])
         assert_plain_refs(source_refs := list(source_refs))
     if scope == "M5_PERFORMANCE" and authority == "VERIFIED_EVIDENCE":
-        _require_measurement(tenant_id, project_id, source_refs := list(source_refs))
+        assert_measured(tenant_id, project_id, body, source_refs := list(source_refs))
     if project_id is not None:
         require_project_workspace(project_id)
     content_hash = sha256_bytes(canonical_json({"scope": scope, "subject": subject_key, "body": dict(body)}))
@@ -265,11 +266,6 @@ def invalidate_memory(*, memory_id: str, project_id: Optional[str]) -> None:
         cursor = db.execute(f"UPDATE {table('memory_records')} SET status = 'INVALIDATED' WHERE memory_id = ? AND {scope}", params)
         if cursor.rowcount != 1:
             raise ProjectNotFoundError("memory record not found in this scope")
-
-
-def _require_measurement(tenant_id: str, project_id: Optional[str], refs: list[str]) -> None:
-    if project_id not in holding_evidence(tenant_id, refs).values():
-        raise MemoryPolicyError("verified performance memory must cite a confirmed measurement from this project (evidence:<id>)")
 
 
 def guard_strategy_decision(*, tenant_id: str, project_id: Optional[str], authority: str, subject_key: str, body: Mapping[str, Any]) -> None:

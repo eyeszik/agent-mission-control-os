@@ -1172,7 +1172,7 @@
     },
     {
       "path": "services/langgraph/persistence/project_knowledge.py",
-      "git_blob_sha": "3f880f884a8bc18da2232996b0eef15041f020ed"
+      "git_blob_sha": "1cb9f6d2145f5f2ee3ad2a973f417bd1ccfb7f9b"
     },
     {
       "path": "services/langgraph/persistence/project_research.py",
@@ -1641,6 +1641,10 @@
     {
       "path": "services/langgraph/persistence/learning_evidence.py",
       "git_blob_sha": "b72c06abd52a71631af9c81b54b9c1930e057127"
+    },
+    {
+      "path": "services/langgraph/persistence/performance_claims.py",
+      "git_blob_sha": "dbd1e48900e702635c0eece28aee8cdcd4099cc8"
     },
     {
       "path": "services/langgraph/persistence/project_measurement.py",
