@@ -1,4 +1,5 @@
 import type { SavedFigure, Standing } from '../../lib/results/savedFigures';
+import { SaveFigureButton, type SaveFigure } from './SaveFigureButton';
 
 const STANDING: Record<Standing, { label: string; tone: string; warning: string | null }> = {
   VERIFIED: { label: 'Verified', tone: 'text-emerald-300', warning: null },
@@ -6,7 +7,20 @@ const STANDING: Record<Standing, { label: string; tone: string; warning: string 
   EXPIRED: { label: 'Expired', tone: 'text-amber-300', warning: 'Check this figure before you use it. The date it was good until has passed.' },
 };
 
-function FigureRow({ figure }: { figure: SavedFigure }) {
+function Replacement({ figure, onSave }: { figure: SavedFigure; onSave: SaveFigure }) {
+  if (figure.standing === 'VERIFIED') return null;
+  if (!figure.replacement) {
+    return <p className="text-zinc-400">It cannot be replaced here: no confirmed result below covers the same figures, period and scope.</p>;
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="text-zinc-100">Measured now: {figure.replacement.shows}.{figure.replacement.dropsEndDate && ' The new figure will have no end date.'}</p>
+      <SaveFigureButton figure={figure.replacement} replaces onSave={onSave} />
+    </div>
+  );
+}
+
+function FigureRow({ figure, onSave }: { figure: SavedFigure; onSave: SaveFigure }) {
   const { label, tone, warning } = STANDING[figure.standing];
   return (
     <li className="py-1 border-b border-zinc-800/60">
@@ -19,12 +33,13 @@ function FigureRow({ figure }: { figure: SavedFigure }) {
       </div>
       {warning && <p className={tone}>{warning}</p>}
       <p className="text-zinc-400 break-words">{figure.about}. Saved by {figure.savedBy} on {figure.savedOn}.</p>
+      <Replacement figure={figure} onSave={onSave} />
     </li>
   );
 }
 
 /** Figures the project keeps as verified, and whether its measurements still show them. */
-export function SavedFigures({ figures }: { figures: SavedFigure[] }) {
+export function SavedFigures({ figures, onSave }: { figures: SavedFigure[]; onSave: SaveFigure }) {
   const warnings = figures.filter((figure) => figure.standing !== 'VERIFIED').length;
   return (
     <div role="group" aria-label="Saved figures" tabIndex={0} className="flex flex-col gap-1 text-xs overflow-auto max-h-64">
@@ -32,7 +47,7 @@ export function SavedFigures({ figures }: { figures: SavedFigure[] }) {
       {warnings > 0 && <p className="text-amber-300">{warnings === 1 ? '1 saved figure needs' : `${warnings} saved figures need`} attention.</p>}
       {figures.length === 0
         ? <p className="text-zinc-400">No verified figures have been saved for this project.</p>
-        : <ul>{figures.map((figure) => <FigureRow key={figure.id} figure={figure} />)}</ul>}
+        : <ul>{figures.map((figure) => <FigureRow key={figure.id} figure={figure} onSave={onSave} />)}</ul>}
     </div>
   );
 }

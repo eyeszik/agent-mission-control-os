@@ -44,6 +44,7 @@ import {
   type RecoveryItem,
   type SavedBrief,
 } from '@amc/shared';
+import type { FigureDraft } from '../results/savedFigures';
 import { apiFetch, type RuntimeSchema } from './client';
 
 // Agency OS client (/agency-os and /actions). Every response is parsed with its
@@ -167,6 +168,12 @@ export const createFoundationArtifact = (projectId: string, artifactType: string
     R);
 export const listMemory = (projectId: string, scope?: MemoryRecord['scope']): Promise<MemoryRecord[]> =>
   apiFetch(`/projects/${enc(projectId)}/memory${scope ? `?scope=${scope}` : ''}`, { method: 'GET' }, wrap('memory', list(MemoryRecordSchema)));
+/** The server refuses a figure its cited measurements do not show. It answers QUARANTINED when a higher decision stands. */
+export const saveFigure = (projectId: string, figure: FigureDraft): Promise<string> =>
+  apiFetch(`/projects/${enc(projectId)}/memory`, post({
+    scope: 'M5_PERFORMANCE', authority: 'VERIFIED_EVIDENCE', subject_key: figure.subjectKey,
+    body: figure.body, source_refs: figure.sourceRefs, fresh_until: figure.goodUntil,
+  }), wrap('status', { parse: (status: unknown) => String(status) }));
 /** A proposal changes nothing until someone else confirms that exact record. */
 export const proposeBrand = (projectId: string, subjectKey: string, brandName: string, palette: Record<string, string>) =>
   apiFetch(`/projects/${enc(projectId)}/memory`, post({

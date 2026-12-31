@@ -4,8 +4,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRecordSchema, MetricReadingSchema, type MemoryRecord } from '@amc/shared';
 import { SavedFigures } from '../components/mission-control/SavedFigures';
-import { listMemory } from '../lib/api/agencyOs';
-import { savedFigures } from '../lib/results/savedFigures';
+import { savedNote } from '../components/mission-control/ResultsPanel';
+import { listMemory, saveFigure } from '../lib/api/agencyOs';
+import { draftToSave, savedFigures } from '../lib/results/savedFigures';
 
 const fixture = JSON.parse(readFileSync(join(__dirname, '../../../packages/shared/tests/fixtures/project-os.json'), 'utf-8'));
 const rate = MetricReadingSchema.parse(fixture.MetricReading);
@@ -14,7 +15,7 @@ const record = (over: Partial<MemoryRecord> = {}): MemoryRecord => ({
   ...MemoryRecordSchema.parse(fixture.MemoryRecord), scope: 'M5_PERFORMANCE', authority: 'VERIFIED_EVIDENCE', subject_key: 'conversion',
   body: { 'acquisition.conversion_rate': 0.04, conversions: 20, window: '2026-09-01/2026-09-30', scope: 'website' }, ...over,
 });
-const show = (...records: MemoryRecord[]) => renderToStaticMarkup(<SavedFigures figures={savedFigures(records, [rate], NOW)} />);
+const show = (...records: MemoryRecord[]) => renderToStaticMarkup(<SavedFigures figures={savedFigures(records, [rate], NOW)} onSave={async () => undefined} />);
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -72,5 +73,75 @@ describe('saved figures', () => {
     vi.stubGlobal('fetch', fetchMock);
     await expect(listMemory('p1', 'M5_PERFORMANCE')).resolves.toHaveLength(1);
     expect(String((fetchMock.mock.calls[0] as unknown as [string])[0])).toMatch(/\/projects\/p1\/memory\?scope=M5_PERFORMANCE$/);
+  });
+});
+
+describe('saving and replacing a figure', () => {
+  const RATE = 'acquisition.conversion_rate';
+  const only = { [RATE]: 0.03, window: rate.window, scope: rate.scope };
+  const draft = (records: MemoryRecord[] = [], reading = rate) => draftToSave(reading, records, [reading], NOW);
+  const replacement = (over: Partial<MemoryRecord>, readings = [rate]) => savedFigures([record({ outdated: true, body: only, ...over })], readings, NOW)[0].replacement;
+
+  it('saves exactly what the reading shows, with its period, scope and measurements', () => {
+    expect(draft()).toMatchObject({
+      body: { [RATE]: rate.value, window: rate.window, scope: rate.scope }, sourceRefs: rate.evidence_refs, goodUntil: null,
+      subjectKey: `performance.${RATE}.${rate.window}.${rate.scope}`,
+    });
+  });
+
+  it('keeps every period and scope apart, within the length the server accepts', () => {
+    const keys = [rate, { ...rate, scope: 'x'.repeat(120) }, { ...rate, window: '2026-08-01/2026-08-31' }].map((r) => draft([], r)?.subjectKey ?? '');
+    expect(new Set(keys).size).toBe(3);
+    expect(Math.max(...keys.map((key) => key.length))).toBeLessThanOrEqual(200);
+  });
+
+  it('never offers test data, a missing number or our own work', () => {
+    for (const over of [{ status: 'SYNTHETIC' }, { status: 'MIXED' }, { status: 'NOT_MEASURED', value: null }, { kind: 'OPERATIONAL' }] as const) {
+      expect(draft([], { ...rate, ...over })).toBeNull();
+    }
+  });
+
+  it('is not offered twice: a verified figure needs nothing and an outdated one is replaced where it is shown', () => {
+    expect(draft([record({ body: { ...only, [RATE]: rate.value } })])).toBeNull();
+    expect(draft([record({ body: only, outdated: true })])).toBeNull();
+    expect(draft([record({ body: { ...only, scope: 'newsletter' } })])).not.toBeNull();
+    expect(draft([record({ body: only, status: 'SUPERSEDED' })])).not.toBeNull();
+  });
+
+  it('replaces the same record with the current number and keeps an end date still to come', () => {
+    const later = '2026-12-01T00:00:00+00:00';
+    expect(replacement({ fresh_until: later })).toMatchObject({ subjectKey: 'conversion', body: { ...only, [RATE]: 0.04 }, goodUntil: later, dropsEndDate: false });
+    const html = show(record({ outdated: true, body: only }));
+    expect(html).toContain('Measured now: Conversion rate: 4%.');
+    expect(html).toContain('aria-label="Replace with this figure: Conversion rate: 4%, 2026-09-01 to 2026-09-30, website"');
+  });
+
+  it('says so when replacing removes an end date that has passed', () => {
+    const passed = { outdated: false, fresh_until: '2026-10-01T00:00:00+00:00' };
+    expect(replacement(passed)).toMatchObject({ goodUntil: null, dropsEndDate: true });
+    expect(show(record({ ...passed, body: only }))).toContain('The new figure will have no end date.');
+  });
+
+  it('offers no replacement that would drop a figure or move it to another period or scope', () => {
+    expect(replacement({ body: { ...only, conversions: 20 } })).toBeNull();
+    expect(replacement({ body: { ...only, note: 'up' } })).toBeNull();
+    expect(replacement({ body: { [RATE]: 0.03 } })).toBeNull();
+    expect(replacement({}, [{ ...rate, scope: 'newsletter' }])).toBeNull();
+    expect(replacement({}, [{ ...rate, status: 'NOT_MEASURED', value: null }])).toBeNull();
+    expect(show(record({ outdated: true, body: { [RATE]: 0.03 } }))).toContain('It cannot be replaced here');
+  });
+
+  it('asks for verified performance memory and reports only a stored figure as saved', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ status: 'ACTIVE', memory: {}, reason: null }), { status: 201, headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const figure = draft();
+    if (!figure) throw new Error('expected a figure to save');
+    await expect(saveFigure('p1', figure)).resolves.toBe('ACTIVE');
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toMatch(/\/projects\/p1\/memory$/);
+    expect(JSON.parse(String(init.body))).toMatchObject({ scope: 'M5_PERFORMANCE', authority: 'VERIFIED_EVIDENCE', body: figure.body, source_refs: figure.sourceRefs });
+    expect(savedNote('ACTIVE', false)).toBe('Saved as a verified figure.');
+    expect(savedNote('DUPLICATE', false)).toBe('That figure is already saved.');
+    expect(() => savedNote('QUARANTINED', true)).toThrow('Not in use');
   });
 });

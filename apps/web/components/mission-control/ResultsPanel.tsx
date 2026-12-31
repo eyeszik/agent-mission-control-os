@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import type { ImprovementCandidate, MemoryRecord, MetricReading } from '@amc/shared';
-import { listMemory } from '../../lib/api/agencyOs';
+import { listMemory, saveFigure } from '../../lib/api/agencyOs';
+import { ServiceError } from '../../lib/api/client';
 import {
   deriveImprovements, getMeasurements, listImprovements, recordMeasurement, reviewImprovement, type MeasurementInput,
 } from '../../lib/api/projects';
-import { formatValue, savedFigures } from '../../lib/results/savedFigures';
+import { draftToSave, formatValue, savedFigures, type FigureDraft } from '../../lib/results/savedFigures';
 import { useProjectStore } from '../../lib/stores/projectStore';
+import { SaveFigureButton, type SaveFigure } from './SaveFigureButton';
 import { SavedFigures } from './SavedFigures';
 
 const BUTTON = 'px-1.5 py-0.5 rounded-sm border border-zinc-700 text-zinc-300 hover:text-zinc-100 disabled:opacity-40';
@@ -31,8 +33,12 @@ export function describeReading(reading: MetricReading): string {
   return value;
 }
 
-function ReadingRow({ reading }: { reading: MetricReading }) {
+/** Offers to save a reading, for those that can be saved and are not saved yet. */
+interface Saving { draftFor: (reading: MetricReading) => FigureDraft | null; onSave: SaveFigure }
+
+function ReadingRow({ reading, saving }: { reading: MetricReading; saving?: Saving }) {
   const missing = reading.status === 'NOT_MEASURED';
+  const draft = saving?.draftFor(reading);
   return (
     <li className="py-1 border-b border-zinc-800/60">
       <div className="flex flex-wrap justify-between gap-2">
@@ -44,23 +50,24 @@ function ReadingRow({ reading }: { reading: MetricReading }) {
           {reading.definition}. {reading.window?.replace('/', ' to ')}, {reading.scope}. Source: {reading.sources.join(', ')}. {reading.attribution_limits}
         </p>
       )}
+      {saving && draft && <SaveFigureButton figure={draft} replaces={false} onSave={saving.onSave} />}
     </li>
   );
 }
 
-function ReadingGroup({ title, readings }: { title: string; readings: MetricReading[] }) {
+function ReadingGroup({ title, readings, saving }: { title: string; readings: MetricReading[]; saving?: Saving }) {
   return (
     <div>
       <h3 className="text-zinc-400">{title}</h3>
-      <ul>{readings.map((reading) => <ReadingRow key={`${reading.metric_id}|${reading.window}|${reading.scope}`} reading={reading} />)}</ul>
+      <ul>{readings.map((reading) => <ReadingRow key={`${reading.metric_id}|${reading.window}|${reading.scope}`} reading={reading} saving={saving} />)}</ul>
     </div>
   );
 }
 
-export function ReadingList({ readings }: { readings: MetricReading[] }) {
+export function ReadingList({ readings, saving }: { readings: MetricReading[]; saving?: Saving }) {
   return (
     <div className="flex flex-col gap-2 text-xs overflow-auto max-h-64" tabIndex={0} role="group" aria-label="Measurements">
-      <ReadingGroup title="Marketing results" readings={readings.filter((reading) => reading.kind === 'MARKETING')} />
+      <ReadingGroup title="Marketing results" readings={readings.filter((reading) => reading.kind === 'MARKETING')} saving={saving} />
       <ReadingGroup title="Our own work" readings={readings.filter((reading) => reading.kind === 'OPERATIONAL')} />
     </div>
   );
@@ -160,6 +167,13 @@ function RecordForm({ inputs, onRecord }: { inputs: string[]; onRecord: (input: 
   );
 }
 
+/** Anything but a stored figure is a failure, so it is never reported as saved. */
+export function savedNote(status: string, replaces: boolean): string {
+  if (status === 'DUPLICATE') return 'That figure is already saved.';
+  if (status !== 'ACTIVE') throw new Error('Not in use: the project already holds a higher decision about this figure.');
+  return replaces ? 'Replaced. The new figure is verified.' : 'Saved as a verified figure.';
+}
+
 export function ResultsPanel() {
   const projectId = useProjectStore((state) => state.activeProjectId);
   const [readings, setReadings] = useState<MetricReading[]>([]);
@@ -221,6 +235,17 @@ export function ResultsPanel() {
       return decision === 'ACCEPT' ? 'Accepted. Nothing was changed yet.' : 'Dismissed.';
     });
   };
+  const onSave: SaveFigure = async (figure, replaces) => {
+    await run(async () => {
+      const status = await saveFigure(projectId, figure).catch(async (err: unknown) => {
+        if (!(err instanceof ServiceError) || err.status !== 422) throw err;
+        await load(projectId, current);
+        throw new Error('Nothing was saved: the confirmed measurements no longer show that figure. The list now shows the current ones.');
+      });
+      return savedNote(status, replaces);
+    });
+  };
+  const saving = saved ? { draftFor: (reading: MetricReading) => draftToSave(reading, saved, readings), onSave } : undefined;
   return (
     <section aria-labelledby="results-heading" className="bg-zinc-900/40 border border-zinc-800/60 rounded-xl p-3 flex flex-col gap-3 min-h-0">
       <div className="flex flex-wrap justify-between items-center gap-2 text-xs">
@@ -229,8 +254,8 @@ export function ResultsPanel() {
       </div>
       {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
       <p role="status" className="text-xs text-zinc-400">{note}</p>
-      {saved && <SavedFigures figures={savedFigures(saved, readings)} />}
-      <ReadingList readings={readings} />
+      {saved && <SavedFigures figures={savedFigures(saved, readings)} onSave={onSave} />}
+      <ReadingList readings={readings} saving={saving} />
       <RecordForm inputs={inputs} onRecord={onRecord} />
       <ImprovementList items={items} onReview={onReview} />
     </section>
