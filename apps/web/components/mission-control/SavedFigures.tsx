@@ -1,4 +1,8 @@
-import type { SavedFigure, Standing } from '../../lib/results/savedFigures';
+import { useState } from 'react';
+import type { MetricReading } from '@amc/shared';
+import type { FigureToSave, SaveChoice, SavedFigure, Standing } from '../../lib/results/savedFigures';
+
+export const BUTTON = 'px-1.5 py-0.5 rounded-sm border border-zinc-700 text-zinc-300 hover:text-zinc-100 disabled:opacity-40';
 
 const STANDING: Record<Standing, { label: string; tone: string; warning: string | null }> = {
   VERIFIED: { label: 'Verified', tone: 'text-emerald-300', warning: null },
@@ -31,8 +35,29 @@ export function SavedFigures({ figures }: { figures: SavedFigure[] }) {
       <h3 className="text-zinc-400">Saved figures</h3>
       {warnings > 0 && <p className="text-amber-300">{warnings === 1 ? '1 saved figure needs' : `${warnings} saved figures need`} attention.</p>}
       {figures.length === 0
-        ? <p className="text-zinc-400">No verified figures have been saved for this project.</p>
+        ? <p className="text-zinc-400">No verified figures have been saved for this project. Save a confirmed result below to keep it here.</p>
         : <ul>{figures.map((figure) => <FigureRow key={figure.id} figure={figure} />)}</ul>}
     </div>
+  );
+}
+
+/** Offered beside a confirmed result only; once it is saved, says so instead. */
+export function SaveFigure({ reading, choice, onSave }: { reading: MetricReading; choice: SaveChoice; onSave: (figure: FigureToSave) => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  if (choice.state === 'NOT_CONFIRMED') return null;
+  if (choice.state !== 'SAVEABLE') return <p className={STANDING[choice.state].tone}>{choice.state === 'VERIFIED' ? 'Saved as verified' : 'Saved, but expired'}</p>;
+  const save = async () => {
+    setBusy(true);
+    try {
+      await onSave(choice.figure);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button type="button" disabled={busy} onClick={() => void save()} className={BUTTON}
+      aria-label={`Save as verified: ${reading.label}, ${reading.window?.replace('/', ' to ')}, ${reading.scope}`}>
+      {busy ? 'Saving…' : 'Save as verified'}
+    </button>
   );
 }

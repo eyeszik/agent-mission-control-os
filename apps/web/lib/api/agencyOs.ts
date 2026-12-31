@@ -17,6 +17,7 @@ import {
   EvidenceSchema,
   LifecycleSchema,
   MemoryRecordSchema,
+  MemoryWriteResponseSchema,
   type MemoryRecord,
   MissionViewSchema,
   LiveEnablementSchema,
@@ -44,6 +45,7 @@ import {
   type RecoveryItem,
   type SavedBrief,
 } from '@amc/shared';
+import type { FigureToSave } from '../results/savedFigures';
 import { apiFetch, type RuntimeSchema } from './client';
 
 // Agency OS client (/agency-os and /actions). Every response is parsed with its
@@ -167,6 +169,13 @@ export const createFoundationArtifact = (projectId: string, artifactType: string
     R);
 export const listMemory = (projectId: string, scope?: MemoryRecord['scope']): Promise<MemoryRecord[]> =>
   apiFetch(`/projects/${enc(projectId)}/memory${scope ? `?scope=${scope}` : ''}`, { method: 'GET' }, wrap('memory', list(MemoryRecordSchema)));
+/** The server accepts only what the cited, confirmed measurements show now, and says so when stronger memory holds the subject. */
+export async function saveVerifiedFigure(projectId: string, figure: FigureToSave): Promise<void> {
+  const { status, reason } = await apiFetch(`/projects/${enc(projectId)}/memory`, post({
+    scope: 'M5_PERFORMANCE', authority: 'VERIFIED_EVIDENCE', subject_key: figure.subjectKey, body: figure.body, source_refs: figure.sourceRefs,
+  }), MemoryWriteResponseSchema);
+  if (status === 'QUARANTINED') throw new Error(`Not saved as verified: ${reason ?? 'other memory holds this subject'}`);
+}
 /** A proposal changes nothing until someone else confirms that exact record. */
 export const proposeBrand = (projectId: string, subjectKey: string, brandName: string, palette: Record<string, string>) =>
   apiFetch(`/projects/${enc(projectId)}/memory`, post({

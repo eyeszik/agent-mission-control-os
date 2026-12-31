@@ -1208,6 +1208,8 @@ export const PublicationsResponseSchema = z.object({ live_eligibility: z.array(C
 export const PublishedPostResponseSchema = z.object({ post: PublishedPostSchema });
 export const MeasurementsResponseSchema = z.object({ project_id: z.string(), metric_inputs: z.array(z.string()), readings: z.array(MetricReadingSchema) });
 export const RecordedMeasurementSchema = z.object({ evidence_ref: z.string(), attested: z.boolean(), window: z.string() });
+/** A write is not always accepted: the same content may be there already, or stronger memory may hold the subject. */
+export const MemoryWriteResponseSchema = z.object({ memory: MemoryRecordSchema, status: z.enum(['ACTIVE', 'QUARANTINED', 'DUPLICATE']), reason: Nullable(z.string()) });
 export const ImprovementsResponseSchema = z.object({ candidates: z.array(ImprovementCandidateSchema) });
 export const ImprovementResponseSchema = z.object({ candidate: ImprovementCandidateSchema });
 export const ScheduledJobResponseSchema = z.object({ job: ScheduledJobSchema });

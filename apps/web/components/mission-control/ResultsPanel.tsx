@@ -1,16 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import type { ImprovementCandidate, MemoryRecord, MetricReading } from '@amc/shared';
-import { listMemory } from '../../lib/api/agencyOs';
+import { listMemory, saveVerifiedFigure } from '../../lib/api/agencyOs';
 import {
   deriveImprovements, getMeasurements, listImprovements, recordMeasurement, reviewImprovement, type MeasurementInput,
 } from '../../lib/api/projects';
-import { formatValue, savedFigures } from '../../lib/results/savedFigures';
+import { formatValue, saveChoice, savedFigures, type FigureToSave } from '../../lib/results/savedFigures';
 import { useProjectStore } from '../../lib/stores/projectStore';
-import { SavedFigures } from './SavedFigures';
+import { BUTTON, SavedFigures, SaveFigure } from './SavedFigures';
 
-const BUTTON = 'px-1.5 py-0.5 rounded-sm border border-zinc-700 text-zinc-300 hover:text-zinc-100 disabled:opacity-40';
 const FIELD = 'w-full bg-zinc-900 border border-zinc-700 rounded-sm px-1 text-zinc-200';
 
 const KINDS: Record<ImprovementCandidate['kind'], string> = {
@@ -31,7 +30,9 @@ export function describeReading(reading: MetricReading): string {
   return value;
 }
 
-function ReadingRow({ reading }: { reading: MetricReading }) {
+type Action = (reading: MetricReading) => ReactNode;
+
+function ReadingRow({ reading, action }: { reading: MetricReading; action?: Action }) {
   const missing = reading.status === 'NOT_MEASURED';
   return (
     <li className="py-1 border-b border-zinc-800/60">
@@ -44,23 +45,24 @@ function ReadingRow({ reading }: { reading: MetricReading }) {
           {reading.definition}. {reading.window?.replace('/', ' to ')}, {reading.scope}. Source: {reading.sources.join(', ')}. {reading.attribution_limits}
         </p>
       )}
+      {action?.(reading)}
     </li>
   );
 }
 
-function ReadingGroup({ title, readings }: { title: string; readings: MetricReading[] }) {
+function ReadingGroup({ title, readings, action }: { title: string; readings: MetricReading[]; action?: Action }) {
   return (
     <div>
       <h3 className="text-zinc-400">{title}</h3>
-      <ul>{readings.map((reading) => <ReadingRow key={`${reading.metric_id}|${reading.window}|${reading.scope}`} reading={reading} />)}</ul>
+      <ul>{readings.map((reading) => <ReadingRow key={`${reading.metric_id}|${reading.window}|${reading.scope}`} reading={reading} action={action} />)}</ul>
     </div>
   );
 }
 
-export function ReadingList({ readings }: { readings: MetricReading[] }) {
+export function ReadingList({ readings, action }: { readings: MetricReading[]; action?: Action }) {
   return (
     <div className="flex flex-col gap-2 text-xs overflow-auto max-h-64" tabIndex={0} role="group" aria-label="Measurements">
-      <ReadingGroup title="Marketing results" readings={readings.filter((reading) => reading.kind === 'MARKETING')} />
+      <ReadingGroup title="Marketing results" readings={readings.filter((reading) => reading.kind === 'MARKETING')} action={action} />
       <ReadingGroup title="Our own work" readings={readings.filter((reading) => reading.kind === 'OPERATIONAL')} />
     </div>
   );
@@ -211,6 +213,17 @@ export function ResultsPanel() {
   };
   const onRecord = (input: MeasurementInput) => run(async () =>
     (await recordMeasurement(projectId, input)).attested ? 'Recorded.' : 'Recorded. It counts once an approver records it too.');
+  const onSave = async (figure: FigureToSave) => {
+    await run(async () => {
+      try {
+        await saveVerifiedFigure(projectId, figure);
+      } catch (err) {
+        await load(projectId, current); // The refusal is usually a newer measurement, so show that number beside it.
+        throw err;
+      }
+      return 'Saved as verified.';
+    });
+  };
   const onDerive = () => run(async () => {
     const found = (await deriveImprovements(projectId)).candidates.length;
     return found === 0 ? 'Nothing measured calls for a change.' : `${found} improvement${found === 1 ? '' : 's'} found.`;
@@ -230,7 +243,7 @@ export function ResultsPanel() {
       {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
       <p role="status" className="text-xs text-zinc-400">{note}</p>
       {saved && <SavedFigures figures={savedFigures(saved, readings)} />}
-      <ReadingList readings={readings} />
+      <ReadingList readings={readings} action={saved ? (reading) => <SaveFigure reading={reading} choice={saveChoice(reading, saved)} onSave={onSave} /> : undefined} />
       <RecordForm inputs={inputs} onRecord={onRecord} />
       <ImprovementList items={items} onReview={onReview} />
     </section>

@@ -61,23 +61,18 @@ test('a measured drop becomes a proposal that an operator can see but not accept
   await expect(proposal.getByRole('button', { name: 'Accept' })).toBeVisible();
 });
 
-test('a saved figure is shown as verified until its measurement is corrected', async ({ page, request }) => {
+test('a confirmed result is saved as verified, and replaced once its measurement is corrected', async ({ page }) => {
   const scope = `saved-${Date.now().toString(36)}`;
+  const june = `Qualified leads, 2026-06-01 to 2026-06-30, ${scope}`;
   recordAsApprover(scope);
-  const { readings } = (await (await request.get(`${API}/projects/${PROJECT}/measurements`)).json()) as {
-    readings: { metric_id: string; window: string; scope: string; value: number; evidence_refs: string[] }[];
-  };
-  const june = readings.find((r) => r.metric_id === 'acquisition.qualified_leads' && r.scope === scope && r.window === '2026-06-01/2026-06-30');
-  const saved = await request.post(`${API}/projects/${PROJECT}/memory`, { data: {
-    scope: 'M5_PERFORMANCE', authority: 'VERIFIED_EVIDENCE', subject_key: `leads.${scope}`, source_refs: june?.evidence_refs,
-    body: { 'acquisition.qualified_leads': june?.value, window: june?.window, scope },
-  } });
-  expect(saved.status(), await saved.text()).toBe(201);
-
   const panel = await openResults(page);
   const figure = panel.getByRole('group', { name: 'Saved figures' }).getByRole('listitem').filter({ hasText: `2026-06-01 to 2026-06-30, ${scope}` });
+  const save = panel.getByRole('button', { name: `Save as verified: ${june}` });
+  await save.click();
+  await expect(panel.getByRole('status')).toContainText('Saved as verified.');
   await expect(figure).toContainText('Qualified leads: 40 leads');
   await expect(figure).toContainText('Verified');
+  await expect(save).toHaveCount(0);
 
   recordAsApprover(scope, '55');
   await page.reload();
@@ -85,4 +80,14 @@ test('a saved figure is shown as verified until its measurement is corrected', a
   await expect(figure).toContainText('Outdated');
   await expect(figure).toContainText('Do not use this figure');
   await expect(figure).not.toContainText('Verified');
+
+  // The number on screen is 55; a newer correction means the server must refuse it and the screen must catch up.
+  recordAsApprover(scope, '61');
+  await save.click();
+  await expect(panel.getByRole('alert')).toContainText('verified performance memory');
+  await expect(panel.getByRole('group', { name: 'Measurements' })).toContainText('61 leads');
+  await save.click();
+  await expect(figure).toHaveCount(1);
+  await expect(figure).toContainText('Qualified leads: 61 leads');
+  await expect(figure).toContainText('Verified');
 });

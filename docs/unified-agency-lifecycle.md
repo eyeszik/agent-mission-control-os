@@ -872,4 +872,17 @@ other kinds of memory before this change are not detected.
 | An outdated figure is never called verified | `lib/results/savedFigures.ts` | Reads the server's `outdated` mark; a passed `fresh_until` is shown as expired, as resolution treats it | the same | VERIFIED locally |
 | Typed claims in older records are not repeated | the same | Only numbers are shown, never text from the body | `tests/saved-figures.test.tsx` | VERIFIED locally |
 
-Not claimed: the screen does not save, replace or withdraw a figure; that is still done through the API. Working notes are not shown.
+Not claimed: the screen does not withdraw a figure. Working notes are not shown. Slice 48 adds saving and replacing.
+
+## Slice 48 — a confirmed result can be saved as verified on screen
+
+**Gap found.** Slice 47's list stayed empty unless somebody called the API with the right name, value and evidence.
+
+| Requirement | Owner / path | Implementation | Evidence | Status |
+|---|---|---|---|---|
+| A confirmed result can be saved | `ResultsPanel` → `SaveFigure`, existing `POST /projects/{id}/memory` | The number shown, always with its period, scope and evidence; not offered for test data, missing or operational numbers | `tests/saved-figures.test.tsx`, `e2e/results-improvements.spec.ts` | VERIFIED locally |
+| A number corrected meanwhile is not saved | `assert_measured` | The server refuses it; the screen shows the refusal and the newer number | the browser test | VERIFIED locally |
+| A corrected figure is replaced, not doubled | `saveChoice` | Reuses the outdated record's subject when it holds only that figure | the same | VERIFIED locally |
+
+Not claimed: an expired figure cannot be renewed yet, because the server treats the same content as a duplicate. An outdated record
+that holds several figures stays listed after one of them is saved again.
