@@ -1,5 +1,8 @@
 import type { SavedFigure, Standing } from '../../lib/results/savedFigures';
 import { SaveFigureButton, type SaveFigure } from './SaveFigureButton';
+import { WithdrawFigureForm, type WithdrawFigure } from './WithdrawFigureForm';
+
+interface Changes { onSave: SaveFigure; onWithdraw: WithdrawFigure }
 
 const STANDING: Record<Standing, { label: string; tone: string; warning: string | null }> = {
   VERIFIED: { label: 'Verified', tone: 'text-emerald-300', warning: null },
@@ -20,10 +23,10 @@ function Replacement({ figure, onSave }: { figure: SavedFigure; onSave: SaveFigu
   );
 }
 
-function FigureRow({ figure, onSave }: { figure: SavedFigure; onSave: SaveFigure }) {
+function FigureRow({ figure, onSave, onWithdraw }: { figure: SavedFigure } & Changes) {
   const { label, tone, warning } = STANDING[figure.standing];
   return (
-    <li className="py-1 border-b border-zinc-800/60">
+    <li className="py-1 border-b border-zinc-800/60 flex flex-col gap-1">
       <div className="flex flex-wrap justify-between gap-2">
         <ul>
           {figure.figures.map(({ name, value }) => <li key={name} className={warning ? 'text-zinc-400' : 'text-zinc-100'}>{name}: {value}</li>)}
@@ -34,12 +37,13 @@ function FigureRow({ figure, onSave }: { figure: SavedFigure; onSave: SaveFigure
       {warning && <p className={tone}>{warning}</p>}
       <p className="text-zinc-400 break-words">{figure.about}. Saved by {figure.savedBy} on {figure.savedOn}.</p>
       <Replacement figure={figure} onSave={onSave} />
+      <WithdrawFigureForm figure={figure} onWithdraw={onWithdraw} />
     </li>
   );
 }
 
 /** Figures the project keeps as verified, and whether its measurements still show them. */
-export function SavedFigures({ figures, onSave }: { figures: SavedFigure[]; onSave: SaveFigure }) {
+export function SavedFigures({ figures, onSave, onWithdraw }: { figures: SavedFigure[] } & Changes) {
   const warnings = figures.filter((figure) => figure.standing !== 'VERIFIED').length;
   return (
     <div role="group" aria-label="Saved figures" tabIndex={0} className="flex flex-col gap-1 text-xs overflow-auto max-h-64">
@@ -47,7 +51,7 @@ export function SavedFigures({ figures, onSave }: { figures: SavedFigure[]; onSa
       {warnings > 0 && <p className="text-amber-300">{warnings === 1 ? '1 saved figure needs' : `${warnings} saved figures need`} attention.</p>}
       {figures.length === 0
         ? <p className="text-zinc-400">No verified figures have been saved for this project.</p>
-        : <ul>{figures.map((figure) => <FigureRow key={figure.id} figure={figure} onSave={onSave} />)}</ul>}
+        : <ul>{figures.map((figure) => <FigureRow key={figure.id} figure={figure} onSave={onSave} onWithdraw={onWithdraw} />)}</ul>}
     </div>
   );
 }

@@ -93,6 +93,44 @@ test('a person saves a confirmed result as a figure and replaces it once it is c
   await expect(figure).toContainText('Verified');
 });
 
+test('a person withdraws a wrong figure, and the reason stays in the project', async ({ page, request }) => {
+  const scope = `wrong-${Date.now().toString(36)}`;
+  recordAsApprover(scope);
+  const panel = await openResults(page);
+  const june = `2026-06-01 to 2026-06-30, ${scope}`;
+  const figure = panel.getByRole('group', { name: 'Saved figures' }).getByRole('listitem').filter({ hasText: june });
+  const save = panel.getByRole('button', { name: `Save as verified figure: Qualified leads: 40 leads, ${june}` });
+  await save.click();
+  await figure.getByRole('button', { name: `Withdraw: Qualified leads: 40 leads, ${june}` }).click();
+  const confirm = figure.getByRole('button', { name: 'Withdraw this figure' });
+  await expect(confirm).toBeDisabled();
+  const reason = `Counted test forms ${scope}`;
+  await figure.getByLabel(/^Why should nobody use this figure/).fill(reason);
+
+  // Someone else withdraws it first: this person is told, and the list is current.
+  const { memory } = (await (await request.get(`${API}/projects/${PROJECT}/memory?scope=M5_PERFORMANCE`)).json()) as {
+    memory: { memory_id: string; status: string; body: { scope?: string } }[];
+  };
+  const held = memory.find((record) => record.body.scope === scope && record.status === 'ACTIVE');
+  expect((await request.post(`${API}/projects/${PROJECT}/memory/${held?.memory_id}/withdraw`, { data: { reason: 'First' } })).status()).toBe(200);
+  await confirm.click();
+  await expect(panel.getByRole('alert')).toContainText('Nothing was withdrawn');
+  await expect(figure).toHaveCount(0);
+
+  await save.click();
+  await figure.getByRole('button', { name: /^Withdraw: / }).click();
+  await figure.getByLabel(/^Why should nobody use this figure/).fill(reason);
+  await confirm.click();
+  await expect(panel.getByRole('status')).toContainText('Withdrawn.');
+  await expect(figure).toHaveCount(0);
+  await page.reload();
+  await openResults(page);
+  await expect(save).toBeVisible();
+  await expect(figure).toHaveCount(0);
+  const { history } = (await (await request.get(`${API}/agency-os/projects/${PROJECT}/mission`)).json()) as { history: { text: string }[] };
+  expect(history.some((entry) => entry.text.includes(reason))).toBe(true);
+});
+
 test('a saved figure is shown as verified until its measurement is corrected', async ({ page, request }) => {
   const scope = `saved-${Date.now().toString(36)}`;
   recordAsApprover(scope);

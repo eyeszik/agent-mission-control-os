@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRecordSchema, MetricReadingSchema, type MemoryRecord } from '@amc/shared';
 import { SavedFigures } from '../components/mission-control/SavedFigures';
 import { savedNote } from '../components/mission-control/ResultsPanel';
-import { listMemory, saveFigure } from '../lib/api/agencyOs';
+import { listMemory, saveFigure, withdrawFigure } from '../lib/api/agencyOs';
 import { draftToSave, savedFigures } from '../lib/results/savedFigures';
 
 const fixture = JSON.parse(readFileSync(join(__dirname, '../../../packages/shared/tests/fixtures/project-os.json'), 'utf-8'));
@@ -15,7 +15,7 @@ const record = (over: Partial<MemoryRecord> = {}): MemoryRecord => ({
   ...MemoryRecordSchema.parse(fixture.MemoryRecord), scope: 'M5_PERFORMANCE', authority: 'VERIFIED_EVIDENCE', subject_key: 'conversion',
   body: { 'acquisition.conversion_rate': 0.04, conversions: 20, window: '2026-09-01/2026-09-30', scope: 'website' }, ...over,
 });
-const show = (...records: MemoryRecord[]) => renderToStaticMarkup(<SavedFigures figures={savedFigures(records, [rate], NOW)} onSave={async () => undefined} />);
+const show = (...records: MemoryRecord[]) => renderToStaticMarkup(<SavedFigures figures={savedFigures(records, [rate], NOW)} onSave={async () => undefined} onWithdraw={async () => undefined} />);
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -143,5 +143,24 @@ describe('saving and replacing a figure', () => {
     expect(savedNote('ACTIVE', false)).toBe('Saved as a verified figure.');
     expect(savedNote('DUPLICATE', false)).toBe('That figure is already saved.');
     expect(() => savedNote('QUARANTINED', true)).toThrow('Not in use');
+  });
+});
+
+describe('withdrawing a saved figure', () => {
+  it('is offered for every figure, named, and asks for a reason before anything happens', () => {
+    const html = show(record(), record({ memory_id: 'old', outdated: true, body: { conversions: 7 } }));
+    expect(html.match(/>Withdraw…</g)).toHaveLength(2);
+    expect(html).toContain('aria-label="Withdraw: Conversion rate: 4%, conversions: 20, 2026-09-01 to 2026-09-30, website"');
+    expect(html).not.toContain('Withdraw this figure');
+  });
+
+  it('sends the reason for that exact record and reads back that it is out of use', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ memory: record({ status: 'INVALIDATED' }) }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(withdrawFigure('p1', 'mem/1', 'Counted test orders')).resolves.toMatchObject({ status: 'INVALIDATED' });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toMatch(/\/projects\/p1\/memory\/mem%2F1\/withdraw$/);
+    expect(JSON.parse(String(init.body))).toEqual({ reason: 'Counted test orders' });
   });
 });
