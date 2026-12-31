@@ -76,9 +76,14 @@ def _own_words(record: MemoryRecord) -> dict[str, Any]:
 
 
 def _still_shown(record: MemoryRecord, groups: Mapping[tuple, list[dict[str, Any]]]) -> bool:
-    """Compared with what the cited period and scope show now, so recording the same number again changes nothing."""
-    cited = [(key, items) for key, items in groups.items() if any(item["ref"] in record.source_refs for item in items)]
-    return _says_only(_own_words(record), [_shown(key, _current(items)) for key, items in cited])
+    """The period and scope its own evidence supports must still show it, so recording the same number again changes nothing."""
+    words = _own_words(record)
+
+    def supported(key: tuple, items: list[dict[str, Any]]) -> bool:
+        cited = [item for item in items if item["ref"] in record.source_refs]
+        return _says_only(words, [_shown(key, _current(cited))]) and _says_only(words, [_shown(key, _current(items))])
+
+    return any(supported(key, items) for key, items in groups.items())
 
 
 def _is_claim(record: MemoryRecord) -> bool:

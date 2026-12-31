@@ -851,9 +851,9 @@ figure and cannot be saved as one.
 
 | Requirement | Owner / path | Implementation | Evidence (`test_outdated_performance_figures.py`) | Status |
 |---|---|---|---|---|
-| A figure its measurements no longer show is not verified | `persistence/performance_claims.py` `mark_outdated` | Decided on every read, never stored, so no correction is missed and earlier records are covered | `…corrected_measurement…`, `…no_longer_holds…`, `…before_the_check_existed…` | VERIFIED locally |
+| A figure its measurements no longer show is not verified | `persistence/performance_claims.py` `mark_outdated` | Decided on every read, never stored, so no correction is missed and earlier records are covered | `…corrected_measurement…`, `…no_longer_holds…`, `…before_the_check_existed…`, `…another_period_does_not_keep…` | VERIFIED locally |
 | People and later work can see it | `MemoryRecord.outdated`, `resolve` | Listed as stale; the intake context reports `UNRESOLVED_STALE` | `…told_it_is_stale` | VERIFIED locally |
-| It can be replaced | `decide_write` | An outdated record protects nothing | `…replaces_the_outdated_one`, `…hold_back_a_working_note` | VERIFIED locally |
+| It can be replaced | `decide_write` | An outdated record protects nothing | `…replaces_the_outdated_one`, `…hold_back_a_working_note`, `…saved_again_on_new_evidence` | VERIFIED locally |
 | No false alarms | `mark_outdated` | Compares values in the cited period and scope; unconfirmed corrections do not count | `…same_number_recorded_again…`, `…nobody_has_confirmed…` | VERIFIED locally |
 | Only promotion records a promotion | `write_memory(promoted_from=…)` | The two fields are refused in every body | `…own_promotion_record`, `…forged_earlier` | VERIFIED locally |
 
