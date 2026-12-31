@@ -57,8 +57,11 @@ const LEVELS: Record<keyof AvicReconstruction['levels'], string> = {
 /** What a rebuild showed, in words. A blocked rebuild proves nothing and leaves the earlier result in place. */
 export function rebuildMessage(result: Pick<AvicReconstruction, 'status' | 'levels' | 'rendered'>): string {
   if (result.status === 'VERIFIED') return 'Rebuilt independently and verified.';
+  if (result.status === 'BLOCKED' && result.levels.R3_recipe_only === 'NOT_RUN') {
+    return 'The rebuild did not finish, so nothing was recorded and the earlier result still stands. Try again.';
+  }
   if (result.status === 'BLOCKED') return 'The renderer was not available, so nothing was checked or recorded. Try again.';
-  const failed = (Object.keys(LEVELS) as (keyof typeof LEVELS)[]).filter((k) => result.levels[k] !== 'PASS').map((k) => LEVELS[k]);
+  const failed = (Object.keys(LEVELS) as (keyof typeof LEVELS)[]).filter((k) => result.levels[k] === 'FAIL').map((k) => LEVELS[k]);
   if (failed.length === 0) failed.push('the new preview looks different from the stored one');
   return `Not verified: ${failed.join('; ')}.`;
 }

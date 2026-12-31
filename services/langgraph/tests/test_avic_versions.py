@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import subprocess
 import zipfile
 from pathlib import Path
 from uuid import uuid4
@@ -20,7 +21,7 @@ from services.langgraph.agency.avic.contracts import CapabilityState
 from services.langgraph.api.routes._project_common import storage_adapter
 from services.langgraph.security.auth import Principal
 from services.langgraph.tests._project_os_support import TENANT, as_user, client, headers, new_project
-from services.langgraph.tests.test_avic_api import NEEDS_BROWSER
+from services.langgraph.tests.test_avic_api import BODY, NEEDS_BROWSER
 
 ROOT = Path(__file__).resolve().parents[3]
 SAMPLE = json.loads((ROOT / "sample_frequency_request.json").read_text())
@@ -225,6 +226,136 @@ def test_an_interrupted_change_is_detected_blocked_and_recovered_from_the_recipe
     assert client.post(f"{studio.base}/crash/recompile", headers=headers()).json()["status"] == "EVALUATED"
     assert studio.view("crash")["consistency"]["consistent"]
     assert studio.post("crash", "reconstruct").json()["status"] == "VERIFIED"
+
+
+def _interrupt_after_the_recipe(studio, asset: str, value: float) -> recipe.ConstructionRecipe:
+    """Leave ``asset`` as a crash does: the new recipe is stored, nothing derived from it is."""
+    adapter = storage_adapter()
+    child = recipe.mutate(service.stored_recipe(studio.project, asset, adapter), "band_ratio", value)
+    alice = Principal(user_id="alice", tenant_id=TENANT, role="admin", allowed_project_ids=frozenset({studio.project}))
+    service._put(alice, studio.project, asset, "recipe", service._json(child.model_dump(mode="json")), adapter=adapter)
+    return child
+
+
+@NEEDS_BROWSER
+def test_a_recovered_asset_names_its_current_recipe_in_its_history_and_its_package(studio):
+    assert studio.adjust("frequency", "band_ratio", 0.86, save_as="history").json()["status"] == "EVALUATED"
+    child = _interrupt_after_the_recipe(studio, "history", 0.88)
+    assert client.post(f"{studio.base}/history/recompile", headers=headers()).json()["status"] == "EVALUATED"
+    adapter = storage_adapter()
+    history = json.loads(versions._bytes(studio.project, "history", "provenance", adapter))
+    assert history["construction"]["construction_hash"] == child.construction_hash, "the history names a recipe that is no longer stored"
+    assert history["construction"]["recipe_hash"] == child.recipe_hash
+    for stage in ("intent", "brand", "references", "recipe", "mapping", "scene", "svg", "preview", "evaluation"):
+        assert history["files"][stage]["sha256"] == hashlib.sha256(versions._bytes(studio.project, "history", stage, adapter)).hexdigest(), stage
+    assert studio.post("history", "reconstruct").json()["status"] == "VERIFIED"
+    package_ = studio.post("history", "package")
+    assert package_.status_code == 200, package_.text
+    listed = json.loads(zipfile.ZipFile(io.BytesIO(package_.content)).read("export-manifest.json"))
+    assert child.construction_hash in json.dumps(listed) and package.verify(package_.content) == []
+
+
+@NEEDS_BROWSER
+def test_a_history_or_mapping_of_another_version_is_stale_and_recompile_repairs_it(studio):
+    adapter = storage_adapter()
+    alice = Principal(user_id="alice", tenant_id=TENANT, role="admin", allowed_project_ids=frozenset({studio.project}))
+    assert studio.adjust("frequency", "band_ratio", 0.62, save_as="mixed").json()["status"] == "EVALUATED"
+    for stage, change in (("provenance", lambda d: d["construction"].update(recipe_hash="0" * 64)), ("mapping", lambda d: d.update(brief_version="0" * 64))):
+        good = versions._bytes(studio.project, "mixed", stage, adapter)
+        doc = json.loads(good)
+        change(doc)
+        service._put(alice, studio.project, "mixed", stage, service._json(doc), adapter=adapter)
+        assert studio.view("mixed")["consistency"] == {"consistent": False, "stale": [stage]}, "a record of another version passed as current"
+        assert client.post(f"{studio.base}/mixed/recompile", headers=headers()).json()["status"] == "EVALUATED"
+        assert studio.view("mixed")["consistency"]["consistent"]
+        assert json.loads(versions._bytes(studio.project, "mixed", "mapping", adapter))["brief_version"] == studio.construction("mixed")["brief_version"]
+
+
+@NEEDS_BROWSER
+@pytest.mark.parametrize("before", ["present", "missing"])
+def test_a_recovery_that_loses_a_race_leaves_the_winners_mapping_alone(studio, monkeypatch, before):
+    """Another compile stores a mapping while this recovery renders. The recovery must write nothing over it."""
+    asset, value = f"race-{before}", 0.64 if before == "present" else 0.74  # weights no other test here stores
+    assert studio.adjust("frequency", "band_ratio", value, save_as=asset).json()["status"] == "EVALUATED"
+    _interrupt_after_the_recipe(studio, asset, value + 0.01)
+    adapter = storage_adapter()
+    alice = Principal(user_id="alice", tenant_id=TENANT, role="admin", allowed_project_ids=frozenset({studio.project}))
+    winner = service._json({**json.loads(versions._bytes(studio.project, asset, "mapping", adapter)), "brief_version": "f" * 64})
+    scene, produce, read = versions._bytes(studio.project, asset, "scene", adapter), service._produce, service.observe
+
+    def other_compile_finishes(*args, **kwargs):
+        made = produce(*args, **kwargs)
+        monkeypatch.setattr(service, "observe", read)
+        service._put(alice, studio.project, asset, "mapping", winner, adapter=adapter)
+        return made
+
+    def no_mapping_yet(artifact_id, *args, **kwargs):
+        if artifact_id == service._artifact_id(studio.project, asset, "mapping"):
+            raise LookupError(artifact_id)
+        return read(artifact_id, *args, **kwargs)
+    monkeypatch.setattr(service, "_produce", other_compile_finishes)
+    if before == "missing":
+        monkeypatch.setattr(service, "observe", no_mapping_yet)
+    out = client.post(f"{studio.base}/{asset}/recompile", headers=headers())
+    assert versions._bytes(studio.project, asset, "mapping", adapter) == winner, "a losing recovery replaced the winner's mapping"
+    assert out.status_code == 409 and out.json()["detail"]["status"] == "CONFLICT"
+    assert versions._bytes(studio.project, asset, "scene", adapter) == scene
+
+
+@NEEDS_BROWSER
+def test_another_style_cannot_take_the_name_of_a_construction(studio):
+    before = studio.view("frequency-12")
+    body = {**BODY, "requirement": {**BODY["requirement"], "asset_id": "frequency-12"}}
+    out = client.post(studio.base, json=body, headers=headers()).json()
+    assert out["status"] == "REJECTED", "a different brief replaced a construction and left it unreadable"
+    assert out["reasons"] == ["NAME_TAKEN: 'frequency-12' is built from a recipe; use another name for a different style"]
+    assert studio.view("frequency-12") == before and studio.construction("frequency-12")["parameters"]
+
+
+@NEEDS_BROWSER
+def test_compiling_the_original_brief_again_recovers_an_asset_that_lost_its_own_brief(studio):
+    """What the older version left behind: the recipe of one brief under the intent of another."""
+    brief = {**SAMPLE, "requirement": {**SAMPLE["requirement"], "asset_id": "lost-brief"}}
+    assert client.post(studio.base, json=brief, headers=headers()).json()["status"] == "EVALUATED"
+    adapter = storage_adapter()
+    alice = Principal(user_id="alice", tenant_id=TENANT, role="admin", allowed_project_ids=frozenset({studio.project}))
+    doc = json.loads(versions._bytes(studio.project, "lost-brief", "intent", adapter))
+    doc["intent"] = service.compile_intent(service.AssetRequirement.model_validate(BODY["requirement"]),
+                                           style_profile=BODY["style_profile"]).model_dump(mode="json")
+    service._put(alice, studio.project, "lost-brief", "intent", service._json(doc), adapter=adapter)
+    assert client.get(f"{studio.base}/lost-brief").status_code == 422
+    assert client.post(studio.base, json=brief, headers=headers()).json()["status"] == "EVALUATED"
+    assert studio.view("lost-brief")["consistency"]["consistent"]
+
+
+def _never_finishes(cmd, **_kwargs):
+    raise subprocess.TimeoutExpired(cmd, 1)
+
+
+def _killed(cmd, **_kwargs):
+    return subprocess.CompletedProcess(cmd, -9, "", "")
+
+
+@NEEDS_BROWSER
+@pytest.mark.parametrize("ends", [_never_finishes, _killed])
+def test_a_rebuild_that_never_answers_keeps_the_verified_receipt(rebuilt, monkeypatch, ends):
+    studio, receipts = rebuilt
+    with monkeypatch.context() as m:
+        m.setattr(versions.subprocess, "run", ends)
+        receipt = studio.post("frequency-9", "reconstruct").json()
+    assert receipt["status"] == "BLOCKED", "a rebuild that never answered was recorded as a difference"
+    assert receipt["levels"] == {"R1_stored_bytes": "PASS", "R2_stored_scene": "PASS", "R3_recipe_only": "NOT_RUN"}
+    assert receipt["svg_class"] == receipt["preview_class"] == "UNVERIFIED"
+    assert studio.construction("frequency-9")["reconstruction"] == receipts["frequency-9"]
+    assert studio.post("frequency-9", "package").status_code == 200
+
+
+@NEEDS_BROWSER
+def test_a_rebuild_that_refuses_the_recipe_is_still_a_failure(studio, monkeypatch):
+    assert studio.adjust("frequency", "band_ratio", 0.66, save_as="refused").json()["status"] == "EVALUATED"
+    monkeypatch.setattr(versions.subprocess, "run", lambda cmd, **_k: subprocess.CompletedProcess(cmd, 2, '{"refused": "other recipe"}\n', ""))
+    receipt = studio.post("refused", "reconstruct").json()
+    assert receipt["status"] == "FAILED" and receipt["levels"]["R3_recipe_only"] == "FAIL"
 
 
 @NEEDS_BROWSER

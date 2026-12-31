@@ -207,6 +207,9 @@ def compile_asset(principal: Principal, project_id: str, req: AssetRequirement, 
         brand_note = "brand projection is not approved; outputs stay unapprovable until a human approves the release"
     else:
         brand_note = "approved brand projection"
+    if style_profile != PROFILE_ID and stored_recipe(project_id, asset_id, adapter) is not None:
+        # The recipe is the commit record of a construction: it would outlive its brief and make the asset unreadable.
+        return {"status": "REJECTED", "reasons": [f"NAME_TAKEN: {asset_id!r} is built from a recipe; use another name for a different style"]}
     manifest, ref_evidence = refmod.analyze(list(references))
     mapping = None
     if style_profile == PROFILE_ID:
@@ -291,10 +294,7 @@ def compile_asset(principal: Principal, project_id: str, req: AssetRequirement, 
         "requirement_hash": intent.requirement_hash, "intent_hash": intent.intent_hash, "scene_hash": scene.scene_hash,
         "brand": {"source": brand.source, "hash": brand.digest(), "approved": brand.approved},
         "references": [{"ref_id": r.ref_id, "sha256": r.sha256, "role": r.role.value} for r in manifest.references],
-        **({"construction": {"recipe_hash": recipe.recipe_hash, "construction_hash": recipe.construction_hash,
-                             **recipe.lineage.model_dump(mode="json", include={"parent_recipe_hash", "parent_asset"}),
-                             "brief_version": mapping["brief_version"], "prompt_hash": mapping["expanded"]["prompt_hash"]}}
-           if recipe is not None and mapping is not None else {}),
+        **({"construction": _construction_record(recipe, mapping)} if recipe is not None and mapping is not None else {}),
         "excluded_references": list(manifest.excluded), "evidence": [e.model_dump(mode="json") for e in scene.evidence],
         "files": {k: {"artifact_id": v["artifact_id"], "version": v["version"], "sha256": v["sha256"]} for k, v in entries.items()},
     }), adapter=adapter, depends_on=(entries["evaluation"]["artifact_id"],))
@@ -316,6 +316,13 @@ def _construct(req: AssetRequirement, intent: IntentIR, brand: BrandIR, manifest
         raise ConstructionRefused(f"the prompt compiler stopped at {mapping['expanded']['final_state']}")
     recipe = recipe or base_for(req, brand, seed)
     return recipe, mapping, construct_scene(recipe, intent, brand, manifest)
+
+
+def _construction_record(recipe: ConstructionRecipe, mapping: dict) -> dict:
+    """What the provenance says about the recipe it was derived from."""
+    return {"recipe_hash": recipe.recipe_hash, "construction_hash": recipe.construction_hash,
+            **recipe.lineage.model_dump(mode="json", include={"parent_recipe_hash", "parent_asset"}),
+            "brief_version": mapping["brief_version"], "prompt_hash": mapping["expanded"]["prompt_hash"]}
 
 
 def stored_recipe(project_id: str, asset_id: str, adapter: StorageAdapter) -> Optional[ConstructionRecipe]:
@@ -349,12 +356,21 @@ def _load(project_id: str, asset_id: str, adapter: StorageAdapter) -> tuple[Inte
     return intent, brand, scene, svg_bytes.decode(), heads
 
 
+def _input_files(project_id: str, asset_id: str) -> dict[str, dict]:
+    """The stored inputs as they are now; a provenance written before an interruption names older ones."""
+    from services.langgraph.persistence.agency_kernel import get_artifact
+
+    heads = {k: get_artifact(_artifact_id(project_id, asset_id, k)) for k in ("intent", "brand", "references", "recipe", "mapping")}
+    return {k: {"artifact_id": h["artifact_id"], "version": int(h["version"]), "sha256": h["content_hash"]} for k, h in heads.items() if h}
+
+
 def _commit(principal: Principal, project_id: str, asset_id: str, *, intent: IntentIR, scene: SceneIR, text: str,
             png_bytes: bytes, report: EvaluationReport, repairs: list[dict], adapter: StorageAdapter, tag: dict,
-            expect: Optional[dict[str, str]], prov_edit: Optional[dict] = None) -> dict[str, dict]:
+            expect: Optional[dict[str, str]], prov_edit: Optional[dict] = None, construction: Optional[dict] = None) -> dict[str, dict]:
     """Write the derived stages in dependency order. The scene is the commit record: every later stage is a pure
     function of it, so a crash part-way leaves stages that ``consistency`` detects and ``recompile_asset`` re-derives.
-    ``expect`` holds the head hashes the change was computed from; a mismatch raises ``StaleArtifactVersionError``."""
+    ``expect`` holds the head hashes the change was computed from; a mismatch raises ``StaleArtifactVersionError``.
+    ``construction`` is the provenance record of the stored recipe, for an asset that has one."""
     expect = expect or {}
     e: dict[str, dict] = {}
     e["scene"] = _put(principal, project_id, asset_id, "scene", _json(scene.model_dump(mode="json")), adapter=adapter,
@@ -368,8 +384,9 @@ def _commit(principal: Principal, project_id: str, asset_id: str, *, intent: Int
     identity = prov.get("cache_identity") if prov.get("scene_hash") == scene.scene_hash else None
     e["provenance"] = _put(principal, project_id, asset_id, "provenance", _json({
         **prov, **({"edits": [*prov.get("edits", []), prov_edit]} if prov_edit else {}), "cache_identity": identity, "scene_hash": scene.scene_hash,
-        "renderer_version": report.renderer_version,
-        "files": {**prov.get("files", {}), **{k: {"artifact_id": v["artifact_id"], "version": v["version"], "sha256": v["sha256"]}
+        "requirement_hash": intent.requirement_hash, "intent_hash": intent.intent_hash,
+        **({"construction": construction} if construction else {}), "renderer_version": report.renderer_version,
+        "files": {**prov.get("files", {}), **_input_files(project_id, asset_id), **{k: {"artifact_id": v["artifact_id"], "version": v["version"], "sha256": v["sha256"]}
                                               for k, v in e.items() if k != "provenance"}}}), adapter=adapter)
     return e
 
@@ -421,13 +438,33 @@ def edit_asset(principal: Principal, project_id: str, asset_id: str, *, op: str,
             "artifacts": _artifacts_view({k: v for k, v in e.items() if k != "provenance"})}
 
 
+def _mapping_base(project_id: str, asset_id: str, adapter: StorageAdapter) -> str:
+    """The mapping a recovery starts from, as a write guard. Empty when there is none: a mapping that appears later is a conflict too."""
+    try:
+        return hashlib.sha256(observe(_artifact_id(project_id, asset_id, "mapping"), adapter)[0]).hexdigest()
+    except LookupError:
+        return ""
+
+
+def _mapping_current(project_id: str, asset_id: str, adapter: StorageAdapter) -> bool:
+    """Is the stored requirement mapping about the stored version of the brief?"""
+    try:
+        mapping = json.loads(observe(_artifact_id(project_id, asset_id, "mapping"), adapter)[0])
+    except LookupError:
+        return False
+    return mapping.get("brief_version") == preserve.requirements_of(stored_requirement(project_id, asset_id, adapter))[0].source_version
+
+
 def consistency(project_id: str, asset_id: str, *, adapter: StorageAdapter) -> dict:
     """Is every derived stage still a function of the commit record (the recipe if there is one, else the scene)?
     ``stale`` names the ones that are not."""
     scene_bytes, _ = observe(_artifact_id(project_id, asset_id, "scene"), adapter)
     scene = SceneIR.model_validate(json.loads(scene_bytes))
     stale: list[str] = []
-    if stored_recipe(project_id, asset_id, adapter) is not None:
+    recipe = stored_recipe(project_id, asset_id, adapter)
+    prov = json.loads(observe(_artifact_id(project_id, asset_id, "provenance"), adapter)[0])
+    history_ok = recipe is None or prov.get("construction", {}).get("recipe_hash") == recipe.recipe_hash
+    if recipe is not None:
         try:
             derived = _load(project_id, asset_id, adapter)[2]
         except ConstructionRefused:  # a recipe that no longer builds matches nothing that is stored
@@ -435,6 +472,8 @@ def consistency(project_id: str, asset_id: str, *, adapter: StorageAdapter) -> d
         if derived.scene_hash != scene.scene_hash:
             stale.append("scene")
         scene = derived
+        if not _mapping_current(project_id, asset_id, adapter):
+            stale.append("mapping")
     svg_bytes, _ = observe(_artifact_id(project_id, asset_id, "svg"), adapter)
     try:
         svg_ok = svg.emit(scene).encode() == svg_bytes
@@ -455,8 +494,7 @@ def consistency(project_id: str, asset_id: str, *, adapter: StorageAdapter) -> d
         preview_ok = False
     if not preview_ok:
         stale.append("preview")
-    prov = json.loads(observe(_artifact_id(project_id, asset_id, "provenance"), adapter)[0])
-    if prov.get("scene_hash") != scene.scene_hash:
+    if prov.get("scene_hash") != scene.scene_hash or not history_ok:
         stale.append("provenance")
     return {"consistent": not stale, "stale": stale}
 
@@ -475,7 +513,9 @@ def recompile_asset(principal: Principal, project_id: str, asset_id: str, *, ada
         return {"status": "EVALUATED", "already_consistent": True, "metrics": {},
                 "artifacts": {k: {"artifact_id": h["artifact_id"], "version": int(h["version"]), "action": "reused_unchanged",
                                   "sha256": h.get("content_hash")} for k, h in heads_now.items() if h is not None}}
+    mapping_base = _mapping_base(project_id, asset_id, adapter)  # read before the brief it has to match
     intent, brand, scene, _svg_text, heads = _load(project_id, asset_id, adapter)
+    recipe, req = stored_recipe(project_id, asset_id, adapter), stored_requirement(project_id, asset_id, adapter)
     stored = None
     try:  # a stored preview is only a valid reuse candidate if the evaluation ties it to the stored SVG
         ev = json.loads(observe(_artifact_id(project_id, asset_id, "evaluation"), adapter)[0])["report"]
@@ -485,17 +525,23 @@ def recompile_asset(principal: Principal, project_id: str, asset_id: str, *, ada
     except (LookupError, KeyError, ValueError):
         pass
     scene2, text, png_bytes, report, repairs, metrics = _produce(scene, intent, brand, work_dir / f"recompile-{scene.scene_hash[:12]}",
-                                                                 stored=stored, recipe=stored_recipe(project_id, asset_id, adapter),
-                                                                 req=stored_requirement(project_id, asset_id, adapter))
+                                                                 stored=stored, recipe=recipe, req=req)
     if not report.passed or png_bytes is None:
         return {"status": "REJECTED", "reasons": _failure_reasons(metrics, report) or ["NOT_RENDERED"],
                 "evaluation": report.model_dump(mode="json"), "repairs": repairs}
+    construction, extra = None, {}
     try:
+        if recipe is not None:  # written first: a recovery that lost a race then changes nothing at all
+            mapping = preserve.preserve(req, brand)
+            extra["mapping"] = _put(principal, project_id, asset_id, "mapping", _json(mapping), adapter=adapter,
+                                    depends_on=(_artifact_id(project_id, asset_id, "intent"),), expect_head_hash=mapping_base)
+            construction = _construction_record(recipe, mapping)
         e = _commit(principal, project_id, asset_id, intent=intent, scene=scene2, text=text, png_bytes=png_bytes, report=report,
-                    repairs=repairs, adapter=adapter, tag={"recompiled_from_scene": True}, expect=heads)
+                    repairs=repairs, adapter=adapter, tag={"recompiled_from_scene": True}, expect=heads,
+                    construction=construction)
     except StaleArtifactVersionError:
         return {"status": "CONFLICT", "reasons": [CHANGED_MEANWHILE]}
-    return {"status": "EVALUATED", "metrics": metrics, "artifacts": _artifacts_view(e)}
+    return {"status": "EVALUATED", "metrics": metrics, "artifacts": _artifacts_view({**extra, **e})}
 
 
 def _verified(project_id: str, asset_id: str, adapter: StorageAdapter) -> tuple[dict, dict, str]:

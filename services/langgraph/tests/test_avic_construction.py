@@ -310,6 +310,31 @@ def test_a_parameter_that_contradicts_the_brief_is_named():
     assert preserve.brief_check(REQ, recipe.mutate(BASE, "amplitude", 60)).result.value == "FAIL"
 
 
+@pytest.mark.parametrize("text,allowed", [
+    ("Draw exactly 6 cycles across the canvas behind the 9 letters", {6}),
+    ("Behind the 9 letters, draw 12 full cycles in 24 lines", {12}),
+    ("Draw 6 cycles of 48 px amplitude; 9 letters stay readable", {6}),
+    ("Allow 6, 9 or 12 cycles", {6, 9, 12}), ("Allow 6/9 cycles", {6, 9}), ("Use 9 and 12 cycles", {9, 12}),
+    ("Use 6 to 12 cycles", {6, 12}), ("Use 6-12 cycles", {6, 12}), ("Offer 9- or 12-cycle versions of the 6 lines", {9, 12}),   # a range states its ends
+    ("Cycles: 6 or 9 for the 24 lines", {6, 9}), ("The number of cycles is 12, over 9 letters", {12}),
+    ("Draw the base at 6 cycles across the canvas; only 9 or 12 cycles are allowed as alternatives", {6, 9, 12}),
+    ("Cycles: 6 or 9; 12 cycles are also allowed", {6, 9, 12}), ("Exactly 6 cycles: 9 letters stay readable", {6}),
+    ("Exactly 6 cycles (9 letters)", {6}),
+    ("Keep the cycles even behind the 9 letters", {6, 9, 12}),          # states no cycle count, so it restricts none
+    # A wording no pattern knows still limits the cycles: only numbers that count something else are left out.
+    ("Keep the cycles at 6", {6}), ("Exactly 6 visible cycles across the canvas", {6}), ("Cycles must remain 6", {6}),
+    ("Keep the cycles at 6.", {6}), ("Cycle count of 6", {6}), ("Limit the cycles to 6 or 9", {6, 9}), ("Cycles: exactly 6", {6}), ("Draw 6 sine-wave cycles", {6}),
+    ("Keep the cycles at 6 behind the 9 letters", {6}), ("Keep the cycles at 6 with amplitude 12", {6}),
+    ("Keep the cycles at 6 behind the 9-letter word at 12% opacity", {6}),
+    ("Draw 9 cycles; the cycles may also stay at 6", {6, 9}), ("Exactly 6 cycles behind the 9 bold letters", {6}),
+])
+def test_only_numbers_that_count_cycles_limit_the_cycles(text, allowed):
+    req = REQ.model_copy(update={"content_requirements": [text]})
+    accepted = {n for n in (6, 9, 12) if not [d for d in preserve.departures(req, BASE if n == 6 else recipe.mutate(BASE, "cycles", n))
+                                              if d.startswith("cycles")]}
+    assert accepted == allowed, "a number that counts something else was read as a cycle count"
+
+
 def test_comparison_reports_a_change_nobody_declared():
     recoloured = BASE_SVG.replace('fill="#171719"', 'fill="#000000"', 1)
     child = recipe.mutate(BASE, "cycles", 9)
