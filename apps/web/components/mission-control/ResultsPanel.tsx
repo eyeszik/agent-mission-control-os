@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import type { ImprovementCandidate, MemoryRecord, MetricReading } from '@amc/shared';
-import { listMemory, saveFigure } from '../../lib/api/agencyOs';
+import { listMemory, saveFigure, withdrawFigure } from '../../lib/api/agencyOs';
 import { ServiceError } from '../../lib/api/client';
 import {
   deriveImprovements, getMeasurements, listImprovements, recordMeasurement, reviewImprovement, type MeasurementInput,
@@ -11,6 +11,7 @@ import { draftToSave, formatValue, savedFigures, type FigureDraft } from '../../
 import { useProjectStore } from '../../lib/stores/projectStore';
 import { SaveFigureButton, type SaveFigure } from './SaveFigureButton';
 import { SavedFigures } from './SavedFigures';
+import type { WithdrawFigure } from './WithdrawFigureForm';
 
 const BUTTON = 'px-1.5 py-0.5 rounded-sm border border-zinc-700 text-zinc-300 hover:text-zinc-100 disabled:opacity-40';
 const FIELD = 'w-full bg-zinc-900 border border-zinc-700 rounded-sm px-1 text-zinc-200';
@@ -245,6 +246,16 @@ export function ResultsPanel() {
       return savedNote(status, replaces);
     });
   };
+  const onWithdraw: WithdrawFigure = async (figure, reason) => {
+    await run(async () => {
+      await withdrawFigure(projectId, figure.id, reason).catch(async (err: unknown) => {
+        if (!(err instanceof ServiceError) || err.status !== 409) throw err;
+        await load(projectId, current);
+        throw new Error('Nothing was withdrawn: someone already withdrew or replaced that figure. The list now shows the current ones.');
+      });
+      return 'Withdrawn. Nothing uses that figure any more, and the project history keeps the reason.';
+    });
+  };
   const saving = saved ? { draftFor: (reading: MetricReading) => draftToSave(reading, saved, readings), onSave } : undefined;
   return (
     <section aria-labelledby="results-heading" className="bg-zinc-900/40 border border-zinc-800/60 rounded-xl p-3 flex flex-col gap-3 min-h-0">
@@ -254,7 +265,7 @@ export function ResultsPanel() {
       </div>
       {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
       <p role="status" className="text-xs text-zinc-400">{note}</p>
-      {saved && <SavedFigures figures={savedFigures(saved, readings)} onSave={onSave} />}
+      {saved && <SavedFigures figures={savedFigures(saved, readings)} onSave={onSave} onWithdraw={onWithdraw} />}
       <ReadingList readings={readings} saving={saving} />
       <RecordForm inputs={inputs} onRecord={onRecord} />
       <ImprovementList items={items} onReview={onReview} />

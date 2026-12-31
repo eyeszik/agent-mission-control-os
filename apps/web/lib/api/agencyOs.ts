@@ -174,6 +174,9 @@ export const saveFigure = (projectId: string, figure: FigureDraft): Promise<stri
     scope: 'M5_PERFORMANCE', authority: 'VERIFIED_EVIDENCE', subject_key: figure.subjectKey,
     body: figure.body, source_refs: figure.sourceRefs, fresh_until: figure.goodUntil,
   }), wrap('status', { parse: (status: unknown) => String(status) }));
+/** Takes a saved figure out of use. The record and the reason stay in the project. */
+export const withdrawFigure = (projectId: string, memoryId: string, reason: string): Promise<MemoryRecord> =>
+  apiFetch(`/projects/${enc(projectId)}/memory/${enc(memoryId)}/withdraw`, post({ reason }), wrap('memory', MemoryRecordSchema));
 /** A proposal changes nothing until someone else confirms that exact record. */
 export const proposeBrand = (projectId: string, subjectKey: string, brandName: string, palette: Record<string, string>) =>
   apiFetch(`/projects/${enc(projectId)}/memory`, post({

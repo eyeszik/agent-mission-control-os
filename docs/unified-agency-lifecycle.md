@@ -886,4 +886,16 @@ Not claimed: working notes are not shown. Slice 48 adds saving and replacing.
 | An expired figure can be confirmed again | `persistence/project_knowledge.py` | Identical content is a duplicate only while the held record is in date | `…past_its_date_can_be_confirmed_again` | VERIFIED locally |
 | Both languages apply the same rules | `packages/project-os/src/memory.ts` | `outdated` in resolution and write decisions | `test_project_os_parity_fixture.py`, `parity.test.ts` | VERIFIED locally |
 
-Not claimed: a figure cannot be withdrawn without replacing it. Recorded inputs, experiment lifts and records saved without a period and scope are still replaced through the API.
+Not claimed: a figure cannot be withdrawn without replacing it (closed by Slice 49). Recorded inputs, experiment lifts and records saved without a period and scope are still replaced through the API.
+
+## Slice 49 — a wrong figure can be withdrawn before a right one exists
+
+**Gap found.** A saved figure could only be replaced. When its number was known to be wrong and no new one had been measured, it stayed `Verified` and in use.
+
+| Requirement | Owner / path | Implementation | Evidence | Status |
+|---|---|---|---|---|
+| Take a figure out of use | `POST /projects/{id}/memory/{memory_id}/withdraw`, `persistence/figure_withdrawal.py` | Existing `INVALIDATED` status, set only while the figure is in use and under the same subject lock as saving | `tests/test_figure_withdrawal.py` (SQLite and PostgreSQL) | VERIFIED locally |
+| Keep who did it and why | `project_events`, mission history | Written in the same transaction, so there is never one without the other | the same | VERIFIED locally |
+| Do it on screen | `WithdrawFigureForm.tsx`, `ResultsPanel.tsx` | Asks for a reason first; says so when someone else was faster | `tests/saved-figures.test.tsx`, `e2e/results-improvements.spec.ts` | VERIFIED locally |
+
+Not claimed: withdrawing does not correct the measurement, so the same number can be saved again until a corrected one is recorded, and the Results panel does not warn that it was withdrawn before. Copies already in exported files are not changed.

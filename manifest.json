@@ -1012,7 +1012,7 @@
     },
     {
       "path": "services/langgraph/api/routes/portfolio.py",
-      "git_blob_sha": "ebc851695b0175d1b3c3801d8ccb264c38dbcda3"
+      "git_blob_sha": "b5e2eb70c97c57617a06aaa267f6aa9a4bb64920"
     },
     {
       "path": "services/langgraph/api/routes/project_ops.py",
@@ -1647,6 +1647,10 @@
       "git_blob_sha": "c4dce4c13845ad44ed6964a8f9ecde0d0583bc1e"
     },
     {
+      "path": "services/langgraph/persistence/figure_withdrawal.py",
+      "git_blob_sha": "d9489bda6363b736fa7d83a3d0c68ccbd897bf57"
+    },
+    {
       "path": "services/langgraph/persistence/project_measurement.py",
       "git_blob_sha": "27609b6bda059c24788c224deff976e811147e5f"
     },
@@ -1760,7 +1764,7 @@
     },
     {
       "path": "services/langgraph/agency/agency_os/mission_view.py",
-      "git_blob_sha": "619812c37211f1c85a872c06ce8b2c34e30d16b0"
+      "git_blob_sha": "b6c6013da6a9f4a2c09f73c7feddd3dfeddb1aaf"
     },
     {
       "path": "services/langgraph/persistence/mission_view.py",
