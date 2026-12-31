@@ -321,6 +321,12 @@ def test_a_parameter_that_contradicts_the_brief_is_named():
     ("Cycles: 6 or 9; 12 cycles are also allowed", {6, 9, 12}), ("Exactly 6 cycles: 9 letters stay readable", {6}),
     ("Exactly 6 cycles (9 letters)", {6}),
     ("Keep the cycles even behind the 9 letters", {6, 9, 12}),          # states no cycle count, so it restricts none
+    # A wording no pattern knows still limits the cycles: only numbers that count something else are left out.
+    ("Keep the cycles at 6", {6}), ("Exactly 6 visible cycles across the canvas", {6}), ("Cycles must remain 6", {6}),
+    ("Keep the cycles at 6.", {6}), ("Cycle count of 6", {6}), ("Limit the cycles to 6 or 9", {6, 9}), ("Cycles: exactly 6", {6}), ("Draw 6 sine-wave cycles", {6}),
+    ("Keep the cycles at 6 behind the 9 letters", {6}), ("Keep the cycles at 6 with amplitude 12", {6}),
+    ("Keep the cycles at 6 behind the 9-letter word at 12% opacity", {6}),
+    ("Draw 9 cycles; the cycles may also stay at 6", {6, 9}), ("Exactly 6 cycles behind the 9 bold letters", {6}),
 ])
 def test_only_numbers_that_count_cycles_limit_the_cycles(text, allowed):
     req = REQ.model_copy(update={"content_requirements": [text]})
