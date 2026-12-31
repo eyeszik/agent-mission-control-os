@@ -14,7 +14,7 @@
 - content gaps (atoms without derivatives);
 - search visibility and performance.
 
-Search visibility and performance read `UNKNOWN_NO_OBSERVED_METRICS` until M5 measurements exist.
+Search visibility and performance read `UNKNOWN_NO_OBSERVED_METRICS` until a confirmed measurement exists; then they give the number of measured results. A performance note in memory, an unconfirmed entry and synthetic data do not count.
 
 **Isolation.** The portfolio returns counts and health signals only. Another project's memory, conversations and brand canon never appear in it. The tests assert this, both for a principal scoped to one project and for a different tenant.
 

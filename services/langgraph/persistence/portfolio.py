@@ -15,6 +15,7 @@ from typing import Any, Iterable, Optional
 from services.langgraph.agency.project_os.workstreams import WORKSTREAMS
 from services.langgraph.persistence.database import normalize_record, table, transaction
 from services.langgraph.persistence.project_knowledge import list_memory, list_provider_profiles
+from services.langgraph.persistence.project_measurement import marketing_readings
 from services.langgraph.persistence.project_media import rights_expiration_radar
 from services.langgraph.persistence.projects import list_project_workspaces
 
@@ -22,6 +23,16 @@ from services.langgraph.persistence.projects import list_project_workspaces
 def _count(db: Any, sql: str, params: tuple) -> int:
     row = db.execute(sql, params).fetchone()
     return int(normalize_record(row)["n"]) if row else 0
+
+
+def _observed(measured: list[str]) -> Any:
+    return {"observed_records": len(measured)} if measured else "UNKNOWN_NO_OBSERVED_METRICS"
+
+
+def observed_results(tenant_id: str, project_id: str) -> dict[str, Any]:
+    """Confirmed marketing results, counted as the measurements page counts them. A note about performance is not one."""
+    measured = [reading.metric_id for reading in marketing_readings(tenant_id, project_id) if reading.status == "MEASURED"]
+    return {"search_visibility": _observed([name for name in measured if name.startswith("search.")]), "performance": _observed(measured)}
 
 
 def project_health(project_id: str, *, now: datetime) -> dict[str, Any]:
@@ -38,10 +49,6 @@ def project_health(project_id: str, *, now: datetime) -> dict[str, Any]:
         stale = _count(db, f"SELECT COUNT(*) AS n FROM {table('agency_artifacts')} WHERE project_id = ? AND status IN ('invalidated','review_required')", (project_id,))
         campaigns = db.execute(f"SELECT DISTINCT campaign_id FROM {table('content_items')} WHERE project_id = ? AND campaign_id IS NOT NULL", (project_id,)).fetchall()
         spend = db.execute(f"SELECT status, currency, SUM(amount_minor) AS total FROM {table('spend_authorizations')} WHERE project_id = ? GROUP BY status, currency", (project_id,)).fetchall()
-        performance = _count(db, f"SELECT COUNT(*) AS n FROM {table('memory_records')} WHERE project_id = ? AND scope = 'M5_PERFORMANCE' AND status = 'ACTIVE'", (project_id,))
-        # The LIKE pattern is a bound parameter: a literal '%' in the SQL text is
-        # read as a placeholder by psycopg on PostgreSQL.
-        search = _count(db, f"SELECT COUNT(*) AS n FROM {table('memory_records')} WHERE project_id = ? AND scope = 'M5_PERFORMANCE' AND status = 'ACTIVE' AND subject_key LIKE ?", (project_id, "search.%"))
         gaps = db.execute(f"SELECT atom_id, MAX(version) AS v FROM {table('content_atoms')} WHERE project_id = ? GROUP BY atom_id", (project_id,)).fetchall()
         items_per_atom = _count(db, f"SELECT COUNT(DISTINCT atom_id) AS n FROM {table('content_items')} WHERE project_id = ? AND atom_id IS NOT NULL", (project_id,))
     queue_counts = {normalize_record(r)["status"]: int(normalize_record(r)["n"]) for r in queue}
@@ -63,8 +70,6 @@ def project_health(project_id: str, *, now: datetime) -> dict[str, Any]:
             {"status": normalize_record(r)["status"], "currency": normalize_record(r)["currency"], "total_minor": int(normalize_record(r)["total"] or 0)}
             for r in spend
         ],
-        "search_visibility": "UNKNOWN_NO_OBSERVED_METRICS" if not search else {"observed_records": search},
-        "performance": "UNKNOWN_NO_OBSERVED_METRICS" if not performance else {"observed_records": performance},
         "content_gaps": {"atoms": len(gaps), "atoms_without_derivatives": max(len(gaps) - items_per_atom, 0)},
         "stale_assets": stale,
         "rights_expiry": {"expired": len(radar["expired"]), "expiring_30d": len(radar["expiring"]), "media_without_rights": len(radar["media_without_rights"])},
@@ -84,6 +89,7 @@ def portfolio_view(*, tenant_id: str, allowed_project_ids: Optional[Iterable[str
             "brand_name": workspace.brand_name,
             "lifecycle_state": workspace.lifecycle_state.value,
             **project_health(workspace.project_id, now=moment),
+            **observed_results(tenant_id, workspace.project_id),
         })
     return {
         "tenant_id": tenant_id,
