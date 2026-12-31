@@ -841,7 +841,8 @@ export const MemoryRecordSchema = z
     supersedes: Nullable(z.string()),
     content_hash: Hash,
     created_by: z.string(),
-    created_at: z.string()
+    created_at: z.string(),
+    outdated: z.boolean().default(false)
   })
   .strict();
 

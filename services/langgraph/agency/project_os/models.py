@@ -682,6 +682,8 @@ class MemoryRecord(Contract):
     content_hash: str = Field(pattern=HASH)
     created_by: str
     created_at: str
+    # Worked out on reading, never stored: a verified figure its measurements no longer show.
+    outdated: bool = False
 
 
 class KnowledgeClaim(Contract):

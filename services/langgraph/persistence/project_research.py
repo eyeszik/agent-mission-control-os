@@ -35,6 +35,7 @@ from services.langgraph.agency.project_os.research import (
     sufficiency,
 )
 from services.langgraph.persistence.database import decode_json, normalize_record, table, transaction
+from services.langgraph.persistence.performance_claims import PROMOTION_FIELDS
 from services.langgraph.persistence.project_knowledge import (
     _knowledge,
     acquisition_method,
@@ -240,11 +241,6 @@ def assert_not_reserved_subject(subject_key: str) -> None:
     assert_not_source_review(subject_key)
 
 
-# Written by promotion (promote_memory), not by the decision maker: excluded from a decision's substance so
-# re-approving an identical statement is not a revision.
-_PROMOTION_FIELDS = frozenset({"promoted_from", "promoted_by"})
-
-
 def _active_decisions(tenant_id: str, project_id: str, key: str) -> list[Any]:
     subject = f"{DECISION_SUBJECT_PREFIX}{key}"
     return [r for r in list_memory(tenant_id=tenant_id, project_id=project_id, scope="M2_PROJECT", status="ACTIVE")
@@ -252,10 +248,11 @@ def _active_decisions(tenant_id: str, project_id: str, key: str) -> list[Any]:
 
 
 def decision_substance_hash(body: Mapping[str, Any]) -> str:
-    """Hash of what a decision says (statement, rationale, evidence refs, ...), without promotion bookkeeping."""
+    """Hash of what a decision says (statement, rationale, evidence refs, ...), without the promotion record, so
+    re-approving an identical statement is not a revision."""
     from services.langgraph.agency.execution.canonical import canonical_hash
 
-    return canonical_hash({k: v for k, v in body.items() if k not in _PROMOTION_FIELDS})
+    return canonical_hash({k: v for k, v in body.items() if k not in PROMOTION_FIELDS})
 
 
 def _instant(value: Any) -> datetime:
