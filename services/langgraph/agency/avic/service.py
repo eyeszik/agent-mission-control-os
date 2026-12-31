@@ -438,6 +438,14 @@ def edit_asset(principal: Principal, project_id: str, asset_id: str, *, op: str,
             "artifacts": _artifacts_view({k: v for k, v in e.items() if k != "provenance"})}
 
 
+def _mapping_base(project_id: str, asset_id: str, adapter: StorageAdapter) -> str:
+    """The mapping a recovery starts from, as a write guard. Empty when there is none: a mapping that appears later is a conflict too."""
+    try:
+        return hashlib.sha256(observe(_artifact_id(project_id, asset_id, "mapping"), adapter)[0]).hexdigest()
+    except LookupError:
+        return ""
+
+
 def _mapping_current(project_id: str, asset_id: str, adapter: StorageAdapter) -> bool:
     """Is the stored requirement mapping about the stored version of the brief?"""
     try:
@@ -505,6 +513,7 @@ def recompile_asset(principal: Principal, project_id: str, asset_id: str, *, ada
         return {"status": "EVALUATED", "already_consistent": True, "metrics": {},
                 "artifacts": {k: {"artifact_id": h["artifact_id"], "version": int(h["version"]), "action": "reused_unchanged",
                                   "sha256": h.get("content_hash")} for k, h in heads_now.items() if h is not None}}
+    mapping_base = _mapping_base(project_id, asset_id, adapter)  # read before the brief it has to match
     intent, brand, scene, _svg_text, heads = _load(project_id, asset_id, adapter)
     recipe, req = stored_recipe(project_id, asset_id, adapter), stored_requirement(project_id, asset_id, adapter)
     stored = None
@@ -521,12 +530,12 @@ def recompile_asset(principal: Principal, project_id: str, asset_id: str, *, ada
         return {"status": "REJECTED", "reasons": _failure_reasons(metrics, report) or ["NOT_RENDERED"],
                 "evaluation": report.model_dump(mode="json"), "repairs": repairs}
     construction, extra = None, {}
-    if recipe is not None:
-        mapping = preserve.preserve(req, brand)
-        extra["mapping"] = _put(principal, project_id, asset_id, "mapping", _json(mapping), adapter=adapter,
-                                depends_on=(_artifact_id(project_id, asset_id, "intent"),))
-        construction = _construction_record(recipe, mapping)
     try:
+        if recipe is not None:  # written first: a recovery that lost a race then changes nothing at all
+            mapping = preserve.preserve(req, brand)
+            extra["mapping"] = _put(principal, project_id, asset_id, "mapping", _json(mapping), adapter=adapter,
+                                    depends_on=(_artifact_id(project_id, asset_id, "intent"),), expect_head_hash=mapping_base)
+            construction = _construction_record(recipe, mapping)
         e = _commit(principal, project_id, asset_id, intent=intent, scene=scene2, text=text, png_bytes=png_bytes, report=report,
                     repairs=repairs, adapter=adapter, tag={"recompiled_from_scene": True}, expect=heads,
                     construction=construction)

@@ -318,6 +318,8 @@ def test_a_parameter_that_contradicts_the_brief_is_named():
     ("Use 6 to 12 cycles", {6, 12}), ("Use 6-12 cycles", {6, 12}), ("Offer 9- or 12-cycle versions of the 6 lines", {9, 12}),   # a range states its ends
     ("Cycles: 6 or 9 for the 24 lines", {6, 9}), ("The number of cycles is 12, over 9 letters", {12}),
     ("Draw the base at 6 cycles across the canvas; only 9 or 12 cycles are allowed as alternatives", {6, 9, 12}),
+    ("Cycles: 6 or 9; 12 cycles are also allowed", {6, 9, 12}), ("Exactly 6 cycles: 9 letters stay readable", {6}),
+    ("Exactly 6 cycles (9 letters)", {6}),
     ("Keep the cycles even behind the 9 letters", {6, 9, 12}),          # states no cycle count, so it restricts none
 ])
 def test_only_numbers_that_count_cycles_limit_the_cycles(text, allowed):

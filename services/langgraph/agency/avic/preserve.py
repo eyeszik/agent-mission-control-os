@@ -297,7 +297,8 @@ _CYCLES_BEFORE = re.compile(rf"\bcycles?(?:\s+count)?\s*(?:[:=(]|\b(?:is|are|mus
 
 def _stated_cycles(text: str) -> set[float]:
     """The cycle counts a requirement states. A number that counts something else ("the 9 letters") is not one."""
-    found = _CYCLES_AFTER.findall(text) or _CYCLES_BEFORE.findall(text)
+    # A "cycles" that already has its number is taken out first, so "6 cycles: 9 letters" does not count the letters.
+    found = _CYCLES_AFTER.findall(text) + _CYCLES_BEFORE.findall(_CYCLES_AFTER.sub(" ", text))
     return {float(n) for counts in found for n in re.findall(r"\d+", counts)}
 
 

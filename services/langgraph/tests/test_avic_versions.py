@@ -272,6 +272,37 @@ def test_a_history_or_mapping_of_another_version_is_stale_and_recompile_repairs_
 
 
 @NEEDS_BROWSER
+@pytest.mark.parametrize("before", ["present", "missing"])
+def test_a_recovery_that_loses_a_race_leaves_the_winners_mapping_alone(studio, monkeypatch, before):
+    """Another compile stores a mapping while this recovery renders. The recovery must write nothing over it."""
+    asset, value = f"race-{before}", 0.68 if before == "present" else 0.7
+    assert studio.adjust("frequency", "band_ratio", value, save_as=asset).json()["status"] == "EVALUATED"
+    _interrupt_after_the_recipe(studio, asset, value + 0.02)
+    adapter = storage_adapter()
+    alice = Principal(user_id="alice", tenant_id=TENANT, role="admin", allowed_project_ids=frozenset({studio.project}))
+    winner = service._json({**json.loads(versions._bytes(studio.project, asset, "mapping", adapter)), "brief_version": "f" * 64})
+    scene, produce, read = versions._bytes(studio.project, asset, "scene", adapter), service._produce, service.observe
+
+    def other_compile_finishes(*args, **kwargs):
+        made = produce(*args, **kwargs)
+        monkeypatch.setattr(service, "observe", read)
+        service._put(alice, studio.project, asset, "mapping", winner, adapter=adapter)
+        return made
+
+    def no_mapping_yet(artifact_id, *args, **kwargs):
+        if artifact_id == service._artifact_id(studio.project, asset, "mapping"):
+            raise LookupError(artifact_id)
+        return read(artifact_id, *args, **kwargs)
+    monkeypatch.setattr(service, "_produce", other_compile_finishes)
+    if before == "missing":
+        monkeypatch.setattr(service, "observe", no_mapping_yet)
+    out = client.post(f"{studio.base}/{asset}/recompile", headers=headers())
+    assert versions._bytes(studio.project, asset, "mapping", adapter) == winner, "a losing recovery replaced the winner's mapping"
+    assert out.status_code == 409 and out.json()["detail"]["status"] == "CONFLICT"
+    assert versions._bytes(studio.project, asset, "scene", adapter) == scene
+
+
+@NEEDS_BROWSER
 def test_another_style_cannot_take_the_name_of_a_construction(studio):
     before = studio.view("frequency-12")
     body = {**BODY, "requirement": {**BODY["requirement"], "asset_id": "frequency-12"}}
