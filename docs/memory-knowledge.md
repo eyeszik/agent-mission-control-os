@@ -116,6 +116,7 @@ M5 performance memory can claim `VERIFIED_EVIDENCE` only for figures its cited m
 - Only current, confirmed, non-synthetic measurements of the same project count. A corrected number no longer does.
 - Anything else, such as a comment or another metric, belongs in a `WORKING_CONTEXT` note. Promoting a note runs the same check.
 - The check runs again on every read. When the cited period and scope now show another number, or none, the record comes back with `outdated: true`. Resolution then lists it as stale instead of returning it, and any new record for the subject may replace it. Recording the same number again changes nothing, and neither does a correction nobody has confirmed.
+- Mission Control shows these figures under **Results & Improvements → Saved figures**: `Verified`, `Outdated` (its measurements no longer show it) or `Expired` (`fresh_until` has passed). The screen only reads; figures are saved through the API.
 
 ## Growth experiments
 
