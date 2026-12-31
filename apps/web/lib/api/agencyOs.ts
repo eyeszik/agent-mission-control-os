@@ -165,8 +165,8 @@ export const getAnalytics = (projectId?: string): Promise<AgencyAnalytics> =>
 export const createFoundationArtifact = (projectId: string, artifactType: string, text: string) =>
   apiFetch(`/projects/${enc(projectId)}/artifacts`, post({ artifact_key: artifactType, artifact_type: artifactType, content_text: text }, newKey()),
     R);
-export const listMemory = (projectId: string): Promise<MemoryRecord[]> =>
-  apiFetch(`/projects/${enc(projectId)}/memory`, { method: 'GET' }, wrap('memory', list(MemoryRecordSchema)));
+export const listMemory = (projectId: string, scope?: MemoryRecord['scope']): Promise<MemoryRecord[]> =>
+  apiFetch(`/projects/${enc(projectId)}/memory${scope ? `?scope=${scope}` : ''}`, { method: 'GET' }, wrap('memory', list(MemoryRecordSchema)));
 /** A proposal changes nothing until someone else confirms that exact record. */
 export const proposeBrand = (projectId: string, subjectKey: string, brandName: string, palette: Record<string, string>) =>
   apiFetch(`/projects/${enc(projectId)}/memory`, post({

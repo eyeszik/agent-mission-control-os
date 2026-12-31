@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
-import type { ImprovementCandidate, MetricReading } from '@amc/shared';
+import type { ImprovementCandidate, MemoryRecord, MetricReading } from '@amc/shared';
+import { listMemory } from '../../lib/api/agencyOs';
 import {
   deriveImprovements, getMeasurements, listImprovements, recordMeasurement, reviewImprovement, type MeasurementInput,
 } from '../../lib/api/projects';
+import { formatValue, savedFigures } from '../../lib/results/savedFigures';
 import { useProjectStore } from '../../lib/stores/projectStore';
+import { SavedFigures } from './SavedFigures';
 
 const BUTTON = 'px-1.5 py-0.5 rounded-sm border border-zinc-700 text-zinc-300 hover:text-zinc-100 disabled:opacity-40';
 const FIELD = 'w-full bg-zinc-900 border border-zinc-700 rounded-sm px-1 text-zinc-200';
@@ -18,11 +21,6 @@ const KINDS: Record<ImprovementCandidate['kind'], string> = {
   DESIGN_SYSTEM_REVISION: 'Revise the design system',
   CAPABILITY_IMPROVEMENT: 'Improve how we work',
 };
-
-function formatValue(value: number, unit: string): string {
-  if (unit === 'ratio') return `${Number((value * 100).toFixed(2))}%`;
-  return `${Number(value.toFixed(2))} ${unit}`;
-}
 
 /** A missing result is said in words and never as a zero; test data is never shown as a result. */
 export function describeReading(reading: MetricReading): string {
@@ -167,21 +165,27 @@ export function ResultsPanel() {
   const [readings, setReadings] = useState<MetricReading[]>([]);
   const [inputs, setInputs] = useState<string[]>([]);
   const [items, setItems] = useState<ImprovementCandidate[]>([]);
+  // Null until it is read, so an unread project never says that nothing was saved.
+  const [saved, setSaved] = useState<MemoryRecord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState('');
 
   const load = useCallback(async (project: string, current: () => boolean) => {
-    const [measured, improvements] = await Promise.all([getMeasurements(project), listImprovements(project)]);
+    const [measured, improvements, memory] = await Promise.all([
+      getMeasurements(project), listImprovements(project), listMemory(project, 'M5_PERFORMANCE'),
+    ]);
     if (!current()) return;
     setReadings(measured.readings);
     setInputs(measured.metric_inputs);
     setItems(improvements.candidates);
+    setSaved(memory);
   }, []);
 
   useEffect(() => {
     let active = true;
     setReadings([]);
     setItems([]);
+    setSaved(null);
     setError(null);
     setNote('');
     if (projectId) {
@@ -225,6 +229,7 @@ export function ResultsPanel() {
       </div>
       {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
       <p role="status" className="text-xs text-zinc-400">{note}</p>
+      {saved && <SavedFigures figures={savedFigures(saved, readings)} />}
       <ReadingList readings={readings} />
       <RecordForm inputs={inputs} onRecord={onRecord} />
       <ImprovementList items={items} onReview={onReview} />

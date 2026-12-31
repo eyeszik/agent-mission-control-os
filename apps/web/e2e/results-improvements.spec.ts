@@ -18,6 +18,10 @@ test.beforeAll(async ({ request }) => {
   expect([201, 409]).toContain(res.status());
 });
 
+function recordAsApprover(...args: string[]) {
+  execFileSync(process.env.E2E_PYTHON ?? 'python', [join(__dirname, 'support/record_results.py'), PROJECT, ...args], { stdio: 'pipe', timeout: 45_000 });
+}
+
 async function openResults(page: Page) {
   await page.goto('/mission-control');
   await page.getByRole('group', { name: 'Mission Control mode' }).getByRole('button', { name: 'Projects', exact: true }).click();
@@ -43,7 +47,7 @@ test('a measured drop becomes a proposal that an operator can see but not accept
   await expect(panel.getByRole('status')).toContainText('counts once an approver records it');
   await expect(panel).toContainText('Not measured: an approver must confirm qualified_leads');
 
-  execFileSync(process.env.E2E_PYTHON ?? 'python', [join(__dirname, 'support/record_results.py'), PROJECT, scope], { stdio: 'pipe', timeout: 45_000 });
+  recordAsApprover(scope);
   await panel.getByRole('button', { name: 'Look for improvements' }).click();
   const proposal = panel.getByRole('listitem').filter({ hasText: `Qualified leads went from 60 (2026-05-01/2026-05-31) to 40 (2026-06-01/2026-06-30) for ${scope}.` });
   await expect(proposal).toContainText('not its cause');
@@ -55,4 +59,30 @@ test('a measured drop becomes a proposal that an operator can see but not accept
   await accept.click();
   await expect(panel.getByRole('alert')).toContainText('requires an approver role');
   await expect(proposal.getByRole('button', { name: 'Accept' })).toBeVisible();
+});
+
+test('a saved figure is shown as verified until its measurement is corrected', async ({ page, request }) => {
+  const scope = `saved-${Date.now().toString(36)}`;
+  recordAsApprover(scope);
+  const { readings } = (await (await request.get(`${API}/projects/${PROJECT}/measurements`)).json()) as {
+    readings: { metric_id: string; window: string; scope: string; value: number; evidence_refs: string[] }[];
+  };
+  const june = readings.find((r) => r.metric_id === 'acquisition.qualified_leads' && r.scope === scope && r.window === '2026-06-01/2026-06-30');
+  const saved = await request.post(`${API}/projects/${PROJECT}/memory`, { data: {
+    scope: 'M5_PERFORMANCE', authority: 'VERIFIED_EVIDENCE', subject_key: `leads.${scope}`, source_refs: june?.evidence_refs,
+    body: { 'acquisition.qualified_leads': june?.value, window: june?.window, scope },
+  } });
+  expect(saved.status(), await saved.text()).toBe(201);
+
+  const panel = await openResults(page);
+  const figure = panel.getByRole('group', { name: 'Saved figures' }).getByRole('listitem').filter({ hasText: `2026-06-01 to 2026-06-30, ${scope}` });
+  await expect(figure).toContainText('Qualified leads: 40 leads');
+  await expect(figure).toContainText('Verified');
+
+  recordAsApprover(scope, '55');
+  await page.reload();
+  await openResults(page);
+  await expect(figure).toContainText('Outdated');
+  await expect(figure).toContainText('Do not use this figure');
+  await expect(figure).not.toContainText('Verified');
 });

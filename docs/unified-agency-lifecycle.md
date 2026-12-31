@@ -857,5 +857,19 @@ figure and cannot be saved as one.
 | No false alarms | `mark_outdated` | Compares values in the cited period and scope; unconfirmed corrections do not count | `…same_number_recorded_again…`, `…nobody_has_confirmed…` | VERIFIED locally |
 | Only promotion records a promotion | `write_memory(promoted_from=…)` | The two fields are refused in every body | `…own_promotion_record`, `…forged_earlier` | VERIFIED locally |
 
-Not claimed: no screen shows performance memory yet, so `outdated` is visible only through the API. Promotion records forged on
+Slice 47 puts these figures and their `outdated` mark on screen.
+
+Not claimed: promotion records forged on
 other kinds of memory before this change are not detected.
+
+## Slice 47 — people can see which saved figures still hold
+
+**Gap found.** The server marked a figure outdated, but no screen showed saved figures, so nobody deciding on a campaign could tell.
+
+| Requirement | Owner / path | Implementation | Evidence | Status |
+|---|---|---|---|---|
+| Verified figures are visible | `ResultsPanel` → `SavedFigures` | Named and formatted as in the measurements list, with period, scope and who saved them | `tests/saved-figures.test.tsx`, `e2e/results-improvements.spec.ts` | VERIFIED locally |
+| An outdated figure is never called verified | `lib/results/savedFigures.ts` | Reads the server's `outdated` mark; a passed `fresh_until` is shown as expired, as resolution treats it | the same | VERIFIED locally |
+| Typed claims in older records are not repeated | the same | Only numbers are shown, never text from the body | `tests/saved-figures.test.tsx` | VERIFIED locally |
+
+Not claimed: the screen does not save, replace or withdraw a figure; that is still done through the API. Working notes are not shown.
