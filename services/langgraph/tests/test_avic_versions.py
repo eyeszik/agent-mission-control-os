@@ -275,9 +275,9 @@ def test_a_history_or_mapping_of_another_version_is_stale_and_recompile_repairs_
 @pytest.mark.parametrize("before", ["present", "missing"])
 def test_a_recovery_that_loses_a_race_leaves_the_winners_mapping_alone(studio, monkeypatch, before):
     """Another compile stores a mapping while this recovery renders. The recovery must write nothing over it."""
-    asset, value = f"race-{before}", 0.68 if before == "present" else 0.7
+    asset, value = f"race-{before}", 0.64 if before == "present" else 0.74  # weights no other test here stores
     assert studio.adjust("frequency", "band_ratio", value, save_as=asset).json()["status"] == "EVALUATED"
-    _interrupt_after_the_recipe(studio, asset, value + 0.02)
+    _interrupt_after_the_recipe(studio, asset, value + 0.01)
     adapter = storage_adapter()
     alice = Principal(user_id="alice", tenant_id=TENANT, role="admin", allowed_project_ids=frozenset({studio.project}))
     winner = service._json({**json.loads(versions._bytes(studio.project, asset, "mapping", adapter)), "brief_version": "f" * 64})
