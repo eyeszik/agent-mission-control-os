@@ -21,7 +21,7 @@ Authority order: **BRAND_CANON > APPROVED_PROJECT_DECISION > VERIFIED_EVIDENCE >
 - At equal authority, project memory beats tenant-wide M0 memory. M0 only fills gaps.
 - Writing BRAND_CANON or APPROVED_PROJECT_DECISION, promoting memory, and writing agency-wide M0 memory all require an approver role.
 - **Canon and approved decisions take two people.** Someone proposes the fact as `M2_PROJECT` / `WORKING_CONTEXT`, and a different approver promotes that exact record. Promoting to `BRAND_CANON` writes it in the `M1_BRAND_CANON` scope, and the proposal must cite its source. Writing either authority directly through `/memory` counts as proposing and approving at once, so it is refused. A proposal that was already decided or replaced returns `409`; promoting one also closes the older proposals for that subject.
-- **Verified evidence takes two people as well.** In `M4_EVIDENCE`, someone records the evidence as `WORKING_CONTEXT` and a different approver promotes it to `VERIFIED_EVIDENCE`. `knowledge:*` records come only from source review: they can't be written or promoted through `/memory` (`409`), so a source below the score floor can't become verified that way. `M5_PERFORMANCE` needs no second person: its figure is checked against the confirmed measurement it cites (see "Measurements and improvements").
+- **Verified evidence takes two people as well.** In `M4_EVIDENCE`, someone records the evidence as `WORKING_CONTEXT` and a different approver promotes it to `VERIFIED_EVIDENCE`. `knowledge:*` records come only from source review: they can't be written or promoted through `/memory` (`409`), so a source below the score floor can't become verified that way. `M5_PERFORMANCE` is unchanged: it is verified by the confirmed measurement it must cite.
 - Two operator switches stay with one approver, because they are safety and licence records rather than work someone made: pausing a render engine (`render.quarantine.*`) and recording a render licence (`render.license.*`), each through its own route.
 - **Isolation:** M1–M5 are never visible outside their project. Portfolio views carry counts only.
 
@@ -106,12 +106,7 @@ The ledger and M0 agency memory are read by the whole tenant. Text that contains
 | `POST /projects/{id}/improvements` | A person's proposal; it must cite confirmed measurements of this project |
 | `POST /projects/{id}/improvements/{candidate}/review` | An approver other than the proposer accepts or dismisses it, against the `content_hash` they were shown |
 
-Candidates and reviews are M6 learning memory, so they can never become a decision. Accepting records the review and names the next step. Accepting a capability improvement also quarantines one learning signal, in fixed words. M5 performance memory can claim `VERIFIED_EVIDENCE` only when it states a figure that `GET …/measurements` would show and cites all of the confirmed evidence behind it:
-
-- The body holds `metric`, `value`, `window` (`2026-09-01/2026-09-30`) and `scope`, optionally `unit`, and nothing else. `metric` is a recorded input (`engagements`) or a KPI (`acquisition.conversion_rate`).
-- The subject is the metric, or the metric followed by `:` and a label.
-- A figure that differs, rests on a replaced or synthetic measurement, or cites other evidence is refused with `422`. Keep comments and estimates as `WORKING_CONTEXT`.
-- An experiment's lift stays on the experiment and cannot be saved this way.
+Candidates and reviews are M6 learning memory, so they can never become a decision. Accepting records the review and names the next step. Accepting a capability improvement also quarantines one learning signal, in fixed words. M5 performance memory can claim `VERIFIED_EVIDENCE` only when it cites a confirmed measurement of the same project.
 
 ## Growth experiments
 
