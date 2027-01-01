@@ -65,6 +65,13 @@ describe('previewFailure', () => {
     expect(previewFailure({ status: 404, message: 'missing' })).toEqual({ kind: 'not_found' });
   });
 
+  it('tells a read-only member so, instead of calling the deliverable missing', () => {
+    const err = Object.assign(new Error('Your role (viewer) is read-only, so nothing was changed'), { status: 403, code: 'ROLE_READ_ONLY' });
+    const state = previewFailure(err);
+    expect(state).toEqual({ kind: 'read_only', message: err.message });
+    expect(render(state)).toContain('is read-only, so nothing was changed. Ask someone who can edit');
+  });
+
   it('maps a 409 to a stale state that can be recomputed', () => {
     const err = Object.assign(new Error('STALE_BASIS: moved'), { status: 409 });
     expect(previewFailure(err)).toEqual({ kind: 'stale', message: 'STALE_BASIS: moved' });

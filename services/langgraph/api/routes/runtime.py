@@ -23,7 +23,7 @@ from services.langgraph.persistence.invalidation import (
 from services.langgraph.persistence.lineage import list_project_lineage_remediations, resolve_lineage_remediation_for_run
 from services.langgraph.persistence.runs import get_run_record, update_run_status
 from services.langgraph.persistence.tenancy import ProjectOwnershipError
-from services.langgraph.security.auth import Principal, authorize_project, authorize_resource, get_principal
+from services.langgraph.security.auth import Principal, assert_may_write, authorize_project, authorize_resource, get_principal
 from services.langgraph.security.hmac_ingress import HMAC_VERIFIED_STATE_KEY
 
 router = APIRouter()
@@ -318,6 +318,7 @@ def revise_protected_run_artifact(
     principal: Principal = Depends(get_principal),
 ):
     record = _authorized_run(principal, run_id)
+    assert_may_write(principal)
     approvals = get_approvals_for_run(run_id)
     approval = approvals[0] if approvals else None
     result = create_or_revise_protected_run_artifact(

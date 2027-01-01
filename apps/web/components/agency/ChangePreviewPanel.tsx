@@ -133,6 +133,7 @@ export function ChangePreviewPanel({ state, labels = {}, applying = false, onApp
         </Blocker>
       )}
       {state.kind === 'not_found' && <Blocker focusRef={focusRef}>This deliverable was not found in this project.</Blocker>}
+      {state.kind === 'read_only' && <Blocker focusRef={focusRef}>{state.message}. Ask someone who can edit this project to apply it.</Blocker>}
       {state.kind === 'error' && (
         <Blocker focusRef={focusRef} action={<Button variant="secondary" className="self-start" onClick={onRecompute}>Try again</Button>}>{state.message}</Blocker>
       )}

@@ -35,7 +35,7 @@ from services.langgraph.persistence.projects import (
 )
 from services.langgraph.persistence.tenancy import ProjectOwnershipError
 from services.langgraph.security.approval_authority import approver_roles
-from services.langgraph.security.auth import Principal, authorize_resource
+from services.langgraph.security.auth import Principal, assert_may_write, authorize_resource
 
 # Most specific first: several of these subclass ValueError.
 _ERROR_STATUS: tuple[tuple[type[BaseException], int], ...] = (
@@ -90,6 +90,13 @@ def authorize_project_access(principal: Principal, project_id: str):
     if workspace is None:
         raise HTTPException(status_code=404, detail="Project not found")
     authorize_resource(principal, workspace.tenant_id, project_id)
+    return workspace
+
+
+def authorize_project_write(principal: Principal, project_id: str):
+    """Access to the project and a role that may change it. For every route that writes a new artifact version."""
+    workspace = authorize_project_access(principal, project_id)
+    assert_may_write(principal)
     return workspace
 
 

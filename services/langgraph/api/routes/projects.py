@@ -25,6 +25,7 @@ from services.langgraph.agency.project_os.workstreams import WORKSTREAMS, plan_w
 from services.langgraph.agency.vnexus.portable import settle_brands
 from services.langgraph.api.routes._project_common import (
     authorize_project_access,
+    authorize_project_write,
     domain_errors,
     storage_adapter,
 )
@@ -420,7 +421,7 @@ def create_artifact(project_id: str, req: CreateArtifactRequest, principal: Prin
 @router.post("/{project_id}/artifacts/{artifact_id}/revisions")
 @domain_errors
 def revise_artifact(project_id: str, artifact_id: str, req: ReviseArtifactRequest, principal: Principal = Depends(get_principal)):
-    authorize_project_access(principal, project_id)
+    authorize_project_write(principal, project_id)
     result = revise_project_artifact(
         project_id=project_id, artifact_id=artifact_id, actor=principal.user_id, adapter=storage_adapter(),
         expected_version=req.expected_version, content_text=req.content_text, v2_patch=req.v2_patch,
@@ -472,7 +473,7 @@ def compare(project_id: str, artifact_id: str, from_version: int = Query(alias="
 @router.post("/{project_id}/artifacts/{artifact_id}/restore")
 @domain_errors
 def restore(project_id: str, artifact_id: str, req: RestoreRequest, principal: Principal = Depends(get_principal)):
-    authorize_project_access(principal, project_id)
+    authorize_project_write(principal, project_id)
     result = restore_artifact_version(project_id=project_id, artifact_id=artifact_id, version=req.version, actor=principal.user_id,
                                       expected_version=req.expected_version, adapter=storage_adapter())
     return {**result, "artifact": _dump(result["artifact"])}
@@ -489,7 +490,7 @@ def branch(project_id: str, artifact_id: str, req: BranchRequest, principal: Pri
 @router.post("/{project_id}/artifacts/{artifact_id}/merge")
 @domain_errors
 def merge(project_id: str, artifact_id: str, req: MergeRequest, principal: Principal = Depends(get_principal)):
-    authorize_project_access(principal, project_id)
+    authorize_project_write(principal, project_id)
     result = merge_branch(project_id=project_id, branch_id=req.branch_id, into_id=artifact_id, actor=principal.user_id,
                           expected_version=req.expected_version, adapter=storage_adapter(), replace_master=req.replace_master)
     return {**result, "artifact": _dump(result["artifact"])}
