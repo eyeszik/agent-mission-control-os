@@ -425,6 +425,120 @@ def test_a_new_mark_is_kept_beside_the_old_one(one):
     assert refused.status_code == 422 and "was found" in refused.text
 
 
+MARK, OTHER_MARK = ({"x": x, "y": 5300, "width": 2600, "height": 900} for x in (800, 1200))
+
+
+def loose_note(s: Notes, criterion: str) -> dict:
+    """A note attached to nothing, so its place is marked by hand on every version."""
+    return s.pin(criterion=criterion, element_id=None, region=QN).json()
+
+
+def reviews_of(s: Notes, note: dict) -> list[dict]:
+    return next(n for n in s.notes()["notes"] if n["note_id"] == note["note_id"])["reviews"]
+
+
+@NEEDS_BROWSER
+def test_another_mark_cannot_open_a_second_review_of_the_same_version(one, monkeypatch):
+    version, note = one.latest("frequency-light")["svg_version"], loose_note(one, "The stripe stays even.")
+    first = one.review(note, version, "frequency-light", region=MARK).json()["review"]
+    for same in ({"region": MARK}, {}):
+        assert one.review(note, version, "frequency-light", **same).json()["review"] == first
+    refused = one.review(note, version, "frequency-light", region=OTHER_MARK)
+    assert refused.status_code == 409 and "already has a review" in refused.text
+    as_user(monkeypatch, "bob", role="reviewer")
+    assert client.post(f"/approvals/{first['approval_id']}/decide", json={"decision": "reject"}, headers=headers()).status_code == 200
+    as_user(monkeypatch, "alice")
+    assert one.review(note, version, "frequency-light", region=OTHER_MARK).status_code == 409      # nor after the verdict
+    assert [(r["review_id"], r["status"]) for r in reviews_of(one, note)] == [(first["review_id"], "NOT_MET")]
+
+
+@NEEDS_BROWSER
+def test_two_marks_at_the_same_moment_leave_one_review(one):
+    from services.langgraph.persistence.approvals import list_approvals_for_subject_refs
+
+    version, marks = one.latest("frequency-light")["svg_version"], (MARK, OTHER_MARK, MARK, OTHER_MARK)
+    for attempt in range(3):                                  # the collision is a matter of timing, so try it more than once
+        note = loose_note(one, f"The stripe stays whole, attempt {attempt}.")
+        with ThreadPoolExecutor(4) as pool:
+            answers = list(pool.map(lambda m, n=note: one.review(n, version, "frequency-light", region=m), marks))
+        assert sorted(a.status_code for a in answers) == [200, 200, 409, 409], [a.text for a in answers]
+        kept = [a.json()["review"] for a in answers if a.status_code == 200]
+        assert kept[0] == kept[1] and reviews_of(one, note) == [kept[0]] and kept[0]["status"] == "PENDING"
+        record = reader(one.project).record_id("review", kept[0]["review_id"])
+        assert len(list_approvals_for_subject_refs(one.project, [record])) == 1
+
+
+@NEEDS_BROWSER
+def test_an_interrupted_request_is_finished_with_its_own_mark(one, monkeypatch):
+    """The review was stored but nobody was asked. Another mark must not leave it stuck or replace it."""
+    version, note = one.latest("frequency-light")["svg_version"], loose_note(one, "The stripe stays thin.")
+    with monkeypatch.context() as mp:
+        mp.setattr(obs, "_approval", lambda *a: {"status": "pending"})           # stops before the request is opened
+        one.review(note, version, "frequency-light", region=MARK)
+    assert reviews_of(one, note) == []
+    assert one.review(note, version, "frequency-light", region=OTHER_MARK).status_code == 409
+    assert [(r["status"], r["target"]["region"]) for r in reviews_of(one, note)] == [("PENDING", MARK)]
+
+
+@NEEDS_BROWSER
+def test_a_review_stored_under_the_first_key_is_still_the_only_one(one):
+    version, pinned = one.latest("frequency-light")["svg_version"], loose_note(one, "The stripe stays flat.")
+    r = reader(one.project)
+    note = obs._load_note(r, "frequency", pinned["note_id"])[0]
+    old = obs.Review(schema_version="amc-avic-note-review/1", note_id=pinned["note_id"], candidate=r.proof("frequency-light", version).ref,
+                     target=obs.Target(region=obs.Region(**MARK)), anchor="REANCHORED", viewing=note.viewing)
+    obs._request(r, note, old)
+    assert obs.key_of(old) == obs.canonical_hash(old.model_dump(mode="json"))
+    assert [x["review_id"] for x in reviews_of(one, pinned)] == [obs.key_of(old)]
+    assert one.review(pinned, version, "frequency-light", region=MARK).json()["review"]["review_id"] == obs.key_of(old)
+    assert one.review(pinned, version, "frequency-light", region=OTHER_MARK).status_code == 409
+    assert len(reviews_of(one, pinned)) == 1
+
+
+@NEEDS_BROWSER
+def test_a_replaced_picture_ends_a_waiting_review(storage, monkeypatch):
+    """Only the preview changes, not the SVG. A person could otherwise still decide on the picture that is gone."""
+    from services.langgraph.agency.avic import service
+
+    s = compile_poster()
+    note, r2 = s.pin().json(), s.step(0.7)
+    waiting = s.review(note, r2).json()["review"]
+    alice = Principal("alice", TENANT, "admin", frozenset({"*"}))
+    earlier = client.get(f"{s.base}/frequency/proofs/1/1/preview.png").content
+    service._put(alice, s.project, "frequency", "preview", earlier, adapter=storage_adapter())
+    assert s.view()["svg_sha256"] == waiting["candidate"]["svg_sha256"]
+    assert get_approval(waiting["approval_id"])["status"] == "stale"
+    as_user(monkeypatch, "bob", role="reviewer")
+    late = client.post(f"/approvals/{waiting['approval_id']}/decide", json={"decision": "approve"}, headers=headers())
+    assert late.status_code == 409, late.text
+    as_user(monkeypatch, "alice")
+    assert [(r["status"], r["current"]) for r in s.notes()["notes"][0]["reviews"]] == [("EXPIRED", False)]
+
+
+@NEEDS_BROWSER
+def test_an_alternative_keeps_its_parent_when_a_newer_version_lands_first(storage, monkeypatch):
+    from services.langgraph.agency.avic import service
+
+    s = compile_poster()
+    on_r1, original = s.pin().json(), service.compile_asset
+
+    def r2_lands_first(*a, **k):
+        if k["asset_id"] == "frequency-late":
+            s.step(0.8)
+        return original(*a, **k)
+    monkeypatch.setattr(service, "compile_asset", r2_lands_first)
+    late = s.step(0.7, save_as="frequency-late")
+    r = reader(s.project)
+    first, second = r.proofs("frequency")
+    assert second.created_at < r.proofs("frequency-late")[0].created_at
+    assert obs._branched_from(r, "frequency-late") == first
+    found = next(n for n in s.notes()["notes"] if n["note_id"] == on_r1["note_id"])["candidates"]
+    assert "frequency-late" in [c["proof"]["asset_id"] for c in found]
+    assert s.review(on_r1, late, "frequency-late").json()["status"] == "OPENED"
+    on_r2 = s.pin().json()                                    # the alternative never contained R2
+    assert s.review(on_r2, late, "frequency-late").status_code == 422
+
+
 @NEEDS_BROWSER
 def test_the_followed_region_still_holds_the_tail(one):
     note = next(n for n in one.notes()["notes"] if n["note_id"] == one.note["note_id"])

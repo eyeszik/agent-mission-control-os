@@ -1,15 +1,16 @@
 """Pinned visual notes: one criterion on one exact proof, checked on a genuine later version of the same artwork.
 
-A note, a review and an AI verdict are Project OS artifacts whose key is the digest of their own content. Only the first
-version counts and it must hash to its key, so a later revision of the record cannot change what was said. Versions,
+A note, a review and an AI verdict are Project OS artifacts whose key is a digest of their own content: all of a note, the
+note and version of a review, the review of a verdict. Only the first version counts and it must match its key. Versions,
 digests, succession and the marked element are always resolved here from stored records; a caller only names them.
 
 A verdict needs the size at which the artwork will be seen in its placement (``placement``). The placement comes from the
 brief of the noted proof, the size from a person. Without a size a note is an observation and cannot be reviewed.
 
-A review is one note on one candidate version. It is decided once, through ``/approvals/{id}/decide``, and depends on the
-candidate's SVG, so a newer version makes a waiting review stale. A verdict closes that note for that version only. It is
-not an approval of the artwork: its subject is the review record, which the release gate does not accept.
+A review is one note on one candidate version, and there is only one. It is decided once, through ``/approvals/{id}/decide``,
+and depends on the candidate's SVG and preview, so replacing either makes a waiting review stale. A verdict closes that note
+for that version only. It is not an approval of the artwork: its subject is the review record, which the release gate does
+not accept.
 """
 
 from __future__ import annotations
@@ -17,7 +18,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from typing import Any, Literal, Optional
+from contextlib import contextmanager
+from typing import Any, Iterator, Literal, Optional
 from xml.etree import ElementTree as ET
 
 from pydantic import Field, model_validator
@@ -27,6 +29,7 @@ from services.langgraph.agency.foundry.studio import store
 from services.langgraph.agency.kernel.roles import assert_role_may_produce
 from services.langgraph.agency.project_os.storage import StorageAdapter, scoped_bytes
 from services.langgraph.persistence.agency_kernel import get_artifact
+from services.langgraph.persistence.database import atomic_transaction, is_postgres
 from services.langgraph.security.auth import Principal
 
 from . import intent as intentmod
@@ -44,6 +47,7 @@ POLICY = "amc-avic-observation/v1"
 ROLE, ARTIFACT_TYPE = "brand_safety_reviewer", "qa_report"
 KINDS = {"note": "avicobs", "review": "avicrev", "verdict": "avicver"}
 MOVED_ON = "STALE_BASE: this is no longer the latest version; reload and check the new one"
+TAKEN = "This version already has a review of this note, at another marked place or size; reload to see it"
 
 
 class Region(Strict):
@@ -84,7 +88,8 @@ class Note(Strict):
 
 
 class Review(Strict):
-    schema_version: Literal["amc-avic-note-review/1"] = "amc-avic-note-review/1"
+    # /1 was keyed by its whole content, so another mark gave another review. Those records stay readable.
+    schema_version: Literal["amc-avic-note-review/1", "amc-avic-note-review/2"] = "amc-avic-note-review/2"
     note_id: Hash
     candidate: ProofRef
     target: Target
@@ -224,19 +229,35 @@ class Reader:
         return doc, first
 
     def save(self, kind: str, doc: Strict, principal: Principal, depends_on: tuple[str, ...] = ()) -> str:
+        """Store a record unless its key is taken. What was stored first stands, so a caller reads it back."""
         assert_role_may_produce(ROLE, ARTIFACT_TYPE)
         digest = key_of(doc)
-        if get_artifact(self.record_id(kind, digest)) is None:
-            store(principal, self.project_id, f"{KINDS[kind]}-{digest[:32]}", service._json(doc.model_dump(mode="json")),
-                  mime="application/json", artifact_type=ARTIFACT_TYPE, subtype=f"avic_{kind}", adapter=self.adapter,
-                  depends_on=depends_on)
+        with _alone(self.record_id(kind, digest)):  # with its first version and dependencies, or not at all
+            if get_artifact(self.record_id(kind, digest)) is None:
+                store(principal, self.project_id, f"{KINDS[kind]}-{digest[:32]}", service._json(doc.model_dump(mode="json")),
+                      mime="application/json", artifact_type=ARTIFACT_TYPE, subtype=f"avic_{kind}", adapter=self.adapter,
+                      depends_on=depends_on)
         self._history.pop(self.record_id(kind, digest), None)
         return digest
 
 
+@contextmanager
+def _alone(artifact_id: str) -> Iterator[None]:
+    """One commit, with every other request for the same record waiting. SQLite already has one writer at a time."""
+    with atomic_transaction() as db:
+        if is_postgres():
+            db.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"amc-avic-record|{artifact_id}",))
+        yield
+
+
 def key_of(doc: Strict) -> str:
-    """A verdict is keyed by its review, so there is at most one; everything else by its whole content."""
-    return doc.review_id if isinstance(doc, Verdict) else canonical_hash(doc.model_dump(mode="json"))
+    """A verdict is keyed by its review and a review by its note and version, so there is at most one; a note by all it says."""
+    if isinstance(doc, Verdict):
+        return doc.review_id
+    content = doc.model_dump(mode="json")
+    if isinstance(doc, Review) and doc.schema_version != "amc-avic-note-review/1":
+        content = {k: content[k] for k in ("schema_version", "note_id", "candidate")}
+    return canonical_hash(content)
 
 
 # ------------------------------------------------------------------ the marked element
@@ -322,7 +343,9 @@ def resolve(reader: Reader, note: Note, candidate: Proof) -> Target:
 
 
 def _branched_from(reader: Reader, asset_id: str) -> Optional[Proof]:
-    """The parent version an alternative was saved from: the parent's latest at that moment, with the recorded recipe."""
+    """The parent version an alternative was saved from: the latest one before it with the recorded recipe.
+
+    Not simply the latest one: a newer parent version may have been stored while the alternative was being drawn."""
     first = reader.proofs(asset_id)[0]
     recipe = reader.recipe(first)
     if recipe is None or not recipe.lineage.parent_asset:
@@ -331,9 +354,11 @@ def _branched_from(reader: Reader, asset_id: str) -> Optional[Proof]:
         earlier = [p for p in reader.proofs(recipe.lineage.parent_asset) if p.created_at <= first.created_at]
     except LookupError:
         return None
-    parent = earlier[-1] if earlier else None
-    parent_recipe = reader.recipe(parent) if parent else None
-    return parent if parent_recipe and parent_recipe.recipe_hash == recipe.lineage.parent_recipe_hash else None
+    for parent in reversed(earlier):
+        parent_recipe = reader.recipe(parent)
+        if parent_recipe and parent_recipe.recipe_hash == recipe.lineage.parent_recipe_hash:
+            return parent
+    return None
 
 
 def succeeds(reader: Reader, observed: ProofRef, candidate: ProofRef) -> bool:
@@ -394,10 +419,13 @@ def open_review(principal: Principal, project_id: str, asset_id: str, note_id: s
         return {"status": "CONFLICT", "reasons": [MOVED_ON]}
     if reader.placement(candidate) != note.placement:
         raise Refused("the brief of this version names another placement than the one this note is about")
-    size = _size(reader, note, viewing)
+    reader.preview(note.observed), reader.preview(candidate.ref)
+    reviews = _reviews(reader).get(key_of(note), [])
+    size, held = _size(note, reviews, viewing), _held(reviews, candidate.ref)
+    if held is not None and region is None:
+        return {"status": "OPENED", "reasons": [], "review": held}
     if size is None:
         return {"status": "CLARIFICATION_NEEDED", "reasons": [placements.question(note.placement)], "review": None}
-    reader.preview(note.observed), reader.preview(candidate.ref)
     try:
         target, anchor = resolve(reader, note, candidate), "RESOLVED"
     except Refused as exc:
@@ -408,12 +436,26 @@ def open_review(principal: Principal, project_id: str, asset_id: str, note_id: s
         if region is not None:
             raise Refused("the marked element was found in this version, so its place cannot be changed")
     review = Review(note_id=key_of(note), candidate=candidate.ref, target=target, anchor=anchor, viewing=size)
-    return _request(reader, note, review)
+    return _answer(held, review) if held is not None else _request(reader, note, review)
 
 
-def _size(reader: Reader, note: Note, given: Optional[Viewing]) -> Optional[Viewing]:
+def _held(reviews: list[dict], candidate: ProofRef) -> Optional[dict]:
+    """The review this version already has, a decided one before any other."""
+    same = [r for r in reviews if r["candidate"] == candidate.model_dump(mode="json")]
+    return next((r for r in same if r["decided_by"]), same[0] if same else None)
+
+
+def _answer(kept: dict, asked: Review) -> dict:
+    """The review a version has, if it is the one asked for. Another mark or size never replaces it."""
+    want = asked.model_dump(mode="json")
+    if any(kept[k] != want[k] for k in ("target", "viewing")):
+        return {"status": "CONFLICT", "reasons": [TAKEN]}
+    return {"status": "OPENED", "reasons": [], "review": kept}
+
+
+def _size(note: Note, reviews: list[dict], given: Optional[Viewing]) -> Optional[Viewing]:
     """The one size a note is judged at: its own, else the one its first review was asked for with."""
-    known = note.viewing or _reviewed_size(_reviews(reader).get(key_of(note), []))
+    known = note.viewing or _reviewed_size(reviews)
     if known is not None and given is not None and given != known:
         raise Refused(f"this note is judged {known.describe()}; pin another note for another size")
     if given is not None:
@@ -430,23 +472,30 @@ def _mission(project_id: str, review_id: str) -> str:
 
 
 def _request(reader: Reader, note: Note, review: Review) -> dict:
-    from services.langgraph.agency.intake.release import open_artifact_approval
     from services.langgraph.persistence.approvals import mark_approval_stale
 
-    review_id = reader.save("review", review, reader.principal, depends_on=(reader.stage(review.candidate.asset_id, "svg"),))
-    if _approval(reader, review_id) is None:  # one verdict per note and version: never opened twice
-        first = reader.load("review", review_id, Review)[1]
-        approval = open_artifact_approval(
-            reader.principal, tenant_id=reader.principal.tenant_id, project_id=reader.project_id,
-            mission_id=_mission(reader.project_id, review_id), contract_hash=review_id, artifact_id=first.artifact_id, version=1,
-            content_hash=first.content_hash, run_pipeline=service.RUN_PIPELINE, policy_version=POLICY, subject_type=SUBJECT_TYPE,
-            authority_ref="visual-note-review",
-            reason=f"Visual note on {review.candidate.asset_id}, version {review.candidate.svg_version}, as "
-                   f"{note.placement.name}, {review.viewing.describe()}: {note.criterion}")
-        if not reader.is_head(review.candidate):  # a version saved while this was opening was not covered by the dependency
-            mark_approval_stale(approval["approval_id"], "superseded: a newer version was saved")
-            return {"status": "CONFLICT", "reasons": [MOVED_ON]}
-    return {"status": "OPENED", "reasons": [], "review": review_view(reader, review_id)}
+    shown = tuple(reader.stage(review.candidate.asset_id, s) for s in ("svg", "preview"))
+    review_id = reader.save("review", review, reader.principal, depends_on=shown)
+    kept, first = reader.load("review", review_id, Review)  # not ours if another request came first
+    with _alone(first.artifact_id):
+        opened = _open_approval(reader, note, kept, first) if _approval(reader, review_id) is None else None
+    if opened and not reader.is_head(kept.candidate):  # a version saved while this was opening was not covered by the dependency
+        mark_approval_stale(opened["approval_id"], "superseded: a newer version was saved")
+        return {"status": "CONFLICT", "reasons": [MOVED_ON]}
+    return _answer(review_view(reader, review_id), review)
+
+
+def _open_approval(reader: Reader, note: Note, review: Review, first: Any) -> dict:
+    from services.langgraph.agency.intake.release import open_artifact_approval
+
+    review_id = key_of(review)
+    return open_artifact_approval(
+        reader.principal, tenant_id=reader.principal.tenant_id, project_id=reader.project_id,
+        mission_id=_mission(reader.project_id, review_id), contract_hash=review_id, artifact_id=first.artifact_id, version=1,
+        content_hash=first.content_hash, run_pipeline=service.RUN_PIPELINE, policy_version=POLICY, subject_type=SUBJECT_TYPE,
+        authority_ref="visual-note-review",
+        reason=f"Visual note on {review.candidate.asset_id}, version {review.candidate.svg_version}, as "
+               f"{note.placement.name}, {review.viewing.describe()}: {note.criterion}")
 
 
 def ai_verdict(principal: Principal, project_id: str, asset_id: str, note_id: str, review_id: str, *, adapter: StorageAdapter,
