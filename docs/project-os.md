@@ -216,6 +216,8 @@ Check 2 is there because on PostgreSQL's default READ COMMITTED isolation, a con
 
 Any failure raises `StalePreviewBasis`, and the whole revision rolls back. So what a reviewer was shown is what gets applied, or nothing is.
 
+**Who may write a version.** Members with a read-only role (`viewer`, `read_only`, `readonly`, `guest`, `auditor`: `READ_ONLY_ROLES` in `security/auth.py`) get 403 `ROLE_READ_ONLY` from every route that overwrites an existing artifact by id: revise, restore, merge, content item revise, and the two run routes (`/agency/runs/{id}/artifacts/rebind`, `/runtime/runs/{id}/artifacts/protected/revise`). They can still read, compare, preview, comment and file an edit request. A new route of this kind uses `authorize_project_write`. Tests: `tests/test_readonly_artifact_writes.py`. Not covered: routes that create artifacts (new artifact, branch, upload), and other project writes, which don't check for a read-only role yet.
+
 **Over HTTP (WP04).** Two routes, both behind `authorize_project_access`:
 
 - `POST /projects/{project_id}/artifacts/{artifact_id}/preview` with `{content_text?, v2_patch}` returns `{"preview": ChangePreview}`. It writes nothing. An artifact of another project answers 404.

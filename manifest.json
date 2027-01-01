@@ -944,7 +944,7 @@
     },
     {
       "path": "services/langgraph/agency/vnexus/service.py",
-      "git_blob_sha": "47f1fa5a230a754ffc73c987af28f7d153523239"
+      "git_blob_sha": "afaa6374420be4c8d7d057ba846f4b3aaccf9823"
     },
     {
       "path": "services/langgraph/agency/vnexus/timeline_render.py",
@@ -960,7 +960,7 @@
     },
     {
       "path": "services/langgraph/api/routes/_project_common.py",
-      "git_blob_sha": "cc1f0606d6cce11b36ca1812f9f4cb6c0344f22e"
+      "git_blob_sha": "fe67b026278899997278022348506274b9d39147"
     },
     {
       "path": "services/langgraph/api/routes/actions.py",
@@ -968,7 +968,7 @@
     },
     {
       "path": "services/langgraph/api/routes/agency.py",
-      "git_blob_sha": "2cd4f6d6bca03bcdf931e566e357bf6f0d1706fd"
+      "git_blob_sha": "45722feb2df970eb0e1f96eced9311c6016faae6"
     },
     {
       "path": "services/langgraph/api/routes/agency_framework.py",
@@ -1028,11 +1028,11 @@
     },
     {
       "path": "services/langgraph/api/routes/project_ops.py",
-      "git_blob_sha": "369c9005d04fea2263a995ce6f9006eae96e962c"
+      "git_blob_sha": "fe36ce3460e6ecca0b29cca9c8de8e3429a4542f"
     },
     {
       "path": "services/langgraph/api/routes/projects.py",
-      "git_blob_sha": "96a670005fa00ba02faf665039480feea305345a"
+      "git_blob_sha": "8cfb3386de731beac8f9b0b23711e9e1e2411a6a"
     },
     {
       "path": "services/langgraph/api/routes/rendering.py",
@@ -1040,7 +1040,7 @@
     },
     {
       "path": "services/langgraph/api/routes/runtime.py",
-      "git_blob_sha": "aa4beb99dbdc86bcc86de62c164f2b19b3ee5908"
+      "git_blob_sha": "8ec16e29323d8d241b7de991abccf25d665a5e0b"
     },
     {
       "path": "services/langgraph/api/routes/ucpo.py",
@@ -1264,7 +1264,7 @@
     },
     {
       "path": "services/langgraph/security/auth.py",
-      "git_blob_sha": "f52da9e48f82e3e8b74951607602b6b4ce1afa69"
+      "git_blob_sha": "d708a23279b69b85ae64dabde544bbe5dcdcf69d"
     },
     {
       "path": "services/langgraph/security/local_generation_approval.py",

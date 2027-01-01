@@ -9,6 +9,7 @@ export type PreviewState =
   | { kind: 'ready'; preview: ChangePreview }
   | { kind: 'stale'; message: string }
   | { kind: 'not_found' }
+  | { kind: 'read_only'; message: string }
   | { kind: 'error'; message: string };
 
 export interface PreviewSummary {
@@ -66,9 +67,15 @@ function messageOf(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-/** Map a preview/apply failure to a panel state. A denied artifact reads exactly like a missing one. */
+/** The member may see the deliverable but not change it, so "not found" would be untrue. */
+function isReadOnlyRole(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && 'code' in err && err.code === 'ROLE_READ_ONLY';
+}
+
+/** Map a preview/apply failure to a panel state. Any other denied artifact reads exactly like a missing one. */
 export function previewFailure(err: unknown): PreviewState {
   const status = statusOf(err);
+  if (isReadOnlyRole(err)) return { kind: 'read_only', message: messageOf(err) };
   if (status === 403 || status === 404) return { kind: 'not_found' };
   if (status === 409) return { kind: 'stale', message: messageOf(err) };
   return { kind: 'error', message: messageOf(err) };

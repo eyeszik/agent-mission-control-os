@@ -19,7 +19,7 @@ from typing import Any, Optional
 
 from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.persistence import vnexus as db
-from services.langgraph.security.auth import Principal
+from services.langgraph.security.auth import READ_ONLY_ROLES, Principal
 
 from .genome import (
     ConflictReason,
@@ -37,7 +37,6 @@ from .genome import (
     self_check,
 )
 
-READ_ONLY_ROLES = frozenset({"viewer", "read_only", "readonly", "guest", "auditor"})
 APPROVAL_POLICY = "amc-vnexus-genome/v1"
 SUBJECT_GENOME = "VNEXUS_GENOME_VERSION"
 

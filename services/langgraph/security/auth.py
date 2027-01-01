@@ -8,7 +8,11 @@ import httpx
 from fastapi import HTTPException, Request, status
 
 from services.langgraph.core.constants import AUTH_MODE_DISABLED, AUTH_MODE_LOCAL, AUTH_MODE_SUPABASE
+from services.langgraph.core.errors import AMCError
 from services.langgraph.persistence.memberships import list_active_memberships
+
+# Membership roles that may read a project but not change what is stored in it.
+READ_ONLY_ROLES = frozenset({"viewer", "read_only", "readonly", "guest", "auditor"})
 
 
 @dataclass(frozen=True)
@@ -115,3 +119,9 @@ def authorize_resource(principal: Principal, tenant_id: str, project_id: str) ->
     if tenant_id != principal.tenant_id:
         raise HTTPException(status_code=403, detail="Resource belongs to a different tenant")
     authorize_project(principal, project_id)
+
+
+def assert_may_write(principal: Principal) -> None:
+    """Refuse a read-only member. Call it after the resource is authorized, so another tenant learns nothing from it."""
+    if principal.role.strip().lower() in READ_ONLY_ROLES:
+        raise AMCError(f"Your role ({principal.role.strip()}) is read-only, so nothing was changed", code="ROLE_READ_ONLY", status=403)
