@@ -24,6 +24,7 @@ from services.langgraph.agency.engineering.repair_patch import PatchRejected, ap
 from services.langgraph.agency.engineering.sandbox import _tree_hash, probe_isolation
 from services.langgraph.persistence import durable_runs
 from services.langgraph.persistence.database import table, transaction
+from services.langgraph.persistence.projects import create_project_workspace
 from services.langgraph.security.auth import Principal
 
 ISOLATED = probe_isolation().available
@@ -109,10 +110,17 @@ def world(tmp_path, monkeypatch):
     return root
 
 
-@pytest.fixture
-def who():
+def member() -> Principal:
     tag = uuid4().hex[:12]
     return Principal(f"user-{tag}", f"tenant-{tag}", "operator", frozenset({f"project-{tag}"}))
+
+
+@pytest.fixture
+def who(tmp_path):
+    someone = member()
+    create_project_workspace(tenant_id=someone.tenant_id, project_id=project(someone), actor=someone.user_id,
+                             display_name=project(someone), export_root=tmp_path / "files")
+    return someone
 
 
 def project(who: Principal) -> str:
@@ -299,6 +307,59 @@ def test_submission_needs_an_operator_of_the_project(world, who):
         repair.incident_status(Principal("x", "other-tenant", "owner", frozenset({"*"})), job_id)
 
 
+def test_a_project_that_does_not_exist_is_refused_at_submission(world, who):
+    stranger = member()
+    with pytest.raises(repair.RepairError, match="PROJECT_NOT_FOUND"):
+        repair.submit_failure(stranger, project(stranger), report(world))
+    outsider = Principal("x", "other-tenant", "operator", who.allowed_project_ids)
+    with pytest.raises(repair.RepairError, match="PROJECT_NOT_FOUND"):
+        repair.submit_failure(outsider, project(who), report(world))
+
+
+def test_one_broken_repair_does_not_stop_the_worker_or_lose_its_result(world, who, monkeypatch):
+    def unavailable(*_args):
+        raise RuntimeError("storage is down")
+
+    job_id = repair.submit_failure(who, project(who), report(world))["job_id"]
+    worker = Fixture(GOOD)
+    with monkeypatch.context() as patch:
+        patch.setattr(repair, "_store_capsule", unavailable)
+        (outcome,) = repair.run_once("w1", proposer=worker)
+    assert outcome == {"job_id": job_id, "outcome": "ERROR", "reasons": ["RuntimeError"]}
+    (outcome,) = repair.run_once("w2", proposer=worker, now=later())
+    assert outcome["outcome"] == "COMMITTED" and len(worker.seen) == 1
+
+
+@pytest.mark.parametrize("decision", ["approve", "reject"])
+def test_the_human_decision_can_be_read_back_and_delivers_nothing(world, who, monkeypatch, decision):
+    from fastapi.testclient import TestClient
+
+    from services.langgraph.app.main import app
+
+    job_id = repair.submit_failure(who, project(who), report(world))["job_id"]
+    repair.run_once("w1", proposer=Fixture(GOOD))
+    waiting = repair.incident_status(who, job_id)
+    assert waiting["approval"] == {"approval_id": waiting["result"]["approval_id"], "status": "pending", "decision": None}
+    for name, value in {"AMC_LOCAL_USER_ID": "a-reviewer", "AMC_LOCAL_TENANT_ID": who.tenant_id,
+                        "AMC_LOCAL_PROJECT_IDS": project(who), "AMC_LOCAL_ROLE": "approver"}.items():
+        monkeypatch.setenv(name, value)
+    answered = TestClient(app).post(f"/approvals/{waiting['approval']['approval_id']}/decide", json={"decision": decision},
+                                    headers={"Idempotency-Key": uuid4().hex})
+    assert answered.status_code == 200, answered.text
+    (settled,) = repair.run_once("w1", proposer=Fixture())
+    assert settled["outcome"] == "APPROVAL_" + decision.upper()
+    after = repair.incident_status(who, job_id)
+    assert after["state"] == "DORMANT" and after["approval"]["decision"] == decision
+    assert after["result"]["delivered"] is False and git(world, "status", "--porcelain") == ""
+
+
+def test_a_blank_repository_id_means_the_default(monkeypatch):
+    monkeypatch.delenv("AMC_REPAIR_REPOSITORY_ID", raising=False)
+    default = repair._repository_id()
+    monkeypatch.setenv("AMC_REPAIR_REPOSITORY_ID", "")
+    assert repair._repository_id() == default != ""
+
+
 @pytest.mark.parametrize("changes,code", [
     ({"writable_paths": ("test_add.py",)}, "PROTECTED_PATH"),
     ({"writable_paths": ("manifest.json",), "context_paths": ("manifest.json", "test_add.py", "test_double.py")}, "PROTECTED_PATH"),
@@ -393,5 +454,7 @@ def test_the_command_line_submits_and_reports(world, who, monkeypatch, tmp_path,
     assert repair.main(["submit", "--project", project(who), "--report", str(path)]) == 0
     job_id = json.loads(capsys.readouterr().out)["job_id"]
     assert repair.main(["status", job_id]) == 0 and json.loads(capsys.readouterr().out)["state"] == "SCHEDULED"
+    assert repair.main(["submit", "--project", "someone-elses", "--report", str(path)]) == 1
+    assert json.loads(capsys.readouterr().out)["error"] == "HTTPException"
     monkeypatch.setenv("AMC_AUTH_MODE", "supabase")
     assert repair.main(["status", job_id]) == 1

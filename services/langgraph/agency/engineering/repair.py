@@ -15,12 +15,14 @@ before the model is called, because the sandbox is reviewed for fixtures only (s
 from __future__ import annotations
 
 import json
+import logging
 import os
 import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Literal, Optional, Protocol
+from typing import Any, Callable, Literal, Optional, Protocol
 
+from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from services.langgraph.agency.durable.fsm import RunState
@@ -46,6 +48,7 @@ from .repair_contract import (
 from .repair_patch import GIT_ENV, PatchRejected, apply_patch
 from .sandbox import SandboxViolation, _fixture_limits, _tree_hash, execute_synthetic_fixture_patch
 
+log = logging.getLogger(__name__)
 KIND = "engineering_repair"
 REPAIR_POLICY_VERSION = "amc-repair-policy/v1"
 MAX_ATTEMPTS = 2
@@ -97,7 +100,7 @@ def _repository_root() -> Path:
 
 
 def _repository_id() -> str:
-    return os.environ.get("AMC_REPAIR_REPOSITORY_ID", "1247927317").strip()
+    return os.environ.get("AMC_REPAIR_REPOSITORY_ID", "").strip() or "1247927317"
 
 
 def _digest(value: Any) -> str:
@@ -166,6 +169,15 @@ def _lineage(principal: Principal, project_id: str, check_id: str) -> dict:
             "repository_id": _repository_id(), "check_id": check_id}
 
 
+def _require_project(tenant_id: str, project_id: str) -> None:
+    """The evidence and the approval are stored in the project, so it must exist before any work is accepted."""
+    from services.langgraph.persistence.projects import get_project_workspace
+
+    workspace = get_project_workspace(project_id)
+    if workspace is None or workspace.tenant_id != tenant_id:
+        raise RepairError("PROJECT_NOT_FOUND")
+
+
 def submit_failure(principal: Principal, project_id: str, report: FailureReport) -> dict:
     """Admit one failure durably. A repeat of the same logical incident returns the first job unchanged."""
     if repair_mode() != "local":
@@ -173,6 +185,7 @@ def submit_failure(principal: Principal, project_id: str, report: FailureReport)
     authorize_resource(principal, principal.tenant_id, project_id)
     if principal.role not in SUBMIT_ROLES:
         raise RepairRefused("ROLE_MAY_NOT_SUBMIT_REPAIRS")
+    _require_project(principal.tenant_id, project_id)
     report = FailureReport.model_validate(report.model_dump())
     _check_scope(report)
     base = load_snapshot(report.baseline_sha, report.context_paths)
@@ -504,24 +517,48 @@ def _store_capsule(principal: Principal, job: dict, observation: dict, verificat
                  artifact_type="qa_report", subtype="repair_capsule", adapter=LocalStorageAdapter(root))
 
 
-def run_once(worker_id: str, *, proposer: Optional[Proposer] = None, now: Optional[datetime] = None) -> list[dict]:
-    """One bounded pass: settle decided approvals, then run each due repair once. Does nothing while disabled."""
+def _contained(job_id: str, step: Callable[[], Optional[dict]]) -> Optional[dict]:
+    """Run one job's step. Its fault stays its own: the shared worker and the other repairs continue."""
+    try:
+        return step()
+    except StaleFence:
+        return {"job_id": job_id, "outcome": "SUPERSEDED", "reasons": ["STALE_FENCE"]}
+    except Exception as exc:  # noqa: BLE001 - reported and logged; the job is picked up again when its lease ends
+        log.exception("repair %s failed", job_id)
+        return {"job_id": job_id, "outcome": "ERROR", "reasons": [type(exc).__name__]}
+
+
+def _settle(job_id: str) -> Optional[dict]:
     from services.langgraph.agency.durable.visual_job import settle_waiting_approval
 
+    settled = settle_waiting_approval(job_id)
+    if not settled["settled"]:
+        return None
+    return {"job_id": job_id, "outcome": "APPROVAL_" + str(settled["approval_outcome"]).upper(), "reasons": []}
+
+
+def _tick(worker_id: str, job_id: str, proposer: Optional[Proposer], now: datetime) -> dict:
+    report = run_tick(worker_id=worker_id, handlers={KIND: RepairHandler(proposer)}, job_id=job_id, now=now)
+    return {"job_id": job_id, "outcome": report.outcome, "reasons": report.reasons}
+
+
+def run_once(worker_id: str, *, proposer: Optional[Proposer] = None, now: Optional[datetime] = None) -> list[dict]:
+    """One bounded pass: settle decided approvals, then run each due repair once. Does nothing while disabled."""
     if repair_mode() != "local":
         return []
-    moment, handlers, results = now or datetime.now(timezone.utc), {KIND: RepairHandler(proposer)}, []
-    for job_id in durable_runs.job_ids_in_states(KIND, (RunState.WAITING_APPROVAL,)):
-        settled = settle_waiting_approval(job_id)
-        if settled["settled"]:
-            results.append({"job_id": job_id, "outcome": "APPROVAL_" + str(settled["approval_outcome"]).upper(), "reasons": []})
-    for job_id in durable_runs.due_job_ids(KIND, now=moment):
-        try:
-            report = run_tick(worker_id=worker_id, handlers=handlers, job_id=job_id, now=moment)
-            results.append({"job_id": job_id, "outcome": report.outcome, "reasons": report.reasons})
-        except StaleFence:
-            results.append({"job_id": job_id, "outcome": "SUPERSEDED", "reasons": ["STALE_FENCE"]})
-    return results
+    moment = now or datetime.now(timezone.utc)
+    results = [_contained(job_id, lambda job_id=job_id: _settle(job_id))
+               for job_id in durable_runs.job_ids_in_states(KIND, (RunState.WAITING_APPROVAL,))]
+    results += [_contained(job_id, lambda job_id=job_id: _tick(worker_id, job_id, proposer, moment))
+                for job_id in durable_runs.due_job_ids(KIND, now=moment)]
+    return [result for result in results if result is not None]
+
+
+def _approval_status(job: dict) -> Optional[dict]:
+    from services.langgraph.persistence.approvals import get_approval
+
+    approval = get_approval((job["result"] or {}).get("approval_id") or "")
+    return approval and {key: approval[key] for key in ("approval_id", "status", "decision")}
 
 
 def incident_status(principal: Principal, job_id: str) -> dict:
@@ -534,7 +571,8 @@ def incident_status(principal: Principal, job_id: str) -> dict:
     attempts = [{"target": i["target"], "intent": i["status"], **{k: (i["receipt"].get("attempt") or {}).get(k)
                  for k in ("status", "code", "patch", "causal_hypothesis", "checks")}} for i in intents]
     return {"job_id": job_id, "project_id": job["project_id"], "state": job["state"], "reasons": job["last_reasons"],
-            "report": job["spec"]["report"], "attempts": attempts, "attempts_allowed": MAX_ATTEMPTS, "result": job["result"]}
+            "report": job["spec"]["report"], "attempts": attempts, "attempts_allowed": MAX_ATTEMPTS, "result": job["result"],
+            "approval": _approval_status(job)}
 
 
 def _cli_principal() -> Principal:
@@ -564,7 +602,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             print(json.dumps(submit_failure(principal, args.project, report), sort_keys=True))
         else:
             print(json.dumps(incident_status(principal, args.job_id), sort_keys=True, indent=2, default=str))
-    except (RepairError, LookupError, ValidationError, OSError) as exc:
+    except (RepairError, LookupError, HTTPException, ValidationError, OSError) as exc:
         print(json.dumps({"error": getattr(exc, "code", type(exc).__name__), "detail": str(exc)[:500]}))
         return 1
     return 0
