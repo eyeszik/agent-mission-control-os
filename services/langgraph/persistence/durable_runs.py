@@ -459,6 +459,25 @@ def unfinished_jobs(project_ids: Iterable[str], kind: str) -> list[dict]:
     return [job for project_id in project_ids for job in jobs_for_project(project_id, live) if job["kind"] == kind]
 
 
-__all__ = ["StaleFence", "claim_due_job", "commit_intent", "create_job", "get_intent", "get_job", "iso", "jobs_for_project",
+def due_job_ids(kind: str, *, now: datetime, limit: int = 20) -> list[str]:
+    """Jobs of one kind that a worker could claim now: due work, and interrupted work whose lease expired."""
+    due, held = sorted(s.value for s in CLAIMABLE), sorted(s.value for s in IN_FLIGHT)
+    query = (f"SELECT job_id FROM {table('durable_jobs')} WHERE kind = ? AND "
+             f"((state IN ({','.join('?' * len(due))}) AND next_due_at <= ?) OR (state IN ({','.join('?' * len(held))}) "
+             f"AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?)) ORDER BY next_due_at, job_id LIMIT ?")
+    with transaction() as db:
+        rows = db.execute(query, (kind, *due, iso(now), *held, iso(now), limit)).fetchall()
+    return [normalize_record(r)["job_id"] for r in rows]
+
+
+def job_ids_in_states(kind: str, states: Iterable[RunState], *, limit: int = 50) -> list[str]:
+    wanted = [s.value for s in states]
+    query = (f"SELECT job_id FROM {table('durable_jobs')} WHERE kind = ? AND state IN ({','.join('?' * len(wanted))}) "
+             f"ORDER BY updated_at, job_id LIMIT ?")
+    with transaction() as db:
+        return [normalize_record(r)["job_id"] for r in db.execute(query, (kind, *wanted, limit)).fetchall()]
+
+
+__all__ = ["StaleFence", "claim_due_job", "due_job_ids", "job_ids_in_states", "commit_intent", "create_job", "get_intent", "get_job", "iso", "jobs_for_project",
            "list_intents", "operator_move", "list_project_ticks", "list_ticks", "list_transitions", "record_tick", "reserve_intent",
            "transition", "unfinished_jobs", "mark_intent_unconfirmed", "settle_intent_failed", "reconcile_provider_intent", "renew_lease"]

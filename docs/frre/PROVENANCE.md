@@ -32,3 +32,9 @@ Further provenance:
 W1 is **inert**. It adds pure contracts, a pure FSM and pure guard functions. It adds no route, worker, table,
 migration, scheduled trigger, network call or enabled effect path, and the tests prove this within the
 inspected boundaries. W2–W9 remain specification only until separately authorized.
+
+## Proposed first caller (pending the owner's decision)
+
+`services/langgraph/agency/engineering/repair.py` calls `guards.decide`, `guards.permit_refusals` and the W1 contracts. No
+file in `agency/frre/` changed. The inertness test was not edited and fails while this caller exists; see
+`docs/self-healing-repair.md`.
