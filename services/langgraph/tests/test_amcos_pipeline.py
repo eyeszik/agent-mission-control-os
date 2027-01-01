@@ -433,3 +433,69 @@ def test_tests_too_slow_to_add_are_a_named_gap_until_asked_for(repo):
     assert "indirect-tests" in {g.id for g in gaps} and not any(USER_TEST in c.argv for c in plan)
     plan, gaps = ap.build_plan(repo, base, tree, wide=True)
     assert "indirect-tests" not in {g.id for g in gaps} and any(USER_TEST in c.argv for c in plan)
+
+
+def test_a_skipped_test_in_an_edited_file_is_never_verified(repo):
+    put(repo, TEST, (repo / TEST).read_text() + "\n\nimport pytest\n\n\n@pytest.mark.skip(reason='no sandbox here')\ndef test_real():\n    pass\n")
+    code, results, receipt = run(repo, contract(repo, regression={"select": "test_add"}))
+    assert (code, receipt["status"]) == (3, "IMPLEMENTED_PARTIALLY_VERIFIED")
+    assert "no sandbox here" in results["skipped:test_real"]["detail"]
+
+
+def test_a_conflict_with_the_target_is_reported_before_the_push(repo, capsys):
+    path = contract(repo, base="old", target="master")
+    sh(repo, "git", "branch", "old")
+    sh(repo, "git", "stash", "-u")
+    put(repo, SOURCE, "def add(a, b):\n    return sum([a, b])\n")
+    sh(repo, "git", "commit", "-qam", "someone else")
+    sh(repo, "git", "checkout", "-q", "-b", "work", "old")
+    sh(repo, "git", "stash", "pop")
+    ap.main(["plan", "--contract", str(path)], root=repo)
+    assert "BLOCKED  merges: conflicts with master" in capsys.readouterr().out  # shown before anything runs
+    _, results, _ = run(repo, path)
+    assert results["merges"]["status"] == "BLOCKED" and SOURCE in results["merges"]["detail"]
+    assert results["control-add"]["status"] == "PASS"  # proven, and still not ready to hand off
+
+
+def ablation(root: Path, path: Path) -> tuple[int, dict[str, dict]]:
+    code = ap.main(["ablate", "--contract", str(path)], root=root)
+    return code, {r["id"]: r for r in json.loads((root / ap.OUT / "ablation.json").read_text())["results"]}
+
+
+def test_an_edit_no_test_notices_is_named_and_the_checkout_is_untouched(repo):
+    lines = ["def add(a, b):", "    return a - b", "", "", "def other():", "    return 1", "", "", "", "# end"]
+    put(repo, SOURCE, "\n".join(lines) + "\n")
+    sh(repo, "git", "commit", "-qm", "wider base", "--", SOURCE)
+    edited = "\n".join(lines).replace("a - b", "a + b").replace("return 1", "return 2").replace("# end", "# the end") + "\n"
+    put(repo, SOURCE, edited)
+    code, results = ablation(repo, contract(repo))
+    assert code == 3
+    assert "assert 0 == 4" in results[f"ablate:{SOURCE}:1"]["detail"]
+    assert results[f"ablate:{SOURCE}:5"]["status"] == "NOT_RUN" and "unproven" in results[f"ablate:{SOURCE}:5"]["detail"]
+    assert results[f"ablate:{SOURCE}:9"]["detail"] == "documentation or layout only"
+    assert (repo / SOURCE).read_text() == edited
+    listed = subprocess.run(["git", "worktree", "list"], cwd=repo, capture_output=True, text=True, check=True)
+    assert len(listed.stdout.splitlines()) == 1
+
+
+def test_the_report_comes_from_the_receipt_and_refuses_other_content(repo, capsys):
+    run(repo, contract(repo, cause="minus for plus", ruled_out="argument order"))
+    capsys.readouterr()
+    assert ap.main(["compile"], root=repo) == 0
+    text = capsys.readouterr().out
+    assert "**VERIFIED_COMPLETE**: add adds" in text and "Cause: minus for plus" in text and "| `control-add` | PASS |" in text
+    put(repo, SOURCE, "def add(a, b):\n    return b + a\n")
+    assert ap.main(["compile"], root=repo) == 3
+    assert "VERIFIED_COMPLETE" not in capsys.readouterr().out
+
+
+def test_the_graph_shows_who_uses_and_tests_a_change(repo, capsys):
+    put(repo, "services/langgraph/user.py", "from services.langgraph import calc\n")
+    assert ap.main(["graph", "--base", "master"], root=repo) == 0
+    shown = capsys.readouterr().out
+    assert "imported by  user.py" in shown and "tested by    test_calc.py" in shown
+
+
+def test_a_target_cannot_be_a_command_line_option(repo):
+    assert ap.main(["run", "--contract", str(contract(repo, target="--output=x"))], root=repo) == 2
+    assert not (repo / ap.OUT / "receipt.json").exists()

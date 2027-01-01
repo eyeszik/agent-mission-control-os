@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import threading
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from uuid import uuid4
@@ -17,7 +18,7 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 
-from services.langgraph.agency.engineering import repair
+from services.langgraph.agency.engineering import repair, sandbox
 from services.langgraph.agency.engineering.contracts import CheckStatus, ReviewStatus
 from services.langgraph.agency.engineering.repair_contract import ContractViolation, TaskEnvelope, validate_result
 from services.langgraph.agency.engineering.repair_patch import PatchRejected, apply_patch
@@ -261,9 +262,9 @@ def test_the_real_sandbox_separates_the_failing_base_from_the_fixed_candidate(wo
     assert fixed["status"] == "PASSED" and set(fixed["checks"].values()) == {"PASS"}
 
 
-@pytest.mark.skipif(ISOLATED, reason="this host can isolate")
 def test_without_isolation_nothing_is_executed_or_proposed(world, who, monkeypatch):
     monkeypatch.setattr(repair, "execute_synthetic_fixture_patch", REAL_SANDBOX)
+    monkeypatch.setattr(sandbox.shutil, "which", lambda _name: None)  # a host without the namespace tools
     repair.submit_failure(who, project(who), report(world))
     worker = Fixture(GOOD)
     (outcome,) = repair.run_once("w1", proposer=worker)
@@ -458,3 +459,30 @@ def test_the_command_line_submits_and_reports(world, who, monkeypatch, tmp_path,
     assert json.loads(capsys.readouterr().out)["error"] == "HTTPException"
     monkeypatch.setenv("AMC_AUTH_MODE", "supabase")
     assert repair.main(["status", job_id]) == 1
+
+
+def test_one_worker_pass_with_the_scheduler_picks_up_a_repair(world, who, capsys):
+    from services.langgraph.runtime import worker
+
+    job_id = repair.submit_failure(who, project(who), report(world))["job_id"]
+    assert worker._main(["--once"]) == 0 and job_id not in capsys.readouterr().out
+    assert worker._main(["--once", "--scheduler"]) == 0
+    assert job_id in capsys.readouterr().out
+
+
+def test_the_running_worker_picks_up_a_repair(world, who, monkeypatch, capsys):
+    from services.langgraph.runtime import worker
+
+    job_id = repair.submit_failure(who, project(who), report(world))["job_id"]
+    stop, run_once = threading.Event(), repair.run_once
+
+    def then_stop(*args):
+        stop.set()
+        return run_once(*args)
+
+    monkeypatch.setattr(repair, "run_once", then_stop)
+    give_up = threading.Timer(20, stop.set)  # a worker that never looks for repairs must fail here, not hang
+    give_up.start()
+    worker.run_worker_loop(poll_interval=0.01, scheduler_interval=60, stop=stop)
+    give_up.cancel()
+    assert job_id in capsys.readouterr().out

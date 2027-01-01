@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""AMCOS refine pipeline: freeze -> scope -> negative control -> validate -> hand off.
+"""AMCOS refine pipeline: ingest -> graph -> retrieve/reason -> mutate -> validate -> compile.
 
+  amcos_pipeline.py graph [--base origin/master]        # what the change reaches: importers and tests
   amcos_pipeline.py plan [--base origin/master]         # what would run, and why
   amcos_pipeline.py plan --contract refine.json         # the same for a contract, with its scope and controls
   amcos_pipeline.py run --contract refine.json          # run it and write a receipt
   amcos_pipeline.py run --contract refine.json --only web-build
   amcos_pipeline.py run --contract refine.json --wide   # also the slow tests a change reaches indirectly
+  amcos_pipeline.py ablate --contract refine.json       # take out one edit at a time: does any test notice?
+  amcos_pipeline.py compile                             # the last receipt as text, if it still fits the content
 
 It proves a change; it never makes one. It does not edit source, commit, push, deploy or call a
 model, and a receipt approves nothing. Spec: docs/amcos-refine-pipeline.md.
@@ -42,6 +45,7 @@ CONCURRENCY = 2
 MAX_ROUNDS = 3
 # Reads the whole repository, so no search for a module name finds it. Runs for every change.
 REPOSITORY_WIDE = ("services/langgraph/tests/test_m0_truthful_records.py",)
+MAX_HUNKS = 40  # edits `ablate` takes out; the rest are named as not tried
 PART_SECONDS = 100  # recorded test time per backend part, so one stop or timeout loses little
 INDIRECT_SECONDS = 900  # most recorded time to add for tests that reach a change only through an importing module
 PASS, FAIL, BLOCKED, NOT_RUN = "PASS", "FAIL", "BLOCKED", "NOT_RUN"
@@ -94,6 +98,14 @@ class Result:
 
 
 @dataclass(frozen=True)
+class Hunk:
+    """One edit of the change, as a patch that can be taken out alone."""
+    id: str
+    path: str
+    patch: str
+
+
+@dataclass(frozen=True)
 class Junit:
     executed: int
     failed: int
@@ -134,6 +146,26 @@ def changed_paths(root: Path, base: str, tree: str) -> list[str]:
     return [n for n in names if n not in BYPRODUCTS]
 
 
+def snapshot(root: Path, tree: str) -> str:
+    """A commit object for the working content. No branch or file points to it, so nothing visible changes."""
+    who = {f"GIT_{role}_{field}": value for role in ("AUTHOR", "COMMITTER")
+           for field, value in (("NAME", "amcos-pipeline"), ("EMAIL", "pipeline@example.invalid"))}
+    return git(root, "commit-tree", tree, "-p", "HEAD", "-m", "amcos pipeline snapshot", env={**os.environ, **who})
+
+
+def merge_result(root: Path, tree: str, contract: dict) -> Result:
+    """Whether the content merges into its target. Hosted CI does not start on a pull request that conflicts."""
+    target = contract.get("target", "origin/master")
+    if subprocess.run(["git", "rev-parse", "-q", "--verify", f"{target}^{{commit}}"], cwd=root, capture_output=True).returncode:
+        target = contract["base"]
+    done = subprocess.run(["git", "merge-tree", "--write-tree", "--name-only", "--no-messages", snapshot(root, tree), target],
+                          cwd=root, capture_output=True, text=True)
+    at = f"{target} as last fetched"
+    if done.returncode == 1:
+        return Result("merges", BLOCKED, f"conflicts with {at} in {done.stdout.splitlines()[1:]}; hosted CI would not start")
+    return Result("merges", PASS, f"merges into {at}") if not done.returncode else Result("merges", BLOCKED, done.stderr.strip()[:200])
+
+
 # ---- freeze: the contract is written before the edit and hashed into the receipt
 
 def load_contract(root: Path, path: Path) -> dict:
@@ -146,8 +178,8 @@ def load_contract(root: Path, path: Path) -> dict:
     for field in ("objective", "base", "scope", "regressions"):
         if not contract.get(field):
             raise ContractError(f"{field} is required")
-    if contract["base"].startswith("-"):
-        raise ContractError("base must be a revision")
+    if any(str(contract.get(field, "")).startswith("-") for field in ("base", "target")):
+        raise ContractError("base and target must be revisions")
     ids = [_check_regression(root, r) for r in contract["regressions"]]
     if len(ids) != len(set(ids)):
         raise ContractError("regression ids must be unique")
@@ -499,19 +531,26 @@ def run_phases(root: Path, plan: list[Check], record: Callable[[Result], None]) 
 # ---- negative control: the regression test must fail without the change, for the stated reason
 
 @contextmanager
-def baseline(root: Path, base: str, test_file: str) -> Iterator[Path]:
-    """A disposable checkout of the base revision holding only the new test."""
+def checkout(root: Path, revision: str) -> Iterator[Path]:
+    """A disposable checkout of one revision."""
     parent = Path(tempfile.mkdtemp(prefix="amcos-baseline-"))
     tree = parent / "repo"
     try:
-        git(root, "worktree", "add", "-q", "--detach", str(tree), base)
-        (tree / test_file).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(root / test_file, tree / test_file)
+        git(root, "worktree", "add", "-q", "--detach", str(tree), revision)
         yield tree
     finally:
         if tree.exists():
             git(root, "worktree", "remove", "--force", str(tree))
         shutil.rmtree(parent, ignore_errors=True)
+
+
+@contextmanager
+def baseline(root: Path, base: str, test_file: str) -> Iterator[Path]:
+    """A disposable checkout of the base revision holding only the new test."""
+    with checkout(root, base) as tree:
+        (tree / test_file).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(root / test_file, tree / test_file)
+        yield tree
 
 
 def judge_baseline(junit: Junit | None, expected: str) -> tuple[str, str]:
@@ -574,6 +613,96 @@ def run_control(root: Path, base: str, item: dict) -> Result:
         skipped = after.status == PASS and not after.detail.endswith(" 0 skipped")
         status, before = (NOT_RUN if skipped else after.status), f"{before}; with the change: {after.detail}"
     return Result(name, status, before, round(time.monotonic() - start, 1))
+
+
+# ---- ablation: an edit no test notices is either unnecessary or unproven
+
+def hunks_of(root: Path, base: str, tree: str) -> tuple[list[Hunk], list[Result]]:
+    """Every edit to existing backend Python, and the changed code this cannot take apart."""
+    hunks, gaps = [], []
+    for path in changed_paths(root, base, tree):
+        if not re.match(r"(services/langgraph/(?!tests/)|scripts/).*\.py$", path):
+            if re.search(r"\.(tsx?|sql)$", path) and not TEST_FILE.search(path):
+                gaps.append(Result(f"ablate:{path}", NOT_RUN, "only backend Python is taken apart"))
+            continue
+        diff = subprocess.run(["git", "diff", "--no-renames", "--no-color", "--no-ext-diff", "-U1", base, tree, "--", path],
+                              cwd=root, capture_output=True, text=True, check=True).stdout
+        head, *parts = re.split(r"(?m)^(?=@@ )", diff)
+        if "\nnew file mode" in head or "\ndeleted file mode" in head:
+            gaps.append(Result(f"ablate:{path}", NOT_RUN, "a whole new or removed file is one edit, so its parts are not told apart"))
+            continue
+        hunks += [Hunk(f"{path}:{part.split('+', 1)[1].split()[0].split(',')[0]}", path, head + part) for part in parts]
+    gaps += [Result(f"ablate:{h.id}", NOT_RUN, f"not tried: more than {MAX_HUNKS} edits") for h in hunks[MAX_HUNKS:]]
+    return hunks[:MAX_HUNKS], gaps
+
+
+def behaviour(source: str) -> str:
+    """The code without comments, layout and docstrings, to tell whether an edit changes what runs."""
+    parsed = ast.parse(source)
+    for node in ast.walk(parsed):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and ast.get_docstring(node, clean=False) is not None:
+            node.body = node.body[1:]
+    return ast.dump(parsed)
+
+
+def take_out(tree: Path, hunk: Hunk) -> Result | None:
+    """Reverse one edit in a disposable checkout. A result means there is nothing to run."""
+    before = behaviour((tree / hunk.path).read_text())
+    done = subprocess.run(["git", "apply", "-R", "--unidiff-zero", "-"], cwd=tree, input=hunk.patch, capture_output=True, text=True)
+    if done.returncode:
+        return Result(f"ablate:{hunk.id}", BLOCKED, "cannot be taken out alone")
+    try:
+        after = behaviour((tree / hunk.path).read_text())
+    except SyntaxError:
+        return Result(f"ablate:{hunk.id}", BLOCKED, "cannot be taken out alone: the file no longer parses")
+    return Result(f"ablate:{hunk.id}", PASS, "documentation or layout only") if before == after else None
+
+
+def judge_ablation(junit: Junit | None) -> tuple[str, str]:
+    if junit is None or not junit.executed:
+        return BLOCKED, "the tests did not run without this edit"
+    if not junit.failed:
+        return NOT_RUN, "no test notices its removal: it is unnecessary or unproven"
+    reason = next((line for line in junit.text.splitlines() if line.strip()), "a test failed")
+    return PASS, f"noticed: {reason.strip()[:120]}"
+
+
+def targets_for(root: Path, targets: list[str], hunk: Hunk) -> list[str]:
+    """The contract's test files that name the edited module, or all of them. Fewer files can only miss a PASS, never invent one."""
+    named = set(related_tests(root, [hunk.path])[0])
+    return [t for t in targets if t in named] or targets
+
+
+def ablate_one(root: Path, commit: str, targets: list[str], number: int, hunk: Hunk | None) -> Result:
+    """Run the regression files without one edit, or with every edit when there is none to take out."""
+    start, name = time.monotonic(), f"ablate-{number}"
+    with checkout(root, commit) as tree:
+        if hunk and (settled := take_out(tree, hunk)):
+            return settled
+        link_tools(root, tree)
+        argv = (*test_argv(root, "pytest", " ".join(targets), None, junit_path(root, name)), "-x")
+        code = execute(argv, tree, {**check_env(root, name), "PYTHONPATH": str(tree)}, root / OUT / f"{name}.log", 600)
+    junit = read_junit(junit_path(root, name)) if code is not None else None
+    status, detail = judge_ablation(junit) if hunk else ((PASS, "every edit in place") if code == 0 else (FAIL, "the tests fail with every edit in place"))
+    return Result(f"ablate:{hunk.id}" if hunk else "ablate:none", status, detail, round(time.monotonic() - start, 1))
+
+
+def cmd_ablate(root: Path, args: argparse.Namespace) -> int:
+    contract = load_contract(root, args.contract)
+    targets = sorted({r["target"].split("::")[0] for r in contract["regressions"] if r["runner"] == "pytest"})
+    if not targets:
+        raise ContractError("ablate needs a pytest regression")
+    (root / OUT).mkdir(exist_ok=True)
+    base, tree = git(root, "merge-base", contract["base"], "HEAD"), content_tree(root)
+    commit, (hunks, results) = snapshot(root, tree), hunks_of(root, base, tree)
+    results.insert(0, ablate_one(root, commit, targets, 0, None))
+    if results[0].status == PASS:
+        with ThreadPoolExecutor(CONCURRENCY) as pool:
+            results += pool.map(lambda pair: ablate_one(root, commit, targets_for(root, targets, pair[1]), *pair), enumerate(hunks, start=1))
+    for r in results:
+        print(f"{r.status:8} {r.id:60} {r.detail} [{r.seconds:.0f}s]")
+    (root / OUT / "ablation.json").write_text(json.dumps({"base": base, "tree": tree, "results": [asdict(r) for r in results]}, indent=2) + "\n")
+    return verdict(results)[1]
 
 
 # ---- receipt and verdict
@@ -659,6 +788,26 @@ def carried(old: dict, base: str, tree: str) -> dict[str, Result]:
     return {r["id"]: Result(**{**r, "carried": True}) for r in old["results"] if r["status"] == PASS}
 
 
+def blind_spots(root: Path, changed: list[str], check_ids: list[str]) -> list[Result]:
+    """Tests in files this change edits that every check skipped. A check full of passes does not prove them."""
+    edited = {Path(p).stem for p in changed if TARGETS["pytest"].fullmatch(p)}
+    ran, skipped = set(), {}
+    for check_id in check_ids:
+        try:
+            cases = list(ET.parse(junit_path(root, check_id)).getroot().iter("testcase"))
+        except (OSError, ET.ParseError):
+            continue
+        for case in cases:
+            if edited & set(case.get("classname", "").split(".")):
+                name, reason = case.get("name", ""), case.find("skipped")
+                if reason is None:
+                    ran.add(name)
+                else:
+                    skipped[name] = reason.get("message", "")
+    return [Result(f"skipped:{name}", NOT_RUN, f"this change edits its file, but it did not run: {why}"[:240])
+            for name, why in sorted(skipped.items()) if name not in ran]
+
+
 def collect(receipt: Receipt, contract: dict, keep: dict[str, Result], only: list[str], wide: bool) -> None:
     root, base, tree = receipt.root, receipt.head["base"], receipt.head["tree"]
     plan, gaps = build_plan(root, base, tree, wide)
@@ -669,7 +818,8 @@ def collect(receipt: Receipt, contract: dict, keep: dict[str, Result], only: lis
     def wanted(check_id: str) -> bool:
         return check_id not in keep and (not only or check_id in only)
 
-    for known_already in [scope_result(root, changed_paths(root, base, tree), contract["scope"]), *gaps, *(keep[i] for i in sorted(known & keep.keys()))]:
+    changed = changed_paths(root, base, tree)
+    for known_already in [scope_result(root, changed, contract["scope"]), merge_result(root, tree, contract), *gaps, *(keep[i] for i in sorted(known & keep.keys()))]:
         receipt.record(known_already)
     controls = [item for item in contract["regressions"] if wanted(f"control-{item['id']}")]
     first = [c for c in plan if c.phase == 0 and c.id not in keep and any(item["runner"] != "pytest" for item in controls)]
@@ -680,6 +830,8 @@ def collect(receipt: Receipt, contract: dict, keep: dict[str, Result], only: lis
     run_phases(root, [c for c in plan if c not in first and wanted(c.id)], receipt.record)
     for missing in sorted(known - {r.id for r in receipt.results}):
         receipt.record(Result(missing, NOT_RUN, "not selected"))
+    for hidden in blind_spots(root, changed, [c.id for c in plan if c.junit == "pytest"]):
+        receipt.record(hidden)
 
 
 def finish(receipt: Receipt) -> int:
@@ -704,11 +856,54 @@ def cmd_run(root: Path, args: argparse.Namespace) -> int:
         return 4
     (root / OUT).mkdir(exist_ok=True)
     head = {"schema": SCHEMA, "objective": contract["objective"], "contract_sha256": sha,
-            "head": git(root, "rev-parse", "HEAD"), "base": base, "tree": tree, "failed_trees": failed}
+            "head": git(root, "rev-parse", "HEAD"), "base": base, "tree": tree, "failed_trees": failed,
+            **{field: str(contract[field]) for field in ("cause", "ruled_out") if contract.get(field)}}
     keep = {} if args.fresh else carried(old, base, tree)
     receipt = Receipt(root, head)
     collect(receipt, contract, keep, args.only, args.wide)
     return finish(receipt)
+
+
+def cmd_graph(root: Path, args: argparse.Namespace) -> int:
+    """Changed file -> the modules that import it -> the tests that name either."""
+    base, tree = git(root, "merge-base", args.base, "HEAD"), content_tree(root)
+    for path in changed_paths(root, base, tree):
+        direct, unnamed = related_tests(root, [path])
+        users = importers_of(root, [path])
+        reached = set(related_tests(root, users)[0]) - set(direct) if users else set()
+        print(path + ("  (no backend test names it)" if unnamed else ""))
+        for label, names in (("imported by", users), ("tested by", direct), ("reached by", sorted(reached))):
+            shown = [n for n in names if n not in REPOSITORY_WIDE and n != path]
+            if shown:
+                print(f"  {label:12} {', '.join(Path(n).name for n in shown[:8])}{f' and {len(shown) - 8} more' if len(shown) > 8 else ''}")
+    return 0
+
+
+def _rows(results: list[dict]) -> list[str]:
+    return [f"| `{r['id']}` | {r['status']} | {r['detail'].replace('|', '/')} |" for r in results]
+
+
+def cmd_compile(root: Path, _args: argparse.Namespace) -> int:
+    """Print the last receipt as Markdown. Refuses when the content has moved on, so a report cannot outlive its proof."""
+    try:
+        receipt = json.loads((root / OUT / "receipt.json").read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ContractError(f"no readable receipt: {exc}") from exc
+    tree = content_tree(root)
+    if receipt["tree"] != tree or receipt["status"] == "IN_PROGRESS":
+        print("The receipt does not describe this content, or its run was interrupted. Run the contract again.", file=sys.stderr)
+        return 3
+    lines = [f"**{receipt['status']}**: {receipt['objective']}", ""]
+    lines += [f"- {label}: {receipt[field]}" for field, label in (("cause", "Cause"), ("ruled_out", "Ruled out")) if receipt.get(field)]
+    lines += [f"- Content `{tree[:12]}`, base `{receipt['base'][:12]}`", "", "| Check | Result | Detail |", "|---|---|---|", *_rows(receipt["results"])]
+    try:
+        ablation = json.loads((root / OUT / "ablation.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        ablation = {}
+    if (ablation.get("tree"), ablation.get("base")) == (tree, receipt["base"]):
+        lines += ["", "Each edit taken out alone:", "", "| Edit | Result | Detail |", "|---|---|---|", *_rows(ablation["results"])]
+    print("\n".join([*lines, "", f"Not covered: {', '.join(receipt['outside_this_run'])}. This approves nothing."]))
+    return 0
 
 
 def cmd_plan(root: Path, args: argparse.Namespace) -> int:
@@ -718,6 +913,8 @@ def cmd_plan(root: Path, args: argparse.Namespace) -> int:
     scope = scope_result(root, changed_paths(root, base, tree), contract["scope"]) if contract else None
     if contract and scope:
         print(f"{scope.status:8} scope: {scope.detail}")
+        merge = merge_result(root, tree, contract)
+        print(f"{merge.status:8} merges: {merge.detail}")
         for item in contract["regressions"]:
             print(f"control  control-{item['id']:12} {item['target']} must fail without the change with {item['failure_contains']!r}")
     for c in sorted(plan, key=lambda c: c.phase):
@@ -725,6 +922,9 @@ def cmd_plan(root: Path, args: argparse.Namespace) -> int:
     for g in gaps:
         print(f"gap      {g.id}: {g.detail}")
     return 1 if scope and scope.status != PASS else 0
+
+
+COMMANDS = {"graph": cmd_graph, "plan": cmd_plan, "run": cmd_run, "ablate": cmd_ablate, "compile": cmd_compile}
 
 
 def main(argv: list[str] | None = None, root: Path | None = None) -> int:
@@ -737,11 +937,16 @@ def main(argv: list[str] | None = None, root: Path | None = None) -> int:
     run.add_argument("--contract", type=Path, required=True)
     run.add_argument("--only", nargs="+", default=[], metavar="CHECK", help="run these; the rest stay NOT_RUN or carried")
     run.add_argument("--fresh", action="store_true", help="ignore earlier evidence")
+    graph = sub.add_parser("graph", help="show what the change reaches")
+    graph.add_argument("--base", default="origin/master")
+    ablate = sub.add_parser("ablate", help="take out one edit at a time and see whether a test notices")
+    ablate.add_argument("--contract", type=Path, required=True)
+    sub.add_parser("compile", help="print the last receipt as Markdown, if it still fits the content")
     for command in (plan, run):
         command.add_argument("--wide", action="store_true", help="include slow tests that reach the change only through an importing module")
     args = parser.parse_args(argv)
     try:
-        return (cmd_plan if args.command == "plan" else cmd_run)(root or Path(__file__).resolve().parents[1], args)
+        return COMMANDS[args.command](root or Path(__file__).resolve().parents[1], args)
     except ContractError as exc:
         print(f"amcos_pipeline: {exc}", file=sys.stderr)
         return 2

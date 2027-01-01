@@ -436,7 +436,11 @@ def test_frre_modules_import_nothing_that_can_take_an_effect() -> None:
             assert names <= ALLOWED_IMPORTS, (module.name, names)
 
 
-def test_w1_is_inert_no_live_code_references_frre() -> None:
+# The owner approved this one caller on 2027-01-01 (docs/frre/PROVENANCE.md). Another one needs its own approval.
+APPROVED_CALLERS = ["services/langgraph/agency/engineering/repair.py"]
+
+
+def test_only_the_approved_controller_references_frre() -> None:
     roots = [ROOT / "services/langgraph", ROOT / "apps/web/app", ROOT / "apps/web/lib", ROOT / "scripts"]
     offenders = []
     for root in roots:
@@ -447,7 +451,7 @@ def test_w1_is_inert_no_live_code_references_frre() -> None:
                 continue
             if "agency.frre" in path.read_text(errors="ignore") or "agency/frre" in path.read_text(errors="ignore"):
                 offenders.append(str(path.relative_to(ROOT)))
-    assert offenders == []
+    assert offenders == APPROVED_CALLERS
 
 
 def test_importing_frre_loads_no_route_worker_persistence_or_integration_module() -> None:

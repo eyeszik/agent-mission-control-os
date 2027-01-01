@@ -12,18 +12,15 @@ table, queue, route or approval store.
 | Part | State |
 | --- | --- |
 | Controller, patch screening, worker contract | Implemented, off by default (`AMC_REPAIR_MODE=disabled`), refused in production |
-| Calling FRRE | **Needs the owner's decision.** `test_w1_is_inert_no_live_code_references_frre` fails on purpose, see below |
+| Calling FRRE | Approved for this controller only |
 | Patch written by a model | **Refused before the model is called.** The sandbox is reviewed for fixtures only (`sandbox.py`) |
 | Worker (`--scheduler`) | Runs due repairs without a proposer: it reproduces the failure, then stops at `BLOCKED_PROVIDER` |
 | Host where the sandbox cannot prove isolation | `BLOCKED_ENVIRONMENT / SANDBOX_UNAVAILABLE`; nothing is executed. See "Where the sandbox starts" |
 | CI failures as input, owner screen, pull requests, deployment | Not built |
 
-## The decision on FRRE
+## FRRE
 
-`agency/frre/CLAUDE.md` says nothing may call the package until wave W2 is authorized, and a test enforces it. This
-controller is such a caller. The test was left unchanged because changing a verification rule needs the owner's own
-approval. To accept: allow exactly `services/langgraph/agency/engineering/repair.py` in that test and update the FRRE
-guidance. To decline: do not merge.
+The owner approved this controller as the only caller of `agency/frre/` on 2027-01-01. A test requires exactly this caller.
 
 ## Rules it enforces
 

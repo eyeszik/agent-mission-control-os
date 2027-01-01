@@ -156,7 +156,7 @@ Per-subsystem rules live in a `CLAUDE.md` inside each directory and load only wh
 - `services/langgraph/agency/design/` — Design Mode — style catalog composed by dimension
 - `services/langgraph/agency/ui_ux/` — UI/UX design compiler and DTCG tokens
 - `services/langgraph/agency/sop/` — Ordered SOP contracts — a guard over the live graph, not an authority
-- `services/langgraph/agency/frre/` — FRRE repair engine (W1) — contracts, FSM and guards, inert until authorized
+- `services/langgraph/agency/frre/` — FRRE repair engine (W1) — contracts, FSM and guards, one approved caller
 
 ### Cross-cutting rules (always apply)
 
@@ -217,5 +217,5 @@ These apply to new and changed code. Existing code predates some of them; don't 
 
 <!-- AMCOS-CIRE-20.1-BEGIN -->
 ## AMCOS post-implementation review
-Before declaring a substantial feature, integration, architecture change or repair complete, read .claude/amcos/engineering.md and apply one bounded final review within the existing task authority and budget. Compare the actual diff to the requested outcome. Check relevant historical dependencies, human interaction paths, persistence, permissions and related screens. Correct feasible in-scope defects when edits are authorized, rerun affected checks, disclose gaps and give one next action. Skip this extra pass for read-only work, setup, trivial changes or an already reviewed candidate. Never invoke another slash command recursively. Manual deeper review is available through /amcos-refine. `make refine-plan` lists the checks a change needs, and `scripts/amcos_pipeline.py run` proves it against a frozen contract (docs/amcos-refine-pipeline.md).
+Before declaring a substantial feature, integration, architecture change or repair complete, read .claude/amcos/engineering.md and apply one bounded final review within the existing task authority and budget. Compare the actual diff to the requested outcome. Check relevant historical dependencies, human interaction paths, persistence, permissions and related screens. Correct feasible in-scope defects when edits are authorized, rerun affected checks, disclose gaps and give one next action. Skip this extra pass for read-only work, setup, trivial changes or an already reviewed candidate. Never invoke another slash command recursively. Manual deeper review is available through /amcos-refine. `make refine-plan` lists the checks a change needs, and `scripts/amcos_pipeline.py run` proves it against a frozen contract, `ablate` shows edits no test notices (docs/amcos-refine-pipeline.md).
 <!-- AMCOS-CIRE-20.1-END -->
