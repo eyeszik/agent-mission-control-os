@@ -1,4 +1,4 @@
-.PHONY: help check-env tokens-build tokens-check ui-ux-compile prompt-family compiled-plan compiled-twin fabric-run creative-run brand-plan brand-roles prompt-compile guidance-validate brand-validate setup-agent gates doctor bootstrap refine-plan refine-run
+.PHONY: help check-env tokens-build tokens-check ui-ux-compile prompt-family compiled-plan compiled-twin fabric-run creative-run brand-plan brand-roles prompt-compile guidance-validate brand-validate setup-agent gates doctor bootstrap refine-plan refine-run refine-graph refine-ablate refine-report
 
 help:
 	@echo "Available commands:"
@@ -20,6 +20,9 @@ help:
 	@echo "  make gates                      - Run every CI verifier gate"
 	@echo "  make refine-plan [CONTRACT=f]   - Show the checks the current change needs, and a contract's scope and controls"
 	@echo "  make refine-run CONTRACT=f.json - Prove the current change against its contract (edits, commits and pushes nothing)"
+	@echo "  make refine-graph               - Show which modules and tests the current change reaches"
+	@echo "  make refine-ablate CONTRACT=f   - Take out one edit at a time and show whether a test notices"
+	@echo "  make refine-report              - Print the last receipt as text, if it still fits the content"
 	@echo "  make bootstrap [ARGS=...]       - Install declared dev dependencies (pinned pnpm, frozen lockfile, py3.11 .venv) and build packages; ARGS=\"--with-browser --doctor\""
 	@echo "  make doctor [ARGS=...]          - Diagnose the environment: probes, root causes, fix plan (read-only; ARGS=--apply runs LOCAL_SAFE fixes)"
 
@@ -85,6 +88,15 @@ refine-plan:
 
 refine-run:
 	@python3 scripts/amcos_pipeline.py run --contract $(CONTRACT)
+
+refine-graph:
+	@python3 scripts/amcos_pipeline.py graph
+
+refine-ablate:
+	@python3 scripts/amcos_pipeline.py ablate --contract $(CONTRACT)
+
+refine-report:
+	@python3 scripts/amcos_pipeline.py compile
 
 gates:
 	@python3 scripts/verify_repository_invariants.py

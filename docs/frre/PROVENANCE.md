@@ -32,3 +32,10 @@ Further provenance:
 W1 is **inert**. It adds pure contracts, a pure FSM and pure guard functions. It adds no route, worker, table,
 migration, scheduled trigger, network call or enabled effect path, and the tests prove this within the
 inspected boundaries. W2–W9 remain specification only until separately authorized.
+
+## First caller (approved by the owner, 2027-01-01)
+
+The owner approved one caller: `services/langgraph/agency/engineering/repair.py`. It uses `guards.decide`,
+`guards.permit_refusals` and the W1 contracts. No file in `agency/frre/` but its guidance changed. The inertness test now
+requires exactly this one caller. The approval covers this local controller, not waves W2 to W9: no migration, delivery,
+sandbox widening or activation is approved by it.

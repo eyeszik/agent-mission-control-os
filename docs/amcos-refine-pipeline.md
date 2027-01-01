@@ -26,30 +26,30 @@ The pipeline answers one question: **does this change remove the defect, and how
 
 ## Stages
 
-| Stage | Who | Input | Output | Stops when |
+| Stage | Who | Command | Output | Stops when |
 |---|---|---|---|---|
-| 1. Recover | person or agent | the request, history, diff | the outcome that was asked for | the target is ambiguous |
-| 2. Trace | person or agent | the outcome | every caller of the faulty code, in both directions | |
-| 3. Freeze | person or agent | the trace | a failing test and a contract | the contract is unusable (exit 2) |
-| 4. Mutate | person or agent | the contract | the smallest change that removes the cause | an edit falls outside the scope |
-| 5. Validate | runner | contract and working content | a result per check | a third version has failed (exit 4) |
-| 6. Hand off | runner, then person or agent | results | receipt and report | always; merging is a separate decision |
+| 1. Ingest | person or agent | `git fetch` | the outcome asked for, the user's limits, a current target branch | the target is ambiguous |
+| 2. Graph | runner, then person or agent | `graph` | who imports and tests each changed file; the journeys it touches | |
+| 3. Retrieve and reason | person or agent | `plan --contract` | a tested cause, a failing test, a frozen contract | the contract is unusable (exit 2) |
+| 4. Mutate | person or agent, then runner | `ablate --contract` | the smallest change, with every edit accounted for | an edit falls outside the scope |
+| 5. Validate | runner | `run --contract` | a result per check, saved as it arrives | a third version has failed (exit 4) |
+| 6. Compile | runner, then person or agent | `compile` | a report made from the receipt | always; merging is a separate decision |
 
-The runner covers stages 3, 5 and 6 and checks the scope of stage 4. It never edits source, commits,
-pushes, deploys or calls a model.
+The runner never edits source, commits to a branch, pushes, deploys or calls a model. `run` and `ablate` store one
+unreferenced commit object of the working content, which Git removes in time; no branch, index or file changes.
 
 ```
-request ──► 1 Recover ──► 2 Trace ──► 3 Freeze ──► plan --contract (reads, runs nothing)
-                                          ▲                │
-                   the scope was wrong:   │                ▼
-                   freeze again, rounds ──┴───────── 4 Mutate ◄──────────── FAIL, rounds left
-                   are kept                                │                      ▲
-                                                           ▼                      │
-     5 Validate:  scope ► packages build ► negative controls ► checks ► web build ► browser
-                                                           │
+request ─► 1 Ingest ─► 2 Graph ─► 3 Retrieve/Reason ─► contract ─► 4 Mutate ─► ablate
+                                        ▲                             ▲           │
+                  scope was wrong:      │                             │ FAIL,     ▼
+                  freeze again, rounds ─┘                             │ rounds    5 Validate
+                  are kept                                            │ left      │
+                                                                      └───────────┤
+   scope ► merges ► packages build ► negative controls ► checks ► web build ► browser ► hidden skips
+                                                                                  │
              PASS: receipt    NOT_RUN/BLOCKED: gap    third version failed: stop (exit 4)
-                                                           ▼
-                                   6 Hand off ► draft PR ► hosted CI ► a person merges
+                                                                                  ▼
+                                  6 Compile ► draft PR ► hosted CI ► a person merges
 ```
 
 ## The contract
@@ -61,6 +61,9 @@ Write it before the fix, for example at `.amc-pipeline/contract.json` (gitignore
   "schema": "amcos-pipeline/v1",
   "objective": "Changing project never leaves the previous project's data or drafts on screen",
   "base": "origin/master",
+  "target": "origin/master",
+  "cause": "the shared loader keeps its data when its project changes",
+  "ruled_out": "a slow response for the old project: the draft stays with the network stopped",
   "scope": ["apps/web/*", "CLAUDE.md"],
   "regressions": [
     {
@@ -74,6 +77,9 @@ Write it before the fix, for example at `.amc-pipeline/contract.json` (gitignore
 }
 ```
 
+- `target` is the branch the change will merge into. It defaults to `origin/master`, as last fetched. A target that does not
+  exist is `BLOCKED`.
+- `cause` and `ruled_out` are optional text that goes into the receipt and the report. The runner cannot judge them.
 - `scope` uses shell patterns, where `*` also matches `/`. Files that decide what counts as proof, and tests the
   change removes, are never covered by a pattern: name each one exactly (see "Guard files").
 - `runner` is `pytest`, `vitest` or `playwright`. The target must be an existing test file of that
@@ -100,12 +106,29 @@ gaps. It runs nothing and exits 1 when the scope is already broken.
 
 A change that leaves the scope is a failure, even if every test passes.
 
+**Ablation.** A passing regression test shows the change works as a whole. It does not show that each edit is needed.
+`ablate --contract <file>` copies the content to a temporary checkout, takes out one edit (one diff hunk), runs the
+contract's `pytest` files that name the edited module (all of them if none does) and repeats for every edit, two at a time.
+
+| Without this edit | Result |
+|---|---|
+| a test fails | PASS: noticed, with the first line of the failure |
+| only comments, docstrings or layout differ | PASS: nothing to prove |
+| every test passes | NOT_RUN: the edit is unnecessary or unproven |
+| the file no longer parses, or nothing ran | BLOCKED |
+
+It covers edits to existing backend Python, 40 at most. New files, TypeScript and SQL are listed as not taken apart. A
+noticed edit is not proof that it is right, only that a test depends on it. Results go to `.amc-pipeline/ablation.json`.
+
 **Guard files** are the rules and prompts in `.claude/` (`amcos/`, `skills/amcos-*`, `settings*.json`), CI
 workflows and scripts, `scripts/verify_*.py`, the `Makefile` and the pipeline itself. A change that also
 edits what judges it can pass by weakening the judge, so the contract must name each one, which puts it in
 front of the reviewer. The runner cannot tell whether the user asked for it; the authority table requires it.
 
 ## Validate, in detail
+
+**0. Scope and merge.** The scope is checked first. Then the content is merged with the target in memory: a conflict is
+`BLOCKED`, because hosted CI does not start on a pull request that conflicts.
 
 Packages are built first when an interface test needs them, so no control meets an older build.
 
@@ -144,6 +167,9 @@ listed as `NOT_RUN`. Matching tests by name, one import step away at most, is a 
 them. Any edit discards them. A rerun repeats only what has not passed for that content, so browser
 checks can follow once the servers are up, and an interrupted run keeps what it had. If files change
 while a check runs, that check is `BLOCKED`.
+
+**Hidden skips** (backend tests only). A check with 63 passes and one skip is a PASS. If the skipped test is in a file this change edits, and no
+other check ran it, the result also lists `skipped:<test>` as `NOT_RUN` with the reason, so the receipt is not `VERIFIED_COMPLETE`.
 
 **4. PostgreSQL.** Production runs on it, and SQLite forgives things it does not. Each `postgres` check starts
 a new UTF-8 server on `127.0.0.1` with a free port, applies the Supabase stand-ins and every migration in
@@ -189,6 +215,9 @@ The receipt is `.amc-pipeline/receipt.json`. It always lists what a local run ca
 suites on SQLite and PostgreSQL, hosted CI and deployment. `VERIFIED_COMPLETE` is about the contract,
 not production readiness.
 
+`compile` prints the receipt, and the ablation if it is for the same content, as Markdown. If the content has changed or the
+run was interrupted it prints no report and exits 3, so a report cannot claim more than was proven.
+
 ## Authority
 
 The table in `.claude/amcos/engineering.md` decides who may do what. In short:
@@ -196,6 +225,7 @@ The table in `.claude/amcos/engineering.md` decides who may do what. In short:
 - Local edits follow the mode.
 - Commit, push and draft PR need the user to ask, or the standing instructions of the session they started.
   Following up on that PR is part of the same permission.
+- "Approve everything" covers what was asked and requested in that message. It never covers the actions that need their own approval, below.
 - Changing what counts as proof needs the user to ask for that change, and is never a way to get to green.
 - Merge, PR approval, deploy, hosted migration and history rewrites each need their own approval.
 - Credentials, paid calls and live providers stay off limits.
@@ -213,6 +243,11 @@ The table in `.claude/amcos/engineering.md` decides who may do what. In short:
 | Edits stay in scope | `scope_result` | `test_an_edit_outside_the_frozen_scope_fails` |
 | A control that needs the browser really runs | `link_tools`, `skip_reasons` | `test_a_baseline_can_use_...`, `test_a_control_that_skipped_...` |
 | A change is checked where it is used, or the gap is named | `owners_of_files`, `importers_of`, `indirect_checks` | `test_a_change_selects_the_tests_...`, `test_tests_too_slow_to_add_...` |
+| Every edit is accounted for | `hunks_of`, `take_out`, `judge_ablation` | `test_an_edit_no_test_notices_...` |
+| A conflict shows before the push | `merge_result` | `test_a_conflict_with_the_target_...`, `test_a_target_that_does_not_exist_...` |
+| A passing check cannot hide a skipped test | `blind_spots` | `test_a_skipped_test_in_an_edited_file_...`, `test_a_skip_is_not_hidden_...`, `test_a_lost_report_...` |
+| The report says only what was proven | `cmd_compile` | `test_the_report_comes_from_the_receipt_...` |
+| A change's reach is visible | `cmd_graph` | `test_the_graph_shows_who_uses_...` |
 | Work is bounded | `MAX_ROUNDS`, `failed_rounds` | `test_the_round_limit_stops_a_fourth_failing_version`, `test_rewriting_the_contract_...` |
 | A change cannot quietly weaken its own checks | `GUARDS`, `is_guard` | `test_a_wide_scope_never_covers_...`, `test_removing_a_test_...` |
 | Interface tests meet the current packages | `collect` | `test_packages_are_built_before_an_interface_control` |

@@ -339,6 +339,16 @@ def sweep_lapsed_once() -> list[str]:
     return closed
 
 
+def repair_once() -> list[dict]:
+    """One pass over due self-healing repairs. Does nothing unless ``AMC_REPAIR_MODE=local``, and never delivers a repair."""
+    from services.langgraph.agency.engineering.repair import run_once
+
+    results = run_once(WORKER_ID)
+    if results:
+        print(json.dumps({"repairs": results, "worker": WORKER_ID}, sort_keys=True), flush=True)
+    return results
+
+
 def run_worker_loop(poll_interval: float = 2.0, max_jobs: Optional[int] = None, *, scheduler_interval: Optional[float] = None,
                     stop: Optional[threading.Event] = None) -> None:
     """Long-running worker loop. ``scheduler_interval`` also runs the project scheduler, and closes lapsed actions, that often.
@@ -352,6 +362,7 @@ def run_worker_loop(poll_interval: float = 2.0, max_jobs: Optional[int] = None, 
         if scheduler_interval is not None and time.monotonic() >= next_tick:
             run_scheduler_once()
             sweep_lapsed_once()
+            repair_once()
             next_tick = time.monotonic() + scheduler_interval
         if stop.is_set():
             break
@@ -411,6 +422,7 @@ def _main(argv: list[str] | None = None) -> int:
         if args.scheduler:
             print(f"scheduler processed {run_scheduler_once()['processed']} jobs")
             print(f"closed {len(sweep_lapsed_once())} lapsed actions")
+            repair_once()
     else:
         run_worker_loop(poll_interval=args.poll_interval, max_jobs=args.max_jobs, stop=_stop_on_signal(),
                         scheduler_interval=args.scheduler_interval if args.scheduler else None)

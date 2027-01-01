@@ -4,7 +4,7 @@
   "files": [
     {
       "path": ".env.example",
-      "git_blob_sha": "b84bb0e603dab5e42bfac67ec8c4d90c885e4038"
+      "git_blob_sha": "1bd06494adfb42279f4a2053f5e5981fec748ac7"
     },
     {
       "path": ".github/scripts/annotate-junit-failures.py",
@@ -537,6 +537,18 @@
     {
       "path": "services/langgraph/agency/engineering/intake.py",
       "git_blob_sha": "8697b2524b1bcbbd9588725758904de08ba7b7eb"
+    },
+    {
+      "path": "services/langgraph/agency/engineering/repair.py",
+      "git_blob_sha": "af58988e538464ae047a4aa45ff7ff8f51774b30"
+    },
+    {
+      "path": "services/langgraph/agency/engineering/repair_contract.py",
+      "git_blob_sha": "d0a7b63f599300025df6111b9343d58a907acd37"
+    },
+    {
+      "path": "services/langgraph/agency/engineering/repair_patch.py",
+      "git_blob_sha": "a9c8ab2b61d7b1309b7bcffc75313e08b73db631"
     },
     {
       "path": "services/langgraph/agency/engineering/sandbox.py",
@@ -1144,7 +1156,7 @@
     },
     {
       "path": "services/langgraph/persistence/durable_runs.py",
-      "git_blob_sha": "1c1807e99a0d6ecf89e6d11038a36c67885520eb"
+      "git_blob_sha": "68bb3d4e2f646ea2e97c8de1e14438fee658a38f"
     },
     {
       "path": "services/langgraph/persistence/idempotency.py",
@@ -1244,7 +1256,7 @@
     },
     {
       "path": "services/langgraph/runtime/worker.py",
-      "git_blob_sha": "3dfc4cd24000c54906f736ae2f332f375ad9d2e1"
+      "git_blob_sha": "5bb8a44d4a9e98dd73768a420bd12556e5191161"
     },
     {
       "path": "services/langgraph/security/approval_authority.py",

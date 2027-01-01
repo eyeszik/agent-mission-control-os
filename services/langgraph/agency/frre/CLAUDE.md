@@ -2,7 +2,7 @@
 
 _Guidance for the Framework Reliability & Remediation Engine. Cross-cutting rules stay in the root file._
 
-## What exists (W1 only): contracts, FSM, guards. Inert.
+## What exists: contracts, FSM and guards (W1), with one approved caller
 
 - **`fsm.py`.** Pure 25-state incident FSM (`amc-frre-fsm/v1`, 96 edges).
   - It is byte-for-byte the edge set model-checked in `docs/frre/FRRE-v15-spec.md`. `test_frre_w1.py` proves it against the preserved checker `tests/fixtures/frre/fsm_check_v15.py`.
@@ -21,7 +21,7 @@ _Guidance for the Framework Reliability & Remediation Engine. Cross-cutting rule
 
 ## Rules
 
-- **Nothing may call into this package** from routes, workers, schedulers or integrations until W2 is authorized. `test_frre_w1.py::test_w1_is_inert` fails if one does.
+- **One caller is approved:** `agency/engineering/repair.py`, local only and off by default (`docs/self-healing-repair.md`). No other route, worker, script or integration may reference this package; `test_frre_w1.py::test_only_the_approved_controller_references_frre` fails if one does, and a new caller needs the owner's approval. The package itself still imports nothing that can take an effect.
 - **`policy.py` and `guards.py` are on the protected floor.** No repair plan may list them. Changing them is a protected-control change that needs independent review.
 - **Zod twins** arrive in W2, with the first API-visible model or persisted row.
 - **Waves W2–W9 are specification only:** `docs/frre/FRRE-v15-spec.md` section 9 and `docs/frre/PROVENANCE.md`.
