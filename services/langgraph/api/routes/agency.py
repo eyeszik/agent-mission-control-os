@@ -103,7 +103,7 @@ from services.langgraph.persistence.runs import (
     update_run_status,
 )
 from services.langgraph.persistence.tenancy import ClientNotActive
-from services.langgraph.security.auth import Principal, authorize_project, authorize_resource, get_principal
+from services.langgraph.security.auth import Principal, assert_may_write, authorize_project, authorize_resource, get_principal
 from services.langgraph.security.pii import quarantine_payload
 from services.langgraph.security.preprocess import sanitize_deep
 
@@ -1222,6 +1222,7 @@ def rebind_agency_run_artifact(
     if not record:
         raise HTTPException(status_code=404, detail="Run not found")
     _authorize_run(principal, record)
+    assert_may_write(principal)
 
     stored_agency = (record.get("result") or {}).get("agency", {})
     if not isinstance(stored_agency, dict) or not stored_agency.get("campaign_package"):

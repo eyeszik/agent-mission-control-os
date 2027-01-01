@@ -13,7 +13,7 @@ from services.langgraph.agency.project_os.content import exhaustion_map, derive_
 from services.langgraph.agency.project_os.models import ScheduleCadence
 from services.langgraph.agency.project_os.publishing import live_eligibility, provider_capabilities
 from services.langgraph.agency.project_os.vocabulary import ActivityType, ContentKind, ContentState, PublicationState
-from services.langgraph.api.routes._project_common import authorize_project_access, domain_errors, storage_adapter
+from services.langgraph.api.routes._project_common import authorize_project_access, authorize_project_write, domain_errors, storage_adapter
 from services.langgraph.persistence.project_calendar import calendar_entries, cancel_job, move_job
 from services.langgraph.persistence.project_ops import (
     create_calendar,
@@ -276,7 +276,7 @@ def transition(project_id: str, item_id: str, req: TransitionRequest, principal:
 @router.post("/{project_id}/content/items/{item_id}/revise")
 @domain_errors
 def revise_item(project_id: str, item_id: str, req: ReviseItemRequest, principal: Principal = Depends(get_principal)):
-    authorize_project_access(principal, project_id)
+    authorize_project_write(principal, project_id)
     return {"item": _dump(revise_content_item(project_id=project_id, item_id=item_id, actor=principal.user_id,
                                               expected_version=req.expected_version, body_patch=req.body_patch, adapter=storage_adapter()))}
 

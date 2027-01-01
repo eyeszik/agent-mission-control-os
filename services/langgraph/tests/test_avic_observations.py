@@ -315,11 +315,25 @@ def test_changed_bytes_are_refused(one):
 
 @NEEDS_BROWSER
 def test_a_rewritten_record_changes_nothing(one):
-    """Any member may revise a project artifact through the general route; the note still says what was first written."""
+    """Anyone who may edit the project can revise an artifact through the general route; the note still says what was first written."""
     artifact = reader(one.project).record_id("note", one.note["note_id"])
     with transaction(write=True) as db:
         db.execute(f"UPDATE {table('agency_artifacts')} SET content_hash = ? WHERE artifact_id = ?", ("0" * 64, artifact))
     assert CRITERION in [n["criterion"] for n in one.notes()["notes"]]
+
+
+@NEEDS_BROWSER
+def test_a_read_only_member_cannot_put_an_older_picture_under_a_newer_version(storage, monkeypatch):
+    s = compile_poster()
+    first = s.latest()
+    s.step(0.7)
+    second = s.latest()
+    as_user(monkeypatch, "victor", role="viewer")
+    preview = reader(s.project).stage("frequency", "preview")
+    swap = client.post(f"/projects/{s.project}/artifacts/{preview}/restore", headers=headers(),
+                       json={"version": first["preview_version"], "expected_version": second["preview_version"]})
+    assert swap.status_code == 403 and "read-only" in swap.text
+    assert s.latest() == second and s.view()["consistency"]["consistent"]
 
 
 # ------------------------------------------------------------------ the placement
