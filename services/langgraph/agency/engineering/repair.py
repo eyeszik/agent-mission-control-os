@@ -20,7 +20,7 @@ import os
 import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Literal, Optional, Protocol
+from typing import TYPE_CHECKING, Any, Callable, Literal, Optional, Protocol
 
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -48,8 +48,12 @@ from .repair_contract import (
 from .repair_patch import GIT_ENV, PatchRejected, apply_patch
 from .sandbox import SandboxViolation, _fixture_limits, _tree_hash, execute_synthetic_fixture_patch
 
+if TYPE_CHECKING:
+    from services.langgraph.agency.project_os.storage import LocalStorageAdapter
+
 log = logging.getLogger(__name__)
 KIND = "engineering_repair"
+ATTEMPT_OPERATION = "engineering.repair.attempt"
 REPAIR_POLICY_VERSION = "amc-repair-policy/v1"
 MAX_ATTEMPTS = 2
 SUBMIT_ROLES = frozenset({"owner", "admin", "operator"})
@@ -400,10 +404,10 @@ class RepairHandler:
         """Write the attempt down before making it. A finished attempt is reused; an interrupted one stays spent."""
         token, target = int(job["lease_token"]), f"attempt-{number}"
         key = idempotency_key(tenant=job["tenant_id"], project=job["project_id"], job=job["job_id"], logical_tick=0,
-                              operation="engineering.repair.attempt", target=target, input_hash=job["spec_hash"],
+                              operation=ATTEMPT_OPERATION, target=target, input_hash=job["spec_hash"],
                               contract_version="lineage/v1")
         intent, created = durable_runs.reserve_intent(
-            key=key, job=job, logical_tick=0, operation="engineering.repair.attempt", target=target,
+            key=key, job=job, logical_tick=0, operation=ATTEMPT_OPERATION, target=target,
             input_hash=job["spec_hash"], contract_version="lineage/v1", retry_class="NON_RETRYABLE", pre_image={},
             fencing_token=token, now=datetime.now(timezone.utc))
         if not created:
@@ -502,9 +506,16 @@ class RepairHandler:
             "incident_state": verification["ledger"]["state"], "delivered": False}
 
 
+def evidence_store() -> LocalStorageAdapter:
+    """Where repair evidence is written and read: the same root as every other stored project file."""
+    from services.langgraph.agency.exporter import resolve_export_root
+    from services.langgraph.agency.project_os.storage import LocalStorageAdapter
+
+    return LocalStorageAdapter(resolve_export_root())
+
+
 def _store_capsule(principal: Principal, job: dict, observation: dict, verification: dict) -> dict:
     from services.langgraph.agency.foundry.studio import store
-    from services.langgraph.agency.project_os.storage import LocalStorageAdapter
 
     capsule = {"schema": "amc-repair-capsule/v1", "incident": job["job_id"], "report": job["spec"]["report"],
                "repository_id": job["spec"]["repository_id"], "policy_digest": job["spec"]["policy_digest"],
@@ -512,9 +523,8 @@ def _store_capsule(principal: Principal, job: dict, observation: dict, verificat
                "validation": verification["validation"], "trail": verification["ledger"]["trail"],
                "limits": ["stdlib unittest checks only", "not merged, deployed or run in CI"]}
     data = json.dumps(capsule, sort_keys=True, indent=2).encode("utf-8")
-    root = Path(os.environ.get("AMC_EXPORT_ROOT") or "amc_artifacts")
     return store(principal, job["project_id"], f"repair-{job['job_id'][4:36]}", data, mime="application/json",
-                 artifact_type="qa_report", subtype="repair_capsule", adapter=LocalStorageAdapter(root))
+                 artifact_type="qa_report", subtype="repair_capsule", adapter=evidence_store())
 
 
 def _contained(job_id: str, step: Callable[[], Optional[dict]]) -> Optional[dict]:
@@ -567,7 +577,7 @@ def incident_status(principal: Principal, job_id: str) -> dict:
     if job is None or job["kind"] != KIND or job["tenant_id"] != principal.tenant_id:
         raise LookupError("repair not found")
     authorize_resource(principal, job["tenant_id"], job["project_id"])
-    intents = [i for i in durable_runs.list_intents(job_id) if i["operation"] == "engineering.repair.attempt"]
+    intents = [i for i in durable_runs.list_intents(job_id) if i["operation"] == ATTEMPT_OPERATION]
     attempts = [{"target": i["target"], "intent": i["status"], **{k: (i["receipt"].get("attempt") or {}).get(k)
                  for k in ("status", "code", "patch", "causal_hypothesis", "checks")}} for i in intents]
     return {"job_id": job_id, "project_id": job["project_id"], "state": job["state"], "reasons": job["last_reasons"],
@@ -608,8 +618,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     return 0
 
 
-__all__ = ["FailureReport", "KIND", "MAX_ATTEMPTS", "Proposer", "RepairError", "RepairHandler", "RepairRefused",
-           "incident_status", "load_snapshot", "repair_mode", "run_checks", "run_once", "submit_failure"]
+__all__ = ["ATTEMPT_OPERATION", "FailureReport", "KIND", "MAX_ATTEMPTS", "Proposer", "RepairError", "RepairHandler", "RepairRefused",
+           "evidence_store", "incident_status", "load_snapshot", "repair_mode", "run_checks", "run_once", "submit_failure"]
 
 
 if __name__ == "__main__":

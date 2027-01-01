@@ -14,6 +14,8 @@ const BUTTON = {
   primary: 'bg-accent text-canvas border border-accent hover:opacity-90',
   secondary: 'bg-surface text-fg-strong border border-line-strong hover:bg-surface-raised',
   ghost: 'text-fg-strong border border-transparent hover:bg-surface-raised',
+  // A consequential choice, without the accent's suggestion that it is the safe one.
+  strong: 'bg-fg-strong text-canvas border border-fg-strong hover:opacity-90',
   danger: 'bg-surface text-status-danger border border-status-danger hover:bg-surface-raised',
 } as const;
 

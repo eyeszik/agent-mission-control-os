@@ -453,6 +453,17 @@ def jobs_for_project(project_id: str, states: Iterable[str] = ()) -> list[dict]:
         return [_job(r) for r in db.execute(query + " ORDER BY created_at", params).fetchall()]
 
 
+def recent_jobs(tenant_id: str, project_id: str, kind: str, *, limit: int) -> tuple[list[dict], int]:
+    """One project's jobs of one kind, those waiting for a person first and then the newest, with the full count."""
+    where = f"FROM {table('durable_jobs')} WHERE tenant_id = ? AND project_id = ? AND kind = ?"
+    order = "ORDER BY CASE WHEN state = ? THEN 0 ELSE 1 END, updated_at DESC, job_id LIMIT ?"
+    scope = (tenant_id, project_id, kind)
+    with transaction() as db:
+        rows = db.execute(f"SELECT * {where} {order}", (*scope, RunState.WAITING_APPROVAL.value, limit)).fetchall()
+        total = db.execute(f"SELECT COUNT(*) AS n {where}", scope).fetchone()["n"]
+    return [_job(row) for row in rows], int(total)
+
+
 def unfinished_jobs(project_ids: Iterable[str], kind: str) -> list[dict]:
     """Jobs of one kind that are waiting to run or were taken by a worker, oldest first in each project."""
     live = sorted(state.value for state in CLAIMABLE | IN_FLIGHT)
@@ -478,6 +489,6 @@ def job_ids_in_states(kind: str, states: Iterable[RunState], *, limit: int = 50)
         return [normalize_record(r)["job_id"] for r in db.execute(query, (kind, *wanted, limit)).fetchall()]
 
 
-__all__ = ["StaleFence", "claim_due_job", "due_job_ids", "job_ids_in_states", "commit_intent", "create_job", "get_intent", "get_job", "iso", "jobs_for_project",
+__all__ = ["StaleFence", "claim_due_job", "due_job_ids", "job_ids_in_states", "commit_intent", "create_job", "get_intent", "get_job", "iso", "jobs_for_project", "recent_jobs",
            "list_intents", "operator_move", "list_project_ticks", "list_ticks", "list_transitions", "record_tick", "reserve_intent",
            "transition", "unfinished_jobs", "mark_intent_unconfirmed", "settle_intent_failed", "reconcile_provider_intent", "renew_lease"]

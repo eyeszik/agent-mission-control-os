@@ -16,6 +16,7 @@ const SUBJECT_LABEL: Record<string, string> = {
   CREATIVE_ARTIFACT: 'Release this exact file version',
   VISUAL_OBSERVATION: 'Visual note on one version (not the artwork itself)',
   BRAND_OS_SOP_ADOPTION: 'Adopt this newly written Brand OS SOP for this project',
+  REPAIR_CANDIDATE: 'Decide on a tested code repair',
   BRAND_OS_SOURCE: 'Confirm these bytes are the original Brand OS procedure',
 };
 
@@ -50,6 +51,8 @@ function ActionBinding({ actionId }: { actionId: string }) {
 function ApprovalItem({ approval, onDone }: { approval: ApprovalRequest; onDone: (message: string) => void }) {
   const [confirming, setConfirming] = useState<'approve' | 'reject' | null>(null);
   const runner = useRunner();
+  const openRepair = useAgencyStore((s) => s.openRepair);
+  const isRepair = approval.subject_type === 'REPAIR_CANDIDATE';
   const isAction = String(approval.subject_type ?? '').startsWith('ACTION_');
   return (
     <li className="flex flex-col gap-3 rounded-md border border-line p-4">
@@ -63,7 +66,12 @@ function ApprovalItem({ approval, onDone }: { approval: ApprovalRequest; onDone:
       {isAction && approval.subject_ref ? <ActionBinding actionId={approval.subject_ref} /> : (
         <KeyValue items={[['Subject', approval.subject_ref ?? approval.run_id], ['Exact content', <Hash key="h" value={approval.subject_hash ?? null} />]]} />
       )}
-      {confirming ? (
+      {isRepair ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="primary" onClick={() => openRepair(approval.project_id, approval.subject_ref ?? null)}>Review in Repair Center</Button>
+          <p className="text-sm text-fg">The evidence and the exact change are shown there.</p>
+        </div>
+      ) : confirming ? (
         <div role="alertdialog" aria-label="Confirm decision" className="flex flex-col gap-2 rounded-md border border-line-strong p-3">
           <p className="text-sm text-fg-strong">
             {confirming === 'approve' ? 'Approve exactly what is shown above. Any later change makes this approval stale.' : 'Reject this request. The requester can submit a revised one.'}

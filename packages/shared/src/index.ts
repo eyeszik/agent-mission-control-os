@@ -35,3 +35,4 @@ export * from './schemas/recovery';
 export * from './schemas/sop';
 export * from './schemas/brandOs';
 export * from './schemas/marketingMethods';
+export * from './schemas/repairs';
