@@ -60,6 +60,8 @@ Stage → N3 role → N1 type: `intent` creative_director/asset_prompt_set · `r
 | Region inspection: requirement, prompt line, operators, parameters and checks of every object | IMPLEMENTED_VERIFIED | recorded facts only; anything unrecorded is UNKNOWN (tests: `test_regions_point_to_recorded_origins_and_unknown_stays_unknown`, `test_region_inspection_resolves_to_the_brief`) |
 | Reconstruction in a separate process from the recipe alone | IMPLEMENTED_VERIFIED | SVG byte-identical; the preview is compared within the renderer tolerance; posters saved before the small text became shapes still use the host's font for it (tests: `test_another_process_rebuilds_the_same_bytes_from_the_capsule_alone`, `test_reconstruction_is_independent_and_verified`, `test_a_lost_renderer_never_verifies_a_reconstruction`) |
 | Construction package: complete, verified ZIP for local download | IMPLEMENTED_VERIFIED | refused until every mandatory file is current and reconstructed; not an approval or a release (tests: `test_package_is_complete_verified_and_detects_every_change`, `test_package_reader_rejects_unsafe_and_altered_archives`, `test_package_refuses_a_version_that_was_never_reconstructed`) |
+| Visual notes: a criterion pinned to one exact proof and checked on a genuine later version | IMPLEMENTED_VERIFIED | constructions only; a verdict is about one version at one stated size in the brief's placement and approves nothing else (tests: `test_a_note_survives_its_successor_and_the_ai_verdict_stays_on_the_reviewed_version`, `test_a_decision_on_r2_cannot_attach_to_r3`, `test_only_genuine_successors_are_candidates`, `test_missing_duplicated_and_replaced_elements_need_a_new_mark`, `test_changed_bytes_are_refused`, `test_without_a_size_a_note_is_an_observation_and_gets_no_verdict`) |
+| AI second reader for visual notes | PARTIAL | local model only (`AMC_AVIC_OBSERVER_MODEL`), off by default; a print is imitated in size only; identity, inputs and binding are tested with a stand-in model, and no real model's judgement of legibility has been measured (tests: `test_one_decision_by_someone_else_and_never_by_the_requester`, `test_the_reviewer_runs_only_on_this_host`, `test_the_reviewer_sees_only_what_resolves_at_viewing_size`) |
 | Construction adapted to other formats, and the other eleven SIGNAL_AND_SILENCE pieces | NOT_ADDED | nothing is stretched or substituted |
 | Bounded render concurrency | IMPLEMENTED_VERIFIED | `AMC_AVIC_RENDER_CONCURRENCY` (default 2); no slot in time is BLOCKED (tests: `test_render_capacity_is_bounded_and_reported`) |
 <!-- avic-capabilities:end -->
@@ -117,6 +119,22 @@ Stage → N3 role → N1 type: `intent` creative_director/asset_prompt_set · `r
 
 Limits: posters saved before `text.outline` still use the host's font for the two small lines (`UNEMBEDDED_FONTS`), so another machine may render those differently. Adapting a construction to other formats and the other eleven pieces of the series are not built.
 
+## Visual notes: a criterion pinned to one proof
+
+A note says what must be true ("The Q tail reads separately from the N below at final viewing size."), on which exact proof, where on the artwork, and for which placement. `observations.py` keeps it; `placement.py` holds the size rules; `observer.py` is the AI second reader.
+
+- **Records are their own digest.** A note, a review and an AI verdict are Project OS artifacts named by the hash of their content. Only version 1 counts and it must match its name, so revising the artifact later changes nothing. The proof bytes are read from history and re-hashed; another version is never served in their place.
+- **Regions belong to the artwork**, in ten-thousandths of its width and height. Borders, page chrome and screen size cannot enter.
+- **Succession comes from the records.** A candidate is a later version of the same asset, or an alternative whose recorded parent recipe is the observed version's or a later one's. The same brief compiled twice is two artworks.
+- **The server finds the marked element.** If exactly one path has its id and the same letterform, the region follows its new bounds, 20 px wider on each side when the shape changed. If it is missing, duplicated or replaced, a person marks it again; the first mark is kept.
+- **One verdict per note and version**, through `/approvals/{id}/decide` with subject `VISUAL_OBSERVATION`. The review depends on the candidate's SVG, so a newer version makes a waiting review stale. The verdict is not an approval of the artwork and the release gate refuses it.
+- **The AI reader decides as itself** (`agent:avic-visual-reviewer`), never as a person, on two crops the server cut at the size of the placement. An unclear, malformed or missing answer decides nothing and the note stays open. It needs a vision model in a local Ollama (`AMC_AVIC_OBSERVER_MODEL`, `OLLAMA_NO_CLOUD=1`), because a proof is private project data. Without one, another person decides in the approval queue.
+
+- **A verdict needs the size in the placement.** The placement is the brief's own (`destination`, and print or screen from `family`), read from the exact brief version behind the noted proof. A person states the size: the artwork's width in CSS px on a screen, or the printed width and the viewing distance in mm. The 448 px picture on the page is a preview (`PREVIEW_ONLY`) and never the basis of a verdict. Without a size the note stays an observation and a review answers `CLARIFICATION_NEEDED` with the question. The first size used holds for the note; another size is another note.
+- **A print is imitated in size only.** By the CSS definition of a px (1/96 inch at 28 inches), a print `w` mm wide seen from `d` mm looks `2688 × w / d` px wide. The AI reader sees that size and its verdict is labelled `SIMULATED_PRINT_SIZE`; ink, paper and light are not judged. If the placement looks wider than the stored proof, the AI reader answers that a matching proof is needed, and a person can still decide on a real print.
+
+The brief has room for one placement, so an artwork with several uses needs a brief for each.
+
 ## API and operator UI
 
 `/avic` (`api/routes/avic.py`), all routes authenticated and resolved against the project's recorded tenant:
@@ -136,6 +154,11 @@ Limits: posters saved before `text.outline` still use the host's font for the tw
 | `POST …/{asset}/adjust` | operator + `Idempotency-Key` | one parameter, in place or `save_as`; `base_svg_sha256` is required |
 | `POST …/{asset}/reconstruct` | operator | rebuild in another process and store the receipt |
 | `POST …/{asset}/package` | operator | the verified ZIP, or `409` naming what is missing |
+| `GET …/{asset}/proofs/{svg}/{preview}/preview.png` | project reader | the preview recorded with one exact version, or `404` |
+| `GET …/{asset}/notes` | project reader | recorded proofs, notes with their later versions and verdicts, and whether the AI reader is available |
+| `POST …/{asset}/notes` | operator + `Idempotency-Key` | pin a criterion to a proof and a region |
+| `POST …/{asset}/notes/{note}/reviews` | operator + `Idempotency-Key` | ask for a verdict on the latest version; `409` if a newer one exists, `REANCHOR_REQUIRED` if the element was not found, `CLARIFICATION_NEEDED` while the size is unknown |
+| `POST …/{asset}/notes/{note}/reviews/{review}/ai-verdict` | operator + `Idempotency-Key` | let the AI reader decide this review |
 
 Requests reject unknown fields, so a client cannot send a brand, tenant, approver or `force`. The UI (`components/avic/VisualCompilerView.tsx`) shows the preview through `<img>` from the PNG (the SVG source is never injected into the page), lists every check, disables each control with its reason, reloads on a 409 and keeps Apply off until the newer version has loaded. `apps/web/e2e/visuals.spec.ts` drives it against the real stack (axe WCAG 2.2 AA, stale-edit conflict, phone width).
 

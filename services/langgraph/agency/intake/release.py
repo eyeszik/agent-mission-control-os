@@ -122,6 +122,7 @@ def open_artifact_approval(
     subject_type: str,
     reason: str,
     metadata: Optional[dict] = None,
+    authority_ref: str = "human-review",
 ) -> dict:
     """Open (or reuse) a pending approval bound to the exact content hash.
 
@@ -147,7 +148,7 @@ def open_artifact_approval(
     try:
         approval = create_approval_request(
             run_id, tenant_id, project_id, reason, None, subject_type=subject_type, subject_ref=artifact_id,
-            subject_version_ref=str(version), subject_hash=content_hash, authority_ref="human-review",
+            subject_version_ref=str(version), subject_hash=content_hash, authority_ref=authority_ref,
             policy_version=policy_version,
         )
     except Exception as exc:  # noqa: BLE001 - a lost race on the pending-uniqueness index is resolved by re-reading

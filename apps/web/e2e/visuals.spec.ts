@@ -292,3 +292,101 @@ test('FREQUENCY: change one parameter, compare, trace a letter, rebuild and down
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   });
 });
+
+test('A visual note survives a reload, follows its letter into the next version and expires with the one after', async ({ page, request }) => {
+  // Two real renders. No vision model is configured on this stack, so no verdict may appear.
+  test.setTimeout(300_000);
+  const base = `${API}/avic/projects/${PROJECT}/assets`;
+  const criterion = 'The Q tail reads separately from the N below at final viewing size.';
+  await openVisuals(page);
+  test.skip((await request.get(`${base}/frequency`)).status() !== 200, 'no poster: renderer unavailable on this host');
+  const open = async () => {
+    await page.getByLabel('Asset', { exact: true }).selectOption('frequency');
+    await expect(page.getByRole('heading', { name: 'Visual notes' })).toBeVisible({ timeout: 30_000 });
+  };
+  const note = page.getByTestId('avic-note').filter({ hasText: criterion });
+  await open();
+
+  await test.step('pin a note with the keyboard; a bad region says why', async () => {
+    await page.getByRole('button', { name: 'Add a note' }).press('Enter');
+    const pin = page.getByRole('button', { name: 'Pin note' });
+    await expect(pin).toBeDisabled();
+    await page.getByLabel('What must be true').fill(criterion);
+    await page.getByLabel('Attached to').selectOption('letter-4-q');
+    for (const [side, value] of [['Left', '95'], ['Top', '52'], ['Width', '26'], ['Height', '9']]) await page.getByLabel(side, { exact: true }).fill(value);
+    await expect(page.getByText('The region goes past the edge of the artwork.')).toBeVisible();
+    await page.getByLabel('Left', { exact: true }).fill('7');
+    await page.getByLabel('Printed width (mm)').fill('600');
+    await expect(page.getByText('Give both the printed width and the viewing distance, in whole mm.')).toBeVisible();
+    await page.getByLabel('Printed width (mm)').fill('');
+    await pin.press('Enter');
+    await expect(note).toHaveCount(1, { timeout: 30_000 });
+    await expect(note).toContainText('for exhibition wall poster (size not known)');
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
+  });
+
+  await test.step('the marker covers the same part of the artwork at every width', async () => {
+    await note.getByRole('button').first().click();
+    for (const width of [1440, 768, 375]) {
+      await page.setViewportSize({ width, height: 900 });
+      const proof = note.getByTestId('avic-proof').first();
+      await expect(proof).toBeVisible({ timeout: 30_000 });
+      const image = (await proof.getByRole('img').boundingBox())!;
+      const marker = (await proof.getByTestId('avic-marker').boundingBox())!;
+      const inside = [(marker.x - image.x) / image.width, (marker.y - image.y) / image.height, marker.width / image.width, marker.height / image.height];
+      inside.forEach((v, i) => expect(v, `${width}px`).toBeCloseTo([0.07, 0.52, 0.26, 0.09][i], 2));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  await test.step('a half-written note survives a new version', async () => {
+    await page.getByRole('button', { name: 'Add a note' }).click();
+    await page.getByLabel('What must be true').fill('Unsent draft');
+    await page.getByLabel('Parameter', { exact: true }).selectOption('band_ratio');
+    await page.getByLabel('Value', { exact: true }).fill('0.7');
+    await page.getByRole('button', { name: 'Save as new version' }).click();
+    await expect(note.getByRole('heading', { name: 'Check: version 2 (frequency)' })).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByLabel('What must be true')).toHaveValue('Unsent draft');
+    await expect(page.getByLabel('Proof', { exact: true }).locator('option:checked')).toHaveText('Version 1');
+  });
+
+  await test.step('reload, and find the same note with both proofs', async () => {
+    await openVisuals(page);
+    await open();
+    await expect(note).toContainText('frequency, version 1');
+    await note.getByRole('button', { name: 'Check on a later version' }).click();
+    await expect(note.getByTestId('avic-proof')).toHaveCount(2, { timeout: 30_000 });
+    await expect(note.getByTestId('avic-crop')).toHaveCount(2);
+    const [before, after] = await note.getByTestId('avic-crop').evaluateAll((els) => els.map((e) => (e as HTMLImageElement).src));
+    expect(before).not.toBe(after);
+    await expectNoAxeViolations(page, 'visual note');
+  });
+
+  await test.step('a review waits for someone else, and the next version ends it', async () => {
+    await expect(note).toContainText('Preview only');
+    await expect(note.getByRole('button', { name: 'Request a review' })).toBeDisabled();
+    await note.getByLabel('Printed width (mm)').fill('600');
+    await note.getByLabel('Viewing distance (mm)').fill('2000');
+    await expect(note).toContainText('AI reviewer off');
+    await note.getByRole('button', { name: 'Request a review' }).click();
+    await expect(note).toContainText('frequency, version 2: waiting for a verdict', { timeout: 30_000 });
+    await expect(note).toContainText('printed 600 mm wide, seen from 2000 mm');
+    await expect(note).toContainText("Details imitate the print's size");
+    const listed = await (await request.get(`${base}/frequency/notes`)).json();
+    const review = listed.notes.find((n: { criterion: string }) => n.criterion === criterion).reviews[0];
+    const own = await request.post(`${API}/approvals/${review.approval_id}/decide`, { headers: { 'Idempotency-Key': `own-${Date.now()}` }, data: { decision: 'approve' } });
+    expect(own.status()).toBe(403);
+    const head = await (await request.get(`${base}/frequency`)).json();
+    const third = await request.post(`${base}/frequency/adjust`, {
+      headers: { 'Idempotency-Key': `r3-${Date.now()}` }, data: { axis: 'band_ratio', value: 0.8, base_svg_sha256: head.svg_sha256 }, timeout: 90_000,
+    });
+    expect((await third.json()).status).toBe('EVALUATED');
+    await openVisuals(page);
+    await open();
+    await expect(note).toContainText('version 2: no verdict; a newer version replaced it', { timeout: 30_000 });
+    await note.getByRole('button', { name: 'Check on a later version' }).click();
+    await expect(note.getByRole('heading', { name: 'Check: version 3 (frequency)' })).toBeVisible({ timeout: 30_000 });
+    await expect(note.getByRole('button', { name: 'Request a review' })).toBeEnabled();
+  });
+});
