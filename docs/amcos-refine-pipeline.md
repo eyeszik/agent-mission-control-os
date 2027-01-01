@@ -77,7 +77,8 @@ Write it before the fix, for example at `.amc-pipeline/contract.json` (gitignore
 }
 ```
 
-- `target` is the branch the change will merge into. It defaults to `origin/master`, as last fetched.
+- `target` is the branch the change will merge into. It defaults to `origin/master`, as last fetched. A target that does not
+  exist is `BLOCKED`.
 - `cause` and `ruled_out` are optional text that goes into the receipt and the report. The runner cannot judge them.
 - `scope` uses shell patterns, where `*` also matches `/`. Files that decide what counts as proof, and tests the
   change removes, are never covered by a pattern: name each one exactly (see "Guard files").
@@ -167,7 +168,7 @@ them. Any edit discards them. A rerun repeats only what has not passed for that 
 checks can follow once the servers are up, and an interrupted run keeps what it had. If files change
 while a check runs, that check is `BLOCKED`.
 
-**Hidden skips.** A check with 63 passes and one skip is a PASS. If the skipped test is in a file this change edits, and no
+**Hidden skips** (backend tests only). A check with 63 passes and one skip is a PASS. If the skipped test is in a file this change edits, and no
 other check ran it, the result also lists `skipped:<test>` as `NOT_RUN` with the reason, so the receipt is not `VERIFIED_COMPLETE`.
 
 **4. PostgreSQL.** Production runs on it, and SQLite forgives things it does not. Each `postgres` check starts
@@ -243,8 +244,8 @@ The table in `.claude/amcos/engineering.md` decides who may do what. In short:
 | A control that needs the browser really runs | `link_tools`, `skip_reasons` | `test_a_baseline_can_use_...`, `test_a_control_that_skipped_...` |
 | A change is checked where it is used, or the gap is named | `owners_of_files`, `importers_of`, `indirect_checks` | `test_a_change_selects_the_tests_...`, `test_tests_too_slow_to_add_...` |
 | Every edit is accounted for | `hunks_of`, `take_out`, `judge_ablation` | `test_an_edit_no_test_notices_...` |
-| A conflict shows before the push | `merge_result` | `test_a_conflict_with_the_target_...` |
-| A passing check cannot hide a skipped test | `blind_spots` | `test_a_skipped_test_in_an_edited_file_...` |
+| A conflict shows before the push | `merge_result` | `test_a_conflict_with_the_target_...`, `test_a_target_that_does_not_exist_...` |
+| A passing check cannot hide a skipped test | `blind_spots` | `test_a_skipped_test_in_an_edited_file_...`, `test_a_skip_is_not_hidden_...`, `test_a_lost_report_...` |
 | The report says only what was proven | `cmd_compile` | `test_the_report_comes_from_the_receipt_...` |
 | A change's reach is visible | `cmd_graph` | `test_the_graph_shows_who_uses_...` |
 | Work is bounded | `MAX_ROUNDS`, `failed_rounds` | `test_the_round_limit_stops_a_fourth_failing_version`, `test_rewriting_the_contract_...` |

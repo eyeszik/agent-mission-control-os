@@ -440,6 +440,23 @@ def test_frre_modules_import_nothing_that_can_take_an_effect() -> None:
 APPROVED_CALLERS = ["services/langgraph/agency/engineering/repair.py"]
 
 
+def references_frre(path: Path, text: str) -> bool:
+    """The package by its full name, or any import that reaches it, such as ``from ..frre import guards``."""
+    if "agency.frre" in text or "agency/frre" in text:
+        return True
+    nodes = ast.walk(ast.parse(text)) if path.suffix == ".py" and "frre" in text else []
+    names = [name for n in nodes if isinstance(n, (ast.Import, ast.ImportFrom))
+             for name in (getattr(n, "module", None) or "", *(a.name for a in n.names))]
+    return any("frre" in name.split(".") for name in names)
+
+
+@pytest.mark.parametrize("line", ["from ..frre import guards", "from .. import frre", "from services.langgraph.agency import frre",
+                                  "import services.langgraph.agency.frre.guards", "def f():\n    from ..frre.guards import decide"])
+def test_no_form_of_import_gets_past_the_caller_check(line) -> None:
+    assert references_frre(Path("x.py"), line)
+    assert not references_frre(Path("x.py"), "frre = 1  # a name, not an import")
+
+
 def test_only_the_approved_controller_references_frre() -> None:
     roots = [ROOT / "services/langgraph", ROOT / "apps/web/app", ROOT / "apps/web/lib", ROOT / "scripts"]
     offenders = []
@@ -449,7 +466,7 @@ def test_only_the_approved_controller_references_frre() -> None:
                 continue
             if "tests" in path.parts or "node_modules" in path.parts:
                 continue
-            if "agency.frre" in path.read_text(errors="ignore") or "agency/frre" in path.read_text(errors="ignore"):
+            if references_frre(path, path.read_text(errors="ignore")):
                 offenders.append(str(path.relative_to(ROOT)))
     assert offenders == APPROVED_CALLERS
 

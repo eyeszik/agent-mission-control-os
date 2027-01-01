@@ -499,3 +499,34 @@ def test_the_graph_shows_who_uses_and_tests_a_change(repo, capsys):
 def test_a_target_cannot_be_a_command_line_option(repo):
     assert ap.main(["run", "--contract", str(contract(repo, target="--output=x"))], root=repo) == 2
     assert not (repo / ap.OUT / "receipt.json").exists()
+
+
+def test_a_target_that_does_not_exist_is_not_a_clean_merge(repo):
+    _, results, _ = run(repo, contract(repo, target="mastre"), "--only", "control-add")
+    assert results["merges"]["status"] == "BLOCKED" and "mastre" in results["merges"]["detail"]
+
+
+def test_a_skip_is_not_hidden_by_a_test_of_the_same_name_in_another_file(repo):
+    other = "services/langgraph/tests/test_other.py"
+    put(repo, other, "import pytest\n\n\n@pytest.mark.skip(reason='no database')\ndef test_add():\n    pass  # calc\n\n\ndef test_runs():\n    pass\n")
+    code, results, _ = run(repo, contract(repo))
+    assert code == 3 and "no database" in results["skipped:test_add"]["detail"]
+
+
+def test_a_lost_report_does_not_hide_a_skip(repo):
+    path = contract(repo)
+    assert run(repo, path)[0] == 0
+    for report in (repo / ap.OUT).glob("backend-*.xml"):
+        report.unlink()
+    code, results, _ = run(repo, path)
+    assert code == 3 and any(name.startswith("skips:backend-") for name in results)
+
+
+def test_an_old_report_of_a_check_that_did_not_run_counts_for_nothing(repo):
+    path = contract(repo)
+    run(repo, path)
+    put(repo, SOURCE, "def add(a, b):\n    return b + a\n")
+    old = repo / ap.OUT / "backend-1.xml"
+    old.write_text('<testsuite><testcase classname="services.langgraph.tests.test_calc" name="test_old"><skipped message="old"/></testcase></testsuite>')
+    _, results, _ = run(repo, path, "--only", "control-add")
+    assert results["backend-1"]["status"] == "NOT_RUN" and "skipped:test_old" not in results

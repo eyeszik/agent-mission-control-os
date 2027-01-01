@@ -157,6 +157,8 @@ def merge_result(root: Path, tree: str, contract: dict) -> Result:
     """Whether the content merges into its target. Hosted CI does not start on a pull request that conflicts."""
     target = contract.get("target", "origin/master")
     if subprocess.run(["git", "rev-parse", "-q", "--verify", f"{target}^{{commit}}"], cwd=root, capture_output=True).returncode:
+        if "target" in contract:  # falling back here would test the base against itself, which always merges
+            return Result("merges", BLOCKED, f"target {target!r} does not exist here; fetch it or correct the contract")
         target = contract["base"]
     done = subprocess.run(["git", "merge-tree", "--write-tree", "--name-only", "--no-messages", snapshot(root, tree), target],
                           cwd=root, capture_output=True, text=True)
@@ -789,23 +791,24 @@ def carried(old: dict, base: str, tree: str) -> dict[str, Result]:
 
 
 def blind_spots(root: Path, changed: list[str], check_ids: list[str]) -> list[Result]:
-    """Tests in files this change edits that every check skipped. A check full of passes does not prove them."""
+    """Backend tests in files this change edits that every passing check skipped. Its passes do not prove them."""
     edited = {Path(p).stem for p in changed if TARGETS["pytest"].fullmatch(p)}
-    ran, skipped = set(), {}
+    ran, skipped, unread = set(), {}, []
     for check_id in check_ids:
         try:
             cases = list(ET.parse(junit_path(root, check_id)).getroot().iter("testcase"))
         except (OSError, ET.ParseError):
+            unread.append(Result(f"skips:{check_id}", NOT_RUN, "its test report is gone, so its skipped tests are unknown; use --fresh"))
             continue
         for case in cases:
             if edited & set(case.get("classname", "").split(".")):
-                name, reason = case.get("name", ""), case.find("skipped")
+                name, reason = (case.get("classname", ""), case.get("name", "")), case.find("skipped")
                 if reason is None:
                     ran.add(name)
                 else:
                     skipped[name] = reason.get("message", "")
-    return [Result(f"skipped:{name}", NOT_RUN, f"this change edits its file, but it did not run: {why}"[:240])
-            for name, why in sorted(skipped.items()) if name not in ran]
+    return unread + [Result(f"skipped:{name}", NOT_RUN, f"this change edits {module.split('.')[-1]}, but it did not run: {why}"[:240])
+                     for (module, name), why in sorted(skipped.items()) if (module, name) not in ran]
 
 
 def collect(receipt: Receipt, contract: dict, keep: dict[str, Result], only: list[str], wide: bool) -> None:
@@ -830,7 +833,8 @@ def collect(receipt: Receipt, contract: dict, keep: dict[str, Result], only: lis
     run_phases(root, [c for c in plan if c not in first and wanted(c.id)], receipt.record)
     for missing in sorted(known - {r.id for r in receipt.results}):
         receipt.record(Result(missing, NOT_RUN, "not selected"))
-    for hidden in blind_spots(root, changed, [c.id for c in plan if c.junit == "pytest"]):
+    passed = {r.id for r in receipt.results if r.status == PASS}  # a report left by an older run proves nothing
+    for hidden in blind_spots(root, changed, [c.id for c in plan if c.junit == "pytest" and c.id in passed]):
         receipt.record(hidden)
 
 
