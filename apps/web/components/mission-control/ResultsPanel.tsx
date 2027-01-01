@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
-import type { ImprovementCandidate, MemoryRecord, MetricReading } from '@amc/shared';
-import { listMemory, saveFigure, withdrawFigure } from '../../lib/api/agencyOs';
+import type { ImprovementCandidate, MemoryRecord, MetricReading, WithdrawnFigure } from '@amc/shared';
+import { listMemory, listWithdrawnFigures, saveFigure, withdrawFigure } from '../../lib/api/agencyOs';
 import { ServiceError } from '../../lib/api/client';
 import {
   deriveImprovements, getMeasurements, listImprovements, recordMeasurement, reviewImprovement, type MeasurementInput,
 } from '../../lib/api/projects';
-import { draftToSave, formatValue, savedFigures, type FigureDraft } from '../../lib/results/savedFigures';
+import { draftToSave, formatValue, savedFigures, withdrawalOf, withWarning, type FigureDraft } from '../../lib/results/savedFigures';
 import { useProjectStore } from '../../lib/stores/projectStore';
 import { SaveFigureButton, type SaveFigure } from './SaveFigureButton';
 import { SavedFigures } from './SavedFigures';
@@ -175,6 +175,12 @@ export function savedNote(status: string, replaces: boolean): string {
   return replaces ? 'Replaced. The new figure is verified.' : 'Saved as a verified figure.';
 }
 
+/** Whether the number was withdrawn in a way the person saving it has not been shown. */
+export function isNewsTo(figure: FigureDraft, withdrawals: readonly WithdrawnFigure[]): boolean {
+  const newest = withdrawalOf(figure, withdrawals);
+  return newest !== null && newest.memory_id !== figure.withdrawn?.memory_id;
+}
+
 export function ResultsPanel() {
   const projectId = useProjectStore((state) => state.activeProjectId);
   const [readings, setReadings] = useState<MetricReading[]>([]);
@@ -182,18 +188,21 @@ export function ResultsPanel() {
   const [items, setItems] = useState<ImprovementCandidate[]>([]);
   // Null until it is read, so an unread project never says that nothing was saved.
   const [saved, setSaved] = useState<MemoryRecord[] | null>(null);
+  const [withdrawals, setWithdrawals] = useState<WithdrawnFigure[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState('');
 
   const load = useCallback(async (project: string, current: () => boolean) => {
-    const [measured, improvements, memory] = await Promise.all([
+    const [measured, improvements, memory, withdrawn] = await Promise.all([
       getMeasurements(project), listImprovements(project), listMemory(project, 'M5_PERFORMANCE'),
+      listWithdrawnFigures(project),
     ]);
     if (!current()) return;
     setReadings(measured.readings);
     setInputs(measured.metric_inputs);
     setItems(improvements.candidates);
     setSaved(memory);
+    setWithdrawals(withdrawn);
   }, []);
 
   useEffect(() => {
@@ -238,6 +247,11 @@ export function ResultsPanel() {
   };
   const onSave: SaveFigure = async (figure, replaces) => {
     await run(async () => {
+      // Someone may have withdrawn this number while the page was open, so nobody saves it without having seen that.
+      if (isNewsTo(figure, await listWithdrawnFigures(projectId))) {
+        await load(projectId, current);
+        throw new Error('Nothing was saved: someone just withdrew that number. The list now shows who and why.');
+      }
       const status = await saveFigure(projectId, figure).catch(async (err: unknown) => {
         if (!(err instanceof ServiceError) || err.status !== 422) throw err;
         await load(projectId, current);
@@ -256,7 +270,8 @@ export function ResultsPanel() {
       return 'Withdrawn. Nothing uses that figure any more, and the project history keeps the reason.';
     });
   };
-  const saving = saved ? { draftFor: (reading: MetricReading) => draftToSave(reading, saved, readings), onSave } : undefined;
+  const saving = saved ? { draftFor: (reading: MetricReading) => withWarning(draftToSave(reading, saved, readings), withdrawals), onSave } : undefined;
+  const figures = savedFigures(saved ?? [], readings).map((figure) => ({ ...figure, replacement: withWarning(figure.replacement, withdrawals) }));
   return (
     <section aria-labelledby="results-heading" className="bg-zinc-900/40 border border-zinc-800/60 rounded-xl p-3 flex flex-col gap-3 min-h-0">
       <div className="flex flex-wrap justify-between items-center gap-2 text-xs">
@@ -265,7 +280,7 @@ export function ResultsPanel() {
       </div>
       {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
       <p role="status" className="text-xs text-zinc-400">{note}</p>
-      {saved && <SavedFigures figures={savedFigures(saved, readings)} onSave={onSave} onWithdraw={onWithdraw} />}
+      {saved && <SavedFigures figures={figures} onSave={onSave} onWithdraw={onWithdraw} />}
       <ReadingList readings={readings} saving={saving} />
       <RecordForm inputs={inputs} onRecord={onRecord} />
       <ImprovementList items={items} onReview={onReview} />

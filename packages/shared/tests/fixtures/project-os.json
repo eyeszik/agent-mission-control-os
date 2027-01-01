@@ -825,6 +825,17 @@
     "tenant_id": "t1",
     "verified_at": "2026-10-01T00:00:00+00:00"
   },
+  "WithdrawnFigure": {
+    "body": {
+      "conversions": 20,
+      "scope": "website",
+      "window": "2026-09-01/2026-09-30"
+    },
+    "memory_id": "mem2",
+    "reason": "The export counted test orders",
+    "withdrawn_at": "2026-10-02T00:00:00+00:00",
+    "withdrawn_by": "u2"
+  },
   "WorkspaceArtifact": {
     "approval": "none",
     "approval_id": null,

@@ -846,6 +846,17 @@ export const MemoryRecordSchema = z
   })
   .strict();
 
+/** A verified figure someone took out of use, with the reason kept in the project history. */
+export const WithdrawnFigureSchema = z
+  .object({
+    memory_id: z.string(),
+    body: Json,
+    reason: z.string(),
+    withdrawn_by: z.string(),
+    withdrawn_at: z.string()
+  })
+  .strict();
+
 export const KnowledgeClaimSchema = z
   .object({
     text: z.string(),
@@ -1049,6 +1060,7 @@ export type ScheduledJob = z.infer<typeof ScheduledJobSchema>;
 export type PublishedPost = z.infer<typeof PublishedPostSchema>;
 export type PublicationAttempt = z.infer<typeof PublicationAttemptSchema>;
 export type MemoryRecord = z.infer<typeof MemoryRecordSchema>;
+export type WithdrawnFigure = z.infer<typeof WithdrawnFigureSchema>;
 export type KnowledgeCapsuleMeta = z.infer<typeof KnowledgeCapsuleMetaSchema>;
 export type ProviderCapabilityProfile = z.infer<typeof ProviderCapabilityProfileSchema>;
 export type MetricReading = z.infer<typeof MetricReadingSchema>;

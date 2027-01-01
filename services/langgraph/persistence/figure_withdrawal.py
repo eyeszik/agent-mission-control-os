@@ -9,9 +9,9 @@ from __future__ import annotations
 from typing import Any
 
 from services.langgraph.agency.project_os.memory import MemoryPolicyError
-from services.langgraph.agency.project_os.models import MemoryRecord
+from services.langgraph.agency.project_os.models import MemoryRecord, WithdrawnFigure
 from services.langgraph.agency.project_os.vocabulary import ActivityType
-from services.langgraph.persistence.database import atomic_transaction, table
+from services.langgraph.persistence.database import atomic_transaction, decode_json, normalize_record, table, transaction
 from services.langgraph.persistence.project_knowledge import _lock_subject, get_memory
 from services.langgraph.persistence.projects import ProjectConflictError, append_project_event
 
@@ -39,4 +39,16 @@ def withdraw_figure(*, memory_id: str, project_id: str, actor: str, reason: str)
         return get_memory(memory_id=memory_id, project_id=project_id)
 
 
-__all__ = ["FIGURE_WITHDRAWN", "withdraw_figure"]
+def withdrawn_figures(tenant_id: str, project_id: str) -> list[WithdrawnFigure]:
+    """Every figure taken out of use, the newest withdrawal first. Saving the number again does not remove it from here."""
+    with transaction() as db:
+        rows = [normalize_record(row) for row in db.execute(
+            f"SELECT m.memory_id AS memory_id, m.body AS body, e.payload AS payload, e.actor AS actor, e.created_at AS created_at "
+            f"FROM {table('project_events')} e JOIN {table('memory_records')} m ON m.memory_id = e.subject_ref AND m.project_id = e.project_id "
+            "WHERE e.tenant_id = ? AND e.project_id = ? AND e.event_type = 'COMMENT' ORDER BY e.sequence DESC", (tenant_id, project_id)).fetchall()]
+    facts = [(row, decode_json(row["payload"], {})) for row in rows]
+    return [WithdrawnFigure(memory_id=row["memory_id"], body=decode_json(row["body"], {}), reason=fact["reason"], withdrawn_by=row["actor"],
+                            withdrawn_at=str(row["created_at"])) for row, fact in facts if fact.get("kind") == FIGURE_WITHDRAWN]
+
+
+__all__ = ["FIGURE_WITHDRAWN", "withdraw_figure", "withdrawn_figures"]

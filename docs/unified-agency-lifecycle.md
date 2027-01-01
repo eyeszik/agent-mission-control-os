@@ -898,4 +898,16 @@ Not claimed: a figure cannot be withdrawn without replacing it (closed by Slice 
 | Keep who did it and why | `project_events`, mission history | Written in the same transaction, so there is never one without the other | the same | VERIFIED locally |
 | Do it on screen | `WithdrawFigureForm.tsx`, `ResultsPanel.tsx` | Asks for a reason first; says so when someone else was faster | `tests/saved-figures.test.tsx`, `e2e/results-improvements.spec.ts` | VERIFIED locally |
 
-Not claimed: withdrawing does not correct the measurement, so the same number can be saved again until a corrected one is recorded, and the Results panel does not warn that it was withdrawn before. Copies already in exported files are not changed.
+Not claimed: withdrawing does not correct the measurement, so the same number can be saved again until a corrected one is recorded, and the Results panel does not warn that it was withdrawn before (closed by Slice 50). Copies already in exported files are not changed.
+
+## Slice 50 — a withdrawn number does not come back unnoticed
+
+**Gap found.** As soon as a figure was withdrawn, its save button returned with no sign that someone had taken the number out of use. One press made it `Verified` again.
+
+| Requirement | Owner / path | Implementation | Evidence | Status |
+|---|---|---|---|---|
+| Know what was withdrawn and why | `GET /projects/{id}/memory/withdrawals`, `persistence/figure_withdrawal.py` | Read from the project history; stays listed after the number is saved again | `tests/test_figure_withdrawal.py` | VERIFIED locally |
+| Warn before saving or replacing | `lib/results/savedFigures.ts`, `SaveFigureButton.tsx` | Who, when and why beside the result, then a second press. Only for the same number, period and scope | `tests/saved-figures.test.tsx`, `e2e/results-improvements.spec.ts` | VERIFIED locally |
+| Notice a withdrawal made while the page was open | `ResultsPanel.tsx` | Read again just before saving; nothing is saved until the reason was shown | the same | VERIFIED locally |
+
+Not claimed: the API accepts the number without a warning, and a withdrawal in the moment between that last read and the save is not noticed.
