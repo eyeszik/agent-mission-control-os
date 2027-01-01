@@ -364,7 +364,7 @@
     },
     {
       "path": "services/langgraph/agency/avic/evaluate.py",
-      "git_blob_sha": "93a1cd86a79641b2e9125cf87205cd2ae9ecfeca"
+      "git_blob_sha": "0e69350fc367e88527f0a4da335c33eb7901a55e"
     },
     {
       "path": "services/langgraph/agency/avic/intent.py",
@@ -376,7 +376,7 @@
     },
     {
       "path": "services/langgraph/agency/avic/service.py",
-      "git_blob_sha": "71071ac43dd20b8d83a69234fa90b8bd51fd290d"
+      "git_blob_sha": "7c678982a4c921def984f24bd7c9d2d6684499d2"
     },
     {
       "path": "services/langgraph/agency/avic/svg.py",
@@ -1012,7 +1012,7 @@
     },
     {
       "path": "services/langgraph/api/routes/portfolio.py",
-      "git_blob_sha": "ebc851695b0175d1b3c3801d8ccb264c38dbcda3"
+      "git_blob_sha": "da520f5e3781f715ba41c9e7c92c8504400e2785"
     },
     {
       "path": "services/langgraph/api/routes/project_ops.py",
@@ -1168,15 +1168,15 @@
     },
     {
       "path": "services/langgraph/persistence/portfolio.py",
-      "git_blob_sha": "a6bb07f8a0e01924446b0f8f6593ee891de2c45f"
+      "git_blob_sha": "537c306219603b12f36489ca6c3c9e2f0aad5ad3"
     },
     {
       "path": "services/langgraph/persistence/project_knowledge.py",
-      "git_blob_sha": "3f880f884a8bc18da2232996b0eef15041f020ed"
+      "git_blob_sha": "09d916f7c12279ceec8a112823764b9c1b9d8b50"
     },
     {
       "path": "services/langgraph/persistence/project_research.py",
-      "git_blob_sha": "afa9d06f83cbc89d708cc9e8166a7fa6567a8c84"
+      "git_blob_sha": "13bccd5d142ce7df6eb5e9fad7ced3bc2f4ceabe"
     },
     {
       "path": "services/langgraph/persistence/project_media.py",
@@ -1643,6 +1643,14 @@
       "git_blob_sha": "b72c06abd52a71631af9c81b54b9c1930e057127"
     },
     {
+      "path": "services/langgraph/persistence/performance_claims.py",
+      "git_blob_sha": "c4dce4c13845ad44ed6964a8f9ecde0d0583bc1e"
+    },
+    {
+      "path": "services/langgraph/persistence/figure_withdrawal.py",
+      "git_blob_sha": "7a76705c27bb79640ab0c019f5485a183f626e65"
+    },
+    {
       "path": "services/langgraph/persistence/project_measurement.py",
       "git_blob_sha": "27609b6bda059c24788c224deff976e811147e5f"
     },
@@ -1756,7 +1764,7 @@
     },
     {
       "path": "services/langgraph/agency/agency_os/mission_view.py",
-      "git_blob_sha": "619812c37211f1c85a872c06ce8b2c34e30d16b0"
+      "git_blob_sha": "b6c6013da6a9f4a2c09f73c7feddd3dfeddb1aaf"
     },
     {
       "path": "services/langgraph/persistence/mission_view.py",
@@ -1784,11 +1792,15 @@
     },
     {
       "path": "services/langgraph/agency/avic/compare.py",
-      "git_blob_sha": "51bacc43957a77d71e838fdc13ba4b901dc40496"
+      "git_blob_sha": "e35edd379b3dd5e8c90e95ecd7c06bd256c57fcc"
     },
     {
       "path": "services/langgraph/agency/avic/construct.py",
-      "git_blob_sha": "e94fa0c6acf0d6893ad4306496cd883055affad7"
+      "git_blob_sha": "74e51e1ad0cdd23f02b9e6d604e66e064a578565"
+    },
+    {
+      "path": "services/langgraph/agency/avic/lettering.py",
+      "git_blob_sha": "5a36af21ed82e483e20caf15cc55d23d6628d87d"
     },
     {
       "path": "services/langgraph/agency/avic/package.py",
@@ -1796,15 +1808,15 @@
     },
     {
       "path": "services/langgraph/agency/avic/preserve.py",
-      "git_blob_sha": "e386875d0b4b394d3ae44e1bdd32fa9582f09e38"
+      "git_blob_sha": "6704e962623eba5606eebe0169a3e74d16b8de56"
     },
     {
       "path": "services/langgraph/agency/avic/rebuild.py",
-      "git_blob_sha": "86ebd0b85d73848afeb93b00f6978bdc79aee2cb"
+      "git_blob_sha": "c3317a593dfb796297d15d8e79fdf1252a6ea4c5"
     },
     {
       "path": "services/langgraph/agency/avic/recipe.py",
-      "git_blob_sha": "5378b7a5bf4eca26825e2f6ecaaf66b73930cf54"
+      "git_blob_sha": "66de7df50d7681697257296637bae1eb32fc2e3a"
     },
     {
       "path": "services/langgraph/agency/avic/observations.py",
@@ -1820,15 +1832,15 @@
     },
     {
       "path": "services/langgraph/agency/avic/versions.py",
-      "git_blob_sha": "06039c677a478020270f6399b7fc54d8b04efcd5"
+      "git_blob_sha": "c6bba93c631567b3c0efe3b34c301eed5c572610"
     },
     {
       "path": "services/langgraph/tests/test_avic_construction.py",
-      "git_blob_sha": "7dd4139532dd712ee0abb743c26375bbac07104c"
+      "git_blob_sha": "fc65f68b4c4017e9827ae7e034f56c86de9d12f3"
     },
     {
       "path": "services/langgraph/tests/test_avic_versions.py",
-      "git_blob_sha": "646dd1f4e2d67623840202e6d3c6fb1e6f79b674"
+      "git_blob_sha": "b8683ee852b9a673d154696513885ae288f3864e"
     }
   ]
 }

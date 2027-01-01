@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from .construct import ACCENT_WIDTH_FACTOR, COLUMNS, ROWS
-from .recipe import FIELD_BOTTOM, FIELD_TOP, SEQUENCE, ConstructionRecipe
+from .recipe import FIELD_BOTTOM, FIELD_TOP, ConstructionRecipe
 
 # Named directions the specification lists as proposed. Only their names were supplied, so none is implemented here.
 PROPOSED_DIRECTIONS = {
@@ -38,6 +38,6 @@ def style_grammar(recipe: ConstructionRecipe) -> dict[str, Any]:
             "relationships": [{"name": n, "statement": text, "ratios": {k: round(v, 6) for k, v in r.items()}, "basis": "DERIVED"}
                               for n, text, r in rows],
             "not_established": [{"name": n, "basis": "UNKNOWN"} for n in ("responsive_potential", "material_characteristics")],
-            "operators": list(SEQUENCE),
+            "operators": list(c.operator_sequence),
             "not_transferable": ["the word and other copy", "authored letterforms", "exact coordinates", "brand colours"],
             "proposed_directions": {"status": "NAMES_ONLY", "names": PROPOSED_DIRECTIONS}}

@@ -25,8 +25,10 @@ from services.langgraph.agency.project_os.knowledge import (
     promotion_authority,
     run_pipeline,
 )
+from services.langgraph.agency.project_os.calendar import parse_ts
 from services.langgraph.agency.project_os.memory import (
     MemoryPolicyError,
+    WriteDecision,
     can_promote,
     decide_write,
     resolve,
@@ -57,6 +59,7 @@ from services.langgraph.persistence.learning_evidence import (
     assert_shareable,
     holding_evidence,
 )
+from services.langgraph.persistence.performance_claims import PROMOTION_FIELDS, assert_measured, mark_outdated
 from services.langgraph.persistence.projects import ProjectConflictError, ProjectNotFoundError, require_project_workspace
 
 
@@ -115,6 +118,16 @@ def _lock_subject(db: Any, tenant_id: str, project_id: Optional[str], subject_ke
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"amc-memory|{tenant_id}|{project_id}|{subject_key}",))
 
 
+def _decide(authority: str, content_hash: str, active: list[MemoryRecord]) -> WriteDecision:
+    """The same content confirmed again after its date has passed is a new record: reading already ignores the old one."""
+    decision = decide_write(authority=authority, content_hash=content_hash, active=active)
+    if decision.status != "DUPLICATE":
+        return decision
+    held = next(record for record in active if record.memory_id == decision.supersedes)
+    expired = bool(held.fresh_until) and parse_ts(held.fresh_until) < datetime.now(timezone.utc)
+    return WriteDecision("ACTIVE", held.memory_id, None) if expired else decision
+
+
 def write_memory(
     *,
     tenant_id: str,
@@ -127,7 +140,10 @@ def write_memory(
     thread_id: Optional[str] = None,
     source_refs: Iterable[str] = (),
     fresh_until: Optional[str] = None,
+    promoted_from: Optional[str] = None,
 ) -> dict[str, Any]:
+    if any(field in body for field in PROMOTION_FIELDS):
+        raise MemoryPolicyError("promoted_from and promoted_by are filled in when a record is promoted; they cannot be written")
     validate_placement(scope=scope, authority=authority, project_id=project_id, thread_id=thread_id)
     if scope == "M1_BRAND_CANON" and not list(source_refs):
         raise MemoryPolicyError("brand canon must cite its approved source (e.g. the brand_core version ref)")
@@ -136,15 +152,17 @@ def write_memory(
         assert_shareable(tenant_id, [subject_key, dict(body)])
         assert_plain_refs(source_refs := list(source_refs))
     if scope == "M5_PERFORMANCE" and authority == "VERIFIED_EVIDENCE":
-        _require_measurement(tenant_id, project_id, source_refs := list(source_refs))
+        assert_measured(tenant_id, project_id, body, source_refs := list(source_refs))
     if project_id is not None:
         require_project_workspace(project_id)
+    if promoted_from is not None:
+        body = {**body, "promoted_from": promoted_from, "promoted_by": actor}
     content_hash = sha256_bytes(canonical_json({"scope": scope, "subject": subject_key, "body": dict(body)}))
-    with transaction(write=True) as db:
+    with atomic_transaction() as db:
         _ensure_tenant(db, tenant_id)
         _lock_subject(db, tenant_id, project_id, subject_key)
-        active = _active_for_subject(db, tenant_id=tenant_id, project_id=project_id, subject_key=subject_key)
-        decision = decide_write(authority=authority, content_hash=content_hash, active=active)
+        active = mark_outdated(tenant_id, project_id, _active_for_subject(db, tenant_id=tenant_id, project_id=project_id, subject_key=subject_key))
+        decision = _decide(authority, content_hash, active)
         if decision.status == "DUPLICATE":
             existing = next(record for record in active if record.memory_id == decision.supersedes)
             return {"memory": existing, "status": "DUPLICATE", "reason": decision.reason}
@@ -180,7 +198,7 @@ def list_memory(*, tenant_id: str, project_id: Optional[str], scope: Optional[st
     query += " ORDER BY subject_key, created_at"
     with transaction() as db:
         rows = db.execute(query, params).fetchall()
-    return [_memory(row) for row in rows]
+    return mark_outdated(tenant_id, project_id, [_memory(row) for row in rows])
 
 
 def resolve_memory(*, tenant_id: str, project_id: str, subject_key: str, now: Optional[datetime] = None) -> dict[str, Any]:
@@ -193,7 +211,7 @@ def resolve_memory(*, tenant_id: str, project_id: str, subject_key: str, now: Op
             """,
             (tenant_id, subject_key, project_id),
         ).fetchall()
-    records = [_memory(row) for row in rows]
+    records = mark_outdated(tenant_id, project_id, [_memory(row) for row in rows])
     result = resolve(records, now=now or datetime.now(timezone.utc))
     winner = result["winner"]
     return {**result, "winner": winner.model_dump(mode="json") if winner else None}
@@ -248,7 +266,8 @@ def _promote_locked(record: MemoryRecord, *, to_authority: str, actor: str) -> M
         raise ProjectConflictError("this proposal is no longer open: it was already decided or replaced")
     result = write_memory(
         tenant_id=record.tenant_id, actor=actor, scope=scope, authority=to_authority, subject_key=record.subject_key,
-        body={**record.body, "promoted_from": record.memory_id, "promoted_by": actor}, project_id=record.project_id,
+        body={key: value for key, value in record.body.items() if key not in PROMOTION_FIELDS}, project_id=record.project_id,
+        promoted_from=record.memory_id,
         thread_id=record.thread_id, source_refs=(*record.source_refs, f"memory:{record.memory_id}"), fresh_until=record.fresh_until,
     )
     with transaction(write=True) as db:
@@ -265,11 +284,6 @@ def invalidate_memory(*, memory_id: str, project_id: Optional[str]) -> None:
         cursor = db.execute(f"UPDATE {table('memory_records')} SET status = 'INVALIDATED' WHERE memory_id = ? AND {scope}", params)
         if cursor.rowcount != 1:
             raise ProjectNotFoundError("memory record not found in this scope")
-
-
-def _require_measurement(tenant_id: str, project_id: Optional[str], refs: list[str]) -> None:
-    if project_id not in holding_evidence(tenant_id, refs).values():
-        raise MemoryPolicyError("verified performance memory must cite a confirmed measurement from this project (evidence:<id>)")
 
 
 def guard_strategy_decision(*, tenant_id: str, project_id: Optional[str], authority: str, subject_key: str, body: Mapping[str, Any]) -> None:

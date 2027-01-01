@@ -21,7 +21,8 @@ Authority order: **BRAND_CANON > APPROVED_PROJECT_DECISION > VERIFIED_EVIDENCE >
 - At equal authority, project memory beats tenant-wide M0 memory. M0 only fills gaps.
 - Writing BRAND_CANON or APPROVED_PROJECT_DECISION, promoting memory, and writing agency-wide M0 memory all require an approver role.
 - **Canon and approved decisions take two people.** Someone proposes the fact as `M2_PROJECT` / `WORKING_CONTEXT`, and a different approver promotes that exact record. Promoting to `BRAND_CANON` writes it in the `M1_BRAND_CANON` scope, and the proposal must cite its source. Writing either authority directly through `/memory` counts as proposing and approving at once, so it is refused. A proposal that was already decided or replaced returns `409`; promoting one also closes the older proposals for that subject.
-- **Verified evidence takes two people as well.** In `M4_EVIDENCE`, someone records the evidence as `WORKING_CONTEXT` and a different approver promotes it to `VERIFIED_EVIDENCE`. `knowledge:*` records come only from source review: they can't be written or promoted through `/memory` (`409`), so a source below the score floor can't become verified that way. `M5_PERFORMANCE` is unchanged: it is verified by the confirmed measurement it must cite.
+- **Verified evidence takes two people as well.** In `M4_EVIDENCE`, someone records the evidence as `WORKING_CONTEXT` and a different approver promotes it to `VERIFIED_EVIDENCE`. `knowledge:*` records come only from source review: they can't be written or promoted through `/memory` (`409`), so a source below the score floor can't become verified that way. `M5_PERFORMANCE` is unchanged: it is verified by the confirmed measurements it must cite and match.
+- `promoted_from` and `promoted_by` are filled in only by promotion. A body that contains either is refused (`422`), in every scope.
 - Two operator switches stay with one approver, because they are safety and licence records rather than work someone made: pausing a render engine (`render.quarantine.*`) and recording a render licence (`render.license.*`), each through its own route.
 - **Isolation:** M1–M5 are never visible outside their project. Portfolio views carry counts only.
 
@@ -106,7 +107,19 @@ The ledger and M0 agency memory are read by the whole tenant. Text that contains
 | `POST /projects/{id}/improvements` | A person's proposal; it must cite confirmed measurements of this project |
 | `POST /projects/{id}/improvements/{candidate}/review` | An approver other than the proposer accepts or dismisses it, against the `content_hash` they were shown |
 
-Candidates and reviews are M6 learning memory, so they can never become a decision. Accepting records the review and names the next step. Accepting a capability improvement also quarantines one learning signal, in fixed words. M5 performance memory can claim `VERIFIED_EVIDENCE` only when it cites a confirmed measurement of the same project.
+Candidates and reviews are M6 learning memory, so they can never become a decision. Accepting records the review and names the next step. Accepting a capability improvement also quarantines one learning signal, in fixed words. 
+
+M5 performance memory can claim `VERIFIED_EVIDENCE` only for figures its cited measurements show (`persistence/performance_claims.py`):
+
+- Each figure is named and valued as in `GET /measurements`: a recorded input (`conversions`) or a KPI (`acquisition.conversion_rate`, which needs every input it is worked out from).
+- All figures come from one window and scope. The body may repeat `window`, `scope` and `experiment_id`, and they must match.
+- Only current, confirmed, non-synthetic measurements of the same project count. A corrected number no longer does.
+- Anything else, such as a comment or another metric, belongs in a `WORKING_CONTEXT` note. Promoting a note runs the same check.
+- The check runs again on every read. When the cited period and scope now show another number, or none, the record comes back with `outdated: true`. Resolution then lists it as stale instead of returning it, and any new record for the subject may replace it. Recording the same number again changes nothing, and neither does a correction nobody has confirmed.
+- Mission Control shows these figures under **Results & Improvements → Saved figures**: `Verified`, `Outdated` (its measurements no longer show it) or `Expired` (`fresh_until` has passed). A confirmed marketing result can be saved from the list below it, one KPI for one period and scope (`performance.<kpi>.<window>.<scope>`). An outdated or expired figure can be replaced in place when every figure in it has a confirmed result for the same period and scope; a future `fresh_until` is kept and a passed one is dropped. Recorded inputs (`conversions`), experiment lifts and records without a period and scope are still saved and replaced through the API.
+- `POST /projects/{id}/memory/{memory_id}/withdraw` (`reason`, 3 to 500 characters) takes a verified figure out of use when there is no right number yet. In Mission Control it is **Withdraw…** on the figure. Anyone who may save a figure may withdraw it. The record becomes `INVALIDATED` and stays in the project, the figure it had replaced does not come back, and the project history says who withdrew it and why. A figure already withdrawn or replaced answers 409. If the measurement itself is wrong, record the corrected number too: until then the same figure can be saved again, after a warning.
+- `GET /projects/{id}/memory/withdrawals` lists withdrawn figures, newest first, with who withdrew them, when and why. Mission Control shows that beside a result with the same number, period and scope, and asks for a second press before saving it again. The number stays listed after that. The API itself does not refuse it.
+- Saving the same content again after `fresh_until` has passed stores a new record; before that date it is a duplicate.
 
 ## Growth experiments
 

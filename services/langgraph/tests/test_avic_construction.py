@@ -5,9 +5,11 @@ Expected values are worked out here or read back from the SVG text, not taken fr
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import random
+import re
 import struct
 import subprocess
 import sys
@@ -17,7 +19,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from services.langgraph.agency.avic import compare, construct, glyphs, package, png, preserve, profiles, rebuild, recipe, references, run, svg
+from services.langgraph.agency.avic import compare, construct, evaluate, glyphs, lettering, package, png, preserve, profiles, rebuild, recipe, references, run, svg
 from services.langgraph.agency.avic.contracts import ReferenceManifest, ReferenceRole
 from services.langgraph.agency.avic.intent import compile_intent
 from services.langgraph.agency.avic.scene import compile_scene, requirement_coverage
@@ -38,6 +40,13 @@ def _svg(r: recipe.ConstructionRecipe) -> str:
 
 
 BASE_SVG = _svg(BASE)
+
+
+def _host_text(r: recipe.ConstructionRecipe = BASE) -> recipe.ConstructionRecipe:
+    """The same recipe as it was saved before the small lines became shapes."""
+    doc = r.model_dump()
+    doc["construction"]["operator_sequence"] = recipe.HOST_TEXT_SEQUENCE
+    return recipe.ConstructionRecipe.model_validate(doc)
 
 
 def _with(section: str, **changes) -> dict:
@@ -183,7 +192,7 @@ def test_the_svg_holds_24_true_sine_lines_and_the_authored_word():
             middle = line[0][1] + 48 * math.sin(2 * math.pi * 6 * ((x0 + x1) / 2) / 2400)
             assert abs((y0 + y1) / 2 - middle) <= 0.25 + construct.SVG_QUANTUM
     assert [k for k in found if k.startswith("letter-")] == [f"letter-{i + 1}-{c.lower()}" for i, c in enumerate("FREQUENCY")]
-    assert svg.text_content(BASE_SVG)["exact-copy"] == "FREQUENCY"
+    assert lettering.read(BASE_SVG)["exact-copy"].text == "FREQUENCY"
     assert "<image" not in BASE_SVG and BASE_SVG.count("clip-path=") == 24
 
 
@@ -202,12 +211,94 @@ def test_geometry_checks_pass_for_every_allowed_frequency(cycles):
     ("letters", lambda t: t.replace('id="letter-3-e"', 'id="letter-3-f"')),
     ("bounds", lambda t: t.replace("1080", "-5", 1)),
     ("protected_regions", lambda t: t.replace("1080", "900", 1)),
+    ("protected_regions", lambda t: t.replace("M 168 177.5", "M 168 187.5")),       # shapes in the silence that are not the exact copy
+    ("parameter_line", lambda t: t.replace('id="parameter-line"', 'id="other-line"')),
 ])
 def test_damaged_geometry_is_caught_from_the_svg_bytes(check, damage):
     damaged = damage(BASE_SVG)
     assert damaged != BASE_SVG
     results = {c.check: c.result.value for c in construct.measure(BASE, damaged)}
     assert results[f"construction.{check}"] == "FAIL"
+
+
+# ------------------------------------------------------------------ the two small lines as shapes
+
+
+def _drawn(text: str) -> str:
+    d = " ".join("M " + " L ".join(f"{svg._n(x)} {svg._n(y)}" for x, y in c) + " Z" for c in lettering.outline(text, 168.0, 202.0))
+    return f'<svg xmlns="{svg.NS}"><path id="line" data-role="annotation" d="{d}"/></svg>'
+
+
+def test_a_new_poster_needs_no_font_and_its_words_are_read_from_its_shapes():
+    assert "<text" not in BASE_SVG and "font-" not in BASE_SVG
+    assert {k: v.text for k, v in lettering.read(BASE_SVG).items()} == {"exact-copy": "FREQUENCY",
+                                                                       "parameter-line": "6 CYCLES / 48 PX / 24 LINES"}
+    report = evaluate.evaluate(construct.construct_scene(BASE, INTENT, BRAND), BASE_SVG, intent=INTENT, brand=BRAND, png_bytes=None,
+                               renderer="none", renderer_version=None)
+    checks = {c.check: c for c in report.checks}
+    for name in ("exact_text.exact-copy", "text_fit.exact-copy", "text_fit.parameter-line", "contrast.copy", "contrast.metadata"):
+        assert checks[name].result.value == "PASS", checks[name]
+    assert "drawn right edge" in checks["text_fit.parameter-line"].detail       # measured, no longer estimated
+
+
+def test_every_small_letter_is_distinct_closed_and_reads_back_as_itself():
+    for char in lettering.LETTERS:
+        assert lettering.read(_drawn(char))["line"].text == char
+        for contour in lettering.LETTERS[char]:
+            assert construct._crossings(list(contour)) == 0, char
+    everything = "".join(lettering.LETTERS)
+    assert lettering.read(_drawn(f"{everything} {everything}"))["line"].text == f"{everything} {everything}"
+    with pytest.raises(lettering.LetterUnavailable):
+        lettering.outline("FREQUENCY!", 0, 0)
+
+
+def test_the_small_letterforms_cannot_change_under_an_existing_recipe():
+    """Recipes name ``text.outline@1``. Another shape for any letter needs a new operator version, not a new digest here."""
+    from services.langgraph.agency.execution.canonical import canonical_hash
+
+    shapes = {k: [list(map(list, c)) for c in v] for k, v in lettering.LETTERS.items()}
+    assert canonical_hash([shapes, lettering.UNIT, lettering.TRACK, lettering.SPACE])[:16] == "b2e35bab2d386be2"
+
+
+@pytest.mark.parametrize("damage", [
+    lambda t: t.replace("M 168 177.5", "M 169 177.5"),                                       # one corner of the F
+    lambda t: t.replace('fill="#', 'transform="scale(0)" fill="#'),
+    lambda t: re.sub(r'(id="exact-copy"[^>]* d="M[^Z]*Z )M[^Z]*Z M[^Z]*Z ', r"\1", t),      # no R
+])
+def test_a_damaged_small_title_is_not_read_as_the_word(damage):
+    damaged = damage(BASE_SVG)
+    assert damaged != BASE_SVG and lettering.read(damaged)["exact-copy"].text is None
+    report = evaluate.evaluate(construct.construct_scene(BASE, INTENT, BRAND), damaged, intent=INTENT, brand=BRAND, png_bytes=None,
+                               renderer="none", renderer_version=None)
+    assert "exact_text.exact-copy" in {c.check for c in report.failures()}
+
+
+@pytest.mark.parametrize("amplitude", [0.0, 0.00001, 37.5, 47.123456])
+def test_every_amplitude_can_be_written_in_the_parameter_line(amplitude):
+    r = recipe.mutate(BASE, "amplitude", amplitude)
+    assert lettering.read(_svg(r))["parameter-line"].text == f"6 CYCLES / {amplitude:g} PX / 24 LINES".upper()
+
+
+@pytest.mark.parametrize("axis,value,sha", [
+    (None, None, "28883b60b91203eb6619d5474631ba87cfdae2a38b162d222110b5543f081568"),
+    ("cycles", 9, "6afce4e5d2d5e5f8c499b3b5fd6874371f92b78273c3229b6b0872c2722c04c5"),
+    ("cycles", 12, "7d31e4be90fab2807366a5cec1a987b7f7febfa6a1dda769b4116c78c2509cc3"),
+    ("amplitude", 37.5, "67b2eb296684c048a6f0a3104c224450b65f3bf90dd7c71c1151eb008c884480"),
+])
+def test_recipes_saved_before_the_change_draw_the_same_bytes(axis, value, sha):
+    """Hashes taken from the code before ``text.outline`` existed. A change to an old poster stays in its old form."""
+    r = _host_text() if axis is None else recipe.mutate(_host_text(), axis, value)
+    text = _svg(r)
+    assert hashlib.sha256(text.encode()).hexdigest() == sha and not r.outlined_text
+    assert {c.check for c in construct.measure(r, text) if c.result.value != "PASS"} == set()
+    assert compare.exact_copy(text) == "FREQUENCY"
+
+
+def test_an_old_and_a_new_poster_are_not_called_a_controlled_change():
+    old = _host_text()
+    diff = compare.compare(old, _svg(old), BASE, BASE_SVG)
+    assert diff["verdict"] == "NOT_CONTROLLED" and diff["unexpected"] == ["exact-copy", "construction.operator_sequence"]
+    assert diff["protected_changed"] == ["exact-copy"] and diff["identity"]["exact_text"]
 
 
 def test_crossing_and_closed_shapes_are_recognised():
@@ -310,6 +401,31 @@ def test_a_parameter_that_contradicts_the_brief_is_named():
     assert preserve.brief_check(REQ, recipe.mutate(BASE, "amplitude", 60)).result.value == "FAIL"
 
 
+@pytest.mark.parametrize("text,allowed", [
+    ("Draw exactly 6 cycles across the canvas behind the 9 letters", {6}),
+    ("Behind the 9 letters, draw 12 full cycles in 24 lines", {12}),
+    ("Draw 6 cycles of 48 px amplitude; 9 letters stay readable", {6}),
+    ("Allow 6, 9 or 12 cycles", {6, 9, 12}), ("Allow 6/9 cycles", {6, 9}), ("Use 9 and 12 cycles", {9, 12}),
+    ("Use 6 to 12 cycles", {6, 12}), ("Use 6-12 cycles", {6, 12}), ("Offer 9- or 12-cycle versions of the 6 lines", {9, 12}),   # a range states its ends
+    ("Cycles: 6 or 9 for the 24 lines", {6, 9}), ("The number of cycles is 12, over 9 letters", {12}),
+    ("Draw the base at 6 cycles across the canvas; only 9 or 12 cycles are allowed as alternatives", {6, 9, 12}),
+    ("Cycles: 6 or 9; 12 cycles are also allowed", {6, 9, 12}), ("Exactly 6 cycles: 9 letters stay readable", {6}),
+    ("Exactly 6 cycles (9 letters)", {6}),
+    ("Keep the cycles even behind the 9 letters", {6, 9, 12}),          # states no cycle count, so it restricts none
+    # A wording no pattern knows still limits the cycles: only numbers that count something else are left out.
+    ("Keep the cycles at 6", {6}), ("Exactly 6 visible cycles across the canvas", {6}), ("Cycles must remain 6", {6}),
+    ("Keep the cycles at 6.", {6}), ("Cycle count of 6", {6}), ("Limit the cycles to 6 or 9", {6, 9}), ("Cycles: exactly 6", {6}), ("Draw 6 sine-wave cycles", {6}),
+    ("Keep the cycles at 6 behind the 9 letters", {6}), ("Keep the cycles at 6 with amplitude 12", {6}),
+    ("Keep the cycles at 6 behind the 9-letter word at 12% opacity", {6}),
+    ("Draw 9 cycles; the cycles may also stay at 6", {6, 9}), ("Exactly 6 cycles behind the 9 bold letters", {6}),
+])
+def test_only_numbers_that_count_cycles_limit_the_cycles(text, allowed):
+    req = REQ.model_copy(update={"content_requirements": [text]})
+    accepted = {n for n in (6, 9, 12) if not [d for d in preserve.departures(req, BASE if n == 6 else recipe.mutate(BASE, "cycles", n))
+                                              if d.startswith("cycles")]}
+    assert accepted == allowed, "a number that counts something else was read as a cycle count"
+
+
 def test_comparison_reports_a_change_nobody_declared():
     recoloured = BASE_SVG.replace('fill="#171719"', 'fill="#000000"', 1)
     child = recipe.mutate(BASE, "cycles", 9)
@@ -328,6 +444,9 @@ def test_regions_point_to_recorded_origins_and_unknown_stays_unknown():
     assert "glyph.authored@1" in regions["letter-1-f"]["operators"] and regions["letter-1-f"]["parameters"]["band_ratio"] == 0.76
     assert regions["carrier-23"]["brand_colour"].startswith("signal_red") and regions["field"]["origin"] == "DERIVED_FROM_RECIPE"
     assert set(regions["carrier-00"]["checks"].values()) == {"NOT_RUN"}          # no evaluation was given
+    assert regions["parameter-line"]["operators"] == ["text.outline@1", "scene.serialize@1"]
+    old = {r["region_id"]: r for r in compare.explain_regions(scene, _host_text(), BRAND, mapping, [])}["parameter-line"]
+    assert old["operators"] == ["scene.serialize@1"] and "construction.parameter_line" not in old["checks"]
     stranger = scene.objects[-1].model_copy(update={"object_id": "stranger", "requirement_refs": (), "appearance":
                                                     scene.objects[-1].appearance.model_copy(update={"fill": "#123456"})})
     row = compare.explain_regions(scene.model_copy(update={"objects": (stranger,)}), BASE, BRAND, mapping, [])[0]
@@ -338,8 +457,6 @@ def test_regions_point_to_recorded_origins_and_unknown_stays_unknown():
 
 
 def _capsule() -> dict:
-    import hashlib
-
     return rebuild.make_capsule(REQ, BRAND, BASE, svg_sha256=hashlib.sha256(BASE_SVG.encode()).hexdigest(), png_sha256=None,
                                 renderer_version=None)
 

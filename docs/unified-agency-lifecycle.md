@@ -819,5 +819,95 @@ older one back. `promote_memory` now checks, writes and closes in one transactio
 What this did and did not affect: strategy decisions and research questions read the source itself, not this mark, so neither
 gap could approve a decision. The mark did decide which project memory wins for a subject.
 
-Not claimed: evidence marked verified earlier is not checked again. Verified performance memory must cite a confirmed
-measurement, but the figure written beside it is not compared with that measurement.
+Not claimed: evidence marked verified earlier is not checked again. Verified performance memory had to cite a confirmed
+measurement, but the figure written beside it was not compared with that measurement; slice 45 closed that.
+
+## Slice 45 — a verified performance figure is the measured one
+
+**Gap found.** Verified performance memory had to cite a confirmed measurement, but could say anything beside it: a real 2%
+result could be cited and saved as 20%.
+
+| Requirement | Owner / path | Implementation | Evidence (`test_verified_performance_figures.py`) | Status |
+|---|---|---|---|---|
+| A figure equals the recorded number, or the KPI worked out from it | `persistence/performance_claims.py` `assert_measured`, called by `write_memory` | Reuses the KPI definitions behind `GET /measurements` | `…recorded_number_and_the_rate…`, `…do_not_show_is_refused` | VERIFIED locally |
+| Nothing unmeasured sits beside it | same | Only measured figures, plus a matching `window`, `scope` and `experiment_id` | `…measured_figures_and_nothing_else` | VERIFIED locally |
+| Periods, places and experiments are not mixed | same | One window and scope per record | `…another_period_or_place`, `…not_combined`, `…on_its_own` | VERIFIED locally |
+| A corrected, unconfirmed, synthetic or foreign number proves nothing | same | The newest confirmed measurement must be the one cited | `…corrected_number…`, `…prove_nothing` | VERIFIED locally |
+| Promoting a note runs the same check | `promote_memory` | Goes through `write_memory` | `…checked_when_promoted` | VERIFIED locally |
+
+Changed on purpose: `test_measured_improvement.py` expected `ctr: 0.4` to be accepted on a measurement of 12 engagements. It now
+expects a refusal, and acceptance of the measured 12.
+
+Slice 46 closed two gaps left here: figures were not checked again after saving, and `promoted_by` could carry free text.
+
+Not claimed: the unit is not part of the record; it is read from the cited measurement. Operational telemetry is not a performance
+figure and cannot be saved as one.
+
+## Slice 46 — a corrected measurement outdates the figure saved from it
+
+**Gaps found.** A verified figure stayed verified after its measurement was corrected. And the check on verified figures skipped
+`promoted_by` and `promoted_from`, which anyone could write, so they could carry an unmeasured claim or a false promotion record
+(found by the review of slice 45).
+
+| Requirement | Owner / path | Implementation | Evidence (`test_outdated_performance_figures.py`) | Status |
+|---|---|---|---|---|
+| A figure its measurements no longer show is not verified | `persistence/performance_claims.py` `mark_outdated` | Decided on every read, never stored, so no correction is missed and earlier records are covered | `…corrected_measurement…`, `…no_longer_holds…`, `…before_the_check_existed…`, `…another_period_does_not_keep…` | VERIFIED locally |
+| People and later work can see it | `MemoryRecord.outdated`, `resolve` | Listed as stale; the intake context reports `UNRESOLVED_STALE` | `…told_it_is_stale` | VERIFIED locally |
+| It can be replaced | `decide_write` | An outdated record protects nothing | `…replaces_the_outdated_one`, `…hold_back_a_working_note`, `…saved_again_on_new_evidence` | VERIFIED locally |
+| No false alarms | `mark_outdated` | Compares values in the cited period and scope; unconfirmed corrections do not count | `…same_number_recorded_again…`, `…nobody_has_confirmed…` | VERIFIED locally |
+| Only promotion records a promotion | `write_memory(promoted_from=…)` | The two fields are refused in every body | `…own_promotion_record`, `…forged_earlier` | VERIFIED locally |
+
+Slice 47 puts these figures and their `outdated` mark on screen.
+
+Not claimed: promotion records forged on
+other kinds of memory before this change are not detected.
+
+## Slice 47 — people can see which saved figures still hold
+
+**Gap found.** The server marked a figure outdated, but no screen showed saved figures, so nobody deciding on a campaign could tell.
+
+| Requirement | Owner / path | Implementation | Evidence | Status |
+|---|---|---|---|---|
+| Verified figures are visible | `ResultsPanel` → `SavedFigures` | Named and formatted as in the measurements list, with period, scope and who saved them | `tests/saved-figures.test.tsx`, `e2e/results-improvements.spec.ts` | VERIFIED locally |
+| An outdated figure is never called verified | `lib/results/savedFigures.ts` | Reads the server's `outdated` mark; a passed `fresh_until` is shown as expired, as resolution treats it | the same | VERIFIED locally |
+| Typed claims in older records are not repeated | the same | Only numbers are shown, never text from the body | `tests/saved-figures.test.tsx` | VERIFIED locally |
+
+Not claimed: working notes are not shown. Slice 48 adds saving and replacing.
+
+## Slice 48 — people can save a confirmed result and replace a figure that no longer holds
+
+**Gap found.** Saving or replacing a figure took an API call, so a person who saw `Outdated` could not act on it. Two more: a figure past its end date could not be confirmed again with the same number (the save answered `DUPLICATE` and kept the expired one), and the TypeScript twin of the memory rules never received the `outdated` rule of Slice 46.
+
+| Requirement | Owner / path | Implementation | Evidence | Status |
+|---|---|---|---|---|
+| Save a confirmed result | `ResultsPanel` → `POST /projects/{id}/memory` | Existing route; the server still checks the figure against the measurements it cites. Test data, missing numbers and our own work are never offered | `tests/saved-figures.test.tsx`, `e2e/results-improvements.spec.ts` | VERIFIED locally |
+| Replace an outdated or expired figure | `lib/results/savedFigures.ts` | Same record subject, current number; not offered when it would drop a figure or change its period or scope | the same | VERIFIED locally |
+| A number that changed while the page was open is not saved | server check, `ResultsPanel` | Refused with 422; the screen says nothing was saved and shows the current number | `e2e/results-improvements.spec.ts` | VERIFIED locally |
+| An expired figure can be confirmed again | `persistence/project_knowledge.py` | Identical content is a duplicate only while the held record is in date | `…past_its_date_can_be_confirmed_again` | VERIFIED locally |
+| Both languages apply the same rules | `packages/project-os/src/memory.ts` | `outdated` in resolution and write decisions | `test_project_os_parity_fixture.py`, `parity.test.ts` | VERIFIED locally |
+
+Not claimed: a figure cannot be withdrawn without replacing it (closed by Slice 49). Recorded inputs, experiment lifts and records saved without a period and scope are still replaced through the API.
+
+## Slice 49 — a wrong figure can be withdrawn before a right one exists
+
+**Gap found.** A saved figure could only be replaced. When its number was known to be wrong and no new one had been measured, it stayed `Verified` and in use.
+
+| Requirement | Owner / path | Implementation | Evidence | Status |
+|---|---|---|---|---|
+| Take a figure out of use | `POST /projects/{id}/memory/{memory_id}/withdraw`, `persistence/figure_withdrawal.py` | Existing `INVALIDATED` status, set only while the figure is in use and under the same subject lock as saving | `tests/test_figure_withdrawal.py` (SQLite and PostgreSQL) | VERIFIED locally |
+| Keep who did it and why | `project_events`, mission history | Written in the same transaction, so there is never one without the other | the same | VERIFIED locally |
+| Do it on screen | `WithdrawFigureForm.tsx`, `ResultsPanel.tsx` | Asks for a reason first; says so when someone else was faster | `tests/saved-figures.test.tsx`, `e2e/results-improvements.spec.ts` | VERIFIED locally |
+
+Not claimed: withdrawing does not correct the measurement, so the same number can be saved again until a corrected one is recorded, and the Results panel does not warn that it was withdrawn before (closed by Slice 50). Copies already in exported files are not changed.
+
+## Slice 50 — a withdrawn number does not come back unnoticed
+
+**Gap found.** As soon as a figure was withdrawn, its save button returned with no sign that someone had taken the number out of use. One press made it `Verified` again.
+
+| Requirement | Owner / path | Implementation | Evidence | Status |
+|---|---|---|---|---|
+| Know what was withdrawn and why | `GET /projects/{id}/memory/withdrawals`, `persistence/figure_withdrawal.py` | Read from the project history; stays listed after the number is saved again | `tests/test_figure_withdrawal.py` | VERIFIED locally |
+| Warn before saving or replacing | `lib/results/savedFigures.ts`, `SaveFigureButton.tsx` | Who, when and why beside the result, then a second press. Only for the same number, period and scope | `tests/saved-figures.test.tsx`, `e2e/results-improvements.spec.ts` | VERIFIED locally |
+| Notice a withdrawal made while the page was open | `ResultsPanel.tsx` | Read again just before saving; nothing is saved until the reason was shown | the same | VERIFIED locally |
+
+Not claimed: the API accepts the number without a warning, and a withdrawal in the moment between that last read and the save is not noticed.

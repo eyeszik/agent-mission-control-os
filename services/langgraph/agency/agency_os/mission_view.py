@@ -19,6 +19,7 @@ from services.langgraph.agency.actions import broker
 from services.langgraph.agency.actions.vocabulary import STATUS_LABELS
 from services.langgraph.persistence.actions import CLIENT_STATUS_CHANGED
 from services.langgraph.persistence.brief_links import LINKED, UNLINKED
+from services.langgraph.persistence.figure_withdrawal import FIGURE_WITHDRAWN
 from services.langgraph.persistence.handovers import HANDED_OVER, TAKEN_BACK
 from services.langgraph.security.auth import Principal
 
@@ -625,6 +626,8 @@ def _event_text(event: dict) -> str:
         return _CLIENT_TEXT[(payload["from"], payload["to"])]
     if kind in _HANDOVER_TEXT:
         return _HANDOVER_TEXT[kind].format(payload["recipient"])
+    if kind == FIGURE_WITHDRAWN:
+        return f"Saved figure withdrawn ({payload['figure']}): {payload['reason']}"
     if event["event_type"] != "MESSAGE":
         return _EVENT_TEXT.get(event["event_type"], event["event_type"])
     return "Dry run finished. Nothing was posted" if payload.get("dry_run") else str(payload.get("body") or "Note added")[:200]

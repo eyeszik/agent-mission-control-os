@@ -682,6 +682,18 @@ class MemoryRecord(Contract):
     content_hash: str = Field(pattern=HASH)
     created_by: str
     created_at: str
+    # Worked out on reading, never stored: a verified figure its measurements no longer show.
+    outdated: bool = False
+
+
+class WithdrawnFigure(Contract):
+    """A verified figure someone took out of use, with the reason kept in the project history."""
+
+    memory_id: str
+    body: dict[str, Any]
+    reason: str
+    withdrawn_by: str
+    withdrawn_at: str
 
 
 class KnowledgeClaim(Contract):

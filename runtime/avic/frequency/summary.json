@@ -12,6 +12,7 @@
         "construction.carriers": "PASS",
         "construction.counters_open": "PASS",
         "construction.letters": "PASS",
+        "construction.parameter_line": "PASS",
         "construction.protected_regions": "PASS",
         "construction.sampling_error": "PASS",
         "construction.self_intersections": "PASS",
@@ -36,7 +37,7 @@
         "text_placement": "PASS",
         "unique_ids": "PASS"
       },
-      "png_sha256": "b368dd11567d63476cc732de5202239e8de3e9df4ca4498dc849746e63eb5d90",
+      "png_sha256": "47c253e542c75e0c7989411cc5cff2c6c7cb374748a710ea0f235e98b1a7ef93",
       "reconstruction": {
         "levels": {
           "R1_stored_bytes": "PASS",
@@ -52,7 +53,7 @@
         "status": "VERIFIED",
         "svg_class": "BYTE_IDENTICAL"
       },
-      "svg_sha256": "28883b60b91203eb6619d5474631ba87cfdae2a38b162d222110b5543f081568"
+      "svg_sha256": "7a693803e56b733b95d7608b476ca4a502fe08be809eaae9cd0647a2f4b1a6bc"
     },
     "frequency-12": {
       "checks": {
@@ -65,6 +66,7 @@
         "construction.carriers": "PASS",
         "construction.counters_open": "PASS",
         "construction.letters": "PASS",
+        "construction.parameter_line": "PASS",
         "construction.protected_regions": "PASS",
         "construction.sampling_error": "PASS",
         "construction.self_intersections": "PASS",
@@ -90,7 +92,7 @@
         "text_placement": "PASS",
         "unique_ids": "PASS"
       },
-      "png_sha256": "5715281cb844624bbb212ec42bff3c58ad7d524f8115ca9ccbe219ac410aa9fd",
+      "png_sha256": "5dd83a2eb02ade173b9693dc21a4d2c08bb0733bdf1039b6f444643c89a6ac4e",
       "reconstruction": {
         "levels": {
           "R1_stored_bytes": "PASS",
@@ -106,7 +108,7 @@
         "status": "VERIFIED",
         "svg_class": "BYTE_IDENTICAL"
       },
-      "svg_sha256": "7d31e4be90fab2807366a5cec1a987b7f7febfa6a1dda769b4116c78c2509cc3"
+      "svg_sha256": "acb29429b8a4fccc0d86b23282d7d7466bf1c1d9a5919b1cda9c6fde15ec9a09"
     },
     "frequency-9": {
       "checks": {
@@ -119,6 +121,7 @@
         "construction.carriers": "PASS",
         "construction.counters_open": "PASS",
         "construction.letters": "PASS",
+        "construction.parameter_line": "PASS",
         "construction.protected_regions": "PASS",
         "construction.sampling_error": "PASS",
         "construction.self_intersections": "PASS",
@@ -144,7 +147,7 @@
         "text_placement": "PASS",
         "unique_ids": "PASS"
       },
-      "png_sha256": "8beff024896ae615f7f12dcf9bf245893fa4f3953156c9a756de015d50a0e26c",
+      "png_sha256": "532f96439f6edd5e32179e1de78c12064300d56f5da8fd2c38d26e36e4ca5e44",
       "reconstruction": {
         "levels": {
           "R1_stored_bytes": "PASS",
@@ -160,7 +163,7 @@
         "status": "VERIFIED",
         "svg_class": "BYTE_IDENTICAL"
       },
-      "svg_sha256": "6afce4e5d2d5e5f8c499b3b5fd6874371f92b78273c3229b6b0872c2722c04c5"
+      "svg_sha256": "c6f7929ee6e952f1611d779c7eb569396d1dd76fa3c2d026af71616aaf554ae0"
     }
   },
   "comparisons": {
@@ -221,7 +224,7 @@
       "largest_shift_px": 84.49,
       "protected_changed": [],
       "rendered": {
-        "changed_ratio": 0.207,
+        "changed_ratio": 0.2069,
         "detail": "20.7% of the picture differs, measured at 400x600",
         "status": "MEASURED"
       },
@@ -231,8 +234,8 @@
           39
         ],
         "svg_bytes": [
-          328192,
-          328188
+          333813,
+          333991
         ]
       },
       "stored": true,
@@ -307,8 +310,8 @@
           39
         ],
         "svg_bytes": [
-          328192,
-          328178
+          333813,
+          333793
         ]
       },
       "stored": true,
@@ -319,9 +322,9 @@
   },
   "external_effects": "none",
   "package": {
-    "bytes": 3162421,
+    "bytes": 3163655,
     "file": "frequency.zip",
     "problems": [],
-    "sha256": "6a9f3b10694cd220d7f9644a5da525a56f5a3832c1cce5b88212e2f508d6ebdf"
+    "sha256": "2164f066e3ceccf8e1b3bc2847a53aed35d61e18853add8a9a68dfeea3a6e916"
   }
 }

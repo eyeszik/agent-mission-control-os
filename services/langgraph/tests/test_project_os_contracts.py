@@ -136,6 +136,8 @@ def build_fixture() -> dict:
                                          public=True, error="WITHDRAWAL_STILL_PUBLIC", withdraw_block="REMOVAL_NOT_SUPPORTED", updated_at=T),
         "PublicationReceipt": m.PublicationReceipt(receipt_id="rc1", attempt_id="pa1", tenant_id="t1", project_id="p1", kind="observation",
                                                    payload={"matches": True}, receipt_hash=H, created_at=T),
+        "WithdrawnFigure": m.WithdrawnFigure(memory_id="mem2", body={"conversions": 20, "window": "2026-09-01/2026-09-30", "scope": "website"},
+                                             reason="The export counted test orders", withdrawn_by="u2", withdrawn_at="2026-10-02T00:00:00+00:00"),
         "MemoryRecord": m.MemoryRecord(memory_id="mem1", tenant_id="t1", project_id="p1", scope="M1_BRAND_CANON", authority="BRAND_CANON", subject_key="brand.tagline",
                                        body={"value": "x"}, source_refs=("a1:v3",), status="ACTIVE", content_hash=H, created_by="u1", created_at=T),
         "KnowledgeCapsuleMeta": m.KnowledgeCapsuleMeta(item_id="k1", tenant_id="t1", project_id="p1", domain="search", source_uri="https://example.org",

@@ -22,7 +22,7 @@ Status words: PASS (a named check exists and passed), PARTIAL (the stated part o
 
 | Gate | Status | Limit |
 |---|---|---|
-| G1 source and authority | PARTIAL | Ownership and scope are tested (A route sweep, V other-project test). The two small text lines use the host's font, which is neither embedded nor licensed here |
+| G1 source and authority | PARTIAL | Ownership and scope are tested (A route sweep, V other-project test). The two small text lines used the host's font, neither embedded nor licensed here; posters made after this report draw them as shapes (`lettering.py`) |
 | G2 semantic preservation | PASS | Rule-based, levels E1 and E2. A reworded requirement is `UNVERIFIABLE`, not a pass |
 | G3 structure and geometry | PASS | Read again from the SVG text |
 | G4 rendered output | PASS | Measured from the bytes; the posters were also looked at |
@@ -81,6 +81,10 @@ E01, E02, E04, E06, E07, E09 and E10 are covered by the tests above. E03: a stal
 | A busy renderer replaced a verified receipt | A `BLOCKED` result was stored | It is returned, not stored |
 | The package had no visual grammar file | Not built | `visual-grammar.json` |
 | The rebuild read an undocumented environment variable | `PATH` was passed to the child, which does not need it | Not passed |
+| Another style compiled under the name of a construction made it unreadable (found in review after the merge) | The old recipe outlived its brief | Refused as `NAME_TAKEN` before anything is stored |
+| After recovery, the history and the package named the older recipe (same review) | Recovery renewed only the drawing stages | The history and the requirement mapping are renewed and checked |
+| A rebuild that timed out still replaced a verified receipt (same review; the busy-renderer fix above did not cover it) | No answer was treated as a difference | `BLOCKED` with R3 `NOT_RUN`; the earlier receipt stays |
+| A brief with "exactly 6 cycles behind the 9 letters" allowed 9 cycles (same review) | Every number in the sentence counted | Only numbers tied to cycles count |
 
 The tolerance used to compare previews was not changed.
 

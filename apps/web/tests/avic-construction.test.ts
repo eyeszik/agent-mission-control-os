@@ -43,4 +43,12 @@ describe('what a rebuild showed', () => {
     expect(rebuildMessage({ status: 'FAILED', levels, rendered })).toBe('Not verified: the new preview looks different from the stored one.');
     expect(rebuildMessage({ status: 'FAILED', levels: { ...levels, R3_recipe_only: 'FAIL' }, rendered })).toMatch(/recipe alone/);
   });
+  it('does not blame the renderer or the recipe when the rebuild never answered', () => {
+    const unanswered = { ...levels, R3_recipe_only: 'NOT_RUN' } as const;
+    const nothing = { status: 'NOT_RUN', difference: null, png_identical: false } as const;
+    expect(rebuildMessage({ status: 'BLOCKED', levels: unanswered, rendered: nothing }), 'the renderer was blamed for a rebuild that never answered')
+      .toBe('The rebuild did not finish, so nothing was recorded and the earlier result still stands. Try again.');
+    expect(rebuildMessage({ status: 'FAILED', levels: { ...unanswered, R2_stored_scene: 'FAIL' }, rendered: nothing }))
+      .toBe('Not verified: the stored drawing plan gives a different drawing.');
+  });
 });

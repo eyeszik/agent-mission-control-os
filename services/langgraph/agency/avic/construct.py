@@ -19,7 +19,7 @@ from xml.etree import ElementTree as ET
 from services.langgraph.agency.execution.canonical import canonical_hash
 from services.langgraph.agency.prompt_compiler import AssetRequirement
 
-from . import glyphs
+from . import glyphs, lettering
 from .contracts import (Appearance, BrandIR, Check, CompilationSpec, Composition, DocumentSpec, EvaluationReport, Evidence, Geometry, IntentIR, Refused,
                         PathCommand, Provenance, ReferenceManifest, Result, SceneConstraint, SceneIR, SceneObject)
 from .preserve import brief_check, requirements_of
@@ -64,6 +64,7 @@ class State:
     carriers: tuple[tuple[tuple[Point, ...], ...], ...] = ()       # carrier -> runs of points
     outlines: tuple[tuple[int, tuple[Point, ...]], ...] = ()       # (letter, closed polygon)
     clip: Optional[tuple[float, float, float, float]] = None
+    small_text: Optional[dict[str, tuple[lettering.Contour, ...]]] = None   # None: set in the host's font
     notes: tuple[str, ...] = field(default=())
 
 
@@ -193,10 +194,22 @@ def _clip_field(s: State) -> State:
     return replace(s, clip=(m, m, c.width - 2 * m, c.height - 2 * m))
 
 
+def _small_lines(recipe: ConstructionRecipe) -> dict[str, tuple[str, float]]:
+    """The two small lines by object id: what they say and the baseline they stand on."""
+    c, m = recipe.construction, recipe.parameters.margin
+    return {"exact-copy": (c.title, m + 34.0), "parameter-line": (parameter_line(recipe), c.height - m)}
+
+
+def _text_outline(s: State) -> State:
+    return replace(s, small_text={k: lettering.outline(text, s.recipe.parameters.margin, baseline)
+                                  for k, (text, baseline) in _small_lines(s.recipe).items()})
+
+
 Run = Callable[[State], State]
 GEOMETRY_OPERATORS: dict[str, Run] = {
     "glyph.authored@1": _glyph_authored, "type.layout@1": _type_layout, "repeat.linear@1": _repeat_linear,
     "displace.sine@1": _displace_sine, "protect.exclude@1": _protect_exclude, "clip.field@1": _clip_field,
+    "text.outline@1": _text_outline,
 }
 SERIALIZER = "scene.serialize@1"
 
@@ -232,7 +245,8 @@ def letter_id(i: int, char: str) -> str:
 
 def parameter_line(recipe: ConstructionRecipe) -> str:
     p = recipe.parameters
-    return f"{p.cycles} CYCLES / {p.amplitude:g} PX / {p.repeats} LINES"
+    line = f"{p.cycles} CYCLES / {p.amplitude:g} PX / {p.repeats} LINES"
+    return line.upper() if recipe.outlined_text else line      # "1e-05" has a small letter, and only capitals are drawn
 
 
 # Which brief words each part of the picture answers. Order matters: the first match wins.
@@ -281,6 +295,15 @@ def _letters(s: State, col: dict[str, str], refs: tuple[str, ...]) -> list[Scene
     return [SceneObject(object_id=letter_id(i, ch), semantic_role="motif",
                         geometry=_path([poly for letter, poly in s.outlines if letter == i], closed=True),
                         appearance=Appearance(fill=col["ink"]), requirement_refs=refs) for i, ch in enumerate(title)]
+
+
+def _small_text(s: State, object_id: str, colour: str, refs: tuple[str, ...], *, protected: bool) -> SceneObject:
+    """One small line: shapes, or for an older recipe text in the host's font."""
+    if s.small_text is not None:
+        return SceneObject(object_id=object_id, semantic_role="annotation", geometry=_path(s.small_text[object_id], closed=True),
+                           appearance=Appearance(fill=colour), requirement_refs=refs, protected=protected)
+    text, baseline = _small_lines(s.recipe)[object_id]
+    return _text(object_id, text, s.recipe.parameters.margin, baseline, colour, refs, protected=protected)
 
 
 def _text(object_id: str, text: str, x: float, y: float, colour: str, refs: tuple[str, ...], *, protected: bool) -> SceneObject:
@@ -332,9 +355,8 @@ def construct_scene(recipe: ConstructionRecipe, intent: IntentIR, brand: BrandIR
         SceneObject(object_id="field", semantic_role="region", protected=True, appearance=Appearance(fill="none"),
                     geometry=Geometry(primitive="rect", params={"x": x, "y": y, "width": w, "height": h})),
         *_carriers(s, col, to.get("carriers", ())), *_letters(s, col, (text_ref, *to.get("letters", ()))),
-        _text("exact-copy", c.title, p.margin, p.margin + 34.0, col["ink"], (text_ref,), protected=True),
-        _text("parameter-line", parameter_line(recipe), p.margin, c.height - p.margin, col["ink"], to.get("parameter-line", ()),
-              protected=False))
+        _small_text(s, "exact-copy", col["ink"], (text_ref,), protected=True),
+        _small_text(s, "parameter-line", col["ink"], to.get("parameter-line", ()), protected=False))
     evidence = (Evidence(source=f"recipe:{recipe.construction_hash[:16]}", observation="; ".join(s.notes),
                          interpretation="geometry computed from the recorded parameters", provenance=Provenance.ARTIST_DEFINED, confidence=1.0),)
     return SceneIR(document=DocumentSpec(width=c.width, height=c.height, output_profile=intent.output_profile, title=c.title,
@@ -423,10 +445,15 @@ def measure(recipe: ConstructionRecipe, svg_text: str) -> tuple[Check, ...]:
     add("self_intersections", crossed == 0, f"{crossed} crossing edge(s) in letter bands")
     gap = min((_smallest_gap(runs) for runs in letters.values()), default=0.0)
     add("counters_open", gap >= 24, f"narrowest opening {gap:.1f}px (floor 24px)")
-    intruders = sorted({k for k, runs in found.items() for r in runs for a, b in zip(r, r[1:])
+    small = lettering.read(svg_text)
+    copy = {k for k, line in small.items() if k == "exact-copy" and line.text == c.title}    # the one thing the silence may hold
+    intruders = sorted({k for k, runs in found.items() if k not in copy for r in runs for a, b in zip(r, r[1:])
                         if any(_touches(a, b, z) for z in c.protected_regions)})
     add("protected_regions", not intruders, f"inside a protected region: {intruders}" if intruders else
         f"{len(c.protected_regions)} region(s) clear")
+    if recipe.outlined_text:
+        says = small["parameter-line"].text if "parameter-line" in small else None
+        add("parameter_line", says == parameter_line(recipe), f"expected {parameter_line(recipe)!r}, the shapes read {says!r}")
     per_cycle = p.intervals / p.cycles
     add("aliasing", per_cycle >= 8, f"{per_cycle:.1f} samples per cycle (floor 8)")
     return tuple(checks)

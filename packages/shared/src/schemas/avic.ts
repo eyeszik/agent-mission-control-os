@@ -139,7 +139,7 @@ export type AvicRegion = z.infer<typeof AvicRegionSchema>;
 
 export const AvicReconstructionSchema = z.object({
   status: z.enum(['VERIFIED', 'FAILED', 'BLOCKED']), svg_sha256: hash, recipe_hash: hash,
-  levels: z.record(z.string(), z.enum(['PASS', 'FAIL'])),
+  levels: z.record(z.string(), z.enum(['PASS', 'FAIL', 'NOT_RUN'])),
   rendered: z.object({ status: z.enum(['PASS', 'FAIL', 'FAILED', 'BLOCKED', 'NOT_RUN']), difference: z.number().nullable(),
     png_identical: z.boolean() }).strict(),
   svg_class: z.enum(['BYTE_IDENTICAL', 'UNVERIFIED']),
