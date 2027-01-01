@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRecordSchema, MetricReadingSchema, type MemoryRecord } from '@amc/shared';
+import { MemoryRecordSchema, MetricReadingSchema, WithdrawnFigureSchema, type MemoryRecord, type WithdrawnFigure } from '@amc/shared';
 import { SavedFigures } from '../components/mission-control/SavedFigures';
-import { savedNote } from '../components/mission-control/ResultsPanel';
-import { listMemory, saveFigure, withdrawFigure } from '../lib/api/agencyOs';
-import { draftToSave, savedFigures } from '../lib/results/savedFigures';
+import { isNewsTo, savedNote } from '../components/mission-control/ResultsPanel';
+import { SaveFigureButton } from '../components/mission-control/SaveFigureButton';
+import { listMemory, listWithdrawnFigures, saveFigure, withdrawFigure } from '../lib/api/agencyOs';
+import { draftToSave, savedFigures, withWarning, type FigureDraft } from '../lib/results/savedFigures';
 
 const fixture = JSON.parse(readFileSync(join(__dirname, '../../../packages/shared/tests/fixtures/project-os.json'), 'utf-8'));
 const rate = MetricReadingSchema.parse(fixture.MetricReading);
@@ -162,5 +163,51 @@ describe('withdrawing a saved figure', () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toMatch(/\/projects\/p1\/memory\/mem%2F1\/withdraw$/);
     expect(JSON.parse(String(init.body))).toEqual({ reason: 'Counted test orders' });
+  });
+});
+
+describe('saving a number that was withdrawn before', () => {
+  const RATE = 'acquisition.conversion_rate';
+  const withdrawal = (over: Partial<WithdrawnFigure> = {}): WithdrawnFigure => ({
+    ...WithdrawnFigureSchema.parse(fixture.WithdrawnFigure), body: { [RATE]: rate.value, window: rate.window, scope: rate.scope }, ...over,
+  });
+  const draft = (...withdrawals: WithdrawnFigure[]): FigureDraft => {
+    const figure = withWarning(draftToSave(rate, [], [rate], NOW), withdrawals);
+    if (!figure) throw new Error('expected a figure to save');
+    return figure;
+  };
+  const button = (figure: FigureDraft, replaces = false) => renderToStaticMarkup(<SaveFigureButton figure={figure} replaces={replaces} onSave={async () => undefined} />);
+
+  it('says who withdrew it, when and why, and does not save on the first press', () => {
+    const html = button(draft(withdrawal()));
+    expect(html).toContain('u2 withdrew this number on 2026-10-02: The export counted test orders');
+    expect(html).toContain('>Save as verified figure…<');
+    expect(html).not.toContain('anyway');
+    expect(button(draft(withdrawal()), true)).toContain('>Replace with this figure…<');
+    expect(button(draft())).toContain('>Save as verified figure<');
+  });
+
+  it('warns about the same number for the same period and scope only', () => {
+    for (const body of [{ [RATE]: 0.03 }, { window: '2026-08-01/2026-08-31' }, { scope: 'newsletter' }]) {
+      expect(draft(withdrawal({ body: { ...withdrawal().body, ...body } })).withdrawn).toBeNull();
+    }
+    expect(draft(withdrawal({ body: { ...withdrawal().body, conversions: 20 } })).withdrawn).not.toBeNull();
+    expect(draft(withdrawal({ body: { [RATE]: rate.value ?? 0 } })).withdrawn).not.toBeNull();
+  });
+
+  it('shows the newest withdrawal and notices one made while the page was open', () => {
+    const [newer, older] = [withdrawal({ memory_id: 'b', reason: 'Still wrong' }), withdrawal({ memory_id: 'a' })];
+    expect(draft(newer, older).withdrawn?.reason).toBe('Still wrong');
+    expect(isNewsTo(draft(older), [newer, older])).toBe(true);
+    expect(isNewsTo(draft(), [older])).toBe(true);
+    expect(isNewsTo(draft(older), [older])).toBe(false);
+    expect(isNewsTo(draft(), [withdrawal({ body: { [RATE]: 0.03 } })])).toBe(false);
+  });
+
+  it('reads the withdrawals of that project', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ withdrawals: [withdrawal()] }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(listWithdrawnFigures('p1')).resolves.toEqual([withdrawal()]);
+    expect(String((fetchMock.mock.calls[0] as unknown as [string])[0])).toMatch(/\/projects\/p1\/memory\/withdrawals$/);
   });
 });

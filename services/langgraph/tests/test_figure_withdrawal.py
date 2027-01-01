@@ -110,3 +110,41 @@ def test_nothing_is_withdrawn_when_the_reason_cannot_be_recorded(monkeypatch, pi
     with pytest.raises(RuntimeError):
         withdraw(pid, figure)
     assert winner(pid)["memory_id"] == figure
+
+
+def withdrawn(pid: str) -> list[dict]:  # noqa: F811
+    response = client.get(f"/projects/{pid}/memory/withdrawals")
+    assert response.status_code == 200, response.text
+    return response.json()["withdrawals"]
+
+
+def test_a_withdrawn_figure_can_be_looked_up_with_who_when_and_why(monkeypatch, pid, figure):  # noqa: F811
+    assert withdrawn(pid) == []
+    as_user(monkeypatch, "analyst-2")
+    withdraw(pid, figure)
+    [found] = withdrawn(pid)
+    assert (found["memory_id"], found["body"], found["withdrawn_by"], found["reason"]) == (figure, BODY, "analyst-2", WHY)
+    assert found["withdrawn_at"][:10] == withdrawals(pid)[0]["created_at"][:10]
+
+
+def test_saving_the_number_again_does_not_erase_that_it_was_withdrawn(pid, refs, figure):  # noqa: F811
+    withdraw(pid, figure)
+    again = save(pid, BODY, refs).json()["memory"]["memory_id"]
+    assert [w["memory_id"] for w in withdrawn(pid)] == [figure]
+    withdraw(pid, again, "Still wrong")
+    assert [(w["memory_id"], w["reason"]) for w in withdrawn(pid)] == [(again, "Still wrong"), (figure, WHY)]
+
+
+def test_withdrawn_figures_stay_inside_their_project(monkeypatch, pid, figure):  # noqa: F811
+    withdraw(pid, figure)
+    assert withdrawn(new_project("Other")["project_id"]) == []
+    as_user(monkeypatch, "outsider", tenant="tenant-other")
+    assert client.get(f"/projects/{pid}/memory/withdrawals").status_code == 403
+
+
+def test_a_note_that_only_looks_like_a_withdrawal_is_not_one(pid, figure):  # noqa: F811
+    from services.langgraph.persistence.projects import append_project_event
+
+    append_project_event(tenant_id="tenant-events-test", project_id=pid, event_type="COMMENT", actor="u", subject_ref=figure,
+                         payload={"kind": "delivery.handed_over", "reason": "x"})
+    assert withdrawn(pid) == []

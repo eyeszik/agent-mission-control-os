@@ -17,6 +17,7 @@ import {
   EvidenceSchema,
   LifecycleSchema,
   MemoryRecordSchema,
+  WithdrawnFigureSchema,
   type MemoryRecord,
   MissionViewSchema,
   LiveEnablementSchema,
@@ -43,6 +44,7 @@ import {
   type MissionSummary,
   type RecoveryItem,
   type SavedBrief,
+  type WithdrawnFigure,
 } from '@amc/shared';
 import type { FigureDraft } from '../results/savedFigures';
 import { apiFetch, type RuntimeSchema } from './client';
@@ -174,6 +176,9 @@ export const saveFigure = (projectId: string, figure: FigureDraft): Promise<stri
     scope: 'M5_PERFORMANCE', authority: 'VERIFIED_EVIDENCE', subject_key: figure.subjectKey,
     body: figure.body, source_refs: figure.sourceRefs, fresh_until: figure.goodUntil,
   }), wrap('status', { parse: (status: unknown) => String(status) }));
+/** Newest first. A number saved again after that is still listed. */
+export const listWithdrawnFigures = (projectId: string): Promise<WithdrawnFigure[]> =>
+  apiFetch(`/projects/${enc(projectId)}/memory/withdrawals`, { method: 'GET' }, wrap('withdrawals', list(WithdrawnFigureSchema)));
 /** Takes a saved figure out of use. The record and the reason stay in the project. */
 export const withdrawFigure = (projectId: string, memoryId: string, reason: string): Promise<MemoryRecord> =>
   apiFetch(`/projects/${enc(projectId)}/memory/${enc(memoryId)}/withdraw`, post({ reason }), wrap('memory', MemoryRecordSchema));

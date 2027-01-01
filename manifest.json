@@ -1012,7 +1012,7 @@
     },
     {
       "path": "services/langgraph/api/routes/portfolio.py",
-      "git_blob_sha": "b5e2eb70c97c57617a06aaa267f6aa9a4bb64920"
+      "git_blob_sha": "da520f5e3781f715ba41c9e7c92c8504400e2785"
     },
     {
       "path": "services/langgraph/api/routes/project_ops.py",
@@ -1648,7 +1648,7 @@
     },
     {
       "path": "services/langgraph/persistence/figure_withdrawal.py",
-      "git_blob_sha": "d9489bda6363b736fa7d83a3d0c68ccbd897bf57"
+      "git_blob_sha": "7a76705c27bb79640ab0c019f5485a183f626e65"
     },
     {
       "path": "services/langgraph/persistence/project_measurement.py",

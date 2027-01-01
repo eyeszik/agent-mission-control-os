@@ -22,7 +22,7 @@ from services.langgraph.agency.project_os.vocabulary import (
     RightsClass,
 )
 from services.langgraph.api.routes._project_common import authorize_project_access, domain_errors, require_approver
-from services.langgraph.persistence.figure_withdrawal import withdraw_figure
+from services.langgraph.persistence.figure_withdrawal import withdraw_figure, withdrawn_figures
 from services.langgraph.persistence.portfolio import portfolio_view
 from services.langgraph.persistence.project_knowledge import (
     advance_promotion,
@@ -314,6 +314,14 @@ def add_memory(project_id: str, req: MemoryRequest, principal: Principal = Depen
 def memory_resolve(project_id: str, subject_key: str = Query(min_length=1), principal: Principal = Depends(get_principal)):
     workspace = authorize_project_access(principal, project_id)
     return resolve_memory(tenant_id=workspace.tenant_id, project_id=project_id, subject_key=subject_key)
+
+
+@router.get("/projects/{project_id}/memory/withdrawals")
+@domain_errors
+def memory_withdrawals(project_id: str, principal: Principal = Depends(get_principal)):
+    """Figures taken out of use and why, so nobody saves the same number again without knowing."""
+    workspace = authorize_project_access(principal, project_id)
+    return {"withdrawals": _dump(withdrawn_figures(workspace.tenant_id, project_id))}
 
 
 @router.post("/projects/{project_id}/memory/{memory_id}/withdraw")

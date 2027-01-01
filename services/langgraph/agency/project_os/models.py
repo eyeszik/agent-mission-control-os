@@ -686,6 +686,16 @@ class MemoryRecord(Contract):
     outdated: bool = False
 
 
+class WithdrawnFigure(Contract):
+    """A verified figure someone took out of use, with the reason kept in the project history."""
+
+    memory_id: str
+    body: dict[str, Any]
+    reason: str
+    withdrawn_by: str
+    withdrawn_at: str
+
+
 class KnowledgeClaim(Contract):
     text: str
     observed_date: Optional[str] = None

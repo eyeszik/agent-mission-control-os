@@ -1,4 +1,4 @@
-import type { MemoryRecord, MetricReading } from '@amc/shared';
+import type { MemoryRecord, MetricReading, WithdrawnFigure } from '@amc/shared';
 
 /** What a figure is about, or who promoted it: shown as such, never as a figure. */
 const NOT_FIGURES: ReadonlySet<string> = new Set(['window', 'scope', 'experiment_id', 'promoted_from', 'promoted_by']);
@@ -24,6 +24,8 @@ export interface FigureDraft {
   shows: string;
   /** The figure it replaces had an end date that has passed, so the new one is saved without it. */
   dropsEndDate: boolean;
+  /** Who took this very number out of use, and why. Null when nobody did. */
+  withdrawn: WithdrawnFigure | null;
 }
 
 type ConfirmedReading = MetricReading & { value: number; window: string; scope: string };
@@ -41,7 +43,7 @@ function isConfirmed(reading: MetricReading): reading is ConfirmedReading {
 function draftOf(readings: ConfirmedReading[], subjectKey: string): FigureDraft {
   const [{ window, scope }] = readings;
   return {
-    subjectKey, goodUntil: null, dropsEndDate: false,
+    subjectKey, goodUntil: null, dropsEndDate: false, withdrawn: null,
     body: { ...Object.fromEntries(readings.map((r) => [r.metric_id, r.value])), window, scope },
     sourceRefs: [...new Set(readings.flatMap((r) => r.evidence_refs))],
     shows: readings.map((r) => `${r.label}: ${formatValue(r.value, r.unit)}`).join(', '),
@@ -103,4 +105,18 @@ export function draftToSave(reading: MetricReading, records: readonly MemoryReco
     && r.body.window === reading.window && r.body.scope === reading.scope
     && (standingOf(r, now) === 'VERIFIED' || replacementFor(r, readings, now) !== null));
   return covered ? null : draftOf([reading], `performance.${reading.metric_id}.${reading.window}.${reading.scope}`);
+}
+
+/**
+ * The newest withdrawal of a number this figure holds, for the same period and scope. A corrected number is another figure.
+ * An older record may not say its period or scope; it still counts, because the number may be the one that was withdrawn.
+ */
+export function withdrawalOf(figure: FigureDraft, withdrawals: readonly WithdrawnFigure[]): WithdrawnFigure | null {
+  const about = (w: WithdrawnFigure): boolean => ['window', 'scope'].every((key) => w.body[key] == null || w.body[key] === figure.body[key]);
+  const names = Object.keys(figure.body).filter((key) => !NOT_FIGURES.has(key));
+  return withdrawals.find((w) => about(w) && names.some((name) => w.body[name] === figure.body[name])) ?? null;
+}
+
+export function withWarning<T extends FigureDraft | null>(figure: T, withdrawals: readonly WithdrawnFigure[]): T {
+  return figure && { ...figure, withdrawn: withdrawalOf(figure, withdrawals) };
 }
