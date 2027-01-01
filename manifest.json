@@ -1832,7 +1832,7 @@
     },
     {
       "path": "services/langgraph/agency/avic/observations.py",
-      "git_blob_sha": "ebf304aa502d16723d652ac4ff95e4912a9d95c6"
+      "git_blob_sha": "9ac2ad3e15ccd8ff161c756964730f4d9faeb678"
     },
     {
       "path": "services/langgraph/agency/avic/placement.py",

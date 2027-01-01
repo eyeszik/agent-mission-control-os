@@ -122,7 +122,10 @@ CAPABILITIES: tuple[Capability, ...] = (
                "constructions only; a verdict is about one version at one stated size in the brief's placement and approves nothing else",
                ("test_a_note_survives_its_successor_and_the_ai_verdict_stays_on_the_reviewed_version", "test_a_decision_on_r2_cannot_attach_to_r3",
                 "test_only_genuine_successors_are_candidates", "test_missing_duplicated_and_replaced_elements_need_a_new_mark",
-                "test_changed_bytes_are_refused", "test_without_a_size_a_note_is_an_observation_and_gets_no_verdict")),
+                "test_changed_bytes_are_refused", "test_without_a_size_a_note_is_an_observation_and_gets_no_verdict",
+                "test_another_mark_does_not_open_a_second_check_of_the_same_version", "test_marks_sent_at_the_same_moment_open_one_check",
+                "test_a_changed_picture_alone_ends_a_waiting_check",
+                "test_an_alternative_keeps_its_parent_when_the_parent_moves_on_while_it_renders")),
     Capability("AI second reader for visual notes", "PARTIAL",
                "local model only (`AMC_AVIC_OBSERVER_MODEL`), off by default; a print is imitated in size only; identity, inputs and binding are tested with a stand-in "
                "model, and no real model's judgement of legibility has been measured",

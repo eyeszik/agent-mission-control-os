@@ -142,7 +142,7 @@ function Check({ projectId, note, data, size, onChanged }: { projectId: string; 
       const answer = await askAiReviewer(projectId, note, open.review_id);
       return answer.status === 'DECIDED' && answer.review ? verdictText(answer.review) : `No verdict, so the note stays open: ${answer.reasons.join('; ')}`;
     } catch (e) {
-      if (e instanceof ServiceError && e.status === 409) throw new Error('This version was replaced or already decided. The latest state is now loaded.');
+      if (e instanceof ServiceError && e.status === 409) throw new Error('This version was replaced, or it is already being checked or decided. The latest state is now loaded.');
       throw e;
     } finally {
       onChanged();
