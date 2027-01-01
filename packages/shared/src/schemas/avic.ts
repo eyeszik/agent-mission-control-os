@@ -187,3 +187,63 @@ export const AvicAdjustResponseSchema = z.object({
   artifacts: z.record(z.string(), StageEntry).optional(), evaluation: EvaluationReport.optional(),
 }).strict();
 export type AvicAdjustResponse = z.infer<typeof AvicAdjustResponseSchema>;
+
+// ---- visual notes: a criterion pinned to one exact proof ------------------------------------------------------
+
+/** Ten-thousandths of the artwork, so no screen size, border or page chrome can enter. */
+export const AvicNoteRegionSchema = z.object({
+  x: z.number().int().min(0).max(10000), y: z.number().int().min(0).max(10000),
+  width: z.number().int().min(100).max(10000), height: z.number().int().min(100).max(10000),
+}).strict().refine((r) => r.x + r.width <= 10000 && r.y + r.height <= 10000, 'The region must lie inside the artwork');
+export type AvicNoteRegion = z.infer<typeof AvicNoteRegionSchema>;
+
+export const AvicProofRefSchema = z.object({
+  asset_id: assetId, svg_version: z.number().int(), svg_sha256: hash, preview_version: z.number().int(), preview_sha256: hash,
+}).strict();
+export type AvicProofRef = z.infer<typeof AvicProofRefSchema>;
+
+const NoteViewingSchema = z.object({
+  display_width_css_px: z.number().int().nullable(), print_width_mm: z.number().int().nullable(), viewing_distance_mm: z.number().int().nullable(),
+}).strict();
+const NotePlacementSchema = z.object({ name: z.string(), medium: z.enum(['print', 'screen']) }).strict();
+export type AvicNotePlacement = z.infer<typeof NotePlacementSchema>;
+/** What a proof on screen stands for. PREVIEW_ONLY never supports a verdict. */
+const NoteViewSchema = z.object({ basis: z.enum(['PREVIEW_ONLY', 'SCREEN_SIZE', 'SIMULATED_PRINT_SIZE']), width_px: z.number().int() }).strict();
+export type AvicNoteView = z.infer<typeof NoteViewSchema>;
+
+const NoteTarget = z.object({ element_id: z.string().nullable(), letterform: z.string().nullable(), region: AvicNoteRegionSchema }).strict();
+
+export const AvicNoteReviewSchema = z.object({
+  review_id: hash, approval_id: z.string().nullable(), status: z.enum(['PENDING', 'MET', 'NOT_MET', 'EXPIRED']),
+  anchor: z.enum(['RESOLVED', 'REANCHORED']), candidate: AvicProofRefSchema, target: NoteTarget, current: z.boolean(),
+  viewing: NoteViewingSchema, view: NoteViewSchema.refine((v) => v.basis !== 'PREVIEW_ONLY', 'A preview is not a reviewed size'),
+  decided_by: z.object({ kind: z.enum(['AI', 'PERSON']), id: z.string() }).strict().nullable(), decided_at: z.string().nullable(),
+  judgement: z.object({
+    verdict: z.enum(['met', 'not_met']), reason: z.string(), provider: z.string(), model: z.string(), prompt_version: z.string(),
+    prompt_sha256: hash, image_sha256: z.array(hash),
+  }).strict().nullable(),
+}).strict();
+export type AvicNoteReview = z.infer<typeof AvicNoteReviewSchema>;
+
+export const AvicNoteSchema = z.object({
+  note_id: hash, observed: AvicProofRefSchema, target: NoteTarget, criterion: z.string(), placement: NotePlacementSchema,
+  viewing: NoteViewingSchema.nullable(), view: NoteViewSchema, size_question: z.string().nullable(),
+  author: z.string(), created_at: z.string(),
+  candidates: z.array(z.object({ proof: AvicProofRefSchema, target: NoteTarget.nullable(), reanchor_reason: z.string().nullable() }).strict()),
+  reviews: z.array(AvicNoteReviewSchema),
+}).strict();
+export type AvicNote = z.infer<typeof AvicNoteSchema>;
+
+export const AvicNotesResponseSchema = z.object({
+  asset_id: assetId, proofs: z.array(AvicProofRefSchema.extend({ created_at: z.string(), current: z.boolean() }).strict()),
+  notes: z.array(AvicNoteSchema), elements: z.array(z.string()), placement: NotePlacementSchema.nullable(),
+  reviewer: z.object({ agent_id: z.string(), state: z.enum(['CONFIGURED', 'NOT_CONFIGURED']), model: z.string().nullable(),
+    reason: z.string().nullable() }).strict(),
+}).strict();
+export type AvicNotesResponse = z.infer<typeof AvicNotesResponseSchema>;
+
+export const AvicNoteReviewResponseSchema = z.object({
+  status: z.enum(['OPENED', 'REANCHOR_REQUIRED', 'CLARIFICATION_NEEDED', 'DECIDED', 'UNDECIDED', 'UNAVAILABLE']), reasons: z.array(z.string()),
+  review: AvicNoteReviewSchema.nullable(),
+}).strict();
+export type AvicNoteReviewResponse = z.infer<typeof AvicNoteReviewResponseSchema>;

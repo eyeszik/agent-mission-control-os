@@ -12,6 +12,9 @@ import {
   AvicConstructionResponseSchema,
   AvicConflictSchema,
   AvicEditResponseSchema,
+  AvicNoteReviewResponseSchema,
+  AvicNoteSchema,
+  AvicNotesResponseSchema,
   AvicRecompileResponseSchema,
   AvicReconstructionSchema,
   AvicReleaseResponseSchema,
@@ -38,6 +41,13 @@ describe('AVIC Zod twins parse real backend output', () => {
     ['adjust response', AvicAdjustResponseSchema, fixture.adjust_response],
     ['refused adjustment', AvicAdjustResponseSchema, fixture.adjust_rejected],
     ['reconstruction', AvicReconstructionSchema, fixture.reconstruction],
+    ['visual note', AvicNoteSchema, fixture.note],
+    ['note without a size', AvicNoteSchema, fixture.note_without_size],
+    ['question about the size', AvicNoteReviewResponseSchema, fixture.note_size_question],
+    ['requested note review', AvicNoteReviewResponseSchema, fixture.note_review],
+    ['AI verdict on a note', AvicNoteReviewResponseSchema, fixture.note_verdict],
+    ['notes with a verdict', AvicNotesResponseSchema, fixture.notes],
+    ['asset without notes', AvicNotesResponseSchema, fixture.no_notes],
     ['release response', AvicReleaseResponseSchema, fixture.release_response],
   ];
   for (const [name, schema, value] of cases) {
@@ -54,6 +64,18 @@ describe('AVIC Zod twins parse real backend output', () => {
   it('refuses a construction with a field it does not know', () => {
     const c = fixture.construction.construction;
     expect(() => AvicConstructionResponseSchema.parse({ asset_id: 'frequency', construction: { ...c, approved: true } })).toThrow();
+  });
+
+  it('refuses a review whose only size is the preview', () => {
+    const { review } = fixture.note_verdict;
+    const preview = { ...review, view: { basis: 'PREVIEW_ONLY', width_px: 448 } };
+    expect(() => AvicNoteReviewResponseSchema.parse({ ...fixture.note_verdict, review: preview })).toThrow();
+  });
+
+  it('labels an AI verdict as an AI verdict', () => {
+    const { review } = AvicNoteReviewResponseSchema.parse(fixture.note_verdict);
+    expect(review?.decided_by?.kind).toBe('AI');
+    expect(review?.judgement?.verdict).toBe('met');
   });
 
   it('refuses a release manifest that claims an external effect', () => {

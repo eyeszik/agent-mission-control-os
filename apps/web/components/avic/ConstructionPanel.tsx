@@ -9,6 +9,7 @@ import { ServiceError } from '../../lib/api/client';
 import { changeBlockedReason, nameBlockedReason, parameterHint, parameterLabel, rebuildMessage, regionLabel } from '../../lib/avic/construction';
 import { Badge, Button, Card, ErrorNote, Field, KeyValue, RunnerOutput, Skeleton, inputClass, useLoad, useRunner } from '../agency/ui';
 import { AssetImage } from './AssetImage';
+import { VisualNotes } from './VisualNotes';
 
 // Controls for an asset built from a recipe: change one parameter, look at the effect first, compare alternatives,
 // trace a region to the brief, rebuild it independently and download the verified package. Every control calls a real
@@ -234,8 +235,20 @@ function Deliver({ view, construction, onChanged }: PanelProps) {
   );
 }
 
-export function ConstructionPanel({ view, taken, onChanged, onCreated }:
-  { view: AvicAssetView; taken: string[]; onChanged: () => void; onCreated: (id: string) => void }) {
+interface ConstructionProps { view: AvicAssetView; taken: string[]; onChanged: () => void; onCreated: (id: string) => void }
+
+export function ConstructionPanel(props: ConstructionProps) {
+  const { view } = props;
+  // The notes stay mounted while a new version loads: a half-written note belongs to the proof it names, not to the latest.
+  return (
+    <>
+      <VersionCards {...props} />
+      <VisualNotes projectId={view.project_id} assetId={view.asset_id} version={view.svg_sha256} width={view.width} height={view.height} />
+    </>
+  );
+}
+
+function VersionCards({ view, taken, onChanged, onCreated }: ConstructionProps) {
   const loaded = useLoad(() => getConstruction(view.project_id, view.asset_id), [view.project_id, view.asset_id, view.svg_sha256]);
   if (loaded.error) return <ErrorNote error={loaded.error} onRetry={loaded.reload} />;
   if (!loaded.data) return <Skeleton lines={6} />;

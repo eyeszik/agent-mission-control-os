@@ -44,7 +44,8 @@ def owned(monkeypatch, export_root):  # noqa: F811
 
 
 def _url(path: str, project: str) -> str:
-    return re.sub(r"\{([a-z_]+)\}", lambda m: {"project_id": project, "asset_id": ASSET}[m.group(1)], path)
+    return re.sub(r"\{([a-z_]+)\}", lambda m: {"project_id": project, "asset_id": ASSET, "svg_version": "1", "preview_version": "1",
+                                                  "note_id": "0" * 64, "review_id": "0" * 64}[m.group(1)], path)
 
 
 def _body(path: str, svg_sha: str) -> dict:
@@ -55,6 +56,10 @@ def _body(path: str, svg_sha: str) -> dict:
         return BODY
     if path.endswith("/compare"):
         return {"axis": "cycles", "value": 9}
+    if path.endswith("/notes"):
+        return {"svg_version": 1, "preview_version": 1, "criterion": "The ring is visible.", "region": {"x": 0, "y": 0, "width": 500, "height": 500}}
+    if path.endswith("/reviews"):
+        return {"candidate_asset_id": ASSET, "svg_version": 1}
     if path.endswith("/adjust"):
         return {"axis": "cycles", "value": 9, "base_svg_sha256": svg_sha}
     return {}
@@ -69,7 +74,7 @@ def _call(method: str, url: str, body: dict):
 
 def test_route_inventory_is_what_the_sweep_covers():
     paths = {p for _, p in AVIC_ROUTES}
-    assert len(AVIC_ROUTES) == 15, AVIC_ROUTES
+    assert len(AVIC_ROUTES) == 20, AVIC_ROUTES
     assert {"/avic/projects/{project_id}/assets/{asset_id}/edits", "/avic/projects/{project_id}/assets/{asset_id}/master.svg"} <= paths
 
 

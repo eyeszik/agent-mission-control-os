@@ -16,11 +16,13 @@ from pathlib import Path
 from typing import Annotated, Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
+from fastapi import Path as PathParam
 from pydantic import BaseModel, Field, model_validator
 
 from services.langgraph.agency.avic import capabilities as caps
-from services.langgraph.agency.avic import package, profiles, render, service, versions
+from services.langgraph.agency.avic import observations, package, profiles, render, service, versions
 from services.langgraph.agency.prompt_compiler import AssetRequirement
+from services.langgraph.api.routes.approvals import ApprovalDecision, decide_approval
 from services.langgraph.api.routes._project_common import authorize_project_access, domain_errors, storage_adapter
 from services.langgraph.persistence.idempotency import complete_idempotency, fail_idempotency, hash_payload, reserve_idempotency
 from services.langgraph.security.auth import Principal, get_principal
@@ -88,6 +90,37 @@ class PackageRequest(BaseModel):
     include: list[AssetId] = Field(default_factory=list, max_length=6)
 
     model_config = {"extra": "forbid"}
+
+
+class NoteRequest(BaseModel):
+    """Which proof was looked at, where, and what must be true. The author, the placement and every digest
+    come from the server. Leave out ``viewing`` when the size is not known yet."""
+    svg_version: int = Field(ge=1)
+    preview_version: int = Field(ge=1)
+    criterion: str = Field(min_length=1, max_length=300)
+    element_id: Optional[str] = Field(default=None, pattern=r"^[a-z][a-z0-9-]{0,63}$")
+    region: observations.Region
+    viewing: Optional[observations.Viewing] = None
+
+    model_config = {"extra": "forbid"}
+
+
+class NoteReviewRequest(BaseModel):
+    """The version that was on screen. ``region`` only when the server could not find the marked element,
+    ``viewing`` only when the note was pinned without a size."""
+    candidate_asset_id: AssetId
+    svg_version: int = Field(ge=1)
+    element_id: Optional[str] = Field(default=None, pattern=r"^[a-z][a-z0-9-]{0,63}$")
+    region: Optional[observations.Region] = None
+    viewing: Optional[observations.Viewing] = None
+
+    model_config = {"extra": "forbid"}
+
+    @model_validator(mode="after")
+    def element_needs_region(self):
+        if self.element_id is not None and self.region is None:
+            raise ValueError("an element is marked together with its region")
+        return self
 
 
 def _operator(principal: Principal) -> None:
@@ -334,6 +367,83 @@ def export_package(project_id: str, asset_id: str, req: PackageRequest, principa
     return Response(data, media_type="application/zip", headers={
         "Content-Disposition": f'attachment; filename="{asset_id}.zip"', "X-AMC-Content-SHA256": summary["sha256"],
         "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
+
+
+# ------------------------------------------------------------------ visual notes
+
+
+NoteId = Annotated[str, PathParam(pattern=r"^[a-f0-9]{64}$")]
+
+
+@router.get("/projects/{project_id}/assets/{asset_id}/proofs/{svg_version}/{preview_version}/preview.png")
+@domain_errors
+def exact_proof(project_id: str, asset_id: str, svg_version: int, preview_version: int,
+                principal: Principal = Depends(get_principal)) -> Response:
+    """The preview of one exact recorded version, re-hashed as it is read. 404 rather than another version."""
+    authorize_project_access(principal, project_id)
+    try:
+        data = observations.proof_bytes(principal, project_id, asset_id, svg_version, preview_version, adapter=storage_adapter())
+    except LookupError:
+        raise _not_found() from None
+    return Response(data, media_type="image/png", headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store",
+                                                           "X-AMC-Content-SHA256": hashlib.sha256(data).hexdigest()})
+
+
+@router.get("/projects/{project_id}/assets/{asset_id}/notes")
+@domain_errors
+def notes(project_id: str, asset_id: str, principal: Principal = Depends(get_principal)) -> dict:
+    """Recorded proofs of this asset, notes pinned on them, and what became of each note."""
+    authorize_project_access(principal, project_id)
+    try:
+        return observations.overview(principal, project_id, asset_id, adapter=storage_adapter())
+    except LookupError:
+        raise _not_found() from None
+
+
+def _note_write(principal: Principal, project_id: str, action: str, key: str, payload: dict, call) -> dict:
+    authorize_project_access(principal, project_id)
+    _operator(principal)
+
+    def run() -> dict:
+        try:
+            return call()
+        except LookupError:
+            raise _not_found() from None
+    return _idempotent(principal, project_id, action, key, payload, run)
+
+
+@router.post("/projects/{project_id}/assets/{asset_id}/notes", status_code=201)
+@domain_errors
+def create_note(project_id: str, asset_id: str, req: NoteRequest, idempotency_key: str = Header(..., alias="Idempotency-Key"),
+                principal: Principal = Depends(get_principal)) -> dict:
+    """Pin a criterion to one exact proof and a place on it."""
+    return _note_write(principal, project_id, f"note.{asset_id}", idempotency_key, req.model_dump(mode="json"), lambda: observations.create(
+        principal, project_id, asset_id, svg_version=req.svg_version, preview_version=req.preview_version, criterion=req.criterion,
+        element_id=req.element_id, region=req.region, viewing=req.viewing, adapter=storage_adapter()))
+
+
+@router.post("/projects/{project_id}/assets/{asset_id}/notes/{note_id}/reviews")
+@domain_errors
+def review_note(project_id: str, asset_id: str, note_id: NoteId, req: NoteReviewRequest,
+                idempotency_key: str = Header(..., alias="Idempotency-Key"), principal: Principal = Depends(get_principal)) -> dict:
+    """Ask whether the latest version meets a note. 409 if a newer version exists;
+    ``CLARIFICATION_NEEDED`` until the size in the placement is known."""
+    return _note_write(principal, project_id, f"note-review.{note_id}", idempotency_key, req.model_dump(mode="json"),
+                       lambda: observations.open_review(
+                           principal, project_id, asset_id, note_id, candidate_asset_id=req.candidate_asset_id, svg_version=req.svg_version,
+                           element_id=req.element_id, region=req.region, viewing=req.viewing, adapter=storage_adapter()))
+
+
+@router.post("/projects/{project_id}/assets/{asset_id}/notes/{note_id}/reviews/{review_id}/ai-verdict")
+@domain_errors
+def ai_verdict(project_id: str, asset_id: str, note_id: NoteId, review_id: NoteId,
+               idempotency_key: str = Header(..., alias="Idempotency-Key"), principal: Principal = Depends(get_principal)) -> dict:
+    """Let the AI reviewer decide this one review. It decides through the approval route's handler, under its own identity."""
+    def decide(approval_id: str, decision: str, agent: Principal) -> None:
+        decide_approval(approval_id, ApprovalDecision(decision=decision), idempotency_key=f"avic-ai-{idempotency_key}", principal=agent)
+    return _note_write(principal, project_id, f"note-verdict.{review_id}", idempotency_key, {"review_id": review_id},
+                       lambda: observations.ai_verdict(principal, project_id, asset_id, note_id, review_id, adapter=storage_adapter(),
+                                                       decide=decide))
 
 
 __all__ = ["router"]

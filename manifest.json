@@ -4,7 +4,7 @@
   "files": [
     {
       "path": ".env.example",
-      "git_blob_sha": "a513e53f24a9d5effd3f51f82a573af42517e674"
+      "git_blob_sha": "b84bb0e603dab5e42bfac67ec8c4d90c885e4038"
     },
     {
       "path": ".github/scripts/annotate-junit-failures.py",
@@ -672,7 +672,7 @@
     },
     {
       "path": "services/langgraph/agency/intake/release.py",
-      "git_blob_sha": "a8ab27bd00719a57efcbc06d7c13de4fc7dc61cf"
+      "git_blob_sha": "f0af0b121fcfb631250be5dcdd618e3b0fa55b82"
     },
     {
       "path": "services/langgraph/agency/intake/resolver.py",
@@ -712,7 +712,7 @@
     },
     {
       "path": "services/langgraph/agency/model_router.py",
-      "git_blob_sha": "5790bbf905d7824e232ad09721d55c748f92c935"
+      "git_blob_sha": "062385e226bbc449ef3ae8895ef2a9dae0fb1a8b"
     },
     {
       "path": "services/langgraph/agency/operating_framework/assurance.py",
@@ -980,7 +980,7 @@
     },
     {
       "path": "services/langgraph/api/routes/avic.py",
-      "git_blob_sha": "d0994fac2e6dcaa0f1884bc706825dd63dd949c8"
+      "git_blob_sha": "270cb60e63c8b025c2a23f01387cd9edff941bee"
     },
     {
       "path": "services/langgraph/api/routes/compiled_agency.py",
@@ -1805,6 +1805,18 @@
     {
       "path": "services/langgraph/agency/avic/recipe.py",
       "git_blob_sha": "5378b7a5bf4eca26825e2f6ecaaf66b73930cf54"
+    },
+    {
+      "path": "services/langgraph/agency/avic/observations.py",
+      "git_blob_sha": "ebf304aa502d16723d652ac4ff95e4912a9d95c6"
+    },
+    {
+      "path": "services/langgraph/agency/avic/placement.py",
+      "git_blob_sha": "cfd4d78cd89aa51c94a36f3b68b783a5ebd0ee31"
+    },
+    {
+      "path": "services/langgraph/agency/avic/observer.py",
+      "git_blob_sha": "71d758aa407bd15d75be828834c2ac829515ef9e"
     },
     {
       "path": "services/langgraph/agency/avic/versions.py",
