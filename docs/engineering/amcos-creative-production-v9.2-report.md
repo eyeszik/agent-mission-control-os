@@ -22,7 +22,7 @@ Status words: PASS (a named check exists and passed), PARTIAL (the stated part o
 
 | Gate | Status | Limit |
 |---|---|---|
-| G1 source and authority | PARTIAL | Ownership and scope are tested (A route sweep, V other-project test). The two small text lines use the host's font, which is neither embedded nor licensed here |
+| G1 source and authority | PARTIAL | Ownership and scope are tested (A route sweep, V other-project test). The two small text lines used the host's font, neither embedded nor licensed here; posters made after this report draw them as shapes (`lettering.py`) |
 | G2 semantic preservation | PASS | Rule-based, levels E1 and E2. A reworded requirement is `UNVERIFIABLE`, not a pass |
 | G3 structure and geometry | PASS | Read again from the SVG text |
 | G4 rendered output | PASS | Measured from the bytes; the posters were also looked at |

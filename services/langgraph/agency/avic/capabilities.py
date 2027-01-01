@@ -91,7 +91,7 @@ CAPABILITIES: tuple[Capability, ...] = (
                "browser test `apps/web/e2e/visuals.spec.ts` (axe WCAG 2.2 AA, stale-edit conflict, phone width); approval is decided in the queue",
                ("test_operator_path_edit_conflict_recovery_approval_release",)),
     Capability("Style profile: Contemporary Typographic Poster (pilot: FREQUENCY, 2400x3600)", "IMPLEMENTED_VERIFIED",
-               "nine authored letterforms, seven versioned operators; any other word or size is refused",
+               "nine authored title letters, small text drawn as shapes, eight versioned operators; any other word or size is refused",
                ("test_the_svg_holds_24_true_sine_lines_and_the_authored_word", "test_geometry_checks_pass_for_every_allowed_frequency",
                 "test_damaged_geometry_is_caught_from_the_svg_bytes", "test_protected_regions_cut_lines_and_refuse_letters",
                 "test_the_profile_refuses_other_words_sizes_brands_and_the_editorial_path",
@@ -110,7 +110,8 @@ CAPABILITIES: tuple[Capability, ...] = (
                "recorded facts only; anything unrecorded is UNKNOWN",
                ("test_regions_point_to_recorded_origins_and_unknown_stays_unknown", "test_region_inspection_resolves_to_the_brief")),
     Capability("Reconstruction in a separate process from the recipe alone", "IMPLEMENTED_VERIFIED",
-               "SVG byte-identical; the preview is compared within the renderer tolerance; the two small text lines use the host's font",
+               "SVG byte-identical; the preview is compared within the renderer tolerance; posters saved before the small text became shapes "
+               "still use the host's font for it",
                ("test_another_process_rebuilds_the_same_bytes_from_the_capsule_alone", "test_reconstruction_is_independent_and_verified",
                 "test_a_lost_renderer_never_verifies_a_reconstruction")),
     Capability("Construction package: complete, verified ZIP for local download", "IMPLEMENTED_VERIFIED",

@@ -82,10 +82,16 @@ OPERATORS: tuple[Operator, ...] = (
              "refuses a letter that would enter a region", "point-in-region test on the SVG"),
     Operator("clip.field", "1", "geometry", "carriers clipped to the margins by a native clipPath", ("margin",), "unchanged",
              "one clip", "refuses an empty field", "clip-path resolves in the SVG"),
+    Operator("text.outline", "1", "the title and the parameter line", "closed contours of the two small text lines, in px",
+             ("margin", "cycles", "amplitude", "repeats"), "the small title is the one thing allowed in the silent region",
+             "26 characters", "refuses a character with no authored shape", "words read back from the path data in the SVG"),
     Operator("scene.serialize", "1", "geometry", "SceneIR with one editable path per carrier and per letter", ("accent", "carrier_width"),
              "region recorded as protected", "400 objects", "SceneIR validation error", "SceneIR replay emits the same SVG"),
 )
 SEQUENCE = tuple(f"{o.operator_id}@{o.version}" for o in OPERATORS)
+OUTLINED_TEXT = "text.outline@1"
+# Posters made before text.outline set their small lines in the host's font. Their recipes stay valid and draw the same bytes.
+HOST_TEXT_SEQUENCE = tuple(s for s in SEQUENCE if s != OUTLINED_TEXT)
 
 
 # ------------------------------------------------------------------ the recipe
@@ -161,8 +167,8 @@ class RecipeConstruction(Strict):
 
     @model_validator(mode="after")
     def known_versions(self):
-        if self.operator_sequence != SEQUENCE:
-            raise ValueError(f"operator sequence must be exactly {list(SEQUENCE)}")
+        if self.operator_sequence not in (SEQUENCE, HOST_TEXT_SEQUENCE):
+            raise ValueError(f"operator sequence must be exactly {list(SEQUENCE)}, or the same without {OUTLINED_TEXT}")
         if self.glyph_refs != tuple(glyphs.glyph_ref(c) for c in self.title):
             raise ValueError("glyph_refs do not match the authored glyph set")
         if len({r.region_id for r in self.protected_regions}) != len(self.protected_regions):
@@ -207,6 +213,11 @@ class ConstructionRecipe(Strict):
     @property
     def parameters(self) -> RecipeParameters:
         return self.construction.parameters
+
+    @property
+    def outlined_text(self) -> bool:
+        """Whether the two small lines are shapes. If not, they need a font from the machine that draws them."""
+        return OUTLINED_TEXT in self.construction.operator_sequence
 
 
 # ------------------------------------------------------------------ parameters an operator can see
@@ -330,6 +341,6 @@ def construction_identity(recipe: ConstructionRecipe, *, renderer_version: Optio
         "schema_version": [SCHEMA_VERSION, RECIPE_SCHEMA], "policy_version": POLICY_VERSION})
 
 
-__all__ = ["AXES", "CYCLES", "ConstructionRecipe", "HEIGHT", "MutationRejected", "OPERATORS", "Operator", "PARAMETERS", "PROFILE_ID",
+__all__ = ["AXES", "CYCLES", "ConstructionRecipe", "HEIGHT", "HOST_TEXT_SEQUENCE", "MutationRejected", "OPERATORS", "Operator", "PARAMETERS", "PROFILE_ID",
            "RECIPE_SCHEMA", "Region", "RecipeParameters", "SEQUENCE", "TITLE", "WIDTH", "base_recipe", "changed_parameters",
            "construction_identity", "interpolation_bound", "minimum_intervals", "mutate", "preflight"]
