@@ -8,6 +8,9 @@ import {
   AvicCompileResponseSchema,
   AvicConstructionResponseSchema,
   AvicEditResponseSchema,
+  AvicNoteReviewResponseSchema,
+  AvicNoteSchema,
+  AvicNotesResponseSchema,
   AvicRecompileResponseSchema,
   AvicReconstructionSchema,
   AvicReleaseResponseSchema,
@@ -21,6 +24,11 @@ import {
   type AvicConstruction,
   type AvicEditOp,
   type AvicEditResponse,
+  type AvicNote,
+  type AvicNoteRegion,
+  type AvicNoteReviewResponse,
+  type AvicNotesResponse,
+  type AvicProofRef,
   type AvicRecompileResponse,
   type AvicReconstruction,
   type AvicReleaseResponse,
@@ -98,3 +106,39 @@ export const reconstructConstruction = (projectId: string, assetId: string): Pro
 
 export const fetchPackage = (projectId: string, assetId: string, include: string[]) =>
   apiFetchBlob(`${asset(projectId, assetId)}/package`, { include });
+
+// Visual notes. The client names a version and a place; the server resolves every digest, the succession and the
+// marked element, and decides who is answering.
+
+const notes = (projectId: string, assetId: string) => `${asset(projectId, assetId)}/notes`;
+
+export interface NoteDraft { criterion: string; elementId: string | null; region: AvicNoteRegion; viewing: NoteSize | null }
+/** The size in the placement, in the units of its medium. */
+export type NoteSize = { display_width_css_px: number } | { print_width_mm: number; viewing_distance_mm: number }
+export interface NoteMark { elementId: string | null; region: AvicNoteRegion }
+
+export const fetchProof = (projectId: string, proof: AvicProofRef) =>
+  apiFetchBlob(`${asset(projectId, proof.asset_id)}/proofs/${proof.svg_version}/${proof.preview_version}/preview.png`);
+
+export const getNotes = (projectId: string, assetId: string): Promise<AvicNotesResponse> =>
+  apiFetch(notes(projectId, assetId), { method: 'GET' }, AvicNotesResponseSchema);
+
+export const createNote = (projectId: string, proof: AvicProofRef, draft: NoteDraft): Promise<AvicNote> =>
+  apiFetch(notes(projectId, proof.asset_id), {
+    method: 'POST', idempotencyKey: idem(), body: JSON.stringify({
+      svg_version: proof.svg_version, preview_version: proof.preview_version, criterion: draft.criterion, element_id: draft.elementId,
+      region: draft.region, ...(draft.viewing ? { viewing: draft.viewing } : {}),
+    }),
+  }, AvicNoteSchema);
+
+export const reviewNote = (projectId: string, note: AvicNote, candidate: AvicProofRef, mark: NoteMark | null, size: NoteSize | null): Promise<AvicNoteReviewResponse> =>
+  apiFetch(`${notes(projectId, note.observed.asset_id)}/${note.note_id}/reviews`, {
+    method: 'POST', idempotencyKey: idem(), body: JSON.stringify({
+      candidate_asset_id: candidate.asset_id, svg_version: candidate.svg_version,
+      ...(mark ? { element_id: mark.elementId, region: mark.region } : {}), ...(size ? { viewing: size } : {}),
+    }),
+  }, AvicNoteReviewResponseSchema);
+
+export const askAiReviewer = (projectId: string, note: AvicNote, reviewId: string): Promise<AvicNoteReviewResponse> =>
+  apiFetch(`${notes(projectId, note.observed.asset_id)}/${note.note_id}/reviews/${reviewId}/ai-verdict`,
+    { method: 'POST', idempotencyKey: idem() }, AvicNoteReviewResponseSchema);

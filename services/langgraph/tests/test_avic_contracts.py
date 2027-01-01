@@ -17,6 +17,7 @@ from uuid import uuid4
 from services.langgraph.agency.avic.contracts import CapabilityState, Result
 from services.langgraph.tests._project_os_support import as_user, client, export_root, headers, new_project  # noqa: F401
 from services.langgraph.tests.test_avic_api import ASSET, BODY, NEEDS_BROWSER
+from services.langgraph.tests.test_avic_observations import CRITERION, MET, WALL, model
 from services.langgraph.tests.test_vnexus_contracts import _shape_matches, structure
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -65,6 +66,27 @@ def capture_construction(base: str) -> dict:
     }
 
 
+def capture_notes(base: str, monkeypatch) -> dict:
+    """A note on ``frequency``, checked on the alternative saved from it. The AI reviewer's model is a stand-in."""
+    asset, other = f"{base}/frequency", f"{base}/frequency-9"
+    proof = client.get(f"{asset}/notes").json()["proofs"][0]
+    note = client.post(f"{asset}/notes", headers=headers(), json={
+        "svg_version": proof["svg_version"], "preview_version": proof["preview_version"], "criterion": CRITERION,
+        "element_id": "letter-4-q", "region": {"x": 1000, "y": 5000, "width": 2500, "height": 1200}, "viewing": WALL}).json()
+    reviews = f"{asset}/notes/{note['note_id']}/reviews"
+    version = client.get(f"{other}/notes").json()["proofs"][0]["svg_version"]
+    opened = client.post(reviews, headers=headers(), json={"candidate_asset_id": "frequency-9", "svg_version": version}).json()
+    model(monkeypatch, MET)
+    decided = client.post(f"{reviews}/{opened['review']['review_id']}/ai-verdict", headers=headers()).json()
+    loose = client.post(f"{asset}/notes", headers=headers(), json={
+        "svg_version": proof["svg_version"], "preview_version": proof["preview_version"], "criterion": "The word reads at a glance.",
+        "region": {"x": 0, "y": 0, "width": 9000, "height": 9000}}).json()
+    asked = client.post(f"{asset}/notes/{loose['note_id']}/reviews", headers=headers(),
+                        json={"candidate_asset_id": "frequency-9", "svg_version": version}).json()
+    return {"note_without_size": loose, "note_size_question": asked, "note": note, "note_review": opened, "note_verdict": decided, "notes": client.get(f"{asset}/notes").json(),
+            "no_notes": client.get(f"{base}/{ASSET}/notes").json()}
+
+
 def capture(monkeypatch) -> dict:
     as_user(monkeypatch, "alice")
     project = new_project("AVIC fixture")["project_id"]
@@ -92,6 +114,7 @@ def capture(monkeypatch) -> dict:
         "release_response": release,
         "asset_view_after": client.get(f"{base}/{ASSET}").json(),
         **capture_construction(base),
+        **capture_notes(base, monkeypatch),
     }
 
 

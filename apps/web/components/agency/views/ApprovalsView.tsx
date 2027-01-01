@@ -14,6 +14,7 @@ const SUBJECT_LABEL: Record<string, string> = {
   ACTION_GOVERNANCE: 'Privileged governance review',
   MISSION_ARTIFACT: 'Release this exact artifact version',
   CREATIVE_ARTIFACT: 'Release this exact file version',
+  VISUAL_OBSERVATION: 'Visual note on one version (not the artwork itself)',
   BRAND_OS_SOP_ADOPTION: 'Adopt this newly written Brand OS SOP for this project',
   BRAND_OS_SOURCE: 'Confirm these bytes are the original Brand OS procedure',
 };

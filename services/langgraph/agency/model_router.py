@@ -15,6 +15,7 @@ response without usage reports ``{}``: unknown, never zero.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import base64
 import json
 import random
 import re
@@ -136,11 +137,14 @@ class HttpModelAdapter:
 
     def invoke(self, *, model: str, prompt: str, tools: Sequence[ToolSpec],
                max_output_tokens: int, temperature: float = 0,
-               json_output: bool = False) -> tuple[str, tuple[ToolInvocation, ...], dict[str, int]]:
+               json_output: bool = False, images: Sequence[bytes] = ()
+               ) -> tuple[str, tuple[ToolInvocation, ...], dict[str, int]]:
         if not model or not prompt or not 1 <= max_output_tokens <= 8192 or not 0 <= temperature <= 2:
             raise ValueError("invalid model invocation")
         if self.provider == "gemini" and tools:
             raise ValueError("tool calls are not implemented for the gemini dialect")
+        if images and self.provider != "ollama":
+            raise ValueError("images are only sent to the local provider")
         url = self._url(model)
         headers = {"content-type": "application/json"}
         # Keep trace context off payloads and logs, and only use the configured
@@ -186,6 +190,8 @@ class HttpModelAdapter:
                 "model": model, "messages": [{"role": "user", "content": prompt}],
                 "stream": False, "options": {"temperature": temperature, "num_predict": max_output_tokens},
             }
+            if images:
+                body["messages"][0]["images"] = [base64.b64encode(i).decode("ascii") for i in images]
             if json_output:
                 body["format"] = "json"
             if tools:
@@ -319,6 +325,7 @@ class ModelRouter:
         allowed_providers: frozenset[str], authorization_ref: str,
         tools: Sequence[ToolSpec] = (), max_output_tokens: int = 1024,
         json_output: bool = False, temperature: float = 0,
+        images: Sequence[bytes] = (),
     ) -> ModelResult:
         if not authorization_ref.strip():
             raise PermissionError("operation-specific model invocation authorization required")
@@ -349,6 +356,8 @@ class ModelRouter:
                     kwargs: dict[str, Any] = {"temperature": temperature}
                     if json_output:
                         kwargs["json_output"] = True
+                    if images:
+                        kwargs["images"] = tuple(images)
                     text, calls, usage = adapter.invoke(
                         model=candidate.model_id, prompt=prompt, tools=tools,
                         max_output_tokens=max_output_tokens, **kwargs,
