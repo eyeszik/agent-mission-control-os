@@ -23,6 +23,7 @@ from pydantic import ValidationError
 from services.langgraph.agency.prompt_compiler import AssetRequirement
 
 from . import svg
+from .compare import exact_copy
 from .construct import construct_scene, measure
 from .contracts import COMPILER_VERSION, BrandIR, Refused, Result
 from .intent import compile_intent
@@ -44,7 +45,8 @@ def make_capsule(req: AssetRequirement, brand: BrandIR, recipe: ConstructionReci
             "expected": {"svg_sha256": svg_sha256, "png_sha256": png_sha256, "recipe_hash": recipe.recipe_hash,
                          "dimensions": [c.width, c.height]},
             "environment": {"renderer_version": renderer_version, "letterforms": "authored paths; no font needed",
-                            "text_font": "Helvetica Neue, Arial, sans-serif; not embedded, so the two small text lines use what the host has"},
+                            "text_font": "none; the two small text lines are shapes" if recipe.outlined_text else
+                            "Helvetica Neue, Arial, sans-serif; not embedded, so the two small text lines use what the host has"},
             "instructions": "python -m services.langgraph.agency.avic.rebuild capsule.json --svg rebuilt.svg --png rebuilt.png"}
 
 
@@ -61,7 +63,7 @@ def rebuild(capsule: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     sha = hashlib.sha256(text.encode()).hexdigest()
     checks = measure(recipe, text)
     return text, {"svg_sha256": sha, "svg_matches": sha == capsule["expected"]["svg_sha256"], "recipe_hash": recipe.recipe_hash,
-                  "exact_text": svg.text_content(text).get("exact-copy"), "dimensions": [recipe.construction.width, recipe.construction.height],
+                  "exact_text": exact_copy(text), "dimensions": [recipe.construction.width, recipe.construction.height],
                   "operator_sequence": list(recipe.construction.operator_sequence),
                   "checks": {c.check: c.result.value for c in checks},
                   "geometry_passed": all(c.result == Result.PASS for c in checks)}

@@ -17,7 +17,7 @@ from xml.etree import ElementTree as ET
 from services.langgraph.agency.execution_fabric.verifiers import palette_conformance
 from services.langgraph.agency.ui_ux.tokens import wcag_contrast_ratio
 
-from . import png, svg
+from . import lettering, png, svg
 from .contracts import BrandIR, Check, EvaluationReport, IntentIR, Result, SceneIR
 from .scene import GLYPH_ADVANCE_EM
 
@@ -100,13 +100,14 @@ def evaluate(scene: SceneIR, svg_text: str, *, intent: IntentIR, brand: BrandIR,
         return EvaluationReport(scene_hash=scene.scene_hash, svg_sha256=hashlib.sha256(svg_text.encode()).hexdigest(),
                                 renderer=renderer, renderer_version=renderer_version, checks=tuple(checks), metrics=metrics or {})
     attrs = _attr_map(svg_text)
-    texts = svg.text_content(svg_text)
-    # Q5 exact text, read back from the SVG.
+    texts, drawn = svg.text_content(svg_text), lettering.read(svg_text)
+    says = {**texts, **{k: line.text for k, line in drawn.items()}}
+    # Q5 exact text, read back from the SVG: from text elements, or from the shapes of lettering drawn as paths.
     exact = dict(zip(intent.exact_text_ids(), intent.exact_text))
     for con in scene.constraints:
         if con.kind == "exact_text":
             want = exact.get(con.requirement_refs[0]) if con.requirement_refs else None
-            got = texts.get(con.target[0])
+            got = says.get(con.target[0])
             add(f"exact_text.{con.target[0]}", "Q5", ok(want is not None and got == want),
                 f"expected {want!r}, SVG has {got!r}")
     # Q5 palette: every literal colour within dE76 of the brand palette.
@@ -138,6 +139,8 @@ def evaluate(scene: SceneIR, svg_text: str, *, intent: IntentIR, brand: BrandIR,
             continue
         right = x + len(text) * fs * GLYPH_ADVANCE_EM
         add(f"text_fit.{tid}", "Q3", ok(right <= W), f"estimated right edge {right:.0f}px of {W}px (glyph-advance estimate)")
+    for tid, line in drawn.items():
+        add(f"text_fit.{tid}", "Q3", ok(line.right <= W), f"drawn right edge {line.right:.0f}px of {W}px")
     # Protected geometry vs the parent version.
     protected = [t for c in scene.constraints if c.kind == "protected_geometry" for t in c.target]
     if parent_svg is not None:

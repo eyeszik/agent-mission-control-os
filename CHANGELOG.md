@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The Visual Compiler can build FREQUENCY, a poster made from an editable recipe: change one parameter, compare alternatives, trace parts to the brief, rebuild it independently and download a verified package (`docs/avic.md`, "Constructions").
+- New FREQUENCY posters draw their two small text lines as shapes, so they look the same on every machine and need no font. Saved posters stay as they were until the brief is compiled again.
 - Page previews are drawn on the CPU, so the same drawing always gives the same preview; edge pixels of new previews differ slightly from older ones. A rebuild that cannot run no longer replaces a verified one.
 - Visual Compiler fixes: another style can no longer take the name of a recipe-built asset and make it unreadable; recovery also restores the requirement mapping and the recipe named in the history; a rebuild that times out keeps the verified result; only numbers that count cycles limit the cycles.
 - The refine pipeline runs browser-backed controls against the old code, checks the tests behind modules that import a change, and names the ones it leaves out (`docs/amcos-refine-pipeline.md`).

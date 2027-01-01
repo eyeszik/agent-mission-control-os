@@ -303,6 +303,28 @@ def test_a_recovery_that_loses_a_race_leaves_the_winners_mapping_alone(studio, m
 
 
 @NEEDS_BROWSER
+def test_a_poster_saved_with_host_text_stays_usable_and_a_new_compile_outlines_it(studio, tmp_path):
+    adapter = storage_adapter()
+    alice = Principal(user_id="alice", tenant_id=TENANT, role="admin", allowed_project_ids=frozenset({studio.project}))
+    doc = service.stored_recipe(studio.project, "frequency", adapter).model_dump()
+    doc["construction"] |= {"operator_sequence": recipe.HOST_TEXT_SEQUENCE}
+    doc["construction"]["parameters"]["band_ratio"] = 0.58           # a weight no other test here stores
+    old = recipe.ConstructionRecipe.model_validate(doc)
+    made = service.compile_asset(alice, studio.project, service.stored_requirement(studio.project, "frequency", adapter),
+                                 brand=service._load(studio.project, "frequency", adapter)[1], style_profile=recipe.PROFILE_ID, adapter=adapter, work_dir=tmp_path,
+                                 recipe=old, asset_id="saved-before")
+    assert made["status"] == "EVALUATED", made.get("reasons")
+    before = studio.view("saved-before")["svg_sha256"]
+    steps = [o["operator_id"] for o in studio.construction("saved-before")["operators"]]
+    assert "text.outline" not in steps and "text.outline" in [o["operator_id"] for o in studio.construction()["operators"]]
+    assert studio.post("saved-before", "recompile").status_code == 200 and studio.view("saved-before")["svg_sha256"] == before
+    receipt = studio.post("saved-before", "reconstruct").json()
+    assert receipt["status"] == "VERIFIED" and "not embedded" in receipt["capsule"]["environment"]["text_font"]
+    assert studio.adjust("saved-before", "band_ratio", 0.59).json()["status"] == "EVALUATED"
+    assert not service.stored_recipe(studio.project, "saved-before", adapter).outlined_text
+
+
+@NEEDS_BROWSER
 def test_another_style_cannot_take_the_name_of_a_construction(studio):
     before = studio.view("frequency-12")
     body = {**BODY, "requirement": {**BODY["requirement"], "asset_id": "frequency-12"}}

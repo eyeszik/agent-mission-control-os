@@ -10,10 +10,10 @@ import re
 from typing import Any, Optional
 from xml.etree import ElementTree as ET
 
-from . import png, svg
+from . import lettering, png, svg
 from .construct import carrier_id, letter_id, paths
 from .contracts import BrandIR, SceneIR
-from .recipe import OPERATORS, PARAMETERS, ConstructionRecipe, changed_parameters
+from .recipe import PARAMETERS, ConstructionRecipe, changed_parameters
 
 UNITS = {p.name: p.unit for p in PARAMETERS} | {"intervals": "steps per canvas width"}
 UNKNOWN = "UNKNOWN"
@@ -41,6 +41,12 @@ def _signatures(text: str) -> dict[str, Any]:
     """Every attribute, colour included, and the text of each element that has an id."""
     return {el.attrib["id"]: (sorted(el.attrib.items()), "".join(el.itertext()) if el.tag.endswith("}text") else "")
             for el in ET.fromstring(text).iter() if "id" in el.attrib}
+
+
+def exact_copy(svg_text: str) -> Optional[str]:
+    """The small title as the SVG shows it, whether it is text or shapes. ``None``: missing or unreadable."""
+    line = lettering.read(svg_text).get("exact-copy")
+    return line.text if line else svg.text_content(svg_text).get("exact-copy")
 
 
 def rendered_difference(a: Optional[bytes], b: Optional[bytes]) -> dict[str, Any]:
@@ -73,7 +79,7 @@ def compare(parent: ConstructionRecipe, parent_svg: str, child: ConstructionReci
     return {
         "declared": declared, "changed_objects": moved, "unchanged_objects": len(sa.keys() & sb.keys()) - len(set(moved) & sa.keys() & sb.keys()),
         "largest_shift_px": _shift(parent_svg, child_svg), "unexpected": unexpected, "protected_changed": protected,
-        "identity": {"exact_text": svg.text_content(parent_svg).get("exact-copy") == svg.text_content(child_svg).get("exact-copy"),
+        "identity": {"exact_text": exact_copy(parent_svg) is not None and exact_copy(parent_svg) == exact_copy(child_svg),
                      "palette": colours[0] == colours[1],
                      "canvas": (parent.construction.width, parent.construction.height) == (child.construction.width, child.construction.height),
                      "letterforms": parent.construction.glyph_refs == child.construction.glyph_refs},
@@ -92,12 +98,12 @@ _KINDS: dict[str, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] = { 
                 ("construction.carriers", "construction.sampling_error", "construction.protected_regions", "contrast.carriers")),
     "letter": (_LETTER_OPS, ("amplitude", "cycles", "phase", "band_ratio", "margin", "gutter", "intervals"),
                ("construction.letters", "construction.self_intersections", "construction.counters_open", "contrast.letters")),
-    "exact-copy": (("scene.serialize",), ("margin",), ("exact_text.exact-copy", "text_fit.exact-copy", "contrast.copy")),
-    "parameter-line": (("scene.serialize",), ("cycles", "amplitude", "repeats", "margin"), ("text_fit.parameter-line", "contrast.metadata")),
+    "exact-copy": (("text.outline", "scene.serialize"), ("margin",), ("exact_text.exact-copy", "text_fit.exact-copy", "contrast.copy")),
+    "parameter-line": (("text.outline", "scene.serialize"), ("cycles", "amplitude", "repeats", "margin"),
+                       ("construction.parameter_line", "text_fit.parameter-line", "contrast.metadata")),
     "background": (("scene.serialize",), (), ("palette", "dimensions")),
     "field": (("clip.field",), ("margin",), ("margin_bands",)),
 }
-_VERSIONS = {o.operator_id: o.version for o in OPERATORS}
 
 
 def brief_reference(item_id: str) -> Optional[str]:
@@ -117,8 +123,11 @@ def explain_regions(scene: SceneIR, recipe: ConstructionRecipe, brand: BrandIR, 
     results = {c["check"]: c["result"] for c in checks}
     names = {v: k for k, v in brand.palette.items()}
     params, out = recipe.parameters.model_dump(), []
+    versions = dict(step.split("@") for step in recipe.construction.operator_sequence)
     for o in scene.objects:
         operators, used, relevant = _KINDS.get(_kind(o.object_id), ((), (), ()))
+        if not recipe.outlined_text:       # this check reads shapes, so it does not exist for text in a font
+            relevant = tuple(c for c in relevant if c != "construction.parameter_line")
         requirements = [by_id[r] for r in (brief_reference(i) for i in o.requirement_refs) if r in by_id]
         colour = o.appearance.fill if o.appearance.fill not in (None, "none") else o.appearance.stroke
         out.append({
@@ -127,9 +136,9 @@ def explain_regions(scene: SceneIR, recipe: ConstructionRecipe, brand: BrandIR, 
                               "compact_line": r["compact_line"], "expanded_line": r["expanded_line"]} for r in requirements],
             "origin": "USER_REQUIREMENT" if requirements else "DERIVED_FROM_RECIPE" if operators else UNKNOWN,
             "brand_colour": f"{names[colour]} {colour}" if colour in names else UNKNOWN if colour and colour != "none" else "none",
-            "operators": [f"{i}@{_VERSIONS[i]}" for i in operators], "parameters": {k: params[k] for k in used},
+            "operators": [f"{i}@{versions[i]}" for i in operators if i in versions], "parameters": {k: params[k] for k in used},
             "checks": {c: results.get(c, "NOT_RUN") for c in relevant}})
     return out
 
 
-__all__ = ["brief_reference", "compare", "explain_regions", "rendered_difference"]
+__all__ = ["brief_reference", "compare", "exact_copy", "explain_regions", "rendered_difference"]

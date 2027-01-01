@@ -117,7 +117,8 @@ def _render_fn(work_dir: Path):
 # is reused, so identical inputs stay idempotent; anything larger is a real change.
 RENDER_TOLERANCE = 2
 CHANGED_MEANWHILE = "STALE_BASE: the asset changed while this was running; reload and re-apply"
-# Text elements name a font stack; nothing is embedded, so no font version can be promised. Construction letters are paths.
+# Text elements name a font stack; nothing is embedded, so no font version can be promised. Construction letters are paths, and so
+# are the small lines unless the recipe is older than ``text.outline``.
 UNEMBEDDED_FONTS = ("Helvetica Neue, Arial, sans-serif (not embedded)",)
 TELEMETRY_ONLY = frozenset({"render_variance_vs_stored", "renderer_status", "renderer_findings"})
 
@@ -234,7 +235,7 @@ def compile_asset(principal: Principal, project_id: str, req: AssetRequirement, 
                          reference_hashes=[r.sha256 for r in manifest.references], material=material,
                          output_profile=intent.output_profile.value, renderer_version=report.renderer_version)
     if recipe is not None:
-        key = construction_identity(recipe, renderer_version=report.renderer_version, font_versions=UNEMBEDDED_FONTS,
+        key = construction_identity(recipe, renderer_version=report.renderer_version, font_versions=() if recipe.outlined_text else UNEMBEDDED_FONTS,
                                     reference_hashes=tuple(r.sha256 for r in manifest.references))
     # Cache divergence: the same identity must give the same bytes as the stored head.
     divergence = None

@@ -176,7 +176,8 @@ def describe(principal: Principal, project_id: str, asset_id: str, *, adapter: S
         "recipe_hash": recipe.recipe_hash, "svg_sha256": heads["svg"], "brief_version": mapping["brief_version"],
         "parent": {"asset_id": recipe.lineage.parent_asset, "recipe_hash": recipe.lineage.parent_recipe_hash},
         "parameters": _parameters(recipe, _brief_fixes(project_id, asset_id, adapter)),
-        "operators": [{"operator_id": o.operator_id, "version": o.version, "gives": o.gives, "limit": o.limit} for o in OPERATORS],
+        "operators": [{"operator_id": o.operator_id, "version": o.version, "gives": o.gives, "limit": o.limit} for o in OPERATORS
+                      if f"{o.operator_id}@{o.version}" in recipe.construction.operator_sequence],
         "regions": comparing.explain_regions(scene, recipe, brand, mapping, checks),
         "requirements": [{k: r[k] for k in ("requirement_id", "normalized_requirement", "priority", "finding", "level", "acceptance_method",
                                             "source_span", "compact_line", "expanded_line")} for r in mapping["requirements"]],
