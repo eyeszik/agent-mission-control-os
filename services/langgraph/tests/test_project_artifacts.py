@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import threading
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from _project_os_support import as_user, client, export_root, new_project  # noqa: F401
+from _project_os_support import TENANT, as_user, client, export_root, new_project  # noqa: F401
+
+from services.langgraph.api.routes._project_common import storage_adapter
+from services.langgraph.persistence.projects import create_project_artifact, list_project_artifacts
 
 
 @pytest.fixture(autouse=True)
@@ -144,3 +148,43 @@ def test_prompt_ledger_versions_and_materializes(export_root):  # noqa: F811
     assert any(path.endswith("07_prompts/ALL_PROMPTS.md") for path in files)
     tree = client.get(f"/projects/{pid}/workspace").json()["files"]
     assert {row["folder"] for row in tree} >= {"00_admin", "07_prompts"}
+
+
+def _bury(pid: str) -> None:
+    """201 newer files, one more than the list used to read."""
+    for i in range(201):
+        create_project_artifact(tenant_id=TENANT, project_id=pid, actor="designer-1", artifact_key=f"filler-{i}", artifact_type="qa_report",
+                                adapter=storage_adapter(), content_hash=hashlib.sha256(f"filler-{i}".encode()).hexdigest())
+
+
+def test_older_files_stay_listed_searchable_and_revisable_in_a_large_project(monkeypatch):
+    pid = new_project()["project_id"]
+    core = _artifact(pid, "brand-core", "brand_core", "voice: calm")
+    _artifact(pid, "automation_spec", "automation_spec", "the plan", depends_on=[core["artifact_id"]], v2={"channel": "web", "media_type": "data"})
+    url = f"/projects/{pid}/artifacts"
+    before = client.get(url).json()["artifacts"]
+    assert [a["artifact_key"] for a in before] == ["automation_spec", "brand-core"] and before[0]["dependency_refs"] == [core["artifact_id"]]
+    _bury(pid)
+    reads: list[str] = []
+    with monkeypatch.context() as patched:
+        patched.setattr("services.langgraph.persistence.projects._dependency_refs", lambda artifact_id: reads.append(artifact_id) or ())
+        after = client.get(url).json()["artifacts"]
+        assert after[-2:] == before, "older files are hidden or changed"
+        assert len(after) == 203 and after[0]["artifact_key"] == "filler-200"                     # all of them, newest first
+        for found in ({"q": "AUTOMATION"}, {"channel": "web"}, {"media_type": "data"}, {"artifact_type": "automation_spec"}):
+            assert client.get(url, params=found).json()["artifacts"] == before[:1], found
+    assert not reads, "dependencies are read one file at a time"
+    # The screens decide from this list whether to revise a document or create it, and creating it again is refused.
+    again = {"artifact_key": "automation_spec", "artifact_type": "automation_spec", "content_text": "the plan, again"}
+    assert client.post(url, json=again).status_code == 409
+    revised = client.post(f"{url}/{after[-2]['artifact_id']}/revisions", json={"expected_version": after[-2]["version"], "content_text": "the plan, again"})
+    assert revised.status_code == 200 and revised.json()["artifact"]["version"] == 2
+
+
+def test_a_limit_counts_the_files_that_match_not_the_files_read():
+    pid = new_project()["project_id"]
+    for key in ("wanted-1", "wanted-2"):
+        _artifact(pid, key, "copy_variant", key)
+    _artifact(pid, "other", "qa_report", "newer")
+    assert [a.artifact_key for a in list_project_artifacts(pid, query="wanted", limit=1)] == ["wanted-2"]
+    assert [a.artifact_key for a in list_project_artifacts(pid, artifact_type="copy_variant", limit=2)] == ["wanted-2", "wanted-1"]

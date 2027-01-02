@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The project's file list and its search cover every file, not only the 200 newest. In a large project the Projects page no longer forgets a saved plan, research findings or brand inputs and then refuse to save them again, and the page picker for task checks shows older pages.
 - Website Production and the foundry file list: older sites and files no longer disappear from a project with more than 200 newer artifacts.
 - The refine pipeline's `graph` lists the other places that still make a call a fix took out, so the same fault is not left in them (`docs/amcos-refine-pipeline.md`).
 - Visual notes: notes, checks and artworks no longer disappear from a project with more than 200 newer artifacts, and the page loads with fewer repeated reads.

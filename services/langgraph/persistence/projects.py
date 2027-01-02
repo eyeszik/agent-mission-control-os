@@ -612,6 +612,21 @@ def artifact_metadata_v2(record: dict, dependency_refs: Optional[tuple[str, ...]
     )
 
 
+def _described(project_id: str, records: list[dict]) -> list[ArtifactMetadataV2]:
+    """A project's records as the API shows them, in the same order. All their dependencies are read in one query."""
+    with transaction() as db:
+        rows = db.execute(
+            f"SELECT d.artifact_id, d.depends_on_artifact_id FROM {table('artifact_dependencies')} d "
+            f"JOIN {table('agency_artifacts')} a ON a.artifact_id = d.artifact_id "
+            "WHERE a.project_id = ? ORDER BY d.depends_on_artifact_id",
+            (project_id,),
+        ).fetchall()
+    depends_on = defaultdict(list)
+    for row in rows:
+        depends_on[row["artifact_id"]].append(row["depends_on_artifact_id"])
+    return [artifact_metadata_v2(r, tuple(depends_on[r["artifact_id"]])) for r in records]
+
+
 def list_project_artifacts(
     project_id: str,
     *,
@@ -619,29 +634,24 @@ def list_project_artifacts(
     channel: Optional[str] = None,
     artifact_type: Optional[str] = None,
     query: Optional[str] = None,
-    limit: int = 200,
+    limit: Optional[int] = None,
 ) -> list[ArtifactMetadataV2]:
-    with transaction() as db:
-        rows = db.execute(
-            f"SELECT * FROM {table('agency_artifacts')} WHERE project_id = ? ORDER BY updated_at DESC, artifact_id LIMIT ?",
-            (project_id, max(1, min(limit, 1000))),
-        ).fetchall()
+    """Every artifact of the project that matches, newest first. A ``limit`` (at most 1000) counts matches, not rows read."""
     from services.langgraph.persistence.agency_kernel import _row_to_record
 
-    results: list[ArtifactMetadataV2] = []
+    with transaction() as db:
+        rows = db.execute(
+            f"SELECT * FROM {table('agency_artifacts')} WHERE project_id = ? ORDER BY updated_at DESC, artifact_id", (project_id,),
+        ).fetchall()
     needle = (query or "").strip().lower()
-    for row in rows:
-        meta = artifact_metadata_v2(_row_to_record(row, "agency_artifacts"))
-        if media_type and meta.media_type != media_type:
-            continue
-        if channel and meta.channel != channel:
-            continue
-        if artifact_type and meta.artifact_type != artifact_type:
-            continue
-        if needle and needle not in f"{meta.artifact_key} {meta.subtype or ''} {meta.channel or ''}".lower():
-            continue
-        results.append(meta)
-    return results
+    results = [
+        meta for meta in _described(project_id, [_row_to_record(row, "agency_artifacts") for row in rows])
+        if (not media_type or meta.media_type == media_type)
+        and (not channel or meta.channel == channel)
+        and (not artifact_type or meta.artifact_type == artifact_type)
+        and needle in f"{meta.artifact_key} {meta.subtype or ''} {meta.channel or ''}".lower()
+    ]
+    return results if limit is None else results[:max(1, min(limit, 1000))]
 
 
 def _records_with_prefix(project_id: str, key_prefix: str) -> list[dict]:
@@ -673,17 +683,7 @@ def project_artifact_heads(project_id: str, key_prefix: str) -> list[dict]:
 
 def project_artifacts_with_prefix(project_id: str, key_prefix: str) -> list[ArtifactMetadataV2]:
     """What ``list_project_artifacts`` returns, for every artifact under a key prefix; see ``_records_with_prefix``."""
-    records, depends_on = _records_with_prefix(project_id, key_prefix), defaultdict(list)
-    with transaction() as db:
-        rows = db.execute(
-            f"SELECT d.artifact_id, d.depends_on_artifact_id FROM {table('artifact_dependencies')} d "
-            f"JOIN {table('agency_artifacts')} a ON a.artifact_id = d.artifact_id "
-            "WHERE a.project_id = ? ORDER BY d.depends_on_artifact_id",
-            (project_id,),
-        ).fetchall()
-    for row in rows:
-        depends_on[row["artifact_id"]].append(row["depends_on_artifact_id"])
-    return [artifact_metadata_v2(r, tuple(depends_on[r["artifact_id"]])) for r in records]
+    return _described(project_id, _records_with_prefix(project_id, key_prefix))
 
 
 def _insert_version(
