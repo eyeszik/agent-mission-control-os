@@ -126,6 +126,19 @@ test('Mission Control sends a repair to the Repair Center instead of deciding it
   await expect(page.getByRole('article', { name: `Repair for test_${check('lost')}` })).toBeVisible();
 });
 
+test('a link from an approval opens its repair even when the list does not include it', async ({ page }) => {
+  await asOwner(page);
+  const { artifact_id: artifact, job_id: job } = await (await page.request.get(`${OWNER_API}/projects/${PROJECT}/repairs/${jobs[check('offline')]}`)).json();
+  await page.route(`${API}/projects/${PROJECT}/repairs`, async (route) => {
+    const answer = await route.fetch({ url: `${OWNER_API}/projects/${PROJECT}/repairs` });
+    const queue = await answer.json();
+    await route.fulfill({ response: answer, json: { ...queue, items: queue.items.filter((i: { job_id: string }) => i.job_id !== job) } });
+  });
+  await page.goto(`/repairs?project=${PROJECT}&repair=${artifact}`);
+  const decision = page.getByRole('article', { name: `Repair for test_${check('offline')}` }).getByRole('region', { name: 'Your decision' });
+  await expect(decision.getByRole('button', { name: 'Approve repair' })).toBeVisible();
+});
+
 test('a proposal replaced during the review is not approved', async ({ page }) => {
   await asOwner(page);
   const decision = await open(page, 'stale');

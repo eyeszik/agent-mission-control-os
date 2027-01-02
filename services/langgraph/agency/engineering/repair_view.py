@@ -9,6 +9,7 @@ anything that looks like a secret or personal data is hidden and marked as hidde
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from typing import Any, Literal, Optional
 
@@ -23,7 +24,7 @@ from services.langgraph.security.approval_authority import assert_may_decide_app
 from services.langgraph.security.auth import Principal, authorize_resource
 from services.langgraph.security.pii import detect_pii, redact_value
 
-from .repair import ATTEMPT_OPERATION, KIND, MAX_ATTEMPTS, evidence_store, repair_mode
+from .repair import ATTEMPT_OPERATION, KIND, MAX_ATTEMPTS, read_evidence, repair_mode
 
 QUEUE_LIMIT = 100
 HISTORY_LIMIT = 100
@@ -244,7 +245,7 @@ def _read_capsule(job: dict, approval: Optional[dict]) -> tuple[EvidenceState, O
     if bound != (result.get("artifact_id"), str(result.get("version")), content_hash):
         return "MISMATCH", None
     try:
-        data = evidence_store().get_bytes(f"local://{job['tenant_id']}/{job['project_id']}/{content_hash}")
+        data = read_evidence(f"local://{job['tenant_id']}/{job['project_id']}/{content_hash}")
         capsule = json.loads(data)
     except Exception:  # noqa: BLE001 - missing, changed or unreadable bytes are one fact to the reader: not available
         return "UNAVAILABLE", None
@@ -301,11 +302,24 @@ def _history(job_id: str) -> list[RepairStep]:
             for s in steps]
 
 
-def repair_detail(principal: Principal, project_id: str, job_id: str) -> RepairDetail:
-    job = durable_runs.get_job(job_id)
+_EVIDENCE_REF = re.compile(r"-foundry-repair-([0-9a-f]{32})\Z")
+
+
+def _job_of(principal: Principal, project_id: str, ref: str) -> Optional[dict]:
+    """The job named by its own id, or by its evidence file's id, which is what an approval names."""
+    named = _EVIDENCE_REF.search(ref)
+    if named is None:
+        return durable_runs.get_job(ref)
+    jobs = durable_runs.jobs_with_prefix(principal.tenant_id, project_id, KIND, f"rep-{named[1]}")
+    return next((job for job in jobs if (job["result"] or {}).get("artifact_id") == ref), None)
+
+
+def repair_detail(principal: Principal, project_id: str, ref: str) -> RepairDetail:
+    job = _job_of(principal, project_id, ref)
     if job is None or job["kind"] != KIND or job["tenant_id"] != principal.tenant_id or job["project_id"] != project_id:
         raise LookupError("Repair not found")
     authorize_resource(principal, job["tenant_id"], job["project_id"])
+    job_id = job["job_id"]
     approval = get_approval(_approval_id(job)) if _approval_id(job) else None
     decided = approval is not None and approval["status"] == "resolved"
     return RepairDetail(

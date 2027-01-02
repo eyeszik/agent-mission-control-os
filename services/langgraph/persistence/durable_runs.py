@@ -464,6 +464,13 @@ def recent_jobs(tenant_id: str, project_id: str, kind: str, *, limit: int) -> tu
     return [_job(row) for row in rows], int(total)
 
 
+def jobs_with_prefix(tenant_id: str, project_id: str, kind: str, prefix: str) -> list[dict]:
+    """One project's jobs whose id starts with ``prefix``. The caller passes a prefix without LIKE wildcards."""
+    query = f"SELECT * FROM {table('durable_jobs')} WHERE tenant_id = ? AND project_id = ? AND kind = ? AND job_id LIKE ?"
+    with transaction() as db:
+        return [_job(row) for row in db.execute(query, (tenant_id, project_id, kind, f"{prefix}%")).fetchall()]
+
+
 def unfinished_jobs(project_ids: Iterable[str], kind: str) -> list[dict]:
     """Jobs of one kind that are waiting to run or were taken by a worker, oldest first in each project."""
     live = sorted(state.value for state in CLAIMABLE | IN_FLIGHT)
@@ -489,6 +496,6 @@ def job_ids_in_states(kind: str, states: Iterable[RunState], *, limit: int = 50)
         return [normalize_record(r)["job_id"] for r in db.execute(query, (kind, *wanted, limit)).fetchall()]
 
 
-__all__ = ["StaleFence", "claim_due_job", "due_job_ids", "job_ids_in_states", "commit_intent", "create_job", "get_intent", "get_job", "iso", "jobs_for_project", "recent_jobs",
+__all__ = ["StaleFence", "claim_due_job", "due_job_ids", "job_ids_in_states", "commit_intent", "create_job", "get_intent", "get_job", "iso", "jobs_for_project", "jobs_with_prefix", "recent_jobs",
            "list_intents", "operator_move", "list_project_ticks", "list_ticks", "list_transitions", "record_tick", "reserve_intent",
            "transition", "unfinished_jobs", "mark_intent_unconfirmed", "settle_intent_failed", "reconcile_provider_intent", "renew_lease"]

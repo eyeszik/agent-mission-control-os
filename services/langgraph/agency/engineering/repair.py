@@ -53,6 +53,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 KIND = "engineering_repair"
+EARLIER_EVIDENCE_ROOT = Path("amc_artifacts")  # where evidence went before it shared the export root
 ATTEMPT_OPERATION = "engineering.repair.attempt"
 REPAIR_POLICY_VERSION = "amc-repair-policy/v1"
 MAX_ATTEMPTS = 2
@@ -514,6 +515,16 @@ def evidence_store() -> LocalStorageAdapter:
     return LocalStorageAdapter(resolve_export_root())
 
 
+def read_evidence(storage_uri: str) -> bytes:
+    """Evidence by content hash. Files the first version wrote with no export root set are still found."""
+    from services.langgraph.agency.project_os.storage import LocalStorageAdapter
+
+    try:
+        return evidence_store().get_bytes(storage_uri)
+    except FileNotFoundError:
+        return LocalStorageAdapter(EARLIER_EVIDENCE_ROOT).get_bytes(storage_uri)
+
+
 def _store_capsule(principal: Principal, job: dict, observation: dict, verification: dict) -> dict:
     from services.langgraph.agency.foundry.studio import store
 
@@ -619,7 +630,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 
 
 __all__ = ["ATTEMPT_OPERATION", "FailureReport", "KIND", "MAX_ATTEMPTS", "Proposer", "RepairError", "RepairHandler", "RepairRefused",
-           "evidence_store", "incident_status", "load_snapshot", "repair_mode", "run_checks", "run_once", "submit_failure"]
+           "evidence_store", "incident_status", "load_snapshot", "read_evidence", "repair_mode", "run_checks", "run_once", "submit_failure"]
 
 
 if __name__ == "__main__":

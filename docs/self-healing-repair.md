@@ -41,7 +41,8 @@ The owner approved this controller as the only caller of `agency/frre/` on 2027-
 ## Repair Center
 
 `GET /projects/{id}/repairs` lists a project's repairs, those waiting for a decision first (at most 100, with the full count).
-`GET /projects/{id}/repairs/{job_id}` returns one in full (`agency/engineering/repair_view.py`). A decision is the existing
+`GET /projects/{id}/repairs/{job_id}` returns one in full (`agency/engineering/repair_view.py`), by its
+own id or its evidence file's id, so a link from an approval works even when the list has no room for that repair. A decision is the existing
 `POST /approvals/{id}/decide`; there is no second decision route.
 
 - **The evidence shown is the evidence approved.** The stored file is read back by its content hash, and that hash, the

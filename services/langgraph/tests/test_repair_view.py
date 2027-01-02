@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -253,3 +254,28 @@ def test_recorded_fixture_matches_live_responses(world, owner):  # noqa: F811
     if os.environ.get("AMC_REGENERATE_FIXTURES") == "1":
         FIXTURE.write_text(json.dumps(scrubbed, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     assert scrubbed == json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+
+def test_a_link_by_evidence_file_opens_a_repair_the_list_has_no_room_for(world, owner, monkeypatch):  # noqa: F811
+    job_id = proposed(owner, world)
+    artifact_id = detail(owner, job_id)["artifact_id"]
+    monkeypatch.setattr(repair_view, "QUEUE_LIMIT", 0)
+    assert (queue(owner)["items"], queue(owner)["total"]) == ([], 1)
+    assert detail(owner, artifact_id)["job_id"] == job_id
+    for unknown in (artifact_id[:-1] + ("0" if artifact_id[-1] != "0" else "1"), "art-other" + artifact_id[artifact_id.index("-foundry-"):]):
+        assert client.get(f"/projects/{project(owner)}/repairs/{unknown}").status_code == 404
+    as_user(monkeypatch, "stranger", role="owner", tenant="other-tenant", projects=project(owner))
+    assert client.get(f"/projects/{project(owner)}/repairs/{artifact_id}").status_code in (403, 404)
+
+
+def test_evidence_written_before_the_shared_root_is_still_read_and_still_checked(world, owner, monkeypatch, tmp_path):  # noqa: F811
+    monkeypatch.setenv("AMC_EXPORT_ROOT", str(tmp_path / "amc_artifacts"))
+    job_id = proposed(owner, world)
+    monkeypatch.delenv("AMC_EXPORT_ROOT")
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "elsewhere"))
+    monkeypatch.setattr(repair, "EARLIER_EVIDENCE_ROOT", tmp_path / "amc_artifacts", raising=False)
+    found = detail(owner, job_id)["evidence"]
+    assert found["state"] == "VERIFIED" and found["proposal"]["patch"]["text"] == GOOD
+    (stored,) = (tmp_path / "amc_artifacts").rglob(found["content_hash"])
+    stored.write_bytes(stored.read_bytes() + b" ")
+    assert detail(owner, job_id)["evidence"]["state"] == "UNAVAILABLE"
