@@ -17,7 +17,7 @@ import httpx
 import pytest
 
 from services.langgraph.agency.avic import observations as obs
-from services.langgraph.agency.avic import observer, png
+from services.langgraph.agency.avic import observer, png, service
 from services.langgraph.agency.avic.construct import paths
 from services.langgraph.agency.avic.contracts import Refused
 from services.langgraph.agency.model_router import HttpModelAdapter
@@ -432,6 +432,90 @@ def test_the_followed_region_still_holds_the_tail(one):
     want = paths(client.get(f"{one.base}/frequency-light/master.svg").text)["letter-4-q"][-1]
     assert region["x"] / 1e4 * 2400 <= min(x for x, _ in want) and (region["x"] + region["width"]) / 1e4 * 2400 >= max(x for x, _ in want)
     assert region["y"] / 1e4 * 3600 <= min(y for _, y in want) and (region["y"] + region["height"]) / 1e4 * 3600 >= max(y for _, y in want)
+
+
+# ------------------------------------------------------------------ one check per note and version
+
+
+def _loose(s: Notes, criterion: str, **extra) -> dict:
+    """A note attached to no element, so its place in another version is always marked by hand."""
+    p = s.latest()
+    made = s.post("frequency", "notes", {"svg_version": p["svg_version"], "preview_version": p["preview_version"], "criterion": criterion,
+                                         "region": QN, "viewing": WALL, **extra})
+    assert made.status_code == 201, made.text
+    return made.json()
+
+
+def _reviews_of(s: Notes, note: dict) -> list[dict]:
+    return next(n for n in s.notes()["notes"] if n["note_id"] == note["note_id"])["reviews"]
+
+
+@NEEDS_BROWSER
+def test_another_mark_does_not_open_a_second_check_of_the_same_version(one, monkeypatch):
+    note, version = _loose(one, "The gap under the band stays open."), one.latest("frequency-light")["svg_version"]
+    review = one.review(note, version, "frequency-light", region=QN).json()["review"]
+    moved = {**QN, "x": QN["x"] + 100}
+    for _ in ("waiting", "decided"):
+        second = one.review(note, version, "frequency-light", region=moved)
+        assert second.status_code == 409 and "ALREADY_ASKED" in second.text, second.text
+        for again in ({"region": QN}, {}):                                       # the same mark, or none: the one check there is
+            assert one.review(note, version, "frequency-light", **again).json()["review"]["review_id"] == review["review_id"]
+        as_user(monkeypatch, "bob", role="reviewer")
+        client.post(f"/approvals/{review['approval_id']}/decide", json={"decision": "approve"}, headers=headers())
+        as_user(monkeypatch, "alice")
+    assert [(r["review_id"], r["status"]) for r in _reviews_of(one, note)] == [(review["review_id"], "MET")]
+
+
+@NEEDS_BROWSER
+@pytest.mark.parametrize("sized", [True, False])
+def test_marks_sent_at_the_same_moment_open_one_check(one, sized):
+    """Without a size on the note, the two requests also name different sizes: the first one holds."""
+    note = _loose(one, f"The line stays clear of the edge ({sized}).", **({} if sized else {"viewing": None}))
+    version = one.latest("frequency-light")["svg_version"]
+
+    def ask(i: int):
+        extra = {} if sized else {"viewing": {**WALL, "viewing_distance_mm": 2000 + 100 * i}}
+        return one.review(note, version, "frequency-light", region={**QN, "x": QN["x"] + 50 * i}, **extra)
+    with ThreadPoolExecutor(4) as pool:
+        codes = sorted(r.status_code for r in pool.map(ask, range(4)))
+    assert codes[0] == 200 and set(codes[1:]) <= {409, 422}, codes
+    assert [r["status"] for r in _reviews_of(one, note)] == ["PENDING"]
+
+
+@NEEDS_BROWSER
+def test_a_changed_picture_alone_ends_a_waiting_check(storage, monkeypatch):
+    s = compile_poster()
+    first, note = s.latest(), s.pin().json()
+    review = s.review(note, s.step(0.7)).json()["review"]
+    now = s.latest()
+    swap = client.post(f"/projects/{s.project}/artifacts/{reader(s.project).stage('frequency', 'preview')}/restore", headers=headers(),
+                       json={"version": first["preview_version"], "expected_version": now["preview_version"]})
+    assert swap.status_code == 200, swap.text
+    assert get_approval(review["approval_id"])["status"] == "stale"
+    as_user(monkeypatch, "bob", role="reviewer")
+    late = client.post(f"/approvals/{review['approval_id']}/decide", json={"decision": "approve"}, headers=headers())
+    assert late.status_code == 409, late.text
+    as_user(monkeypatch, "alice")
+    assert [(r["status"], r["current"]) for r in _reviews_of(s, note)] == [("EXPIRED", False)]
+
+
+@NEEDS_BROWSER
+def test_an_alternative_keeps_its_parent_when_the_parent_moves_on_while_it_renders(storage, monkeypatch):
+    s = compile_poster()
+    on_r1, render = s.pin().json(), service.compile_asset
+
+    def parent_saved_first(*args, **kwargs):
+        if kwargs.get("asset_id") == "frequency-light":
+            monkeypatch.setattr(service, "compile_asset", render)
+            s.step(0.8)
+        return render(*args, **kwargs)
+    monkeypatch.setattr(service, "compile_asset", parent_saved_first)
+    light = s.step(0.7, save_as="frequency-light")
+    on_r2 = s.pin(criterion="The Y keeps its open counter.").json()
+    found = {n["note_id"]: [c["proof"]["asset_id"] for c in n["candidates"]] for n in s.notes()["notes"]}
+    assert found == {on_r1["note_id"]: ["frequency", "frequency-light"], on_r2["note_id"]: []}
+    assert s.review(on_r1, light, "frequency-light").json()["status"] == "OPENED"
+    assert "not a later version" in s.review(on_r2, light, "frequency-light").text        # it was made from R1, not R2
 
 
 # ------------------------------------------------------------------ without a renderer

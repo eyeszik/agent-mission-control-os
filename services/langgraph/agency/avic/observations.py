@@ -8,8 +8,9 @@ A verdict needs the size at which the artwork will be seen in its placement (``p
 brief of the noted proof, the size from a person. Without a size a note is an observation and cannot be reviewed.
 
 A review is one note on one candidate version. It is decided once, through ``/approvals/{id}/decide``, and depends on the
-candidate's SVG, so a newer version makes a waiting review stale. A verdict closes that note for that version only. It is
-not an approval of the artwork: its subject is the review record, which the release gate does not accept.
+candidate's SVG and its picture, so a change to either makes a waiting review stale. Another
+mark opens no second one. A verdict closes that note for that version only. It is not an approval of the artwork: its
+subject is the review record, which the release gate does not accept.
 """
 
 from __future__ import annotations
@@ -17,7 +18,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from typing import Any, Literal, Optional
+from contextlib import contextmanager
+from typing import Any, Iterator, Literal, Optional
 from xml.etree import ElementTree as ET
 
 from pydantic import Field, model_validator
@@ -27,6 +29,8 @@ from services.langgraph.agency.foundry.studio import store
 from services.langgraph.agency.kernel.roles import assert_role_may_produce
 from services.langgraph.agency.project_os.storage import StorageAdapter, scoped_bytes
 from services.langgraph.persistence.agency_kernel import get_artifact
+from services.langgraph.persistence.approvals import mark_approval_stale
+from services.langgraph.persistence.database import atomic_transaction, is_postgres
 from services.langgraph.security.auth import Principal
 
 from . import intent as intentmod
@@ -44,6 +48,7 @@ POLICY = "amc-avic-observation/v1"
 ROLE, ARTIFACT_TYPE = "brand_safety_reviewer", "qa_report"
 KINDS = {"note": "avicobs", "review": "avicrev", "verdict": "avicver"}
 MOVED_ON = "STALE_BASE: this is no longer the latest version; reload and check the new one"
+ALREADY_ASKED = "ALREADY_ASKED: this version is already being checked, or was, at another marked place; reload to see it"
 
 
 class Region(Strict):
@@ -322,7 +327,8 @@ def resolve(reader: Reader, note: Note, candidate: Proof) -> Target:
 
 
 def _branched_from(reader: Reader, asset_id: str) -> Optional[Proof]:
-    """The parent version an alternative was saved from: the parent's latest at that moment, with the recorded recipe."""
+    """The parent version an alternative was made from, by the recipe recorded in it. The parent may have moved on while
+    the alternative was rendered, so it need not be the parent's latest at that moment."""
     first = reader.proofs(asset_id)[0]
     recipe = reader.recipe(first)
     if recipe is None or not recipe.lineage.parent_asset:
@@ -331,9 +337,11 @@ def _branched_from(reader: Reader, asset_id: str) -> Optional[Proof]:
         earlier = [p for p in reader.proofs(recipe.lineage.parent_asset) if p.created_at <= first.created_at]
     except LookupError:
         return None
-    parent = earlier[-1] if earlier else None
-    parent_recipe = reader.recipe(parent) if parent else None
-    return parent if parent_recipe and parent_recipe.recipe_hash == recipe.lineage.parent_recipe_hash else None
+    for parent in reversed(earlier):
+        made_from = reader.recipe(parent)
+        if made_from is not None and made_from.recipe_hash == recipe.lineage.parent_recipe_hash:
+            return parent
+    return None
 
 
 def succeeds(reader: Reader, observed: ProofRef, candidate: ProofRef) -> bool:
@@ -394,26 +402,55 @@ def open_review(principal: Principal, project_id: str, asset_id: str, note_id: s
         return {"status": "CONFLICT", "reasons": [MOVED_ON]}
     if reader.placement(candidate) != note.placement:
         raise Refused("the brief of this version names another placement than the one this note is about")
-    size = _size(reader, note, viewing)
+    with _one_request_per_note(note):
+        asked = _ask(reader, note, candidate, element_id, region, viewing)
+    opened = asked.get("review")
+    if opened and opened["status"] == "PENDING" and not reader.is_head(candidate.ref):
+        # Checked after the commit: a version saved while this was opening did not see the dependency yet.
+        mark_approval_stale(opened["approval_id"], "superseded: a newer version was saved")
+        return {"status": "CONFLICT", "reasons": [MOVED_ON]}
+    return asked
+
+
+@contextmanager
+def _one_request_per_note(note: Note) -> Iterator[None]:
+    """Requests for one note take turns, so the first one settles its size and its place in a version."""
+    with atomic_transaction() as db:
+        if is_postgres():
+            db.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"amc-avic-note|{key_of(note)}",))
+        yield
+
+
+def _ask(reader: Reader, note: Note, candidate: Proof, element_id: Optional[str], region: Optional[Region], viewing: Optional[Viewing]) -> dict:
+    """Open the one review of this note on this version, or return the one there is."""
+    reviews = _reviews(reader, key_of(note)).get(key_of(note), [])
+    size = _size(note, viewing, reviews)
     if size is None:
         return {"status": "CLARIFICATION_NEEDED", "reasons": [placements.question(note.placement)], "review": None}
+    there = [r for r in reviews if r["candidate"] == candidate.ref.model_dump(mode="json") and r["status"] != "EXPIRED"]
     reader.preview(note.observed), reader.preview(candidate.ref)
     try:
         target, anchor = resolve(reader, note, candidate), "RESOLVED"
     except Refused as exc:
         if region is None:
-            return {"status": "REANCHOR_REQUIRED", "reasons": [exc.message], "review": None}
+            return _opened(there[0]) if there else {"status": "REANCHOR_REQUIRED", "reasons": [exc.message], "review": None}
         target, anchor = _target(reader, candidate, element_id, region), "REANCHORED"
     else:
         if region is not None:
             raise Refused("the marked element was found in this version, so its place cannot be changed")
     review = Review(note_id=key_of(note), candidate=candidate.ref, target=target, anchor=anchor, viewing=size)
+    if there and key_of(review) not in [r["review_id"] for r in there]:
+        return {"status": "CONFLICT", "reasons": [ALREADY_ASKED]}
     return _request(reader, note, review)
 
 
-def _size(reader: Reader, note: Note, given: Optional[Viewing]) -> Optional[Viewing]:
+def _opened(review: dict) -> dict:
+    return {"status": "OPENED", "reasons": [], "review": review}
+
+
+def _size(note: Note, given: Optional[Viewing], reviews: list[dict]) -> Optional[Viewing]:
     """The one size a note is judged at: its own, else the one its first review was asked for with."""
-    known = note.viewing or _reviewed_size(_reviews(reader).get(key_of(note), []))
+    known = note.viewing or _reviewed_size(reviews)
     if known is not None and given is not None and given != known:
         raise Refused(f"this note is judged {known.describe()}; pin another note for another size")
     if given is not None:
@@ -431,22 +468,19 @@ def _mission(project_id: str, review_id: str) -> str:
 
 def _request(reader: Reader, note: Note, review: Review) -> dict:
     from services.langgraph.agency.intake.release import open_artifact_approval
-    from services.langgraph.persistence.approvals import mark_approval_stale
 
-    review_id = reader.save("review", review, reader.principal, depends_on=(reader.stage(review.candidate.asset_id, "svg"),))
+    shown = tuple(reader.stage(review.candidate.asset_id, stage) for stage in ("svg", "preview"))
+    review_id = reader.save("review", review, reader.principal, depends_on=shown)
     if _approval(reader, review_id) is None:  # one verdict per note and version: never opened twice
         first = reader.load("review", review_id, Review)[1]
-        approval = open_artifact_approval(
+        open_artifact_approval(
             reader.principal, tenant_id=reader.principal.tenant_id, project_id=reader.project_id,
             mission_id=_mission(reader.project_id, review_id), contract_hash=review_id, artifact_id=first.artifact_id, version=1,
             content_hash=first.content_hash, run_pipeline=service.RUN_PIPELINE, policy_version=POLICY, subject_type=SUBJECT_TYPE,
             authority_ref="visual-note-review",
             reason=f"Visual note on {review.candidate.asset_id}, version {review.candidate.svg_version}, as "
                    f"{note.placement.name}, {review.viewing.describe()}: {note.criterion}")
-        if not reader.is_head(review.candidate):  # a version saved while this was opening was not covered by the dependency
-            mark_approval_stale(approval["approval_id"], "superseded: a newer version was saved")
-            return {"status": "CONFLICT", "reasons": [MOVED_ON]}
-    return {"status": "OPENED", "reasons": [], "review": review_view(reader, review_id)}
+    return _opened(review_view(reader, review_id))
 
 
 def ai_verdict(principal: Principal, project_id: str, asset_id: str, note_id: str, review_id: str, *, adapter: StorageAdapter,
@@ -562,12 +596,15 @@ def note_view(reader: Reader, note_id: str, *, assets: Optional[list[str]] = Non
             "candidates": _candidates(reader, note, assets or []), "reviews": reviews or []}
 
 
-def _reviews(reader: Reader) -> dict[str, list[dict]]:
+def _reviews(reader: Reader, note_id: Optional[str] = None) -> dict[str, list[dict]]:
+    """Every requested review by note, or only those of one note."""
     found: dict[str, list[dict]] = {}
     for digest in reader.records("review"):
         try:
             review = reader.load("review", digest, Review)[0]
         except LookupError:       # not a record this module wrote
+            continue
+        if note_id not in (None, review.note_id):
             continue
         view = review_view(reader, key_of(review))
         if view["approval_id"]:   # without a request nobody was asked: an interrupted attempt, or a record made elsewhere

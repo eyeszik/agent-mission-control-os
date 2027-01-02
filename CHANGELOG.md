@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Visual notes: a version has one review per note even when its place is marked again, replacing only the picture ends a waiting review, and an alternative keeps its parent when a newer version is saved while it is drawn.
 - The Visual Compiler can build FREQUENCY, a poster made from an editable recipe: change one parameter, compare alternatives, trace parts to the brief, rebuild it independently and download a verified package (`docs/avic.md`, "Constructions").
 - New FREQUENCY posters draw their two small text lines as shapes, so they look the same on every machine and need no font. Saved posters stay as they were until the brief is compiled again.
 - Page previews are drawn on the CPU, so the same drawing always gives the same preview; edge pixels of new previews differ slightly from older ones. A rebuild that cannot run no longer replaces a verified one.
