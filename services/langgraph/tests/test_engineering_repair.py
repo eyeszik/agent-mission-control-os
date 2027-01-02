@@ -356,9 +356,9 @@ def test_the_human_decision_can_be_read_back_and_delivers_nothing(world, who, mo
 
 def test_a_blank_repository_id_means_the_default(monkeypatch):
     monkeypatch.delenv("AMC_REPAIR_REPOSITORY_ID", raising=False)
-    default = repair._repository_id()
+    default = repair.repository_id()
     monkeypatch.setenv("AMC_REPAIR_REPOSITORY_ID", "")
-    assert repair._repository_id() == default != ""
+    assert repair.repository_id() == default != ""
 
 
 @pytest.mark.parametrize("changes,code", [

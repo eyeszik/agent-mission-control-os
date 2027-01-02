@@ -24,13 +24,14 @@ from services.langgraph.security.approval_authority import assert_may_decide_app
 from services.langgraph.security.auth import Principal, authorize_resource
 from services.langgraph.security.pii import detect_pii, redact_value
 
-from .repair import ATTEMPT_OPERATION, KIND, MAX_ATTEMPTS, read_evidence, repair_mode
+from .repair import ATTEMPT_OPERATION, KIND, MAX_ATTEMPTS, latest, read_evidence, repair_mode
 
 QUEUE_LIMIT = 100
 HISTORY_LIMIT = 100
 _TEXT_LIMIT = 4000
 
-Stage = Literal["DECISION_NEEDED", "WORKING", "APPROVED", "REJECTED", "SUPERSEDED", "BLOCKED", "NO_REPAIR", "STOPPED", "UNCONFIRMED"]
+Stage = Literal["DECISION_NEEDED", "WORKING", "APPROVED", "REJECTED", "SUPERSEDED", "BLOCKED", "NO_REPAIR", "STOPPED", "UNCONFIRMED",
+                "FAILING_IN_CI", "PASSING_AGAIN"]
 EvidenceState = Literal["NOT_PRODUCED", "VERIFIED", "UNAVAILABLE", "MISMATCH"]
 
 
@@ -66,6 +67,7 @@ class RepairSummary(_View):
     stage: Stage
     state: str
     files: list[str]
+    branch: Optional[str]
     artifact_id: Optional[str]
     created_at: str
     updated_at: str
@@ -125,6 +127,17 @@ class RepairReport(_View):
     submitted_by: str
 
 
+class RepairCi(_View):
+    """The newest CI run that reported this failure. ``command`` runs the same test file by hand."""
+
+    run_number: int
+    run_url: str
+    first_run_number: int
+    jobs: list[str]
+    command: Optional[str]
+    passed_in_run: Optional[int]
+
+
 class RepairStep(_View):
     at: str
     from_state: str
@@ -145,6 +158,7 @@ class RepairDetail(RepairSummary):
     observed_at: str
     reasons: list[str]
     report: RepairReport
+    ci: Optional[RepairCi]
     attempts: list[RepairAttempt]
     attempts_allowed: int
     evidence: RepairEvidence
@@ -182,7 +196,11 @@ _NO_REPAIR = frozenset({RunState.DEAD_LETTER, RunState.INCONCLUSIVE})
 
 def stage_of(job: dict, approval: Optional[dict]) -> Stage:
     """One reading of the stored state. A combination the records do not explain is ``UNCONFIRMED``, never a guess."""
-    state = RunState(job["state"])
+    state, from_ci = RunState(job["state"]), (job.get("spec") or {}).get("ci")
+    if from_ci and state in BLOCKED:
+        return "FAILING_IN_CI"
+    if from_ci and state is RunState.STOPPED and _passed_in(job):
+        return "PASSING_AGAIN"
     if state in BLOCKED:
         return "BLOCKED"
     if state in _NO_REPAIR:
@@ -197,19 +215,25 @@ def stage_of(job: dict, approval: Optional[dict]) -> Stage:
     return found
 
 
+def _passed_in(job: dict) -> Optional[int]:
+    return ((job["result"] or {}).get("passed_in") or {}).get("run_number")
+
+
 def _approval_id(job: dict) -> str:
     return (job["result"] or {}).get("approval_id") or ""
 
 
 def _summary(job: dict, approval: Optional[dict]) -> dict:
-    report = job["spec"]["report"]
-    return {"job_id": job["job_id"], "check_id": report["check_id"], "source": report["source"],
+    report = latest(job)["report"]
+    branch = (job["spec"].get("ci") or {}).get("branch")  # as the operator typed it: a number in it is not a phone number
+    return {"job_id": job["job_id"], "branch": branch, "check_id": report["check_id"], "source": report["source"],
             "message": shown(report["message"], 200), "stage": stage_of(job, approval), "state": job["state"],
             "files": list(report["writable_paths"]), "artifact_id": (job["result"] or {}).get("artifact_id"),
             "created_at": job["created_at"], "updated_at": job["updated_at"]}
 
 
-_ORDER: dict[Stage, int] = {"DECISION_NEEDED": 0, "UNCONFIRMED": 1, "BLOCKED": 2, "NO_REPAIR": 2, "STOPPED": 2, "WORKING": 3}
+_ORDER: dict[Stage, int] = {"DECISION_NEEDED": 0, "UNCONFIRMED": 1, "FAILING_IN_CI": 2, "BLOCKED": 2, "NO_REPAIR": 2, "STOPPED": 2,
+                            "WORKING": 3}
 
 
 def repair_queue(principal: Principal, project_id: str) -> RepairQueue:
@@ -290,10 +314,25 @@ def _approval(approval: Optional[dict]) -> Optional[RepairApproval]:
 
 
 def _report(job: dict) -> RepairReport:
-    report = job["spec"]["report"]
+    report = latest(job)["report"]
     return RepairReport(event_id=_line(report["event_id"]), baseline_sha=report["baseline_sha"], message=shown(report["message"]),
                         regression_checks=report["regression_checks"], context_paths=report["context_paths"],
                         submitted_by=job["spec"]["submitted_by"]["user_id"])
+
+
+_COMMANDS = {"pytest": ("python -m pytest {} -q", ""), "playwright": ("pnpm --filter @amc/web exec playwright test {}", "apps/web/")}
+
+
+def _ci(job: dict) -> Optional[RepairCi]:
+    ci = latest(job).get("ci")
+    if ci is None:
+        return None
+    runner, path = job["spec"]["report"]["check_id"].split(":", 1)
+    command, root = _COMMANDS.get(runner, (None, ""))
+    return RepairCi(
+        run_number=ci["run_number"], run_url=f"https://github.com/{ci['repository']}/actions/runs/{ci['run_id']}",
+        first_run_number=job["spec"]["ci"]["run_number"],
+        jobs=[_line(name) for name in ci["jobs"]], command=command and command.format(path.removeprefix(root)), passed_in_run=_passed_in(job))
 
 
 def _history(job_id: str) -> list[RepairStep]:
@@ -324,7 +363,7 @@ def repair_detail(principal: Principal, project_id: str, ref: str) -> RepairDeta
     decided = approval is not None and approval["status"] == "resolved"
     return RepairDetail(
         **_summary(job, approval), project_id=project_id, observed_at=_now(), reasons=[_line(reason) for reason in job["last_reasons"] or []],
-        report=_report(job), attempts=_attempts(job_id), attempts_allowed=MAX_ATTEMPTS, evidence=_evidence(job, approval),
+        report=_report(job), ci=_ci(job), attempts=_attempts(job_id), attempts_allowed=MAX_ATTEMPTS, evidence=_evidence(job, approval),
         approval=_approval(approval), may_decide=_may_decide(principal, approval),
         acknowledged=decided and job["state"] != RunState.WAITING_APPROVAL.value, delivered=False, history=_history(job_id))
 

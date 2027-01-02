@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, type Ref } from 'react';
-import type { RepairDetail } from '@amc/shared';
+import type { RepairCi, RepairDetail } from '@amc/shared';
 import { approvalObstacle, targetOf, type Submission, type Target } from '../../lib/repairs/decision';
 import { evidenceOf } from '../../lib/repairs/evidence';
 import { readPatch } from '../../lib/repairs/patch';
-import { SOURCE_WORDS, STAGE_WORDS, checkName, checkWords, limitWords, plural, reasonWords, when } from '../../lib/repairs/words';
+import { SOURCE_WORDS, STAGE_WORDS, checkName, checkWords, failureTitle, limitWords, plural, reasonWords, when } from '../../lib/repairs/words';
 import { labelOf } from '../../lib/agency/status';
 import { Badge, KeyValue, focusRing } from '../agency/ui';
 import { EvidenceSpine, Excerpt, Patch, Section } from './parts';
@@ -17,7 +17,7 @@ function Heading({ repair, titleRef }: { repair: RepairDetail; titleRef: Ref<HTM
   return (
     <header className="flex flex-col gap-3 px-4 py-6 sm:px-6">
       <div className="flex flex-wrap items-center gap-2"><Badge tone={stage.tone} label={stage.label} /><span className="text-sm text-fg">Reported by {SOURCE_WORDS[repair.source]}</span></div>
-      <h2 ref={titleRef} tabIndex={-1} className={`scroll-mt-20 break-words text-h3 font-semibold text-fg-strong ${focusRing}`}>Failure in {checkName(repair.check_id)}</h2>
+      <h2 ref={titleRef} tabIndex={-1} className={`scroll-mt-20 break-words text-h3 font-semibold text-fg-strong ${focusRing}`}>{failureTitle(repair.check_id)}</h2>
       <p className="line-clamp-3 max-w-full break-words font-mono text-sm text-fg-strong">{repair.report.message.text}</p>
       <p className="max-w-prose text-sm text-fg-strong">{obstacle ?? stage.next}</p>
       <KeyValue items={[
@@ -82,6 +82,20 @@ function Impact({ repair, paths }: { repair: RepairDetail; paths: string[] }) {
   );
 }
 
+function CiRun({ ci, branch }: { ci: RepairCi; branch: string | null }) {
+  const run = <a href={ci.run_url} target="_blank" rel="noreferrer" className={`font-medium underline underline-offset-4 ${focusRing}`}>Run {ci.run_number} on GitHub<span className="sr-only"> (opens a new tab)</span></a>;
+  return (
+    <Section id="repair-ci" title="CI run" note={ci.passed_in_run ? `Closed because run ${ci.passed_in_run} passed.` : 'This is the newest finished run AMCOS has read. CI shortens long messages, so the run itself has the full output.'}>
+      <KeyValue items={[
+        ['Last failed in', run], ['First failed in', `Run ${ci.first_run_number}`], ['Branch', <span key="b" className="break-all font-mono text-xs">{branch}</span>],
+        ['Jobs', ci.jobs.join(', ') || 'None recorded'],
+      ]} />
+      {ci.command && <p className="text-sm text-fg">To run this test file yourself, from the repository root:</p>}
+      {ci.command && <Excerpt value={{ text: ci.command, hidden: false, cut: false }} label="Command to run this test file yourself" />}
+    </Section>
+  );
+}
+
 function Stopped({ repair }: { repair: RepairDetail }) {
   return (
     <Section id="repair-stopped" title="Why there is no repair to review">
@@ -136,6 +150,7 @@ export function RepairDetailView({ repair, submission, actions, titleRef }:
     <article aria-label={`Repair for ${checkName(repair.check_id)}`} className={`min-w-0 ${CLEAR_OF_BAR}`}>
       <Heading repair={repair} titleRef={titleRef} />
       {repair.evidence.state === 'NOT_PRODUCED' && repair.stage !== 'WORKING' && <Stopped repair={repair} />}
+      {repair.ci && <CiRun ci={repair.ci} branch={repair.branch} />}
       <Section id="repair-cause" title="Likely cause"><Cause repair={repair} /></Section>
       <Section id="repair-evidence" title="Evidence" note="These records belong to the whole repair. AMCOS does not record which one supports which statement."><EvidenceSpine entries={entries} /></Section>
       {repair.evidence.state !== 'NOT_PRODUCED' && <Proposal repair={repair} />}

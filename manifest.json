@@ -540,7 +540,7 @@
     },
     {
       "path": "services/langgraph/agency/engineering/repair.py",
-      "git_blob_sha": "c106bdd4703b140bff9d430d9a9f6a0792cc6afe"
+      "git_blob_sha": "d29c016b9b553959982f5bac66b475427320c3a4"
     },
     {
       "path": "services/langgraph/agency/engineering/repair_contract.py",
@@ -551,8 +551,12 @@
       "git_blob_sha": "a9c8ab2b61d7b1309b7bcffc75313e08b73db631"
     },
     {
+      "path": "services/langgraph/agency/engineering/ci_intake.py",
+      "git_blob_sha": "c47423107881e5abf8025ce73353cb54ad3fdba7"
+    },
+    {
       "path": "services/langgraph/agency/engineering/repair_view.py",
-      "git_blob_sha": "7f7a7c8753daf64dd182d21ba0e5ab168bcae78d"
+      "git_blob_sha": "08d0ac762244bb772ca58aca69eacb84cee859ff"
     },
     {
       "path": "services/langgraph/agency/engineering/sandbox.py",
@@ -1164,7 +1168,7 @@
     },
     {
       "path": "services/langgraph/persistence/durable_runs.py",
-      "git_blob_sha": "988f99f2801e37aba5e8f6b962ae6e19d69013a7"
+      "git_blob_sha": "3c71b4a959c6e0731a77d29fdf0d39d179a38a7c"
     },
     {
       "path": "services/langgraph/persistence/idempotency.py",

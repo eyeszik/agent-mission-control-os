@@ -13,11 +13,15 @@ export const STAGE_WORDS: Record<RepairStage, { label: string; tone: Tone; next:
   NO_REPAIR: { label: 'No working repair', tone: 'danger', next: 'AMCOS did not find a repair that passed. A person needs to fix this.' },
   STOPPED: { label: 'Paused or stopped', tone: 'neutral', next: 'This repair was paused or stopped. There is nothing to decide.' },
   UNCONFIRMED: { label: 'Status not confirmed', tone: 'warning', next: 'The stored records do not agree, so the status cannot be confirmed.' },
+  FAILING_IN_CI: { label: 'Failing in CI', tone: 'danger', next: 'A person needs to fix this. AMCOS cannot run this kind of check, so it has not tried a repair. It stays listed until CI passes on this branch.' },
+  PASSING_AGAIN: { label: 'Passing again', tone: 'success', next: 'CI has passed on this branch since this was reported. There is nothing to do.' },
 };
 
 export const SOURCE_WORDS: Record<RepairSummary['source'], string> = { CI: 'CI', IDE: 'an editor', OPERATOR: 'a person' };
 
 const REASON_WORDS: Record<string, string> = {
+  CHECK_NEEDS_A_PERSON: 'AMCOS can only run standard-library unit tests safely, and this check is not one. Nothing was run or changed.',
+  PASSED_IN_CI: 'CI passed on this branch, so this is closed.',
   REPRODUCED: 'AMCOS ran the check and saw it fail.',
   NO_AUTHORIZED_PROPOSER: 'Nothing is authorized to write a repair, so none was proposed.',
   FAILURE_NOT_REPRODUCED: 'The check did not fail when AMCOS ran it, so there is nothing to repair.',
@@ -68,8 +72,11 @@ export function checkWords(result: string | undefined): { label: string; tone: T
   return CHECK_WORDS[result] ?? { label: result, tone: 'warning' };
 }
 
-/** `unittest:package.module` reads as the module; the full id stays available beside it. */
-export const checkName = (checkId: string): string => checkId.replace(/^unittest:/, '');
+/** The module or file a check lives in. CI jobs that failed without naming a test share one entry per branch. */
+export const checkName = (checkId: string): string =>
+  (checkId.startsWith('workflow:') ? 'CI jobs that named no test' : checkId.replace(/^(unittest|pytest|playwright):/, ''));
+export const failureTitle = (checkId: string): string =>
+  (checkId.startsWith('workflow:') ? checkName(checkId) : `Failure in ${checkName(checkId)}`);
 export const shortId = (jobId: string): string => jobId.slice(0, 12);
 export const when = (iso: string): string => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 export const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
@@ -81,9 +88,10 @@ export function wasReproduced(repair: Pick<RepairDetail, 'attempts' | 'reasons'>
 export const QUEUE_GROUPS = {
   all: { label: 'All repairs', stages: null },
   decide: { label: 'Awaiting decision', stages: ['DECISION_NEEDED'] },
+  ci: { label: 'Failing in CI', stages: ['FAILING_IN_CI'] },
   stopped: { label: 'Stopped or unclear', stages: ['BLOCKED', 'NO_REPAIR', 'STOPPED', 'UNCONFIRMED', 'SUPERSEDED'] },
   working: { label: 'In progress', stages: ['WORKING'] },
-  decided: { label: 'Decided', stages: ['APPROVED', 'REJECTED'] },
+  decided: { label: 'Decided or closed', stages: ['APPROVED', 'REJECTED', 'PASSING_AGAIN'] },
 } as const satisfies Record<string, { label: string; stages: readonly RepairStage[] | null }>;
 export type QueueGroup = keyof typeof QUEUE_GROUPS;
 
@@ -95,5 +103,5 @@ export const inGroup = (item: RepairSummary, group: QueueGroup): boolean => {
 export function findRepairs(items: readonly RepairSummary[], group: QueueGroup, query: string): RepairSummary[] {
   const wanted = query.trim().toLowerCase();
   return items.filter((item) => inGroup(item, group)
-    && [item.job_id, item.check_id, item.message.text, ...item.files].some((text) => text.toLowerCase().includes(wanted)));
+    && [item.job_id, item.check_id, item.message.text, item.branch ?? '', ...item.files].some((text) => text.toLowerCase().includes(wanted)));
 }

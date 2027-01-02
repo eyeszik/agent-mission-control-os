@@ -454,12 +454,12 @@ def jobs_for_project(project_id: str, states: Iterable[str] = ()) -> list[dict]:
 
 
 def recent_jobs(tenant_id: str, project_id: str, kind: str, *, limit: int) -> tuple[list[dict], int]:
-    """One project's jobs of one kind, those waiting for a person first and then the newest, with the full count."""
+    """One project's jobs of one kind: those waiting for a person, then the newest, then stopped ones. Also the full count."""
     where = f"FROM {table('durable_jobs')} WHERE tenant_id = ? AND project_id = ? AND kind = ?"
-    order = "ORDER BY CASE WHEN state = ? THEN 0 ELSE 1 END, updated_at DESC, job_id LIMIT ?"
+    order = "ORDER BY CASE state WHEN ? THEN 0 WHEN ? THEN 2 ELSE 1 END, updated_at DESC, job_id LIMIT ?"
     scope = (tenant_id, project_id, kind)
     with transaction() as db:
-        rows = db.execute(f"SELECT * {where} {order}", (*scope, RunState.WAITING_APPROVAL.value, limit)).fetchall()
+        rows = db.execute(f"SELECT * {where} {order}", (*scope, RunState.WAITING_APPROVAL.value, RunState.STOPPED.value, limit)).fetchall()
         total = db.execute(f"SELECT COUNT(*) AS n {where}", scope).fetchone()["n"]
     return [_job(row) for row in rows], int(total)
 

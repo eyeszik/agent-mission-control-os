@@ -63,8 +63,8 @@ function QueueItem({ item, selected, onSelect }: { item: RepairSummary; selected
         <span className="max-w-full break-words text-sm font-semibold text-fg-strong">{checkName(item.check_id)}</span>
         <Badge tone={stage.tone} label={stage.label} />
         <span className="line-clamp-2 max-w-full break-words text-xs text-fg">{item.message.text}</span>
-        <span className="max-w-full break-words text-xs text-fg">{item.files.join(', ')} · {item.artifact_id ? 'Evidence recorded' : 'No evidence recorded'}</span>
-        <span className="text-xs text-fg">From {SOURCE_WORDS[item.source]} · <time dateTime={item.updated_at}>{when(item.updated_at)}</time> · <span className="font-mono">{shortId(item.job_id)}</span></span>
+        <span className="max-w-full break-words text-xs text-fg">{[...item.files, item.artifact_id ? 'Evidence recorded' : 'No repair recorded'].join(' · ')}</span>
+        <span className="max-w-full break-words text-xs text-fg">From {SOURCE_WORDS[item.source]}{item.branch && <> on <span className="break-all font-mono text-fg-strong">{item.branch}</span></>} · <time dateTime={item.updated_at}>{when(item.updated_at)}</time> · <span className="font-mono">{shortId(item.job_id)}</span></span>
       </button>
     </li>
   );
@@ -89,7 +89,7 @@ function Queue({ queue, selected, onSelect }: { queue: RepairQueue; selected: st
       <ul aria-label="Repairs, decisions first" className="flex flex-col divide-y divide-line md:overflow-y-auto">
         {found.map((item) => <QueueItem key={item.job_id} item={item} selected={item.job_id === selected} onSelect={onSelect} />)}
       </ul>
-      {queue.total > queue.items.length && <p className="border-t border-line p-4 text-xs text-fg">Showing {queue.items.length} of {queue.total}: those awaiting a decision, then the newest.</p>}
+      {queue.total > queue.items.length && <p className="border-t border-line p-4 text-xs text-fg">Showing {queue.items.length} of {queue.total}: those awaiting a decision, then the newest, with closed ones last.</p>}
     </div>
   );
 }
@@ -135,7 +135,7 @@ function Detail({ projectId, jobId, submissions, actions, onBack }:
 
 function summaryOf(queue: RepairQueue): string {
   const count = (group: QueueGroup): number => queue.items.filter((i) => inGroup(i, group)).length;
-  const parts = [`${count('decide')} awaiting a decision`, `${count('stopped')} stopped or unclear`, `${count('working')} in progress`];
+  const parts = [`${count('decide')} awaiting a decision`, `${count('ci')} failing in CI`, `${count('stopped')} stopped or unclear`, `${count('working')} in progress`];
   return `${parts.join(' · ')}${queue.total > queue.items.length ? ` (of the ${queue.items.length} listed)` : ''}`;
 }
 
@@ -167,7 +167,7 @@ function Workbench({ projectId }: { projectId: string }) {
       <p role="status" aria-live="polite" className="sr-only">{latest ? ANNOUNCE[latest.phase] : ''}</p>
       {queue.error && <ErrorNote error={`${queue.data ? 'The list could not be refreshed, so it may be out of date.' : 'Repairs could not be loaded, so some may be waiting for a decision that are not shown here.'} (${queue.error})`} onRetry={queue.reload} />}
       {!queue.data && !queue.error && <Skeleton lines={6} />}
-      {queue.data && queue.data.total === 0 && <Empty title="No failures reported">Failures reported for this project appear here with their evidence. CI is not connected yet, so they are reported from the command line.</Empty>}
+      {queue.data && queue.data.total === 0 && <Empty title="No failures reported">Failures reported for this project appear here with their evidence. Nothing is collected from CI until someone starts the CI reader for this project from the command line.</Empty>}
       {queue.data && queue.data.total > 0 && (
         <div className="grid min-w-0 rounded-lg border border-line bg-surface md:grid-cols-[minmax(15rem,3fr)_minmax(0,7fr)]">
           <div className={`min-w-0 md:border-r md:border-line ${selected ? 'max-md:hidden' : ''}`}>
