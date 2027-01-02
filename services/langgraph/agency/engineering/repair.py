@@ -104,7 +104,7 @@ def _repository_root() -> Path:
     return Path(os.environ.get("AMC_REPAIR_REPOSITORY_ROOT") or Path(__file__).resolve().parents[4]).resolve()
 
 
-def _repository_id() -> str:
+def repository_id() -> str:
     return os.environ.get("AMC_REPAIR_REPOSITORY_ID", "").strip() or "1247927317"
 
 
@@ -121,7 +121,7 @@ def _module(check_id: str) -> str:
     return check_id.removeprefix("unittest:")
 
 
-def _git(*args: str) -> bytes:
+def git_output(*args: str) -> bytes:
     root = _repository_root()
     try:
         done = subprocess.run(["git", "-c", f"safe.directory={root}", "-C", str(root), *args], env=GIT_ENV,
@@ -136,7 +136,7 @@ def _git(*args: str) -> bytes:
 def load_snapshot(sha: str, paths: tuple[str, ...]) -> dict[str, str]:
     """Read regular text files at an exact commit. The working tree, symlinks and submodules are never read."""
     wanted = tuple(sorted({safe_repo_path(p) for p in paths}))
-    listing = _git("--literal-pathspecs", "ls-tree", "-z", "--full-tree", f"{sha}^{{commit}}", "--", *wanted)
+    listing = git_output("--literal-pathspecs", "ls-tree", "-z", "--full-tree", f"{sha}^{{commit}}", "--", *wanted)
     blobs = {}
     for entry in filter(None, listing.decode("utf-8", "replace").split("\0")):
         meta, path = entry.split("\t", 1)
@@ -147,7 +147,7 @@ def load_snapshot(sha: str, paths: tuple[str, ...]) -> dict[str, str]:
     if set(blobs) != set(wanted):
         raise RepairError("PATH_NOT_AT_REVISION", ",".join(sorted(set(wanted) - set(blobs)))[:200])
     try:
-        return {path: _git("cat-file", "blob", oid).decode("utf-8") for path, oid in blobs.items()}
+        return {path: git_output("cat-file", "blob", oid).decode("utf-8") for path, oid in blobs.items()}
     except UnicodeDecodeError:
         raise RepairError("BINARY_CONTEXT_REJECTED") from None
 
@@ -171,7 +171,7 @@ def _check_scope(report: FailureReport) -> None:
 
 def _lineage(principal: Principal, project_id: str, check_id: str) -> dict:
     return {"kind": KIND, "tenant_id": principal.tenant_id, "project_id": project_id,
-            "repository_id": _repository_id(), "check_id": check_id}
+            "repository_id": repository_id(), "check_id": check_id}
 
 
 def _require_project(tenant_id: str, project_id: str) -> None:
@@ -183,20 +183,25 @@ def _require_project(tenant_id: str, project_id: str) -> None:
         raise RepairError("PROJECT_NOT_FOUND")
 
 
-def submit_failure(principal: Principal, project_id: str, report: FailureReport) -> dict:
-    """Admit one failure durably. A repeat of the same logical incident returns the first job unchanged."""
+def admit(principal: Principal, project_id: str) -> None:
+    """Who may put a failure into a project's Repair Center, and where."""
     if repair_mode() != "local":
         raise RepairError("REPAIR_DISABLED")
     authorize_resource(principal, principal.tenant_id, project_id)
     if principal.role not in SUBMIT_ROLES:
         raise RepairRefused("ROLE_MAY_NOT_SUBMIT_REPAIRS")
     _require_project(principal.tenant_id, project_id)
+
+
+def submit_failure(principal: Principal, project_id: str, report: FailureReport) -> dict:
+    """Admit one failure durably. A repeat of the same logical incident returns the first job unchanged."""
+    admit(principal, project_id)
     report = FailureReport.model_validate(report.model_dump())
     _check_scope(report)
     base = load_snapshot(report.baseline_sha, report.context_paths)
     lineage_hash = canonical_hash(_lineage(principal, project_id, report.check_id))
     spec = {"mission_id": f"rep-{lineage_hash[:48]}", "report": report.model_dump(mode="json"),
-            "repository_id": _repository_id(), "policy_digest": policy_digest(), "base_tree": _snapshot_hash(base),
+            "repository_id": repository_id(), "policy_digest": policy_digest(), "base_tree": _snapshot_hash(base),
             "submitted_by": {"user_id": principal.user_id, "role": principal.role}}
     job = durable_runs.create_job(
         tenant_id=principal.tenant_id, project_id=project_id, kind=KIND, spec=spec, spec_hash=lineage_hash,
@@ -204,6 +209,11 @@ def submit_failure(principal: Principal, project_id: str, report: FailureReport)
     first = job["spec"]["report"]
     return {"job_id": job["job_id"], "state": job["state"], "first_event_id": first["event_id"],
             "duplicate": first != spec["report"], "baseline_sha": first["baseline_sha"]}
+
+
+def latest(job: dict) -> dict:
+    """The report, and the CI run if it came from one, as last seen. Only a CI failure is ever seen again."""
+    return (job["result"] or {}).get("seen") or job["spec"]
 
 
 def _snapshot_hash(files: dict[str, str]) -> str:
@@ -350,6 +360,8 @@ class RepairHandler:
     def precheck(self, job: dict) -> tuple[Optional[RunState], list[str]]:
         if repair_mode() != "local":
             return RunState.BLOCKED_ENVIRONMENT, ["REPAIR_DISABLED"]
+        if job["spec"].get("ci"):  # seen by ``ci_intake``: pytest and Playwright cannot run in this sandbox
+            return RunState.BLOCKED_ENVIRONMENT, ["CHECK_NEEDS_A_PERSON"]
         if _halted(job) is not False:
             return RunState.BLOCKED_AUTHORITY, ["HALTED_OR_UNKNOWN"]
         if job["spec"]["policy_digest"] != policy_digest():
@@ -563,6 +575,11 @@ def _tick(worker_id: str, job_id: str, proposer: Optional[Proposer], now: dateti
     return {"job_id": job_id, "outcome": report.outcome, "reasons": report.reasons}
 
 
+def run_job(worker_id: str, job_id: str) -> Optional[dict]:
+    """Run one due repair now, without a proposer. Its fault stays its own."""
+    return _contained(job_id, lambda: _tick(worker_id, job_id, None, datetime.now(timezone.utc)))
+
+
 def run_once(worker_id: str, *, proposer: Optional[Proposer] = None, now: Optional[datetime] = None) -> list[dict]:
     """One bounded pass: settle decided approvals, then run each due repair once. Does nothing while disabled."""
     if repair_mode() != "local":
@@ -596,7 +613,7 @@ def incident_status(principal: Principal, job_id: str) -> dict:
             "approval": _approval_status(job)}
 
 
-def _cli_principal() -> Principal:
+def cli_principal() -> Principal:
     names = ("AMC_LOCAL_USER_ID", "AMC_LOCAL_TENANT_ID", "AMC_LOCAL_PROJECT_IDS")
     missing = [n for n in names if not os.environ.get(n, "").strip()]
     if os.environ.get("AMC_AUTH_MODE", "").strip().lower() != "local" or missing:
@@ -617,7 +634,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     commands.add_parser("status", help="show one repair").add_argument("job_id")
     args = parser.parse_args(argv)
     try:
-        principal = _cli_principal()
+        principal = cli_principal()
         if args.command == "submit":
             report = FailureReport.model_validate_json(args.report.read_bytes())
             print(json.dumps(submit_failure(principal, args.project, report), sort_keys=True))
@@ -630,7 +647,8 @@ def main(argv: Optional[list[str]] = None) -> int:
 
 
 __all__ = ["ATTEMPT_OPERATION", "FailureReport", "KIND", "MAX_ATTEMPTS", "Proposer", "RepairError", "RepairHandler", "RepairRefused",
-           "evidence_store", "incident_status", "load_snapshot", "read_evidence", "repair_mode", "run_checks", "run_once", "submit_failure"]
+           "admit", "cli_principal", "evidence_store", "git_output", "incident_status", "latest", "load_snapshot", "read_evidence",
+           "repair_mode", "repository_id", "run_checks", "run_job", "run_once", "submit_failure"]
 
 
 if __name__ == "__main__":

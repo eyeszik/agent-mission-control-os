@@ -17,7 +17,8 @@ table, queue or approval store. Its only routes read.
 | Worker (`--scheduler`) | Runs due repairs without a proposer: it reproduces the failure, then stops at `BLOCKED_PROVIDER` |
 | Host where the sandbox cannot prove isolation | `BLOCKED_ENVIRONMENT / SANDBOX_UNAVAILABLE`; nothing is executed. See "Where the sandbox starts" |
 | Owner screen: the Repair Center (`/repairs`, and a section of `/agency`) | Implemented. It reads and decides; it never runs or applies a repair |
-| CI failures as input, applying an approved repair, pull requests, deployment | Not built |
+| CI failures in the Repair Center (`ci_intake.py`) | Implemented, started by hand. It reads and records; it never repairs |
+| Repairing a pytest or Playwright check, applying an approved repair, pull requests, deployment | Not built |
 
 ## FRRE
 
@@ -55,6 +56,24 @@ own id or its evidence file's id, so a link from an approval works even when the
   reasons. File paths and check names are shown as they are: both must already exist in the repository.
 - **Other screens only link here.** The Approvals section and Mission Control list a waiting repair but cannot decide it.
 - **Not recorded, so not shown:** severity, which record supports which statement, and how the other checks did before the change.
+
+## CI failures
+
+    AMC_REPAIR_MODE=local python -m services.langgraph.agency.engineering.ci_intake --project P             # once
+    AMC_REPAIR_MODE=local python -m services.langgraph.agency.engineering.ci_intake --project P --every 300  # keep watching
+
+It reads the newest finished run of `ci.yml` on `--branch` (default `master`) through the signed-in `gh` command, GET only. CI is
+not changed and holds no AMCOS credential. It needs the local principal below.
+
+- **One item per failing test file and branch.** While CI stays red, the item is updated to what the newest failing run says.
+- **Nothing that failed is left out.** A job that names no test is listed with the step that failed, in one item per branch. Above
+  20 files the rest are counted. GitHub keeps 10 errors per step, and the item says so when that limit was reached.
+- **Only a whole run that passed closes an item.** A cancelled, older or other branch's run closes nothing. A later failure is a new item.
+- **Only this repository's own runs count.** A fork's pull request can use the same branch name, so its runs are ignored.
+- **No repair is tried.** CI runs pytest and Playwright; the sandbox runs standard-library `unittest` only. The item says
+  `CHECK_NEEDS_A_PERSON`, and nothing is executed, sent to a model or put up for approval.
+- **The main backend job names no test**, because its step in `ci.yml` does not publish them as the PostgreSQL job does. The
+  same suite runs in both, so a failure there usually has its own item as well.
 
 ## Use (local)
 

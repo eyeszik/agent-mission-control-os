@@ -9,12 +9,17 @@ const fixture = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'repairs.jso
 describe('repairs Zod twin parses real backend responses', () => {
   it('parses the queue', () => expect(() => RepairQueueSchema.parse(fixture.queue)).not.toThrow());
 
-  it.each(['waiting', 'approved', 'stopped'])('parses a repair that is %s', (name) => {
+  it.each(['waiting', 'approved', 'stopped', 'failing_in_ci'])('parses a repair that is %s', (name) => {
     expect(() => RepairDetailSchema.parse(fixture[name])).not.toThrow();
   });
 
   it('refuses a response that claims an approved repair was applied', () => {
     expect(RepairDetailSchema.safeParse({ ...fixture.approved, delivered: true }).success).toBe(false);
+  });
+
+  it('refuses a run link that leaves GitHub', () => {
+    const ci = { ...fixture.failing_in_ci.ci, run_url: 'javascript:alert(1)//https://github.com/a/b/actions/runs/1' };
+    expect(RepairDetailSchema.safeParse({ ...fixture.failing_in_ci, ci }).success).toBe(false);
   });
 
   it('refuses a proposal taken from evidence that was not verified', () => {

@@ -9,13 +9,14 @@ import { addressAfterSignIn } from '../lib/auth/returnTo';
 import { approvalObstacle, confirmDecision, sendDecision, targetOf, type DecisionApi, type Submission, type Target } from '../lib/repairs/decision';
 import { evidenceOf } from '../lib/repairs/evidence';
 import { readPatch } from '../lib/repairs/patch';
-import { STAGE_WORDS, findRepairs, reasonWords } from '../lib/repairs/words';
+import { STAGE_WORDS, failureTitle, findRepairs, reasonWords } from '../lib/repairs/words';
 
 // Recorded from the real API by services/langgraph/tests/test_repair_view.py.
 const recorded = JSON.parse(readFileSync(join(__dirname, '../../../packages/shared/tests/fixtures/repairs.json'), 'utf-8'));
 const waiting = RepairDetailSchema.parse(recorded.waiting);
 const approved = RepairDetailSchema.parse(recorded.approved);
 const stopped = RepairDetailSchema.parse(recorded.stopped);
+const failing = RepairDetailSchema.parse(recorded.failing_in_ci);
 const target = targetOf(waiting) as Target;
 const clear = { hidden: false, cut: false };
 
@@ -168,5 +169,29 @@ describe('evidence, patch and queue', () => {
   it('keeps the repair in the address through sign-in', () => {
     const from = { origin: 'https://a.test', search: `?next=${encodeURIComponent('/repairs?project=p&repair=r')}` } as Location;
     expect(addressAfterSignIn(from)).toBe('/repairs?project=p&repair=r');
+  });
+});
+
+describe('a failure seen in CI', () => {
+  it('links the run, gives the command, and never suggests a repair was tried', () => {
+    const html = view(failing);
+    expect(html).toContain('href="https://github.com/acme/site/actions/runs/7"');
+    for (const text of ['Failing in CI', 'python -m pytest services/langgraph/tests/test_frre_w1.py -q', 'this check is not one', 'There is nothing to decide', 'Not run by AMCOS']) {
+      expect(html).toContain(text);
+    }
+    for (const text of ['Not reproduced yet', 'Approve repair', 'could not continue']) expect(html).not.toContain(text);
+  });
+
+  it('says which run closed it', () => {
+    const passed = { ...failing, stage: 'PASSING_AGAIN' as const, reasons: ['PASSED_IN_CI'], ci: { ...(failing.ci as NonNullable<RepairDetail['ci']>), passed_in_run: 9 } };
+    expect(view(passed)).toContain('Closed because run 9 passed.');
+    expect(view(passed)).toContain('so this is closed');
+  });
+
+  it('names jobs that gave no test, and can be filtered on', () => {
+    expect(failureTitle('workflow:.github/workflows/ci.yml')).toBe('CI jobs that named no test');
+    expect(failureTitle(failing.check_id)).toBe('Failure in services/langgraph/tests/test_frre_w1.py');
+    const passed = { ...failing, stage: 'PASSING_AGAIN' as const };
+    expect([findRepairs([failing, passed], 'ci', ''), findRepairs([failing, passed], 'stopped', ''), findRepairs([failing, passed], 'decided', 'MASTER')].map((r) => r.length)).toEqual([1, 0, 1]);
   });
 });

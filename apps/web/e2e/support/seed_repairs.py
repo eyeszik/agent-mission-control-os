@@ -1,6 +1,7 @@
 """Real repairs for the browser stack's own database, made by the real controller in a second process.
 
 Usage: ``seed_repairs.py make <project> <scenario>_<tag>...`` prints ``{name: job_id}``; a new tag makes new repairs.
+``seed_repairs.py ci <project> <tag> red|green`` reads one CI run from recorded GitHub answers and prints the outcome.
 ``seed_repairs.py supersede <project> <job_id>`` replaces the proposal waiting for a decision.
 
 The code being repaired is a fixed fixture in a temporary Git repository, and the proposals are fixed too. Where the
@@ -69,9 +70,26 @@ def supersede(project: str, job_id: str) -> None:
         policy_version=repair.REPAIR_POLICY_VERSION, subject_type="REPAIR_CANDIDATE", reason="A newer proposal.")
 
 
+def read_ci(project: str, tag: str, colour: str) -> None:
+    from services.langgraph.agency.engineering import ci_intake
+    from services.langgraph.tests import test_ci_intake as recorded
+
+    name = f"test_ci_{tag}"
+    recorded.FILES.add(f"services/langgraph/tests/{name}.py")
+    jobs = {recorded.SHARD: ("Run tests", [{**recorded.FRRE, "title": name}]), recorded.SQLITE: ("Compile Python sources", [recorded.EXIT])}
+    run = recorded.red(7, jobs) if colour == "red" else recorded.green(8)
+    with tempfile.TemporaryDirectory() as tmp:
+        fixed.git(Path(tmp), "init", "-q")
+        fixed.git(Path(tmp), "remote", "add", "origin", "https://github.com/acme/site")
+        os.environ["AMC_REPAIR_REPOSITORY_ROOT"] = tmp
+        print(json.dumps(ci_intake.sync(reporter(project), project, branch=f"e2e/{tag}", read=recorded.Hub(run, branch=f"e2e/{tag}"))))
+
+
 def main(action: str, project: str, *names: str) -> None:
     if action == "supersede":
         return supersede(project, names[0])
+    if action == "ci":
+        return read_ci(project, *names)
     if not fixed.ISOLATED:
         repair.execute_synthetic_fixture_patch = fixed.unisolated_stand_in
     with tempfile.TemporaryDirectory() as tmp:

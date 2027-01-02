@@ -200,6 +200,28 @@ test('missing evidence cannot be approved, a stopped repair offers nothing, and 
   await expect(page.getByText('Nothing is authorized to write a repair')).toBeVisible();
 });
 
+test('a CI failure is listed with its run, and closes when CI passes', async ({ page }) => {
+  const read = (colour: 'red' | 'green'): { failing: string[]; passing_again: string[] } => JSON.parse(seed('ci', PROJECT, tag, colour).trim().split('\n').at(-1) ?? '{}');
+  const failing = read('red').failing;
+  expect(failing).toHaveLength(2); // the test one job named, and the job that named none
+  await asOwner(page);
+  await page.goto(`/repairs?project=${PROJECT}`);
+  await page.getByLabel('Show', { exact: true }).selectOption('ci');
+  await page.getByLabel('Search repairs').fill(`test_ci_${tag}`);
+  await page.getByRole('list', { name: 'Repairs, decisions first' }).getByRole('button').click();
+  const detail = page.getByRole('article', { name: `test_ci_${tag}.py` });
+  await expect(detail.getByText('Failing in CI', { exact: true })).toBeVisible();
+  await expect(detail.getByRole('link', { name: /^Run 7 on GitHub/ })).toHaveAttribute('href', 'https://github.com/acme/site/actions/runs/7');
+  await expect(detail.getByText(`python -m pytest services/langgraph/tests/test_ci_${tag}.py -q`)).toBeVisible();
+  await expect(detail.getByRole('region', { name: 'Your decision' })).toContainText('There is nothing to decide');
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([]);
+
+  expect(read('green').passing_again.sort()).toEqual([...failing].sort());
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect(detail.getByText('Passing again', { exact: true })).toBeVisible();
+  await expect(detail.getByText('Closed because run 8 passed.')).toBeVisible();
+});
+
 test('on a phone the list and the detail take turns, and nothing scrolls sideways', async ({ page }) => {
   await asOwner(page);
   await page.setViewportSize({ width: 320, height: 700 });

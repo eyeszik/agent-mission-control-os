@@ -38,7 +38,9 @@
    }
   ],
   "attempts_allowed": 2,
+  "branch": null,
   "check_id": "unittest:test_add",
+  "ci": null,
   "created_at": "2027-01-01T00:00:00Z",
   "delivered": false,
   "evidence": {
@@ -203,10 +205,118 @@
   "state": "WAITING_APPROVAL",
   "updated_at": "2027-01-01T00:00:00Z"
  },
+ "failing_in_ci": {
+  "acknowledged": false,
+  "approval": null,
+  "artifact_id": null,
+  "attempts": [],
+  "attempts_allowed": 2,
+  "branch": "master",
+  "check_id": "pytest:services/langgraph/tests/test_frre_w1.py",
+  "ci": {
+   "command": "python -m pytest services/langgraph/tests/test_frre_w1.py -q",
+   "first_run_number": 7,
+   "jobs": [
+    "Backend on PostgreSQL (migrations + pytest) (shard 2/2)"
+   ],
+   "passed_in_run": null,
+   "run_number": 7,
+   "run_url": "https://github.com/acme/site/actions/runs/7"
+  },
+  "created_at": "2027-01-01T00:00:00Z",
+  "delivered": false,
+  "evidence": {
+   "artifact_id": null,
+   "content_hash": null,
+   "limits": [],
+   "proposal": null,
+   "state": "NOT_PRODUCED",
+   "validation": null,
+   "version": null
+  },
+  "files": [],
+  "history": [
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "DORMANT",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "created"
+    },
+    "to_state": "SCHEDULED"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "SCHEDULED",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "claimed by ci-intake"
+    },
+    "to_state": "LEASED"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "LEASED",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "precheck"
+    },
+    "to_state": "PRECHECK"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "PRECHECK",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "CHECK_NEEDS_A_PERSON"
+    },
+    "to_state": "BLOCKED_ENVIRONMENT"
+   }
+  ],
+  "job_id": "rep-000000000000000000000000000000000000000000000000",
+  "may_decide": {
+   "approve": false,
+   "reason": null,
+   "reject": false
+  },
+  "message": {
+   "cut": false,
+   "hidden": false,
+   "text": "test_w1_is_inert_no_live_code_references_frre: AssertionError: assert ['services/la...ng/repair.py'] == [] | + ] @ services/langgraph/tests/test_frre_w1.py:450: AssertionError"
+  },
+  "observed_at": "2027-01-01T00:00:00Z",
+  "project_id": "project-1",
+  "reasons": [
+   "CHECK_NEEDS_A_PERSON"
+  ],
+  "report": {
+   "baseline_sha": "0000000000000000000000000000000000000000",
+   "context_paths": [
+    "services/langgraph/tests/test_frre_w1.py"
+   ],
+   "event_id": "ci:7:1",
+   "message": {
+    "cut": false,
+    "hidden": false,
+    "text": "test_w1_is_inert_no_live_code_references_frre: AssertionError: assert ['services/la...ng/repair.py'] == [] | + ] @ services/langgraph/tests/test_frre_w1.py:450: AssertionError"
+   },
+   "regression_checks": [],
+   "submitted_by": "operator-1"
+  },
+  "source": "CI",
+  "stage": "FAILING_IN_CI",
+  "state": "BLOCKED_ENVIRONMENT",
+  "updated_at": "2027-01-01T00:00:00Z"
+ },
  "queue": {
   "items": [
    {
     "artifact_id": "art-1",
+    "branch": null,
     "check_id": "unittest:test_add",
     "created_at": "2027-01-01T00:00:00Z",
     "files": [
@@ -235,7 +345,9 @@
   "artifact_id": null,
   "attempts": [],
   "attempts_allowed": 2,
+  "branch": null,
   "check_id": "unittest:test_double",
+  "ci": null,
   "created_at": "2027-01-01T00:00:00Z",
   "delivered": false,
   "evidence": {
@@ -388,7 +500,9 @@
    }
   ],
   "attempts_allowed": 2,
+  "branch": null,
   "check_id": "unittest:test_add",
+  "ci": null,
   "created_at": "2027-01-01T00:00:00Z",
   "delivered": false,
   "evidence": {

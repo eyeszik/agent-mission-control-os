@@ -15,15 +15,17 @@ from pathlib import Path
 
 import pytest
 
-from services.langgraph.agency.engineering import repair, repair_view
+from services.langgraph.agency.engineering import ci_intake, repair, repair_view
 from services.langgraph.agency.intake.release import open_artifact_approval
 from services.langgraph.persistence import durable_runs
 from services.langgraph.persistence.database import table, transaction
 from services.langgraph.tests._project_os_support import as_user, client, headers
+from services.langgraph.tests.test_ci_intake import Hub, red
 from services.langgraph.tests.test_engineering_repair import (  # noqa: F401 - `who` and `world` are fixtures
     GOOD,
     WRONG,
     Fixture,
+    git,
     project,
     report,
     who,
@@ -248,6 +250,9 @@ def test_recorded_fixture_matches_live_responses(world, owner):  # noqa: F811
     blocked = submit(owner, world, check="unittest:test_double", regression_checks=())
     repair.run_once("w1")
     live["stopped"] = detail(owner, blocked)
+    git(world, "remote", "add", "origin", "https://github.com/acme/site")
+    (failing,) = ci_intake.sync(owner, project(owner), read=Hub(red(7)))["failing"]
+    live["failing_in_ci"] = detail(owner, failing)
     for name in ("waiting", "approved"):  # wording and timing of the host's unittest run are not part of the contract
         live[name]["attempts"][0]["output"]["text"] = "ok"
     scrubbed = _scrubbed(live, owner)

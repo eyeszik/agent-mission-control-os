@@ -25,6 +25,7 @@ export const KIND_WORDS: Record<EvidenceKind, { label: string; meaning: string }
 function reported(repair: RepairDetail): EvidenceEntry {
   const notSeen = repair.reasons.includes('FAILURE_NOT_REPRODUCED');
   const state: EvidenceEntry['state'] = wasReproduced(repair) ? { label: 'Reproduced by AMCOS', tone: 'success' }
+    : repair.ci ? { label: 'Not run by AMCOS', tone: 'neutral' }
     : { label: notSeen ? 'Did not reproduce' : 'Not reproduced yet', tone: 'warning' };
   return {
     id: 'report', kind: 'REPORTED', title: 'Failure report', state, at: repair.created_at,

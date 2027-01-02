@@ -9,6 +9,7 @@ export const RepairTextSchema = z.object({ text: z.string(), hidden: z.boolean()
 
 export const RepairStageSchema = z.enum([
   'DECISION_NEEDED', 'WORKING', 'APPROVED', 'REJECTED', 'SUPERSEDED', 'BLOCKED', 'NO_REPAIR', 'STOPPED', 'UNCONFIRMED',
+  'FAILING_IN_CI', 'PASSING_AGAIN',
 ]);
 
 export const RepairSummarySchema = z.object({
@@ -19,6 +20,7 @@ export const RepairSummarySchema = z.object({
   stage: RepairStageSchema,
   state: z.string(),
   files: z.array(z.string()),
+  branch: nullableString,
   artifact_id: nullableString,
   created_at: z.string(),
   updated_at: z.string(),
@@ -68,6 +70,15 @@ export const RepairEvidenceSchema = z.object({
   message: 'evidence that was not read back and matched must not carry a proposal or a verification',
 });
 
+export const RepairCiSchema = z.object({
+  run_number: z.number().int().positive(),
+  run_url: z.string().regex(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/actions\/runs\/\d+$/),
+  first_run_number: z.number().int().positive(),
+  jobs: z.array(z.string()),
+  command: nullableString,
+  passed_in_run: z.number().int().positive().nullable(),
+}).strict();
+
 export const RepairDetailSchema = RepairSummarySchema.extend({
   project_id: z.string(),
   observed_at: z.string(),
@@ -80,6 +91,7 @@ export const RepairDetailSchema = RepairSummarySchema.extend({
     context_paths: z.array(z.string()),
     submitted_by: z.string(),
   }).strict(),
+  ci: RepairCiSchema.nullable(),
   attempts: z.array(RepairAttemptSchema),
   attempts_allowed: z.number().int().positive(),
   evidence: RepairEvidenceSchema,
@@ -97,4 +109,5 @@ export type RepairQueue = z.infer<typeof RepairQueueSchema>;
 export type RepairApproval = z.infer<typeof RepairApprovalSchema>;
 export type RepairAttempt = z.infer<typeof RepairAttemptSchema>;
 export type RepairEvidence = z.infer<typeof RepairEvidenceSchema>;
+export type RepairCi = z.infer<typeof RepairCiSchema>;
 export type RepairDetail = z.infer<typeof RepairDetailSchema>;
