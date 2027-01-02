@@ -642,6 +642,26 @@ def list_project_artifacts(
     return results
 
 
+def project_artifact_heads(project_id: str, key_prefix: str) -> list[dict]:
+    """``artifact_key``, ``artifact_id`` and ``version`` of every artifact whose key starts with a prefix, newest first.
+
+    One query and no row limit, unlike ``list_project_artifacts``, which also reads each artifact's dependencies.
+    ``key_prefix`` has to be in slug form (lower case, hyphens), because it is matched on the artifact id as well.
+    """
+    from services.langgraph.persistence.agency_kernel import _row_to_record
+
+    id_prefix = f"art-{project_id}-{key_prefix}"
+    with transaction() as db:
+        rows = db.execute(
+            f"SELECT * FROM {table('agency_artifacts')} "
+            "WHERE project_id = ? AND substr(artifact_id, 1, ?) = ? ORDER BY updated_at DESC, artifact_id",
+            (project_id, len(id_prefix), id_prefix),
+        ).fetchall()
+    records = [_row_to_record(row, "agency_artifacts") for row in rows]
+    heads = [{"artifact_key": _artifact_key(r), "artifact_id": r["artifact_id"], "version": int(r["version"])} for r in records]
+    return [h for h in heads if h["artifact_key"].startswith(key_prefix)]
+
+
 def _insert_version(
     db: Any,
     *,

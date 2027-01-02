@@ -426,6 +426,35 @@ def test_a_new_mark_is_kept_beside_the_old_one(one):
 
 
 @NEEDS_BROWSER
+def test_notes_reviews_and_artworks_stay_visible_in_a_large_project(storage):
+    from services.langgraph.persistence.projects import create_project_artifact
+
+    s = compile_poster()
+    note = s.pin().json()
+    version = s.step(0.7)
+    review = s.review(note, version).json()["review"]
+    for i in range(201):                                      # newer than all of the above
+        create_project_artifact(tenant_id=TENANT, project_id=s.project, actor="alice", artifact_key=f"filler-{i}", artifact_type="qa_report",
+                                adapter=storage_adapter(), content_hash=hashlib.sha256(str(i).encode()).hexdigest())
+    shown = s.notes()["notes"]
+    assert [n["note_id"] for n in shown] == [note["note_id"]]
+    assert [r["review_id"] for r in shown[0]["reviews"]] == [review["review_id"]]
+    assert [a["asset_id"] for a in service.list_assets(s.project)] == ["frequency"]
+
+
+@NEEDS_BROWSER
+def test_more_notes_do_not_draw_the_same_version_again(storage, monkeypatch):
+    s = compile_poster()
+    for i in range(3):
+        assert s.pin(criterion=f"The tail stays apart, {i}.").status_code == 201
+    s.step(0.7)
+    drawn: list[str] = []
+    monkeypatch.setattr(obs, "paths", lambda text: drawn.append(text) or paths(text))
+    assert all(n["candidates"][0]["target"] for n in s.notes()["notes"])
+    assert len(drawn) == len(set(drawn)) == 2                 # the noted version and its successor
+
+
+@NEEDS_BROWSER
 def test_the_followed_region_still_holds_the_tail(one):
     note = next(n for n in one.notes()["notes"] if n["note_id"] == one.note["note_id"])
     region = note["candidates"][0]["target"]["region"]

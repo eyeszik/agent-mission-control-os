@@ -18,7 +18,9 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from collections import Counter
 from contextlib import contextmanager
+from functools import cached_property
 from typing import Any, Iterator, Literal, Optional
 from xml.etree import ElementTree as ET
 
@@ -113,6 +115,30 @@ class Proof(Strict):
     brief: Optional[tuple[int, str]] = None      # and of the brief
 
 
+class Drawing:
+    """One SVG, parsed when a part of it is first asked for."""
+
+    def __init__(self, svg_text: str) -> None:
+        self._text = svg_text
+
+    @cached_property
+    def _root(self) -> ET.Element:
+        return ET.fromstring(self._text)
+
+    @cached_property
+    def canvas(self) -> tuple[float, float]:
+        _, _, w, h = (float(v) for v in self._root.attrib["viewBox"].split())
+        return w, h
+
+    @cached_property
+    def ids(self) -> Counter[Optional[str]]:
+        return Counter(el.attrib.get("id") for el in self._root.iter())
+
+    @cached_property
+    def paths(self) -> dict[str, list[list[tuple[float, float]]]]:
+        return paths(self._text)
+
+
 class Reader:
     """Stored records of one project, read once per request."""
 
@@ -121,6 +147,7 @@ class Reader:
         self.principal, self.project_id, self.adapter = principal, project_id, adapter
         self._history: dict[str, dict[int, Any]] = {}
         self._proofs: dict[str, list[Proof]] = {}
+        self._drawings: dict[str, Drawing] = {}
 
     def history(self, artifact_id: str) -> dict[int, Any]:
         from services.langgraph.persistence.projects import artifact_history
@@ -192,6 +219,13 @@ class Reader:
     def svg(self, ref: ProofRef) -> str:
         return self.read(self.stage(ref.asset_id, "svg"), ref.svg_version, ref.svg_sha256).decode()
 
+    def drawing(self, ref: ProofRef) -> Drawing:
+        """The SVG of one exact version: read and checked every time, parsed once per request."""
+        text = self.svg(ref)
+        if text not in self._drawings:
+            self._drawings[text] = Drawing(text)
+        return self._drawings[text]
+
     def preview(self, ref: ProofRef) -> bytes:
         return self.read(self.stage(ref.asset_id, "preview"), ref.preview_version, ref.preview_sha256)
 
@@ -206,10 +240,10 @@ class Reader:
     # ---- content-addressed records
 
     def records(self, kind: str) -> list[str]:
-        from services.langgraph.persistence.projects import list_project_artifacts
+        from services.langgraph.persistence.projects import project_artifact_heads
 
         prefix = f"foundry-{KINDS[kind]}-"
-        return [a.artifact_key[len(prefix):] for a in list_project_artifacts(self.project_id) if a.artifact_key.startswith(prefix)]
+        return [a["artifact_key"][len(prefix):] for a in project_artifact_heads(self.project_id, prefix)]
 
     def record_id(self, kind: str, digest: str) -> str:
         from services.langgraph.persistence.projects import project_artifact_id
@@ -247,17 +281,12 @@ def key_of(doc: Strict) -> str:
 # ------------------------------------------------------------------ the marked element
 
 
-def _canvas(svg_text: str) -> tuple[float, float]:
-    _, _, w, h = (float(v) for v in ET.fromstring(svg_text).attrib["viewBox"].split())
-    return w, h
-
-
-def locate(svg_text: str, element_id: str) -> Box:
+def locate(drawing: Drawing, element_id: str) -> Box:
     """Bounds of the one drawn path with this id, read from the SVG. Refuses a missing or duplicated id."""
-    count = sum(el.attrib.get("id") == element_id for el in ET.fromstring(svg_text).iter())
+    count = drawing.ids[element_id]
     if count != 1:
         raise Refused(f"{element_id} is {'missing' if count == 0 else 'present more than once'} in this version")
-    points = [p for run in paths(svg_text).get(element_id, []) for p in run]
+    points = [p for run in drawing.paths.get(element_id, []) for p in run]
     if not points:
         raise Refused(f"{element_id} is not a drawn shape in this version")
     xs, ys = [p[0] for p in points], [p[1] for p in points]
@@ -299,9 +328,9 @@ def _target(reader: Reader, proof: Proof, element_id: Optional[str], region: Reg
     """A person's selection on one proof, checked against its drawing."""
     if element_id is None:
         return Target(region=region)
-    text = reader.svg(proof.ref)
-    x0, y0, x1, y1 = locate(text, element_id)
-    r = _corners(region, _canvas(text))
+    drawing = reader.drawing(proof.ref)
+    x0, y0, x1, y1 = locate(drawing, element_id)
+    r = _corners(region, drawing.canvas)
     if r[0] >= x1 or r[2] <= x0 or r[1] >= y1 or r[3] <= y0:
         raise Refused(f"the region does not touch {element_id}")
     return Target(element_id=element_id, letterform=_letterform(reader.recipe(proof), element_id), region=region)
@@ -312,12 +341,12 @@ def resolve(reader: Reader, note: Note, candidate: Proof) -> Target:
     old = note.target
     if old.element_id is None:
         raise Refused("this note is not attached to an element, so its place in another version has to be marked by hand")
-    text, before = reader.svg(candidate.ref), reader.svg(note.observed)
-    after_box = locate(text, old.element_id)
+    after, before = reader.drawing(candidate.ref), reader.drawing(note.observed)
+    after_box = locate(after, old.element_id)
     if _letterform(reader.recipe(candidate), old.element_id) != old.letterform:
         raise Refused(f"{old.element_id} was replaced by another letterform")
     try:
-        region = follow(old.region, locate(before, old.element_id), after_box, _canvas(text))
+        region = follow(old.region, locate(before, old.element_id), after_box, after.canvas)
     except ValueError as exc:
         raise Refused("the marked place falls outside this version") from exc
     return old.model_copy(update={"region": region})
