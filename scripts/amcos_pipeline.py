@@ -33,6 +33,7 @@ import tempfile
 import threading
 import time
 import xml.etree.ElementTree as ET
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
@@ -46,6 +47,7 @@ MAX_ROUNDS = 3
 # Reads the whole repository, so no search for a module name finds it. Runs for every change.
 REPOSITORY_WIDE = ("services/langgraph/tests/test_m0_truthful_records.py",)
 MAX_HUNKS = 40  # edits `ablate` takes out; the rest are named as not tried
+MAX_CALLS = 40  # remaining callers `graph` lists; the rest are counted
 PART_SECONDS = 100  # recorded test time per backend part, so one stop or timeout loses little
 INDIRECT_SECONDS = 900  # most recorded time to add for tests that reach a change only through an importing module
 PASS, FAIL, BLOCKED, NOT_RUN = "PASS", "FAIL", "BLOCKED", "NOT_RUN"
@@ -225,6 +227,12 @@ def fixed_checks(root: Path, base: str, tree: str) -> list[tuple[str, Check]]:
     ]
 
 
+def import_base(package: list[str], node: ast.ImportFrom) -> str:
+    """The dotted package a ``from ... import`` reads from, with a relative one resolved."""
+    above = package[:len(package) - node.level + 1] if node.level else []
+    return ".".join([*above, *([node.module] if node.module else [])])
+
+
 def imported_names(path: str, text: str) -> set[str]:
     """Every dotted name a module imports, at any depth in the file, with relative imports resolved."""
     try:
@@ -236,8 +244,7 @@ def imported_names(path: str, text: str) -> set[str]:
         if isinstance(node, ast.Import):
             names |= {alias.name for alias in node.names}
         elif isinstance(node, ast.ImportFrom):
-            above = package[:len(package) - node.level + 1] if node.level else []
-            base = ".".join([*above, *([node.module] if node.module else [])])
+            base = import_base(package, node)
             names |= {base, *(f"{base}.{alias.name}" for alias in node.names)}
     return names
 
@@ -260,6 +267,39 @@ def importers_of(root: Path, changed: list[str]) -> list[str]:
     """Modules that import a changed module directly. One step only: more would reach most of the application."""
     dotted = {p.removesuffix(".py").removesuffix("/__init__").replace("/", ".") for p in changed if p.endswith(".py")}
     return sorted(m for m, text in backend_modules(root).items() if m not in changed and dotted & imported_names(m, text))
+
+
+def backend_calls(path: str, text: str) -> list[tuple[str, int, str]]:
+    """Each call to a function imported from this backend: its full dotted name, line and source, whatever it is called here."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:  # py-compile reports it
+        return []
+    package, local = path.split("/")[:-1], {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            base = import_base(package, node)
+            local |= {alias.asname or alias.name: f"{base}.{alias.name}" for alias in node.names if base.startswith("services.langgraph")}
+    found = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            head, dot, rest = ast.unparse(node.func).partition(".")
+            if head in local:
+                found.append((f"{local[head]}{dot}{rest}", node.lineno, ast.unparse(node)))
+    return found
+
+
+def remaining_calls(root: Path, base: str, changed: list[str]) -> list[str]:
+    """Places that still make a call this change took out of a file. A fault in how one caller used it may be there too."""
+    modules = backend_modules(root)
+    now = {path: backend_calls(path, text) for path, text in modules.items()}
+    known = set(git(root, "ls-tree", "-r", "--name-only", base, "--", "services/langgraph").splitlines())
+    gone: set[str] = set()
+    for path in (p for p in changed if p in known and p in modules):
+        before = Counter(name for name, _, _ in backend_calls(path, git(root, "show", f"{base}:{path}")))
+        gone |= set(before - Counter(name for name, _, _ in now[path]))
+    return [f"{path}:{line}  still calls {' '.join(source.split())[:160]}"
+            for path, calls in sorted(now.items()) for name, line, source in sorted(calls, key=lambda c: c[1]) if name in gone]
 
 
 def related_tests(root: Path, changed: list[str]) -> tuple[list[str], list[str]]:
@@ -869,9 +909,10 @@ def cmd_run(root: Path, args: argparse.Namespace) -> int:
 
 
 def cmd_graph(root: Path, args: argparse.Namespace) -> int:
-    """Changed file -> the modules that import it -> the tests that name either."""
+    """Changed file -> the modules that import it -> the tests that name either. Then the callers a fix may have missed."""
     base, tree = git(root, "merge-base", args.base, "HEAD"), content_tree(root)
-    for path in changed_paths(root, base, tree):
+    changed = changed_paths(root, base, tree)
+    for path in changed:
         direct, unnamed = related_tests(root, [path])
         users = importers_of(root, [path])
         reached = set(related_tests(root, users)[0]) - set(direct) if users else set()
@@ -880,6 +921,12 @@ def cmd_graph(root: Path, args: argparse.Namespace) -> int:
             shown = [n for n in names if n not in REPOSITORY_WIDE and n != path]
             if shown:
                 print(f"  {label:12} {', '.join(Path(n).name for n in shown[:8])}{f' and {len(shown) - 8} more' if len(shown) > 8 else ''}")
+    missed = remaining_calls(root, base, changed)
+    if missed:
+        print("\nThis change took out a call that other places still make. Check each for the same fault:")
+        print("\n".join(f"  {line}" for line in missed[:MAX_CALLS]))
+        if len(missed) > MAX_CALLS:
+            print(f"  and {len(missed) - MAX_CALLS} more, not shown")
     return 0
 
 

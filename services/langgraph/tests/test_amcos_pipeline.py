@@ -496,6 +496,25 @@ def test_the_graph_shows_who_uses_and_tests_a_change(repo, capsys):
     assert "imported by  user.py" in shown and "tested by    test_calc.py" in shown
 
 
+def test_the_graph_lists_the_places_that_still_make_a_call_the_change_took_out(repo, capsys):
+    """One caller is fixed. The others, which may have the same fault, are shown with their arguments."""
+    use = "from services.langgraph import store\n\n\ndef show(p):\n    return store.read(p), len(p)\n"
+    put(repo, "services/langgraph/store.py", "def read(p, limit=200):\n    return p[:limit]\n\n\ndef read_all(p):\n    return p\n")
+    for name in ("a", "b"):
+        put(repo, f"services/langgraph/{name}.py", use)
+    put(repo, "services/langgraph/c.py", "from services.langgraph.store import read as r, read_all\n\nX = r([], limit=1000)\nY = read_all([])\n")
+    put(repo, "services/langgraph/other.py", "def read(p):\n    return p\n\n\nZ = read([])\n")
+    sh(repo, "git", "add", "-A")
+    sh(repo, "git", "commit", "-qm", "base with callers")
+    assert ap.main(["graph", "--base", "master"], root=repo) == 0
+    assert "still calls" not in capsys.readouterr().out                     # nothing was taken out
+    put(repo, "services/langgraph/a.py", use.replace("store.read(p), len(p)", "store.read_all(p)"))
+    assert ap.main(["graph", "--base", "master"], root=repo) == 0
+    shown = [line.strip() for line in capsys.readouterr().out.splitlines() if "still calls" in line]
+    assert shown == ["services/langgraph/b.py:5  still calls store.read(p)",
+                     "services/langgraph/c.py:3  still calls r([], limit=1000)"]   # not `other.py`, and not `len`
+
+
 def test_a_target_cannot_be_a_command_line_option(repo):
     assert ap.main(["run", "--contract", str(contract(repo, target="--output=x"))], root=repo) == 2
     assert not (repo / ap.OUT / "receipt.json").exists()

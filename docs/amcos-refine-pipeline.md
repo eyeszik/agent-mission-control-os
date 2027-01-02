@@ -29,7 +29,7 @@ The pipeline answers one question: **does this change remove the defect, and how
 | Stage | Who | Command | Output | Stops when |
 |---|---|---|---|---|
 | 1. Ingest | person or agent | `git fetch` | the outcome asked for, the user's limits, a current target branch | the target is ambiguous |
-| 2. Graph | runner, then person or agent | `graph` | who imports and tests each changed file; the journeys it touches | |
+| 2. Graph | runner, then person or agent | `graph` | who imports and tests each changed file; who still makes a call the change took out; the journeys it touches | |
 | 3. Retrieve and reason | person or agent | `plan --contract` | a tested cause, a failing test, a frozen contract | the contract is unusable (exit 2) |
 | 4. Mutate | person or agent, then runner | `ablate --contract` | the smallest change, with every edit accounted for | an edit falls outside the scope |
 | 5. Validate | runner | `run --contract` | a result per check, saved as it arrives | a third version has failed (exit 4) |
@@ -94,6 +94,10 @@ gaps. It runs nothing and exits 1 when the scope is already broken.
 
 1. **Fix the cause, not the sighting.** List every caller first. If three views show the same fault,
    the shared code is wrong.
+   After the fix, run `graph` again. When the change takes a call to a backend function out of an existing file, it lists
+   every other place that still makes that call, with its line and arguments. An earlier fix for one list that hid
+   older work left two other lists with the same fault, because nothing pointed at them. The list is a prompt to look, not a
+   finding: a caller may be right as it is. It does not see a call made through a variable, `import x.y`, or TypeScript.
 2. **Choose in this order:** reuse, configure, repair, connect, extend, add.
    For a fault that appears only sometimes, first count it: how many of how many identical runs. Change one thing, count again,
    and test the cause (present every time), not the symptom. Loosening the check that caught it is not a fix.
@@ -248,6 +252,7 @@ The table in `.claude/amcos/engineering.md` decides who may do what. In short:
 | A passing check cannot hide a skipped test | `blind_spots` | `test_a_skipped_test_in_an_edited_file_...`, `test_a_skip_is_not_hidden_...`, `test_a_lost_report_...` |
 | The report says only what was proven | `cmd_compile` | `test_the_report_comes_from_the_receipt_...` |
 | A change's reach is visible | `cmd_graph` | `test_the_graph_shows_who_uses_...` |
+| A fix for one caller points at the others | `remaining_calls` | `test_the_graph_lists_the_places_...` |
 | Work is bounded | `MAX_ROUNDS`, `failed_rounds` | `test_the_round_limit_stops_a_fourth_failing_version`, `test_rewriting_the_contract_...` |
 | A change cannot quietly weaken its own checks | `GUARDS`, `is_guard` | `test_a_wide_scope_never_covers_...`, `test_removing_a_test_...` |
 | Interface tests meet the current packages | `collect` | `test_packages_are_built_before_an_interface_control` |
