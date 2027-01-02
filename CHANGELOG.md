@@ -12,6 +12,7 @@
 - Visual Compiler fixes: another style can no longer take the name of a recipe-built asset and make it unreadable; recovery also restores the requirement mapping and the recipe named in the history; a rebuild that times out keeps the verified result; only numbers that count cycles limit the cycles.
 - The refine pipeline runs browser-backed controls against the old code, checks the tests behind modules that import a change, and names the ones it leaves out (`docs/amcos-refine-pipeline.md`).
 - The API deploys as a container image that also runs the worker (`Dockerfile`); its unusable Vercel manifest is removed.
+- Local pages load faster: a read of the local database no longer repeats the database setup, only after its schema or file changes.
 - `/ready` returns 503 when the PostgreSQL schema is missing a migration of the release.
 - `scripts/first_launch.py` and `supabase/bootstrap/first_tenant.sql` cover the first launch on an empty database.
 

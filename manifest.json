@@ -1160,7 +1160,7 @@
     },
     {
       "path": "services/langgraph/persistence/database.py",
-      "git_blob_sha": "a611418cc69ee573ae029d3c627354ef1dc0d528"
+      "git_blob_sha": "b4ea456f44dab8482ac5b9667aec827520a29209"
     },
     {
       "path": "services/langgraph/persistence/delivery.py",
@@ -1232,7 +1232,7 @@
     },
     {
       "path": "services/langgraph/persistence/sqlite_db.py",
-      "git_blob_sha": "0e68e05d16fe380fbb0e46c47a85a54f2cd49088"
+      "git_blob_sha": "d09f742cfb62e5b4b876eca0c3f77cd740073816"
     },
     {
       "path": "services/langgraph/persistence/tenancy.py",
