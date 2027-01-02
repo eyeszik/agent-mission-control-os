@@ -2,6 +2,7 @@ from contextlib import contextmanager
 import os
 import fcntl
 import sqlite3
+from typing import Optional
 
 DB_PATH = os.environ.get("AMC_DB_PATH", "amc_local.db")
 
@@ -1719,7 +1720,7 @@ def _ensure_brand_os_pending_unique(conn: sqlite3.Connection) -> None:
     Mirrors supabase/migrations/20261122_amc_brand_os_pending_approval_unique_v1.sql. It runs after
     ``_ensure_approval_columns`` because older databases gain the subject columns there. Duplicate
     pending rows already present are marked stale (never approved, never deleted); the earliest stays.
-    ``init_db`` runs on every transaction, so this is a read-only check once the index exists. An index of
+    ``init_db`` runs again whenever the schema changes, so this is a read-only check once the index exists. An index of
     that name with another definition is refused, never replaced: a non-unique or unscoped index would
     silently re-open the duplicate-approval race.
     """
@@ -1771,6 +1772,33 @@ def _migration_lock(db_path: str):
             fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
 
 
+# Databases whose setup is known to be complete, as ``_state_of`` describes them.
+_READY: set[tuple[int, int, int]] = set()
+
+
+def _state_of(conn: sqlite3.Connection) -> Optional[tuple[int, int, int]]:
+    """Which file this is and which schema it has. SQLite raises ``schema_version`` on every schema change by any process."""
+    if DB_PATH == ":memory:":
+        return None
+    file = os.stat(DB_PATH)
+    return file.st_dev, file.st_ino, conn.execute("PRAGMA schema_version").fetchone()[0]
+
+
+def connect() -> sqlite3.Connection:
+    """A connection to a database that is set up. The setup runs only when this exact file and schema were not checked yet."""
+    conn = sqlite3.connect(DB_PATH, isolation_level=None)
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("PRAGMA busy_timeout = 5000")
+        if _state_of(conn) not in _READY:
+            init_db()
+    except Exception:
+        conn.close()
+        raise
+    return conn
+
+
 def init_db() -> None:
     with _migration_lock(DB_PATH), sqlite3.connect(DB_PATH) as conn:
         conn.execute("PRAGMA foreign_keys = ON")
@@ -1785,6 +1813,9 @@ def init_db() -> None:
         _ensure_approval_columns(conn)
         _ensure_brand_os_pending_unique(conn)
         conn.commit()
+        state = _state_of(conn)
+        if state is not None:
+            _READY.add(state)
 
 
 def current_schema_version() -> int:

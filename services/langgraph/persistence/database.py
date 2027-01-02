@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import os
-import sqlite3
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime
@@ -227,13 +226,8 @@ def transaction(*, write: bool = False) -> Iterator[DBSession]:
         return
     postgres = is_postgres()
     if not postgres:
-        # Resolve the path at call time so init_db() and this connection always
-        # target the same file, even if sqlite_db.DB_PATH was repointed.
-        sqlite_db.init_db()
-        conn = sqlite3.connect(sqlite_db.DB_PATH, isolation_level=None)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys = ON")
-        conn.execute("PRAGMA busy_timeout = 5000")
+        # Resolves the path at call time, even if sqlite_db.DB_PATH was repointed.
+        conn = sqlite_db.connect()
         if write:
             conn.execute("BEGIN IMMEDIATE")
         try:
