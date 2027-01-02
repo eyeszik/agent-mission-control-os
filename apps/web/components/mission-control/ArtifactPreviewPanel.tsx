@@ -1,5 +1,6 @@
 "use client";
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useArtifactStore } from '../../lib/stores/artifactStore';
 import { useRunStore } from '../../lib/stores/runStore';
@@ -12,8 +13,19 @@ import { useNodeStatusStore } from '../../lib/stores/nodeStatusStore';
 import { generateIdempotencyKey } from '../../lib/utils/idempotency';
 import { globalBus } from '../../lib/events/bus';
 import { deliveryProblem, isFinished, useRunFollower } from '../../lib/runs/followRun';
-import type { AgencyRun, TrustSnapshot } from '@amc/shared';
+import type { AgencyRun, ApprovalRequest, TrustSnapshot } from '@amc/shared';
 import { getLogger } from '../../lib/logger';
+
+/** A code repair is decided where its evidence and exact change are shown, never from this short list. */
+function RepairApproval({ approval }: { approval: ApprovalRequest }) {
+  const place = new URLSearchParams({ project: approval.project_id, repair: approval.subject_ref ?? '' });
+  return (
+    <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
+      <p className="text-sm text-zinc-200 mb-3">{approval.reason}</p>
+      <Link href={`/repairs?${place.toString()}`} className="text-sm font-medium text-zinc-200 underline underline-offset-4">Review in Repair Center</Link>
+    </div>
+  );
+}
 
 export function ArtifactPreviewPanel() {
   const activeRunId = useRunStore((state) => state.activeRunId);
@@ -173,6 +185,7 @@ export function ArtifactPreviewPanel() {
           <div className="flex flex-col gap-3">
             <h3 className="text-sm font-medium text-amber-500 mb-2">Pending Approvals</h3>
             {pendingApprovals.map(approval => {
+              if (approval.subject_type === 'REPAIR_CANDIDATE') return <RepairApproval key={approval.approval_id} approval={approval} />;
               const isResolving = resolvingId === approval.approval_id;
               return (
                 <div key={approval.approval_id} className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">

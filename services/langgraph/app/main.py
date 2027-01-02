@@ -27,6 +27,7 @@ from services.langgraph.api.routes import (
     foundry,
     innovation,
     rendering,
+    repairs,
     marketing,
     missions,
     operations,
@@ -183,6 +184,7 @@ app.include_router(compiled_agency.router, prefix="/compiled-agency", tags=["Com
 app.include_router(projects.router, prefix="/projects", tags=["Projects"])
 app.include_router(project_ops.router, prefix="/projects", tags=["Project Operations"])
 app.include_router(marketing.router, prefix="/projects", tags=["Marketing Methods"])
+app.include_router(repairs.router, prefix="/projects", tags=["Repairs"])
 app.include_router(portfolio.router, tags=["Portfolio, Memory and Knowledge"])
 
 

@@ -1,0 +1,556 @@
+{
+ "approved": {
+  "acknowledged": false,
+  "approval": {
+   "approval_id": "00000000-0000-4000-8000-000000000000",
+   "artifact_version": "1",
+   "content_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+   "created_at": "2027-01-01T00:00:00Z",
+   "decided_at": "2027-01-01T00:00:00Z",
+   "decision": "approve",
+   "reviewer": "owner-1",
+   "stale_reason": null,
+   "status": "resolved"
+  },
+  "artifact_id": "art-1",
+  "attempts": [
+   {
+    "checks": {
+     "unittest:test_add": "PASS",
+     "unittest:test_double": "PASS"
+    },
+    "code": "CHECKS_PASSED",
+    "finished_at": "2027-01-01T00:00:00Z",
+    "hypothesis": {
+     "cut": false,
+     "hidden": false,
+     "text": "add subtracts"
+    },
+    "intent": "COMMITTED",
+    "number": 1,
+    "output": {
+     "cut": false,
+     "hidden": false,
+     "text": "ok"
+    },
+    "started_at": "2027-01-01T00:00:00Z",
+    "status": "PASSED"
+   }
+  ],
+  "attempts_allowed": 2,
+  "check_id": "unittest:test_add",
+  "created_at": "2027-01-01T00:00:00Z",
+  "delivered": false,
+  "evidence": {
+   "artifact_id": "art-1",
+   "content_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+   "limits": [
+    "stdlib unittest checks only",
+    "not merged, deployed or run in CI"
+   ],
+   "proposal": {
+    "attempt": 1,
+    "patch": {
+     "cut": false,
+     "hidden": false,
+     "text": "--- a/calc.py\n+++ b/calc.py\n@@ -1,5 +1,5 @@\n def add(a, b):\n-    return a - b\n+    return a + b\n \n \n def double(a):\n"
+    },
+    "patch_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "state": "VERIFIED",
+   "validation": {
+    "after": {
+     "unittest:test_add": "PASS",
+     "unittest:test_double": "PASS"
+    },
+    "before": {
+     "unittest:test_add": "FAIL"
+    },
+    "verdict": "PASS",
+    "verifier": "amc-repair-verifier"
+   },
+   "version": 1
+  },
+  "files": [
+   "calc.py"
+  ],
+  "history": [
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "DORMANT",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "created"
+    },
+    "to_state": "SCHEDULED"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "SCHEDULED",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "claimed by w1"
+    },
+    "to_state": "LEASED"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "LEASED",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "precheck"
+    },
+    "to_state": "PRECHECK"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "PRECHECK",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "precheck passed"
+    },
+    "to_state": "READY"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "READY",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "dispatch"
+    },
+    "to_state": "RUNNING"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "RUNNING",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "dispatch returned; reading back"
+    },
+    "to_state": "OBSERVING"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "OBSERVING",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "independent verification"
+    },
+    "to_state": "VERIFYING"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "VERIFYING",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "verified; committing"
+    },
+    "to_state": "COMMITTING"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "COMMITTING",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "committed"
+    },
+    "to_state": "WAITING_APPROVAL"
+   }
+  ],
+  "job_id": "rep-000000000000000000000000000000000000000000000000",
+  "may_decide": {
+   "approve": false,
+   "reason": null,
+   "reject": false
+  },
+  "message": {
+   "cut": false,
+   "hidden": false,
+   "text": "AssertionError: -1 != 5"
+  },
+  "observed_at": "2027-01-01T00:00:00Z",
+  "project_id": "project-1",
+  "reasons": [],
+  "report": {
+   "baseline_sha": "0000000000000000000000000000000000000000",
+   "context_paths": [
+    "calc.py",
+    "test_add.py",
+    "test_double.py"
+   ],
+   "event_id": "ci-1",
+   "message": {
+    "cut": false,
+    "hidden": false,
+    "text": "AssertionError: -1 != 5"
+   },
+   "regression_checks": [
+    "unittest:test_double"
+   ],
+   "submitted_by": "operator-1"
+  },
+  "source": "CI",
+  "stage": "APPROVED",
+  "state": "WAITING_APPROVAL",
+  "updated_at": "2027-01-01T00:00:00Z"
+ },
+ "queue": {
+  "items": [
+   {
+    "artifact_id": "art-1",
+    "check_id": "unittest:test_add",
+    "created_at": "2027-01-01T00:00:00Z",
+    "files": [
+     "calc.py"
+    ],
+    "job_id": "rep-000000000000000000000000000000000000000000000000",
+    "message": {
+     "cut": false,
+     "hidden": false,
+     "text": "AssertionError: -1 != 5"
+    },
+    "source": "CI",
+    "stage": "DECISION_NEEDED",
+    "state": "WAITING_APPROVAL",
+    "updated_at": "2027-01-01T00:00:00Z"
+   }
+  ],
+  "mode": "local",
+  "observed_at": "2027-01-01T00:00:00Z",
+  "project_id": "project-1",
+  "total": 1
+ },
+ "stopped": {
+  "acknowledged": false,
+  "approval": null,
+  "artifact_id": null,
+  "attempts": [],
+  "attempts_allowed": 2,
+  "check_id": "unittest:test_double",
+  "created_at": "2027-01-01T00:00:00Z",
+  "delivered": false,
+  "evidence": {
+   "artifact_id": null,
+   "content_hash": null,
+   "limits": [],
+   "proposal": null,
+   "state": "NOT_PRODUCED",
+   "validation": null,
+   "version": null
+  },
+  "files": [
+   "calc.py"
+  ],
+  "history": [
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "DORMANT",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "created"
+    },
+    "to_state": "SCHEDULED"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "SCHEDULED",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "claimed by w1"
+    },
+    "to_state": "LEASED"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "LEASED",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "precheck"
+    },
+    "to_state": "PRECHECK"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "PRECHECK",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "precheck passed"
+    },
+    "to_state": "READY"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "READY",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "dispatch"
+    },
+    "to_state": "RUNNING"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "RUNNING",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "FAILURE_NOT_REPRODUCED"
+    },
+    "to_state": "BLOCKED_ENVIRONMENT"
+   }
+  ],
+  "job_id": "rep-000000000000000000000000000000000000000000000000",
+  "may_decide": {
+   "approve": false,
+   "reason": null,
+   "reject": false
+  },
+  "message": {
+   "cut": false,
+   "hidden": false,
+   "text": "AssertionError: -1 != 5"
+  },
+  "observed_at": "2027-01-01T00:00:00Z",
+  "project_id": "project-1",
+  "reasons": [
+   "FAILURE_NOT_REPRODUCED"
+  ],
+  "report": {
+   "baseline_sha": "0000000000000000000000000000000000000000",
+   "context_paths": [
+    "calc.py",
+    "test_add.py",
+    "test_double.py"
+   ],
+   "event_id": "ci-1",
+   "message": {
+    "cut": false,
+    "hidden": false,
+    "text": "AssertionError: -1 != 5"
+   },
+   "regression_checks": [],
+   "submitted_by": "operator-1"
+  },
+  "source": "CI",
+  "stage": "BLOCKED",
+  "state": "BLOCKED_ENVIRONMENT",
+  "updated_at": "2027-01-01T00:00:00Z"
+ },
+ "waiting": {
+  "acknowledged": false,
+  "approval": {
+   "approval_id": "00000000-0000-4000-8000-000000000000",
+   "artifact_version": "1",
+   "content_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+   "created_at": "2027-01-01T00:00:00Z",
+   "decided_at": null,
+   "decision": null,
+   "reviewer": null,
+   "stale_reason": null,
+   "status": "pending"
+  },
+  "artifact_id": "art-1",
+  "attempts": [
+   {
+    "checks": {
+     "unittest:test_add": "PASS",
+     "unittest:test_double": "PASS"
+    },
+    "code": "CHECKS_PASSED",
+    "finished_at": "2027-01-01T00:00:00Z",
+    "hypothesis": {
+     "cut": false,
+     "hidden": false,
+     "text": "add subtracts"
+    },
+    "intent": "COMMITTED",
+    "number": 1,
+    "output": {
+     "cut": false,
+     "hidden": false,
+     "text": "ok"
+    },
+    "started_at": "2027-01-01T00:00:00Z",
+    "status": "PASSED"
+   }
+  ],
+  "attempts_allowed": 2,
+  "check_id": "unittest:test_add",
+  "created_at": "2027-01-01T00:00:00Z",
+  "delivered": false,
+  "evidence": {
+   "artifact_id": "art-1",
+   "content_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+   "limits": [
+    "stdlib unittest checks only",
+    "not merged, deployed or run in CI"
+   ],
+   "proposal": {
+    "attempt": 1,
+    "patch": {
+     "cut": false,
+     "hidden": false,
+     "text": "--- a/calc.py\n+++ b/calc.py\n@@ -1,5 +1,5 @@\n def add(a, b):\n-    return a - b\n+    return a + b\n \n \n def double(a):\n"
+    },
+    "patch_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "state": "VERIFIED",
+   "validation": {
+    "after": {
+     "unittest:test_add": "PASS",
+     "unittest:test_double": "PASS"
+    },
+    "before": {
+     "unittest:test_add": "FAIL"
+    },
+    "verdict": "PASS",
+    "verifier": "amc-repair-verifier"
+   },
+   "version": 1
+  },
+  "files": [
+   "calc.py"
+  ],
+  "history": [
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "DORMANT",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "created"
+    },
+    "to_state": "SCHEDULED"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "SCHEDULED",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "claimed by w1"
+    },
+    "to_state": "LEASED"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "LEASED",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "precheck"
+    },
+    "to_state": "PRECHECK"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "PRECHECK",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "precheck passed"
+    },
+    "to_state": "READY"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "READY",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "dispatch"
+    },
+    "to_state": "RUNNING"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "RUNNING",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "dispatch returned; reading back"
+    },
+    "to_state": "OBSERVING"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "OBSERVING",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "independent verification"
+    },
+    "to_state": "VERIFYING"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "VERIFYING",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "verified; committing"
+    },
+    "to_state": "COMMITTING"
+   },
+   {
+    "at": "2027-01-01T00:00:00Z",
+    "from_state": "COMMITTING",
+    "reason": {
+     "cut": false,
+     "hidden": false,
+     "text": "committed"
+    },
+    "to_state": "WAITING_APPROVAL"
+   }
+  ],
+  "job_id": "rep-000000000000000000000000000000000000000000000000",
+  "may_decide": {
+   "approve": true,
+   "reason": null,
+   "reject": true
+  },
+  "message": {
+   "cut": false,
+   "hidden": false,
+   "text": "AssertionError: -1 != 5"
+  },
+  "observed_at": "2027-01-01T00:00:00Z",
+  "project_id": "project-1",
+  "reasons": [],
+  "report": {
+   "baseline_sha": "0000000000000000000000000000000000000000",
+   "context_paths": [
+    "calc.py",
+    "test_add.py",
+    "test_double.py"
+   ],
+   "event_id": "ci-1",
+   "message": {
+    "cut": false,
+    "hidden": false,
+    "text": "AssertionError: -1 != 5"
+   },
+   "regression_checks": [
+    "unittest:test_double"
+   ],
+   "submitted_by": "operator-1"
+  },
+  "source": "CI",
+  "stage": "DECISION_NEEDED",
+  "state": "WAITING_APPROVAL",
+  "updated_at": "2027-01-01T00:00:00Z"
+ }
+}

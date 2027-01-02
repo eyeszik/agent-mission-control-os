@@ -84,7 +84,7 @@
     },
     {
       "path": "apps/web/lib/auth/returnTo.ts",
-      "git_blob_sha": "f7d352f5514cdd2bbfe8a67329decf1387a6e430"
+      "git_blob_sha": "d816036bc8adca2bb20938a882c1b8d1bf79521d"
     },
     {
       "path": "apps/web/lib/auth/session.ts",
@@ -208,7 +208,7 @@
     },
     {
       "path": "packages/shared/src/index.ts",
-      "git_blob_sha": "9d74fe210e45c14e29f60d7071743b746aa50a02"
+      "git_blob_sha": "3433fa3841f5ab6cfdf5202fcdcb5339a68b5571"
     },
     {
       "path": "packages/shared/src/schemas/ace-fixtures.json",
@@ -540,7 +540,7 @@
     },
     {
       "path": "services/langgraph/agency/engineering/repair.py",
-      "git_blob_sha": "af58988e538464ae047a4aa45ff7ff8f51774b30"
+      "git_blob_sha": "c106bdd4703b140bff9d430d9a9f6a0792cc6afe"
     },
     {
       "path": "services/langgraph/agency/engineering/repair_contract.py",
@@ -549,6 +549,10 @@
     {
       "path": "services/langgraph/agency/engineering/repair_patch.py",
       "git_blob_sha": "a9c8ab2b61d7b1309b7bcffc75313e08b73db631"
+    },
+    {
+      "path": "services/langgraph/agency/engineering/repair_view.py",
+      "git_blob_sha": "7f7a7c8753daf64dd182d21ba0e5ab168bcae78d"
     },
     {
       "path": "services/langgraph/agency/engineering/sandbox.py",
@@ -1039,6 +1043,10 @@
       "git_blob_sha": "9445e3ba852b02c200c32dfd84cdf07b53248ced"
     },
     {
+      "path": "services/langgraph/api/routes/repairs.py",
+      "git_blob_sha": "717454ded358336692e49219791098ccbfcba889"
+    },
+    {
       "path": "services/langgraph/api/routes/runtime.py",
       "git_blob_sha": "8ec16e29323d8d241b7de991abccf25d665a5e0b"
     },
@@ -1056,7 +1064,7 @@
     },
     {
       "path": "services/langgraph/app/main.py",
-      "git_blob_sha": "3956e12e8ebe35677f5556e9cd762146da0244fe"
+      "git_blob_sha": "dd535d28e5a8ddc747268c6f89ab2caf97dafcbd"
     },
     {
       "path": "services/langgraph/app/observability.py",
@@ -1156,7 +1164,7 @@
     },
     {
       "path": "services/langgraph/persistence/durable_runs.py",
-      "git_blob_sha": "68bb3d4e2f646ea2e97c8de1e14438fee658a38f"
+      "git_blob_sha": "988f99f2801e37aba5e8f6b962ae6e19d69013a7"
     },
     {
       "path": "services/langgraph/persistence/idempotency.py",

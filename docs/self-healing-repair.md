@@ -2,7 +2,7 @@
 
 One controller, `agency/engineering/repair.py`, connects parts that already existed: the durable tick, write-ahead
 intents, the FRRE guards, the engineering sandbox, the halt switch, the artifact store and the approval path. It adds no
-table, queue, route or approval store.
+table, queue or approval store. Its only routes read.
 
     failure report -> durable job -> reproduce -> propose -> screen -> apply in a scratch copy -> retest
                    -> independent verification -> evidence capsule -> human approval -> stop
@@ -16,7 +16,8 @@ table, queue, route or approval store.
 | Patch written by a model | **Refused before the model is called.** The sandbox is reviewed for fixtures only (`sandbox.py`) |
 | Worker (`--scheduler`) | Runs due repairs without a proposer: it reproduces the failure, then stops at `BLOCKED_PROVIDER` |
 | Host where the sandbox cannot prove isolation | `BLOCKED_ENVIRONMENT / SANDBOX_UNAVAILABLE`; nothing is executed. See "Where the sandbox starts" |
-| CI failures as input, owner screen, pull requests, deployment | Not built |
+| Owner screen: the Repair Center (`/repairs`, and a section of `/agency`) | Implemented. It reads and decides; it never runs or applies a repair |
+| CI failures as input, applying an approved repair, pull requests, deployment | Not built |
 
 ## FRRE
 
@@ -36,6 +37,24 @@ The owner approved this controller as the only caller of `agency/frre/` on 2027-
   the job is picked up again when its lease ends, without repeating a finished attempt.
 - **Halt.** An active or unreadable halt switch stops the repair at the next stage.
 - **Approval delivers nothing.** It records a human decision about the evidence, and `status` shows that decision.
+
+## Repair Center
+
+`GET /projects/{id}/repairs` lists a project's repairs, those waiting for a decision first (at most 100, with the full count).
+`GET /projects/{id}/repairs/{job_id}` returns one in full (`agency/engineering/repair_view.py`), by its
+own id or its evidence file's id, so a link from an approval works even when the list has no room for that repair. A decision is the existing
+`POST /approvals/{id}/decide`; there is no second decision route.
+
+- **The evidence shown is the evidence approved.** The stored file is read back by its content hash, and that hash, the
+  artifact and its version must equal the ones in the approval. Otherwise nothing from it is shown and the screen offers only
+  rejection. The same applies when part of the change is hidden or too long to show. These are limits of the screen: the
+  server binds an approval to the hash, and does not know what a person was able to read.
+- **Success is read, not assumed.** After sending, the screen reads the repair again and reports what is stored: confirmed,
+  decided by someone else, replaced, refused or not confirmed. A repeat uses the same idempotency key.
+- **Text that looks like a secret or personal data is hidden and marked** in messages, causes, output, patches, codes and
+  reasons. File paths and check names are shown as they are: both must already exist in the repository.
+- **Other screens only link here.** The Approvals section and Mission Control list a waiting repair but cannot decide it.
+- **Not recorded, so not shown:** severity, which record supports which statement, and how the other checks did before the change.
 
 ## Use (local)
 
