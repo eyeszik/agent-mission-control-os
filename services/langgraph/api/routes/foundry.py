@@ -26,7 +26,7 @@ from services.langgraph.agency.foundry.grammars import GRAMMARS
 from services.langgraph.agency.foundry.studio import Mission, create_variant, observe, request_approval
 from services.langgraph.api.routes._project_common import authorize_project_access, domain_errors, storage_adapter
 from services.langgraph.persistence.idempotency import complete_idempotency, fail_idempotency, hash_payload, reserve_idempotency
-from services.langgraph.persistence.projects import list_project_artifacts
+from services.langgraph.persistence.projects import project_artifacts_with_prefix
 from services.langgraph.persistence.runs import request_work
 from services.langgraph.security.auth import Principal, get_principal
 
@@ -116,7 +116,7 @@ def variant(project_id: str, req: VariantRequest, principal: Principal = Depends
 @domain_errors
 def artifacts(project_id: str, principal: Principal = Depends(get_principal)) -> dict:
     authorize_project_access(principal, project_id)
-    rows = [a.model_dump(mode="json") for a in list_project_artifacts(project_id) if a.artifact_key.startswith("foundry-")]
+    rows = [a.model_dump(mode="json") for a in project_artifacts_with_prefix(project_id, "foundry-")]
     return {"artifacts": rows}
 
 

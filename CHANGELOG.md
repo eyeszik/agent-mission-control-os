@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Website Production and the foundry file list: older sites and files no longer disappear from a project with more than 200 newer artifacts.
+- The refine pipeline's `graph` lists the other places that still make a call a fix took out, so the same fault is not left in them (`docs/amcos-refine-pipeline.md`).
 - Visual notes: notes, checks and artworks no longer disappear from a project with more than 200 newer artifacts, and the page loads with fewer repeated reads.
 - Visual notes: a version has one review per note even when its place is marked again, replacing only the picture ends a waiting review, and an alternative keeps its parent when a newer version is saved while it is drawn.
 - The Visual Compiler can build FREQUENCY, a poster made from an editable recipe: change one parameter, compare alternatives, trace parts to the brief, rebuild it independently and download a verified package (`docs/avic.md`, "Constructions").

@@ -880,7 +880,7 @@
     },
     {
       "path": "services/langgraph/agency/ucpo/service.py",
-      "git_blob_sha": "044dc3dbf9be142ba744956fc6a2d86585dd7be1"
+      "git_blob_sha": "255e622454412cfa87a9a227e8d179c30d777992"
     },
     {
       "path": "services/langgraph/agency/ucpo/source.py",
@@ -1016,7 +1016,7 @@
     },
     {
       "path": "services/langgraph/api/routes/foundry.py",
-      "git_blob_sha": "d5e405a225aff5e37b39d5bed9e0f1ed741af26d"
+      "git_blob_sha": "63b0eff63507516a713d0e8dd3a04c16e04a1865"
     },
     {
       "path": "services/langgraph/api/routes/innovation.py",
@@ -1224,7 +1224,7 @@
     },
     {
       "path": "services/langgraph/persistence/projects.py",
-      "git_blob_sha": "e942e7c2db97a93287c4eef2ee4bebff0b17361e"
+      "git_blob_sha": "0f7ad1cb937ba1e4d6810cff0fc6cc8ddfdf52ec"
     },
     {
       "path": "services/langgraph/persistence/runs.py",
@@ -1372,7 +1372,7 @@
     },
     {
       "path": "services/langgraph/tests/test_foundry.py",
-      "git_blob_sha": "760892727da8e6659ef1c7cc4deb90f476788ae6"
+      "git_blob_sha": "95d9b469f8850afbfd3c672e6d611f8476a11df3"
     },
     {
       "path": "services/langgraph/tests/test_full_service_operations.py",
@@ -1408,7 +1408,7 @@
     },
     {
       "path": "services/langgraph/tests/test_ucpo_api.py",
-      "git_blob_sha": "5cc8537230126b8fe9ede8766856fcd38bf70515"
+      "git_blob_sha": "caab7dc39ac0332fc54edc5cd09c36cbe6eaf1fb"
     },
     {
       "path": "services/langgraph/tests/test_ucpo_build.py",

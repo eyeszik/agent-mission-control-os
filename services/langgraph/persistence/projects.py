@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import difflib
 import json
+from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterable, Optional
@@ -590,7 +591,8 @@ def _approval_state(record: dict) -> str:
     return "none"
 
 
-def artifact_metadata_v2(record: dict) -> ArtifactMetadataV2:
+def artifact_metadata_v2(record: dict, dependency_refs: Optional[tuple[str, ...]] = None) -> ArtifactMetadataV2:
+    """One artifact as the API shows it. A caller with many records passes the dependencies it read together."""
     metadata = record.get("metadata") or {}
     v2 = metadata.get("v2") or {}
     return ArtifactMetadataV2(
@@ -602,7 +604,7 @@ def artifact_metadata_v2(record: dict) -> ArtifactMetadataV2:
         subtype=record.get("subtype"),
         version=int(record["version"]),
         version_ref=f"{record['artifact_id']}:v{record['version']}",
-        dependency_refs=_dependency_refs(record["artifact_id"]),
+        dependency_refs=_dependency_refs(record["artifact_id"]) if dependency_refs is None else dependency_refs,
         content_hash=record.get("content_hash"),
         status=record["status"],
         approval_state=_approval_state(record),
@@ -642,10 +644,9 @@ def list_project_artifacts(
     return results
 
 
-def project_artifact_heads(project_id: str, key_prefix: str) -> list[dict]:
-    """``artifact_key``, ``artifact_id`` and ``version`` of every artifact whose key starts with a prefix, newest first.
+def _records_with_prefix(project_id: str, key_prefix: str) -> list[dict]:
+    """Every artifact whose key starts with a prefix, newest first. One query and no row limit.
 
-    One query and no row limit, unlike ``list_project_artifacts``, which also reads each artifact's dependencies.
     ``key_prefix`` has to be in slug form (lower case, hyphens), because it is matched on the artifact id as well.
     """
     from services.langgraph.persistence.agency_kernel import _row_to_record
@@ -658,8 +659,31 @@ def project_artifact_heads(project_id: str, key_prefix: str) -> list[dict]:
             (project_id, len(id_prefix), id_prefix),
         ).fetchall()
     records = [_row_to_record(row, "agency_artifacts") for row in rows]
-    heads = [{"artifact_key": _artifact_key(r), "artifact_id": r["artifact_id"], "version": int(r["version"])} for r in records]
-    return [h for h in heads if h["artifact_key"].startswith(key_prefix)]
+    return [r for r in records if _artifact_key(r).startswith(key_prefix)]
+
+
+def project_artifact_heads(project_id: str, key_prefix: str) -> list[dict]:
+    """``artifact_key``, ``artifact_id`` and ``version`` of every artifact under a key prefix; see ``_records_with_prefix``.
+
+    Cheaper than ``project_artifacts_with_prefix``, which also reads the dependencies.
+    """
+    return [{"artifact_key": _artifact_key(r), "artifact_id": r["artifact_id"], "version": int(r["version"])}
+            for r in _records_with_prefix(project_id, key_prefix)]
+
+
+def project_artifacts_with_prefix(project_id: str, key_prefix: str) -> list[ArtifactMetadataV2]:
+    """What ``list_project_artifacts`` returns, for every artifact under a key prefix; see ``_records_with_prefix``."""
+    records, depends_on = _records_with_prefix(project_id, key_prefix), defaultdict(list)
+    with transaction() as db:
+        rows = db.execute(
+            f"SELECT d.artifact_id, d.depends_on_artifact_id FROM {table('artifact_dependencies')} d "
+            f"JOIN {table('agency_artifacts')} a ON a.artifact_id = d.artifact_id "
+            "WHERE a.project_id = ? ORDER BY d.depends_on_artifact_id",
+            (project_id,),
+        ).fetchall()
+    for row in rows:
+        depends_on[row["artifact_id"]].append(row["depends_on_artifact_id"])
+    return [artifact_metadata_v2(r, tuple(depends_on[r["artifact_id"]])) for r in records]
 
 
 def _insert_version(
