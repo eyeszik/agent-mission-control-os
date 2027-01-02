@@ -87,6 +87,12 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Publish failing tests as annotations
+        if: failure()
+        env:
+          AMC_FAILURE_LOG: /tmp/pytest-sqlite.log
+        run: python .github/scripts/annotate-junit-failures.py /tmp/junit-sqlite.xml
+
       - name: Upload JUnit results on failure
         if: failure()
         timeout-minutes: 3
@@ -1098,3 +1104,6 @@ jobs:
         env:
           TEST_OBSCURA_BIN: /tmp/amc-obscura-v0.2.7
         run: python -m pytest services/langgraph/tests/test_obscura_*.py -q --junitxml=/tmp/obscura-junit.xml
+      - name: Publish failing tests as annotations
+        if: failure()
+        run: python .github/scripts/annotate-junit-failures.py /tmp/obscura-junit.xml

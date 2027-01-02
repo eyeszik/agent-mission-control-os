@@ -14,6 +14,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import yaml
+
 REPO = Path(__file__).resolve().parents[3]
 PLAYWRIGHT = REPO / ".github" / "scripts" / "annotate-playwright-junit.py"
 PYTEST_ANNOTATOR = REPO / ".github" / "scripts" / "annotate-junit-failures.py"
@@ -175,3 +177,48 @@ services/langgraph/tests/test_vnexus_brandbook.py:340: AssertionError</failure>
     </testcase></testsuite></testsuites>""", encoding="utf-8")
     out = _run(PYTEST_ANNOTATOR, report)
     assert "test_vnexus_brandbook.py:340" in out, out
+
+
+FAILING_SUITE = {
+    "test_plain.py": "def test_a():\n    assert 1 == 2\n",
+    "test_classy.py": "class TestThing:\n    def test_c(self):\n        assert 3 == 4\n",
+    "test_unimportable.py": "import nothing_here\n\n\ndef test_d():\n    pass\n",
+}
+
+
+def test_every_way_a_backend_test_fails_names_its_file(tmp_path):
+    """From a real pytest run, through the script and GitHub's own split, to the file the Repair Center shows.
+
+    A file that cannot be imported was published as "(unknown class)", and a test in a class under the class name.
+    """
+    from services.langgraph.agency.engineering.ci_intake import _test_in
+
+    tests = tmp_path / "services" / "langgraph" / "tests"
+    tests.mkdir(parents=True)
+    for name, source in FAILING_SUITE.items():
+        (tests / name).write_text(source, encoding="utf-8")
+    subprocess.run([sys.executable, "-m", "pytest", str(tests), "-q", "-p", "no:cacheprovider", "--continue-on-collection-errors",
+                    f"--rootdir={tmp_path}", "--junitxml=junit.xml"], cwd=tmp_path, capture_output=True, timeout=60)
+    out = _run(PYTEST_ANNOTATOR, tmp_path / "junit.xml", cwd=tmp_path)
+    # GitHub ends the title at the first "::"; what follows is the message.
+    published = [_test_in({"title": title, "message": message}) for title, message in re.findall(r"^::error title=(.*?)::(.*)$", out, re.M)]
+    assert None not in published, out
+    found = {path.rsplit("/", 1)[-1]: line for _, path, line in published}
+    assert set(found) == set(FAILING_SUITE)
+    assert found["test_plain.py"].startswith("test_a: assert 1 == 2")
+    assert found["test_classy.py"].startswith("TestThing.test_c: assert 3 == 4")
+    assert found["test_unimportable.py"].startswith("whole file: ") and "No module named 'nothing_here'" in found["test_unimportable.py"]
+
+
+def test_every_job_that_writes_a_pytest_report_publishes_it_when_it_fails():
+    """A report nobody publishes leaves "Process completed with exit code 1" as the only readable result."""
+    jobs = yaml.safe_load((REPO / ".github/workflows/ci.yml").read_text(encoding="utf-8"))["jobs"]
+    written = {}
+    for name, job in jobs.items():
+        for at, step in enumerate(job["steps"]):
+            for report in re.findall(r"--junitxml=(\S+)", step.get("run", "")):
+                written[name, report] = job["steps"][at + 1:]
+    assert ("backend", "/tmp/junit-sqlite.xml") in written
+    for (name, report), later in written.items():
+        steps = [step for step in later if f"{PYTEST_ANNOTATOR.name} {report}" in step.get("run", "")]
+        assert [step.get("if") for step in steps] == ["failure()"], f"{name} writes {report} and does not publish it"

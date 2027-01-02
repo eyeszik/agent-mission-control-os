@@ -8,7 +8,7 @@
     },
     {
       "path": ".github/scripts/annotate-junit-failures.py",
-      "git_blob_sha": "bbd1a538f067132136142ab97ba984fa65ba184c"
+      "git_blob_sha": "bfba16b28ffa5c08caeb3febad22b11ba3401fe4"
     },
     {
       "path": ".github/scripts/annotate-playwright-junit.py",
@@ -16,7 +16,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "git_blob_sha": "ed4c755caa3ed0b427b11c22d81c27191b6bac29"
+      "git_blob_sha": "58dda8eedcd1d09902775f05052ac9630f3c8627"
     },
     {
       "path": ".github/workflows/export-to-drive.yml",
