@@ -2,7 +2,7 @@
 export const HOME = '/mission-control';
 
 // Only the app's own pages. A sign-in link is easy to forge, so anything else in it is ignored.
-const PAGES: ReadonlySet<string> = new Set([HOME, '/agency', '/framework', '/missions', '/creative']);
+const PAGES: ReadonlySet<string> = new Set([HOME, '/agency', '/framework', '/missions', '/creative', '/repairs']);
 
 function ownPage(address: string, origin: string): string | null {
   try {

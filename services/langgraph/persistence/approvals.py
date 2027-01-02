@@ -121,6 +121,16 @@ def get_approval(approval_id: str) -> Optional[dict]:
         return _row_to_dict(row)
 
 
+def get_approvals(approval_ids: list[str]) -> dict[str, dict]:
+    """Several requests by id in one read. An id that does not exist is simply absent."""
+    wanted = [approval_id for approval_id in approval_ids if approval_id]
+    if not wanted:
+        return {}
+    with transaction() as db:
+        rows = db.execute(f"SELECT * FROM {table('approvals')} WHERE approval_id IN ({', '.join('?' for _ in wanted)})", wanted).fetchall()
+    return {row["approval_id"]: row for row in map(_row_to_dict, rows)}
+
+
 def list_pending_approvals(tenant_id: str, now: Optional[datetime] = None) -> list:
     """Requests somebody can still decide, oldest first."""
     open_only, moment = not_lapsed(now)
