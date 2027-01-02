@@ -455,3 +455,23 @@ def test_api_capabilities_and_mission_route(root, monkeypatch):
     assert "sandbox" in content.headers["content-security-policy"]
     appr = client.post(f"/foundry/projects/{pid}/artifacts/{css['artifact_id']}/approval", json={"mission_id": data["mission_id"]})
     assert appr.status_code == 201 and appr.json()["approval"]["subject_hash"] == css["sha256"]
+
+
+def test_older_foundry_files_stay_listed_and_unchanged(root, monkeypatch):
+    """More than 200 newer foundry files: a limit placed before or after the filter would both hide the first ones."""
+    from services.langgraph.persistence.projects import create_project_artifact
+
+    tenant, pid, _ = made = _project(root)
+    as_user(monkeypatch, "alice", tenant=tenant, projects=pid)
+    _mission(root, UserBrief(organization="Halden & Fen", deliverable_types=("genome", "design_tokens"), seed=11), project=made)
+    before = client.get(f"/foundry/projects/{pid}/artifacts").json()["artifacts"]
+    assert any(a["dependency_refs"] for a in before)
+    for name in [*(f"foundry-filler-{i}" for i in range(201)), "not-foundry"]:
+        create_project_artifact(tenant_id=tenant, project_id=pid, actor="alice", artifact_key=name, artifact_type="qa_report",
+                                adapter=LocalStorageAdapter(root), content_hash=hashlib.sha256(name.encode()).hexdigest())
+    reads: list[str] = []
+    monkeypatch.setattr("services.langgraph.persistence.projects._dependency_refs", lambda artifact_id: reads.append(artifact_id) or ())
+    after = client.get(f"/foundry/projects/{pid}/artifacts").json()["artifacts"]
+    assert [a for a in after if "filler" not in a["artifact_key"]] == before, "older foundry files are hidden or changed"
+    assert len(after) == len(before) + 201 and after[0]["artifact_key"] == "foundry-filler-200"   # newest first, as before
+    assert not reads, "dependencies are read one file at a time"

@@ -622,14 +622,14 @@ def linker(project_id: str, site_id: str, *, adapter: StorageAdapter) -> IntentL
 
 
 def list_sites(project_id: str) -> list[dict]:
-    from services.langgraph.persistence.projects import list_project_artifacts
+    from services.langgraph.persistence.projects import project_artifact_heads
 
     out = []
-    for a in list_project_artifacts(project_id):
-        key = a.artifact_key
-        if key.startswith("foundry-ucpo-") and key.endswith("-brief"):
-            out.append({"site_id": key[len("foundry-ucpo-"):-len("-brief")], "brief_artifact": a.artifact_id,
-                        "version": a.version})
+    for a in project_artifact_heads(project_id, "foundry-ucpo-"):
+        key = a["artifact_key"]
+        if key.endswith("-brief"):
+            out.append({"site_id": key[len("foundry-ucpo-"):-len("-brief")], "brief_artifact": a["artifact_id"],
+                        "version": a["version"]})
     return sorted(out, key=lambda s: s["site_id"])
 
 

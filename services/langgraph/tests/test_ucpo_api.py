@@ -108,3 +108,18 @@ def test_preview_serves_only_a_matching_export_on_loopback():
             assert b"Halden Fen" in resp.read() and resp.headers["X-Content-Type-Options"] == "nosniff"
     finally:
         assert running.stop().cleanup_state == "CLEANED"
+
+
+def test_sites_stay_listed_in_a_large_project(monkeypatch, export_root):  # noqa: F811
+    from services.langgraph.api.routes._project_common import storage_adapter
+    from services.langgraph.persistence.projects import create_project_artifact
+
+    as_user(monkeypatch, "alice")
+    project = new_project("UCPO large")["project_id"]
+    assert _compile(project).status_code == 201
+    before = client.get(f"/ucpo/projects/{project}/sites").json()["sites"]
+    for i in range(201):                                      # newer than the site, and unrelated to it
+        create_project_artifact(tenant_id=TENANT, project_id=project, actor="alice", artifact_key=f"filler-{i}", artifact_type="qa_report",
+                                adapter=storage_adapter(), content_hash=hashlib.sha256(str(i).encode()).hexdigest())
+    after = client.get(f"/ucpo/projects/{project}/sites").json()["sites"]
+    assert [s["site_id"] for s in after] == ["halden"] and after == before
