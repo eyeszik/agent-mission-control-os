@@ -72,8 +72,8 @@ not changed and holds no AMCOS credential. It needs the local principal below.
 - **Only this repository's own runs count.** A fork's pull request can use the same branch name, so its runs are ignored.
 - **No repair is tried.** CI runs pytest and Playwright; the sandbox runs standard-library `unittest` only. The item says
   `CHECK_NEEDS_A_PERSON`, and nothing is executed, sent to a model or put up for approval.
-- **The main backend job names no test**, because its step in `ci.yml` does not publish them as the PostgreSQL job does. The
-  same suite runs in both, so a failure there usually has its own item as well.
+- **Every backend job that writes a test report names its failing tests**, including a file that could not be imported ("whole
+  file"). `test_ci_annotation_scripts.py` fails if a job writes a report and does not publish it.
 
 ## Use (local)
 

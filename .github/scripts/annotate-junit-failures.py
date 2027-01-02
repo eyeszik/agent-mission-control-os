@@ -14,6 +14,7 @@ step and must never mask the real failure with a parse error of its own.
 
 from __future__ import annotations
 
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -59,6 +60,19 @@ def explain(case: ET.Element, problem: ET.Element) -> str:
     return message
 
 
+def named(classname: str, name: str) -> str:
+    """``test_file::test``, so the file is always what GitHub shows as the title.
+
+    pytest puts a test's class after its file, and reports a file it could not import
+    as a test with no class whose name is the whole dotted path.
+    """
+    parts = classname.split(".") if classname else name.split(".")
+    at = next((i for i, part in enumerate(parts) if re.fullmatch(r"test_\w+", part)), None)
+    if at is None:
+        return f"{parts[-1] or '(unknown class)'}::{name}"
+    return f"{parts[at]}::{'.'.join([*parts[at + 1:], name]) if classname else 'whole file'}"
+
+
 def cases(path: Path) -> list[tuple[str, str, str]]:
     found: list[tuple[str, str, str]] = []
     try:
@@ -74,7 +88,7 @@ def cases(path: Path) -> list[tuple[str, str, str]]:
         if problem is None:
             continue
         found.append((
-            case.get("classname") or "(unknown class)",
+            case.get("classname") or "",
             case.get("name") or "(unnamed test)",
             explain(case, problem),
         ))
@@ -126,7 +140,7 @@ def main(argv: list[str]) -> int:
     summary = Path(__import__("os").environ.get("GITHUB_STEP_SUMMARY") or "/dev/null")
     lines = [f"### {len(offending)} failing test(s)", ""]
     if offending:
-        lines += ["```"] + [f"{c}::{n} :: {m}" for c, n, m in offending] + ["```"]
+        lines += ["```"] + [f"{named(c, n)} :: {m}" for c, n, m in offending] + ["```"]
     else:
         lines.append("The report contains no failing or erroring test cases.")
     try:
@@ -137,7 +151,7 @@ def main(argv: list[str]) -> int:
 
     for classname, name, message in offending:
         # Annotation titles must be single-line and reasonably short.
-        title = f"{classname.rsplit('.', 1)[-1]}::{name}"[:200]
+        title = named(classname, name)[:200]
         print(f"::error title={title}::{message}")
     return 0
 
