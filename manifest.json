@@ -376,7 +376,7 @@
     },
     {
       "path": "services/langgraph/agency/avic/service.py",
-      "git_blob_sha": "7c678982a4c921def984f24bd7c9d2d6684499d2"
+      "git_blob_sha": "cc0ea609dea5cf075563bfbdfc7c870b2bdbcfd4"
     },
     {
       "path": "services/langgraph/agency/avic/svg.py",
@@ -1212,7 +1212,7 @@
     },
     {
       "path": "services/langgraph/persistence/projects.py",
-      "git_blob_sha": "ae1e059ea7039fd02050c02a4273a36a17edcd15"
+      "git_blob_sha": "e942e7c2db97a93287c4eef2ee4bebff0b17361e"
     },
     {
       "path": "services/langgraph/persistence/runs.py",
@@ -1832,7 +1832,7 @@
     },
     {
       "path": "services/langgraph/agency/avic/observations.py",
-      "git_blob_sha": "9ac2ad3e15ccd8ff161c756964730f4d9faeb678"
+      "git_blob_sha": "0313a0e0a8122e903fa0125efb757387779b91a4"
     },
     {
       "path": "services/langgraph/agency/avic/placement.py",

@@ -628,14 +628,14 @@ def release_local(principal: Principal, project_id: str, asset_id: str, *, appro
 
 def list_assets(project_id: str) -> list[dict]:
     """Assets compiled in a project (one per ``foundry-avic-<asset>-scene`` artifact)."""
-    from services.langgraph.persistence.projects import list_project_artifacts
+    from services.langgraph.persistence.projects import project_artifact_heads
 
     out = []
-    for a in list_project_artifacts(project_id):
-        key = a.artifact_key
-        if key.startswith("foundry-avic-") and key.endswith("-scene"):
-            out.append({"asset_id": key[len("foundry-avic-"):-len("-scene")], "scene_artifact": a.artifact_id,
-                        "version": int(a.version)})
+    for a in project_artifact_heads(project_id, "foundry-avic-"):
+        key = a["artifact_key"]
+        if key.endswith("-scene"):
+            out.append({"asset_id": key[len("foundry-avic-"):-len("-scene")], "scene_artifact": a["artifact_id"],
+                        "version": a["version"]})
     return sorted(out, key=lambda x: x["asset_id"])
 
 
